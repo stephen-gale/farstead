@@ -1,6 +1,6 @@
-// The character, kept between runs in the browser: level and XP, talents, gear worn and the bag, the run level picked
-// and the best run level completed.
-import { GEAR_SLOTS, gearFx, score, type GearSlot, type Item } from '../engine/loot';
+// The character, kept between runs in the browser: level and XP, talents, gear worn and the bag (items go in as
+// they're picked up), the run level picked and the best run level completed.
+import { GEAR_SLOTS, gearFx, type GearSlot, type Item } from '../engine/loot';
 import { MAX_LEVEL, RUN, runOpen, validTalents, type Build, type Talents } from '../engine/talents';
 import type { State } from '../engine/types';
 
@@ -34,20 +34,22 @@ export const worn = (p: Profile) => GEAR_SLOTS.map(s => p.worn[s]).filter((x): x
 /** What the character takes into a run. */
 export const buildOf = (p: Profile): Build => ({ level: p.level, xp: p.xp, runLevel: p.runLevel, talents: p.talents, gear: gearFx(worn(p)) });
 
-/** After a run (finished, died or quit): keep the level and XP, put the items found on (into empty slots) or in the
- *  bag, and note a completed run level. Returns the items that didn't fit in a full bag. */
-export function absorb(p: Profile, s: State, completed: boolean): Item[] {
+/** An item picked up (straight away, mid-run): it goes on if its slot is empty, otherwise into the bag; with the
+ *  bag full it's lost. */
+export function addItem(p: Profile, it: Item): 'worn' | 'bag' | 'lost' {
+  const item = { ...it, id: p.nextItem++ };
+  let where: 'worn' | 'bag' | 'lost' = 'lost';
+  if (!p.worn[item.slot]) { p.worn[item.slot] = item; where = 'worn'; }
+  else if (p.bag.length < BAG_SIZE) { p.bag.push(item); where = 'bag'; }
+  saveProfile(p);
+  return where;
+}
+
+/** After a run (finished, died or quit): keep the level and XP, and note a completed run level. */
+export function absorb(p: Profile, s: State, completed: boolean) {
   p.level = s.level; p.xp = s.xp;
-  const lost: Item[] = [];
-  for (const it of s.found) {
-    const item = { ...it, id: p.nextItem++ };
-    if (!p.worn[item.slot]) p.worn[item.slot] = item;
-    else if (p.bag.length < BAG_SIZE) p.bag.push(item);
-    else lost.push(item);
-  }
   if (completed) p.bestRun = Math.max(p.bestRun, s.runLevel);
   saveProfile(p);
-  return lost;
 }
 
 /** Wear an item from the bag; what was worn goes into its place in the bag. */
@@ -65,8 +67,20 @@ export function discard(p: Profile, id: number) {
   saveProfile(p);
 }
 
-/** Whether an item in the bag is better than what's worn in its slot (by total stats). */
-export const isUpgrade = (p: Profile, it: Item) => { const w = p.worn[it.slot]; return !w || score(it) > score(w); };
+/** How an item in the bag compares with what's worn in its slot, by item level: up, down or the same. */
+export const compare = (p: Profile, it: Item): 'up' | 'down' | 'same' => {
+  const w = p.worn[it.slot];
+  return !w || it.level > w.level ? 'up' : it.level < w.level ? 'down' : 'same';
+};
+
+/** Sell trash: get rid of everything in the bag with a lower item level than what's worn in its slot. Returns how
+ *  many went. */
+export function sellTrash(p: Profile): number {
+  const before = p.bag.length;
+  p.bag = p.bag.filter(it => compare(p, it) !== 'down');
+  saveProfile(p);
+  return before - p.bag.length;
+}
 
 /** The next run level, and what it takes to open it (for the home screen). */
 export function nextRun(p: Profile): { n: number; level: number; done: boolean } | null {

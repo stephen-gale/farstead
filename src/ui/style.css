@@ -186,9 +186,6 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 #overlay button.item .none { color: #6a5c78; }
 #overlay button.item.up { border-color: #1eff0088; }
 #overlay button.item.up small::after { content: ' · upgrade'; color: #1eff00; }
-.itemcard { display: grid; gap: 4px; padding: 14px 18px; border-radius: 10px; background: #221a28; border: 1px solid #1eff0066; min-width: 260px; }
-.itemcard b { font-size: 17px; }
-.itemcard span { color: #cdbfa6; font-size: 13px; font-weight: 500; }
 .diff { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 14px; }
 .diff .plus { color: #1eff00; } .diff .minus { color: #ff4a3a; }
 .loot { display: grid; gap: 4px; font-size: 15px; }
@@ -212,3 +209,30 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 /* A talent point waiting: a gold dot on the pause button (Talents is in the pause menu). */
 #pause.dot::after { content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ffd040;
   box-shadow: 0 0 8px #ffd040; }
+
+/* Item icons: the piece's shape on a dark square, framed in its rarity colour. */
+.iicon { display: grid; place-items: center; border-radius: 8px; background: radial-gradient(circle at 40% 30%, #2e2838, #120e16); border: 2px solid #3a3044;
+  box-shadow: inset 0 0 0 1px #ffffff14, 0 2px 0 #0008; }
+.iicon.green { border-color: #1eff00; box-shadow: inset 0 0 10px #1eff0033, 0 2px 0 #0008; }
+.iicon svg { width: 70%; height: 70%; filter: drop-shadow(0 2px 1px #000a); }
+.iicon.empty svg { fill: #ffffff18; filter: none; }
+/* The paper doll: three slots down each side of the warrior, level and XP under him. */
+.doll { display: grid; grid-template-columns: 64px 1fr 64px; gap: 10px; align-items: center; width: min(350px, 92vw); }
+.doll .col { display: grid; gap: 12px; }
+#overlay button.slot { min-width: 0; min-height: 0; width: 64px; height: 64px; padding: 0; background: none; box-shadow: none; display: grid; place-items: center; }
+#overlay button.slot:disabled { opacity: 1; }
+.figure { display: grid; justify-items: center; gap: 6px; color: #ffe0a0; }
+.figure .knight { width: 110px; height: 165px; filter: drop-shadow(0 6px 10px #000); }
+.figure .lvlbar { width: 120px !important; }
+.statlist.two { grid-template-columns: auto auto auto auto; gap: 6px 14px; font-size: 14px; }
+/* Inventory: a grid of icons; a green ▲ or red ▼ for a higher or lower item level than what's worn. */
+.grid { display: grid; grid-template-columns: repeat(6, 52px); gap: 8px; justify-content: center; }
+#overlay button.cell { min-width: 0; min-height: 0; width: 52px; height: 52px; padding: 0; background: none; box-shadow: none; position: relative; }
+.cell i { position: absolute; right: -4px; bottom: -4px; font-style: normal; font-size: 11px; line-height: 1; padding: 2px 3px; border-radius: 5px;
+  background: #0b0910; border: 1px solid currentColor; }
+.cell i.up { color: #1eff00; } .cell i.down { color: #ff4a3a; }
+.itemcard { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 10px; background: #221a28;
+  border: 1px solid #1eff0066; width: min(330px, 92vw); }
+.itemcard div { display: grid; gap: 3px; }
+.itemcard b { font-size: 16px; }
+.itemcard span { color: #cdbfa6; font-size: 12px; font-weight: 500; }

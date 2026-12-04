@@ -16,9 +16,14 @@ stats. Everything is saved in the browser (`warrior-character`).
   in tiers 1–2, …). The single-point talents in the middle of the tree change an ability. Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
-- **Gear** (Character, on the home screen): six slots (weapon, head, chest, hands, legs, feet) and a bag of **24**.
-  Items found go on by themselves into empty slots, otherwise into the bag; tap one in the bag to compare it with what
-  you're wearing and Equip or Discard it. Items that don't fit in a full bag are lost (the summary says how many).
+- **Character** (home screen and pause menu): a paper doll with the six slots round the warrior (head, chest and hands
+  on the left; legs, feet and weapon on the right), level and XP under him, then stats (health, damage bonus, crit,
+  Strength, Stamina, Agility, Spirit), then the **inventory** of **24**: a grid of item icons, each with a green ▲ or
+  red ▼ when its item level is higher or lower than what's worn in its slot (none when equal; ▲ for an empty slot).
+  Tap one to compare it with what's worn and Equip or Discard it; tap a worn piece to see it. **Sell trash** gets rid
+  of everything marked ▼. Changes made from the pause menu work straight away.
+- Greens go into the inventory **the moment you pick them up**: on if their slot is empty (working at once),
+  otherwise into the inventory; with it full they're lost ("Bag full"; the summary says how many).
 
 ## Run levels
 Picked under Start run with the arrows. Each is much harder than the last: enemies have **×1.5 health** and hit

@@ -11,7 +11,7 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
   ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
   draining ring. Default: Block left, Overpower upper-left, Charge upper-right, right slot empty.
-- **Pause** at the top right (Resume, Talents, Quit run); the game also pauses when the app goes to the background.
+- **Pause** at the top right (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
   **NOW**, the "!" turns gold, with a tick and a buzz. Press then to parry.
@@ -67,6 +67,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-04 | Character in the pause menu (above Talents). The Character screen is a paper doll with the gear round the warrior, stats under it, then the inventory as a grid of item icons with a green up or red down arrow for a higher or lower item level than what's worn; Sell trash discards everything that's lower. Greens go into the inventory as they're picked up, so they can be put on mid-run. |
 | 2026-12-04 | Camps drop a green 20% of the time (was 40%). Shrine buffs last 15 kills instead of 30 s: time limits add unnecessary stress. |
 | 2026-12-04 | Talents in the pause menu too, taking effect at once, so there's no reason to quit a run to spend a point. A gold dot on the pause button shows a point is waiting. |
 | 2026-12-04 | Early-WoW progression instead of Archero-style run upgrades: a permanent character level (to 30, XP kept even on death or quitting), a talent point per level and a talent tree whose single-point talents change abilities; greens only for now (rare, epic, legendary and sets later). Run levels (1–5) on the home screen, each much harder with more XP and better greens, opening only after completing the one below and reaching character level 7 / 13 / 19 / 25. Shrines (Power, Frenzy, Warding, Storms) work when you walk up to them. A green arcs through the sky with a green trail and lands under a beam. The Mage is taken out for now, recorded in `docs/mage.md`. |

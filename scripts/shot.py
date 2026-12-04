@@ -23,12 +23,16 @@ with sync_playwright() as p:
     pg.wait_for_selector('#go', timeout=60000)
     pg.screenshot(path='shots/title-new.png')
     # A character with some progress: level 9, a few greens, talent points to spend, run level 2 open.
-    pg.evaluate('''localStorage.setItem('warrior-character', JSON.stringify({ level: 9, xp: 300, talents: { cruelty: 3, toughness: 2 }, nextItem: 9, runLevel: 1, bestRun: 1,
+    pg.evaluate('''localStorage.setItem('warrior-character', JSON.stringify({ level: 9, xp: 300, talents: { cruelty: 3, toughness: 2 }, nextItem: 20, runLevel: 1, bestRun: 1,
       worn: { weapon: { id: 1, slot: 'weapon', name: 'Chipped Sword of the Bear', level: 5, stats: { str: 3, sta: 2 } }, head: { id: 2, slot: 'head', name: 'Padded Cap of Stamina', level: 3, stats: { sta: 3 } } },
-      bag: [{ id: 3, slot: 'head', name: 'Chain Coif of the Tiger', level: 8, stats: { str: 3, agi: 3 } }, { id: 4, slot: 'feet', name: 'Padded Boots of the Monkey', level: 6, stats: { agi: 2, sta: 3 } }] }))''')
+      bag: [{ id: 3, slot: 'head', name: 'Chain Coif of the Tiger', level: 8, stats: { str: 3, agi: 3 } }, { id: 4, slot: 'feet', name: 'Padded Boots of the Monkey', level: 6, stats: { agi: 2, sta: 3 } },
+      { id: 5, slot: 'weapon', name: 'Chipped Sword of Strength', level: 2, stats: { str: 3 } }, { id: 6, slot: 'chest', name: 'Padded Vest of the Whale', level: 4, stats: { sta: 2, spi: 1 } },
+      { id: 7, slot: 'head', name: 'Padded Cap of the Wolf', level: 1, stats: { agi: 1, spi: 1 } }, { id: 8, slot: 'weapon', name: "Soldier's Longsword of the Tiger", level: 11, stats: { str: 6, agi: 5 } },
+      { id: 9, slot: 'hands', name: 'Banded Gauntlets of the Bear', level: 22, stats: { str: 7, sta: 7 } }] }))''')
     pg.reload(); pg.wait_for_selector('#go', timeout=60000)
     pg.screenshot(path='shots/title.png')
     pg.click('#charbtn'); pg.wait_for_timeout(150); pg.screenshot(path='shots/character.png')
+    pg.evaluate('document.getElementById("overlay").scrollTop = 400'); pg.wait_for_timeout(100); pg.screenshot(path='shots/character2.png')
     pg.click('[data-item="3"]'); pg.wait_for_timeout(150); pg.screenshot(path='shots/item.png'); pg.click('#back'); pg.click('#back')
     pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="cruelty"]'); pg.wait_for_timeout(100); pg.screenshot(path='shots/talents.png'); pg.click('#back')
     pg.click('#rlup'); pg.wait_for_timeout(100); pg.screenshot(path='shots/runlevel.png'); pg.click('#rldown')
@@ -72,6 +76,7 @@ with sync_playwright() as p:
     pg.evaluate(f"__tp({pos['x']}, {pos['z'] + 1})"); pg.wait_for_timeout(700); pg.screenshot(path='shots/shrine-used.png')
     pg.wait_for_timeout(1000); pg.screenshot(path='shots/boss.png')
     pg.click('#pause'); pg.wait_for_timeout(200); pg.screenshot(path='shots/paused.png')
+    pg.click('#charbtn'); pg.wait_for_timeout(150); pg.screenshot(path='shots/pause-character.png'); pg.click('#back'); pg.wait_for_timeout(100)
     pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="toughness"]'); pg.click('#learn'); pg.wait_for_timeout(100); pg.screenshot(path='shots/pause-talents.png')
     print('max health after Toughness mid-run:', pg.evaluate('__game().player.maxHp'))
     pg.click('#back'); pg.wait_for_timeout(100)

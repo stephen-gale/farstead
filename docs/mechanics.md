@@ -101,7 +101,7 @@ down.
 - Built by **dealing damage** (**0.4** rage per point of a hit's base damage: a full combo gives about 15), **taking
   damage** (**0.8** per point taken), blocking a hit or shot (**4**, plus 0.8 per point that gets through), a parry
   (**6**) and Charge (**10**). Thunderclap and shrine lightning don't build it.
-- It drains at **5 a second** once you've neither hit anything nor been hit for **6 s**.
+- It **never drains**: what you build stays for the rest of the run (no time pressure).
 - None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. Thunderclap is the only one so
   far (later you'll choose one), in the fourth slot of the cluster.
 - **Thunderclap:** costs **40** rage. A two-handed slam (0.32 s wind-up, 0.38 s recovery): **24** damage to everything

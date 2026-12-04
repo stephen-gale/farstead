@@ -5,6 +5,11 @@ A satisfying fight you can play **one-handed in portrait**, with minimal moving.
 auto-aims, Charge finds its own target, Block covers every side, and a clear cue says when to parry. The grind is
 the game, as in WoW, so progression has to stay enticing; moment to moment it should feel good, not demanding.
 
+**No time pressure.** Nothing the player has earned or built may run out with time: no buff timers, no draining
+bars (rage keeps), no countdowns to beat. Time limits add stress the game doesn't want. If something needs to end,
+end it by what the player does (shrine buffs last a number of kills). Cooldowns on abilities are fine; they don't take
+anything away.
+
 ## Controls (one thumb)
 - The warrior only moves and attacks when you tell him to.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb).
@@ -67,8 +72,9 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-04 | No time pressure, as a standing rule (in the pitch above): rage never drains, and nothing earned runs out with time. |
 | 2026-12-04 | The home screen (and Stats and the end-of-run screens) have an opaque backdrop instead of the game behind; the game isn't drawn while they're up. |
-| 2026-12-04 | Rage: a red bar under health (health is now green), built by dealing and taking damage, draining out of the fight. The existing moves cost none. Thunderclap is the rage ability (40 rage, AoE damage and stun; the Chieftain only takes damage), in the fourth slot; later players will choose one rage ability. A rage column in the talent tree whose talents work for any rage ability (more rage, lower cost, damage at half rage, a heal, a refund on big hits). The knight gains KayKit's two-handed chop for the slam. |
+| 2026-12-04 | Rage: a red bar under health (health is now green), built by dealing and taking damage. The existing moves cost none. Thunderclap is the rage ability (40 rage, AoE damage and stun; the Chieftain only takes damage), in the fourth slot; later players will choose one rage ability. A rage column in the talent tree whose talents work for any rage ability (more rage, lower cost, damage at half rage, a heal, a refund on big hits). The knight gains KayKit's two-handed chop for the slam. |
 | 2026-12-04 | Character in the pause menu (above Talents). The Character screen is a paper doll with the gear round the warrior, stats under it, then the inventory as a grid of item icons with a green up or red down arrow for a higher or lower item level than what's worn; Sell trash discards everything that's lower. Greens go into the inventory as they're picked up, so they can be put on mid-run. |
 | 2026-12-04 | Camps drop a green 20% of the time (was 40%). Shrine buffs last 15 kills instead of 30 s: time limits add unnecessary stress. |
 | 2026-12-04 | Talents in the pause menu too, taking effect at once, so there's no reason to quit a run to spend a point. A gold dot on the pause button shows a point is waiting. |

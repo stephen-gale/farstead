@@ -66,9 +66,9 @@ export const OVERPOWER = {
 };
 
 /** Rage: 0–100, built by dealing damage (per point of a hit's base damage) and taking it (per point taken), plus a
- *  little for blocks, parries and Charge. It drains once you've been out of the fight for a while. Only rage
+ *  little for blocks, parries and Charge. It never drains (no time pressure: docs/design.md). Only rage
  *  abilities spend it. */
-export const RAGE = { max: 100, dealt: 0.4, taken: 0.8, blocked: 4, parry: 6, charge: 10, drainAfter: 6, drain: 5 };
+export const RAGE = { max: 100, dealt: 0.4, taken: 0.8, blocked: 4, parry: 6, charge: 10 };
 
 /** Thunderclap, the rage ability: slam the ground, hitting and stunning everything around you (the Chieftain only
  *  takes the damage). */

@@ -20,7 +20,7 @@ const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn';
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
-    blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1, rage: 0, sinceHit: 99 };
+    blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1, rage: 0 };
 }
 
 /** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
@@ -162,9 +162,6 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   p.calm += TICK;
   const m = mods(s);
   if (p.calm > m.regenAfter && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + m.regen * TICK);
-  // Rage drains once you've neither hit nor been hit for a while.
-  p.sinceHit += TICK;
-  if (p.sinceHit > RAGE.drainAfter && p.calm > RAGE.drainAfter) p.rage = Math.max(0, p.rage - RAGE.drain * TICK);
   const a = p.action;
   // Block works any time except mid-charge, mid-overpower or mid-Thunderclap, cutting a swing short, so the cue can
   // always be answered.
@@ -462,7 +459,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   e.hp -= damage;
   // Rage from what you deal (Thunderclap and shrine lightning don't build it).
-  if (kind !== 'clap' && kind !== 'zap') { addRage(s, base * RAGE.dealt); s.player.sinceHit = 0; }
+  if (kind !== 'clap' && kind !== 'zap') addRage(s, base * RAGE.dealt);
   const k = knock * d.knockScale;
   e.knock = { x: e.knock.x + dir.x * k, z: e.knock.z + dir.z * k };
   ev.push({ type: 'hit', id: e.id, damage, pos: { ...e.pos }, heavy: heavy || crit, hitstop: crit ? Math.max(hitstop, 0.07) : hitstop, kind, crit });

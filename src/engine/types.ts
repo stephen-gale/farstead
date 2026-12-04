@@ -29,7 +29,7 @@ export interface Player {
   sincePress: number; // seconds since Block was last pressed: every press opens the parry window, held or not
   chargeCd: number; overpowerT: number; invuln: number;
   queued: boolean; grace: number; lastStep: number;
-  rage: number; sinceHit: number; // rage, and seconds since you last hit something (rage drains after a while out of the fight)
+  rage: number; // kept for the whole run: it never drains
 }
 
 export type EnemyState = 'spawn' | 'idle' | 'home' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';

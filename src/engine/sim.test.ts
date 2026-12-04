@@ -14,7 +14,6 @@ const C3 = zone(7).camps[2], O = { x: C3.x, z: C3.z };
 function arena(...placed: [EnemyType, number, number][]): State {
   const s = newGame(1);
   s.shrines.forEach(sh => { sh.used = true; }); // no shrine buffs unless a test wants one
-  s.player.sinceHit = 0; // in the thick of it: rage doesn't drain
   for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
   s.player.pos = { ...O }; s.player.facing = Math.PI;
   s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }));
@@ -305,10 +304,9 @@ describe('rage and Thunderclap', () => {
     expect(run(c, secs(0.6), k => ({ charge: k === 0 })).s.player.rage).toBeGreaterThanOrEqual(RAGE.charge); // Charge costs none, gives some
   });
 
-  it('rage drains after a while out of the fight', () => {
-    const s = arena(); s.player.rage = 50; s.player.calm = 0;
-    expect(run(s, secs(3)).s.player.rage).toBe(50);
-    expect(run(s, secs(RAGE.drainAfter + 2)).s.player.rage).toBeLessThan(50);
+  it('rage never drains (no time pressure)', () => {
+    const s = arena(); s.player.rage = 50;
+    expect(run(s, secs(60)).s.player.rage).toBe(50);
   });
 
   it('Thunderclap needs rage: without enough nothing happens', () => {

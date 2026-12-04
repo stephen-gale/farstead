@@ -2,6 +2,7 @@
 
 A mobile 3D hack-and-slash prototype, played **one-handed in portrait**, in one open world (Gloomwood, laid out afresh each run and streamed in chunks).
 Progression is early-WoW: a character kept between runs (levels to 30, a talent point per level; talents change the abilities), green gear with suffix stats, and run levels (difficulty tiers) picked on the home screen. In a run, clearing camps fills a rift bar that summons the boss; killing it completes the run. Shrines buff you when you walk up to them. Warrior only for now: the Mage is recorded in `docs/mage.md`.
+**No time pressure:** nothing the player has earned may run out with time (no buff timers, no draining bars, no countdowns); end things by kills or actions instead (`docs/design.md`).
 One thumb handles everything: Strike (auto-aimed), Block (parry on the NOW cue), Charge
 and Overpower, and dragging to move; the warrior never moves or attacks on his own. Not twitchy: the grind is the game, kept enticing. Uses the models from Dungeon Healer (`stephen-gale/healer`).
 Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve's decisions: `docs/design.md`.

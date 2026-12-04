@@ -52,7 +52,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(60); pg.screenshot(path='shots/now.png')
     pg.keyboard.press('KeyK'); pg.wait_for_timeout(300); pg.screenshot(path='shots/parry.png')
     # Rage and Thunderclap: enough rage, the button glowing, then the slam.
-    pg.evaluate("__set(s => { s.player.rage = 70; s.player.sinceHit = 0; })"); pg.wait_for_timeout(150); pg.screenshot(path='shots/rage.png')
+    pg.evaluate("__set(s => { s.player.rage = 70; })"); pg.wait_for_timeout(150); pg.screenshot(path='shots/rage.png')
     pg.keyboard.press('KeyU'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
     pg.wait_for_timeout(120); pg.screenshot(path='shots/clap.png')
     pg.wait_for_timeout(500); pg.screenshot(path='shots/clap-after.png')

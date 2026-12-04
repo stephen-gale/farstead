@@ -27,6 +27,7 @@ export interface Player {
   calm: number; // seconds since last hurt (health comes back after a while)
   action: PlayerAction;
   blocking: boolean; blockT: number;
+  sincePress: number; // seconds since Block was last pressed: every press opens the parry window, held or not
   chargeCd: number; overpowerT: number; invuln: number;
   queued: boolean; grace: number; lastStep: number;
 }
@@ -62,6 +63,7 @@ export interface Input {
   move: Vec; // drag to move, length 0..1, screen up = -z
   strike: boolean; // held: swing, chaining the combo
   block: boolean; // held
+  blockTap: boolean; // pressed this tick (so quick taps and spamming count)
   charge: boolean; // pressed this tick
   overpower: boolean; // pressed this tick
 }

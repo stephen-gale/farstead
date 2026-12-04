@@ -11,7 +11,7 @@ export class Controls {
   private stickId: number | null = null;
   private origin = { x: 0, y: 0 };
   private held = { block: false, strike: false };
-  private pressed = { charge: false, overpower: false, strike: false };
+  private pressed = { charge: false, overpower: false, strike: false, block: false };
   // Strike's wheel: 'pending' until the thumb either lifts (a tap), stays put (a held combo) or drags (walking).
   private wheel: { id: number; x: number; y: number; t: number; mode: 'pending' | 'hold' | 'move' } | null = null;
   private wheelMove: Vec = { x: 0, z: 0 };
@@ -32,7 +32,7 @@ export class Controls {
         e.preventDefault(); this.onFirstTouch();
         el.setPointerCapture(e.pointerId);
         el.classList.add('down');
-        if (name === 'block') this.held.block = true; else this.pressed[name] = true;
+        if (name === 'block') { this.held.block = true; this.pressed.block = true; } else this.pressed[name] = true;
       };
       const up = () => { el.classList.remove('down'); if (name === 'block') this.held.block = false; };
       el.addEventListener('pointerdown', down);
@@ -45,6 +45,7 @@ export class Controls {
       this.onFirstTouch();
       this.keys.add(e.code);
       if (e.code === 'KeyL') this.pressed.charge = true;
+      if (e.code === 'KeyK') this.pressed.block = true;
       if (e.code === 'Space' || e.code === 'KeyI') this.pressed.overpower = true;
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
@@ -135,10 +136,11 @@ export class Controls {
       move: { x, z },
       strike: this.held.strike || this.pressed.strike || k.has('KeyJ'),
       block: this.held.block || k.has('KeyK'),
+      blockTap: this.pressed.block,
       charge: this.pressed.charge,
       overpower: this.pressed.overpower,
     };
-    this.pressed.charge = this.pressed.overpower = this.pressed.strike = false;
+    this.pressed.charge = this.pressed.overpower = this.pressed.strike = this.pressed.block = false;
     return input;
   }
 }

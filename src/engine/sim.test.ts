@@ -5,7 +5,7 @@ import { zone } from './world';
 import { BLOCK, CHARGE, COMBO, ENEMIES, MAGE, OVERPOWER, SHOT, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
-const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, charge: false, overpower: false };
+const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false };
 
 /** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
  *  to the warrior, already risen and chasing. Every camp is cleared, so nothing else wakes. */
@@ -83,6 +83,32 @@ describe('combat', () => {
     expect(threat(s)).toMatchObject({ id: 1, now: true });
     s.enemies[0].state = 'chase';
     expect(threat(s)).toBeNull();
+  });
+
+  it('spamming Block parries: a press counts even if the thumb is up when the hit lands', () => {
+    for (const offset of [0, 1, 2, 3]) {
+      const s = arena(['brute', 0, -1.8]);
+      const e = s.enemies[0]; e.state = 'windup'; e.t = 0.2; e.token = true; e.facing = 0;
+      // Tap every 4 ticks (down one tick, up three), starting at different moments.
+      const r = run(s, 30, k => ({ block: (k + offset) % 4 === 0, blockTap: (k + offset) % 4 === 0 }));
+      expect(r.events.some(x => x.type === 'parry'), `offset ${offset}`).toBe(true);
+      expect(r.s.player.hp).toBe(100);
+    }
+  });
+
+  it('a tap too quick to be seen as held still parries', () => {
+    const s = arena(['brute', 0, -1.8]);
+    const e = s.enemies[0]; e.state = 'windup'; e.t = 0.15; e.token = true;
+    const r = run(s, 20, k => ({ blockTap: k === 2 }));
+    expect(r.events.some(x => x.type === 'parry')).toBe(true);
+  });
+
+  it('spamming sends arrows back too', () => {
+    const s = arena(['archer', 0, -9]);
+    s.enemies[0].hp = 999;
+    s.shots.push({ id: 99, kind: 'bolt', mine: false, owner: 1, pos: { x: O.x, z: O.z - 3 }, vel: { x: 0, z: 13 }, damage: 8, life: 3, pierce: 0, hit: [] });
+    const r = run(s, 40, k => ({ blockTap: k % 5 === 0, block: k % 5 === 0 }));
+    expect(r.events.some(x => x.type === 'reflect')).toBe(true);
   });
 
   it('a block held from earlier only softens the hit', () => {

@@ -35,7 +35,8 @@ tables against the code. Why things are the way they are: `docs/design.md`.
 - **Block** (Arcane Shield for the Mage): hold to block **80%** of a hit **from any side**; you turn to face it and
   move at 40% speed. Block can be pressed at any time except mid-charge, mid-overpower or mid-Fire Blast, cutting a
   swing or cast short.
-- **Parry:** a hit landing within **0.3 s** of pressing Block is parried: no damage, the attacker staggers for **1.4 s**
+- **Parry:** a hit landing within **0.3 s** of a press of Block is parried, whether you're still holding it or not, so
+  tapping or spamming Block works: no damage, the attacker staggers for **1.4 s**
   (knocked back), the game slows to 30% for 0.3 s, and **Overpower / Fire Blast** opens for **2.5 s**.
 - **The cue:** when an attack (or a shot) is about to land on you, a red ring closes in on the Block button and a red
   "!" floats over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and

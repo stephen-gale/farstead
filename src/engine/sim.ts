@@ -19,7 +19,7 @@ const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn';
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
-    blocking: false, blockT: 0, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1 };
+    blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1 };
 }
 
 /** A new game: the warrior at the start of the zone, every camp asleep. */
@@ -128,7 +128,11 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   // Block: hold to block.
   const wasBlocking = p.blocking;
   p.blocking = input.block && !busy;
-  if (p.blocking) { if (!wasBlocking) p.blockT = 0; else p.blockT += TICK; if (a.kind === 'swing' || a.kind === 'cast' || a.kind === 'recover') p.action = { kind: 'none' }; }
+  if (p.blocking) { if (!wasBlocking) p.blockT = 0; else p.blockT += TICK; }
+  // Every press opens the parry window (even a tap too quick to see as held, and every press when spamming).
+  p.sincePress += TICK;
+  if ((input.blockTap || (p.blocking && !wasBlocking)) && !busy) p.sincePress = 0;
+  if ((p.blocking || p.sincePress === 0) && (a.kind === 'swing' || a.kind === 'cast' || a.kind === 'recover')) p.action = { kind: 'none' };
 
   // Start actions.
   const mage = s.cls === 'mage';
@@ -310,7 +314,7 @@ function updateShots(s: State, ev: GameEvent[]) {
     } else if (!gone && len(sub(p.pos, sh.pos)) < PLAYER.radius + SHOT.radius && s.phase === 'fight') {
       if (p.action.kind === 'charge' || p.invuln > 0) { keep.push(sh); continue; }
       gone = true;
-      if (p.blocking && p.blockT <= m.parryWindow) {
+      if (p.sincePress <= m.parryWindow) {
         // Parried: it flies back at whoever fired it, harder.
         const owner = s.enemies.find(e => e.id === sh.owner && alive(e));
         const dir = owner ? norm(sub(owner.pos, p.pos)) : norm({ x: -sh.vel.x, z: -sh.vel.z });
@@ -539,10 +543,10 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
   if (dist > d.reach + PLAYER.radius || Math.abs(wrap(angleOf(to) - e.facing)) > d.arc / 2) return;
   if (p.action.kind === 'charge' || p.invuln > 0) return;
   const m = mods(s);
-  if (p.blocking) {
-    // Blocks from any side, turning to face the hit.
+  if (p.blocking || p.sincePress <= m.parryWindow) {
+    // Blocks from any side, turning to face the hit; a press just before it lands parries.
     p.facing = angleOf(sub(e.pos, p.pos));
-    if (p.blockT <= m.parryWindow) {
+    if (p.sincePress <= m.parryWindow) {
       e.state = 'staggered'; e.t = BLOCK.parryStagger; e.token = false;
       const away = norm(sub(e.pos, p.pos));
       e.knock = { x: away.x * 3 * d.knockScale, z: away.z * 3 * d.knockScale };

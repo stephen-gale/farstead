@@ -14,6 +14,8 @@ stats. Everything is saved in the browser (`warrior-character`).
 - **Talents** (home screen, between runs): one point per level past the first (29 at level 30). The tree has five
   tiers; a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
   in tiers 1–2, …). The single-point talents in the middle of the tree change an ability. Reset is free.
+  Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
+  (a gold dot on the pause button means one is waiting).
 - **Gear** (Character, on the home screen): six slots (weapon, head, chest, hands, legs, feet) and a bag of **24**.
   Items found go on by themselves into empty slots, otherwise into the bag; tap one in the bag to compare it with what
   you're wearing and Equip or Discard it. Items that don't fit in a full bag are lost (the summary says how many).
@@ -31,11 +33,11 @@ down.
   you on open ground and comes straight for you; the bar shows his health and camps don't count while he's up. Killing
   him gives 300 XP (× the run level's XP), drops **2 greens** (straight into your bag) and **completes the run**: a
   summary shows the time, enemies defeated, a count of each type, XP gained and the greens found.
-- **Greens:** a cleared camp drops one **40%** of the time. It flies up out of the camp in an arc, trailing green light
+- **Greens:** a cleared camp drops one **20%** of the time. It flies up out of the camp in an arc, trailing green light
   across the sky, and lands up to 2.5 m away under a tall green beam; walk within **1.4 m** to pick it up.
 - **Shrines:** four per map, one of each kind, on the path (halfway along three of its legs and at the bend of a side
   trail): an old pillar with a glowing crystal. **Walk up to one** (within 2.2 m; no button) and its buff lasts
-  **30 s**, shown under your health with the time left; a new shrine replaces the buff. Each shrine works once a run.
+  **15 kills** (no timer), shown under your health with the kills left; a new shrine replaces the buff. Each shrine works once a run.
 - **The arrow** at your feet points to the nearest camp you haven't cleared (or the Chieftain while he's up), hidden
   once you're within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
@@ -140,7 +142,7 @@ the Chipped Sword, Soldier's Longsword and Runed Broadsword.
 | of the Wolf | Agility, Spirit |
 
 ## Shrines
-| Shrine | Buff for 30 s |
+| Shrine | Buff for 15 kills |
 |---|---|
 | Shrine of Power | Double damage |
 | Shrine of Frenzy | 40% faster attacks, 30% faster movement |

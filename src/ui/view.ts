@@ -591,7 +591,7 @@ export class View {
     if (s.buff) {
       const mat = this.aura.material as THREE.MeshBasicMaterial;
       mat.color.setHex(SHRINE_COLOUR[s.buff.kind]);
-      mat.opacity = s.buff.t < 3 ? 0.3 + 0.3 * Math.sin(this.time * 16) : 0.55; // flickers as it runs out
+      mat.opacity = s.buff.kills <= 3 ? 0.3 + 0.3 * Math.sin(this.time * 16) : 0.55; // flickers near the end
       this.aura.position.set(px, 0.04, pz);
       this.aura.rotation.z += dt * 1.5;
     }

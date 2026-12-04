@@ -377,26 +377,32 @@ describe('gear', () => {
 });
 
 describe('shrines', () => {
-  it('walking up to one starts its buff (no button), once', () => {
+  it('walking up to one starts its buff (no button), once; it lasts a number of kills, not a time', () => {
     const s = newGame(1), sh = zone(7).shrines.find(x => x.id === s.shrines[0].id)!;
     s.player.pos = { x: sh.x + 1.5, z: sh.z };
     let r = run(s, 2);
     expect(r.events.some(e => e.type === 'shrine')).toBe(true);
     expect(r.s.buff?.kind).toBe(s.shrines[0].kind);
-    r = run(r.s, secs(SHRINE.duration) + 2);
-    expect(r.s.buff).toBeNull();
+    r.s.enemies = []; r.s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
+    r = run(r.s, secs(60));
+    expect(r.s.buff?.kills).toBe(SHRINE.kills); // no timer: it waits for kills
     expect(r.events.some(e => e.type === 'shrine')).toBe(false);
+    r.s.buff!.kills = 1;
+    r.s.enemies = arena(['goblin', 0, -1.2]).enemies.map(e => ({ ...e, pos: { x: r.s.player.pos.x, z: r.s.player.pos.z - 1.2 } }));
+    r = kill(r.s);
+    expect(r.s.buff).toBeNull();
+    expect(r.events.some(e => e.type === 'buffEnd')).toBe(true);
   });
 
   it('Power doubles damage, Warding halves damage taken, Storms zaps nearby enemies', () => {
     const s = arena(['minion', 0, -1.4]); s.enemies[0].hp = 999;
     const dmg = (t: State) => (run(t, secs(0.4), k => ({ strike: k === 0 })).events.find(e => e.type === 'hit') as { damage: number }).damage;
     const base = dmg(structuredClone(s));
-    s.buff = { kind: 'power', t: 10 };
+    s.buff = { kind: 'power', kills: 10 };
     expect(dmg(s)).toBe(base * 2);
-    const w = arena(['brute', 0, -1.6]); w.enemies[0].cd = 0; w.enemies[0].token = true; w.buff = { kind: 'warding', t: 10 };
+    const w = arena(['brute', 0, -1.6]); w.enemies[0].cd = 0; w.enemies[0].token = true; w.buff = { kind: 'warding', kills: 10 };
     expect(100 - run(w, secs(2.5)).s.player.hp).toBe(ENEMIES.brute.damage / 2);
-    const z = arena(['goblin', 3, -3], ['goblin', -3, -3]); z.buff = { kind: 'storm', t: 10 };
+    const z = arena(['goblin', 3, -3], ['goblin', -3, -3]); z.buff = { kind: 'storm', kills: 10 };
     const zr = run(z, secs(1));
     expect(zr.events.filter(e => e.type === 'zap').length).toBeGreaterThan(0);
     expect(zr.events.some(e => e.type === 'hit' && e.kind === 'zap')).toBe(true);

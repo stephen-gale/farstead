@@ -158,7 +158,7 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 .pop.loot { color: #40ff60; font-size: 15px; animation-duration: 1.6s; }
 
 /* Screens that scroll from the top (Character, Talents). */
-#overlay.page { align-content: start; overflow-y: auto; touch-action: pan-y; padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: 30px; }
+#overlay.page { background: #0b0910f4; align-content: start; overflow-y: auto; touch-action: pan-y; padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: 30px; }
 #overlay h2 { margin: 6px 0 0; font-size: 18px; color: #ffe0a0; }
 #overlay small { color: #b8aac4; font-weight: 500; }
 #overlay small.gold { color: #ffd040; font-weight: 700; }
@@ -209,3 +209,6 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 .talinfo { display: grid; gap: 3px; width: min(330px, 92vw); min-height: 66px; }
 .talinfo b { font-size: 17px; color: #ffe0a0; }
 .talinfo span { color: #cdbfa6; font-weight: 500; }
+/* A talent point waiting: a gold dot on the pause button (Talents is in the pause menu). */
+#pause.dot::after { content: ''; position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #ffd040;
+  box-shadow: 0 0 8px #ffd040; }

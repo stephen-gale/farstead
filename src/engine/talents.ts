@@ -1,7 +1,7 @@
 // Progression that lasts, early-WoW style: the character's level and XP are kept between runs (XP is never wasted),
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has the rift (camps cleared towards the Chieftain, whose death completes the run)
-// and shrines (walk up to one for a short buff). All numbers here; their effects are read through mods() below.
+// and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
 import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, type EnemyType, type Swing } from './tuning';
 import type { State } from './types';
 
@@ -103,10 +103,10 @@ export const runOpen = (n: number, level: number, best: number) => n === 1 || (n
 /** The rift: camps to clear before the Chieftain rises. */
 export const RIFT = { first: 4, more: 2, bossScale: 0.3 };
 
-/** Shrines: walk up to one for a short buff. Each is used once. */
+/** Shrines: walk up to one for a buff that lasts `kills` kills (no timer: time limits add stress). Each is used once. */
 export type ShrineKind = 'power' | 'frenzy' | 'warding' | 'storm';
 export const SHRINE = {
-  reach: 2.2, duration: 30,
+  reach: 2.2, kills: 15,
   power: { damage: 2 }, frenzy: { speed: 1.4, move: 1.3 }, warding: { taken: 0.5 },
   storm: { every: 0.5, range: 7, targets: 3, damage: 12 },
 };

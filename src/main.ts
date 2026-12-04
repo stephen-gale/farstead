@@ -118,7 +118,7 @@ async function start() {
     $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(); } });
     $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(); } });
     $('charbtn').addEventListener('click', characterScreen);
-    $('talbtn').addEventListener('click', talentScreen);
+    $('talbtn').addEventListener('click', () => talentScreen());
     document.body.classList.add('menu');
     $('go').addEventListener('click', startRun);
     statsBtn.classList.remove('hidden');
@@ -158,7 +158,18 @@ async function start() {
 
   // Talents: a point per level past the first. Tap a talent to see it, then Learn; tiers open as points go in above.
   let picked = TALENTS[0].id;
-  const talentScreen = () => {
+  /** Talents can be spent mid-run too (from the pause menu): they take effect straight away. */
+  let inRun = false;
+  const applyTalents = () => {
+    if (!inRun) return;
+    state.talents = { ...profile.talents };
+    state.fx = addFx(talentFx(state.talents), state.gear);
+    const max = mods(state).maxHp;
+    state.player.hp = Math.min(max, Math.max(1, state.player.hp + max - state.player.maxHp)); state.player.maxHp = max;
+    prev = state;
+  };
+  const talentScreen = (from: 'home' | 'pause' = 'home') => {
+    inRun = from === 'pause';
     statsBtn.classList.add('hidden');
     const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = talent(picked)!;
     const tiers = [...new Set(TALENTS.map(x => x.tier))].sort((a, b) => a - b);
@@ -172,13 +183,13 @@ async function start() {
       <div class="talinfo"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}${tierOpen(t, d.tier) ? '' : ` · needs ${d.tier * 3} points above`}</small></div>
       <button id="learn" ${canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
       <div class="row"><button id="reset" class="alt half" ${spent(t) ? '' : 'disabled'}>Reset</button><button id="back" class="alt half">Back</button></div>`, true);
-    overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(); }));
+    overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(from); }));
     $('learn').addEventListener('click', () => {
       if (!canLearn(profile.talents, profile.level, picked)) return;
-      profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); sfx.pick(); talentScreen();
+      profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.pick(); talentScreen(from);
     });
-    $('reset').addEventListener('click', () => { profile.talents = {}; saveProfile(profile); talentScreen(); });
-    $('back').addEventListener('click', title);
+    $('reset').addEventListener('click', () => { profile.talents = {}; saveProfile(profile); applyTalents(); talentScreen(from); });
+    $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
   /** Kills by enemy type, in the game's order, leaving out types with none. */
   const ORDER: EnemyType[] = ['goblin', 'minion', 'archer', 'skelmage', 'brute', 'chieftain'];
@@ -199,10 +210,13 @@ async function start() {
     pauseMenu();
   });
   function pauseMenu() {
-    overlay.innerHTML = '<h1>Paused</h1><button id="resume">Resume</button><button id="quit" class="alt">Quit run</button>';
-    overlay.classList.add('on');
-    $('resume').addEventListener('click', () => { overlay.classList.remove('on'); paused = false; last = performance.now(); });
-    $('quit').addEventListener('click', () => { trackRunEnd(state, runTime, false); endRun(false); title(); });
+    const free = pointsAt(profile.level) - spent(profile.talents);
+    show(`<h1>Paused</h1><button id="resume">Resume</button>
+      <button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>
+      <button id="quit" class="alt">Quit run</button>`);
+    $('talbtn').addEventListener('click', () => talentScreen('pause'));
+    $('resume').addEventListener('click', () => { overlay.classList.remove('on', 'page'); inRun = false; paused = false; last = performance.now(); });
+    $('quit').addEventListener('click', () => { inRun = false; trackRunEnd(state, runTime, false); endRun(false); title(); });
   }
   // Pause by itself when the app goes to the background.
   document.addEventListener('visibilitychange', () => { saveStats(); if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });
@@ -278,6 +292,7 @@ async function start() {
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
     hpFill.parentElement!.classList.toggle('low', hp < p.maxHp * 0.3);
     lvl.textContent = String(state.level);
+    pauseBtn.classList.toggle('dot', pointsAt(profile.level) - spent(profile.talents) > 0);
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
     // The rift bar: kills towards the Chieftain, then his health while he's up.
     const boss = state.rift.boss === null ? undefined : state.enemies.find(e => e.id === state.rift.boss);
@@ -298,9 +313,9 @@ async function start() {
     blockLabel.textContent = th?.now ? 'NOW' : '';
     view.marker(th?.id ?? null, !!th?.now);
     view.pointTo(objective(state), state.phase === 'dead');
-    // The shrine buff and how long it has left.
+    // The shrine buff and how many kills it has left.
     buffEl.classList.toggle('on', !!state.buff);
-    if (state.buff) { buffEl.dataset.kind = state.buff.kind; buffEl.textContent = `${SHRINE_NAMES[state.buff.kind].text} · ${Math.ceil(state.buff.t)}s`; buffEl.style.setProperty('--left', String(state.buff.t / SHRINE.duration)); }
+    if (state.buff) { buffEl.dataset.kind = state.buff.kind; const k = Math.max(0, state.buff.kills); buffEl.textContent = `${SHRINE_NAMES[state.buff.kind].text} · ${k} kill${k === 1 ? '' : 's'} left`; buffEl.style.setProperty('--left', String(k / SHRINE.kills)); }
     if (th?.now && cued !== th.id) { cued = th.id; sfx.cue(); buzz(8); }
     if (!th) cued = -1;
     requestAnimationFrame(frame);

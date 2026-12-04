@@ -11,7 +11,7 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
   ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
   draining ring. Default: Block left, Overpower upper-left, Charge upper-right, right slot empty.
-- **Pause** at the top right (Resume, Quit run); the game also pauses when the app goes to the background.
+- **Pause** at the top right (Resume, Talents, Quit run); the game also pauses when the app goes to the background.
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
   **NOW**, the "!" turns gold, with a tick and a buzz. Press then to parry.
@@ -26,7 +26,7 @@ So it's early WoW: the character's level (to 30) and XP are kept between runs an
 and a talent point, and **talents are what change the abilities** (Cleave, Shockwave, Sweeping Strikes). Gear is
 **greens only** for now, with WoW-style suffixes ("of the Bear"); rare, epic and legendary items and set bonuses come
 later. **Run levels** are the difficulty tiers: each much harder, with more XP and better greens, opening only after a
-good deal of progress. **Shrines** give a 30 s buff when you walk up to them (no button). A green flies out in an arc
+good deal of progress. **Shrines** give a buff for 15 kills when you walk up to them (no button, no timer). A green flies out in an arc
 trailing green light across the sky and lands under a beam, as Diablo does for legendaries.
 
 ## The world, a run and combat
@@ -67,6 +67,8 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-04 | Camps drop a green 20% of the time (was 40%). Shrine buffs last 15 kills instead of 30 s: time limits add unnecessary stress. |
+| 2026-12-04 | Talents in the pause menu too, taking effect at once, so there's no reason to quit a run to spend a point. A gold dot on the pause button shows a point is waiting. |
 | 2026-12-04 | Early-WoW progression instead of Archero-style run upgrades: a permanent character level (to 30, XP kept even on death or quitting), a talent point per level and a talent tree whose single-point talents change abilities; greens only for now (rare, epic, legendary and sets later). Run levels (1–5) on the home screen, each much harder with more XP and better greens, opening only after completing the one below and reaching character level 7 / 13 / 19 / 25. Shrines (Power, Frenzy, Warding, Storms) work when you walk up to them. A green arcs through the sky with a green trail and lands under a beam. The Mage is taken out for now, recorded in `docs/mage.md`. |
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
 | 2026-12-04 | Killing the Chieftain completes the run: a Run complete screen with the time, enemies defeated and a count of each enemy type. Stats shows the same breakdown over all runs. Charge's icon is two chevrons pointing up. |

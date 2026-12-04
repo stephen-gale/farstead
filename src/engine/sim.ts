@@ -80,11 +80,10 @@ function updateShrines(s: State, ev: GameEvent[]) {
     if (sh.used) continue;
     const at = z.shrines.find(d => d.id === sh.id)!;
     if (len(sub(p.pos, at)) > SHRINE.reach) continue;
-    sh.used = true; s.buff = { kind: sh.kind, t: SHRINE.duration }; s.zapT = 0;
+    sh.used = true; s.buff = { kind: sh.kind, kills: SHRINE.kills }; s.zapT = 0;
     ev.push({ type: 'shrine', id: sh.id, kind: sh.kind });
   }
   if (!s.buff) return;
-  s.buff.t -= TICK;
   if (s.buff.kind === 'storm') {
     s.zapT -= TICK;
     if (s.zapT <= 0) {
@@ -97,7 +96,7 @@ function updateShrines(s: State, ev: GameEvent[]) {
       }
     }
   }
-  if (s.buff.t <= 0) { ev.push({ type: 'buffEnd', kind: s.buff.kind }); s.buff = null; }
+  if (s.buff.kills <= 0) { ev.push({ type: 'buffEnd', kind: s.buff.kind }); s.buff = null; }
 }
 
 /** The Chieftain rises a little way ahead of you, on open ground. */
@@ -434,6 +433,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     ev.push({ type: 'kill', id: e.id, pos: { ...e.pos } });
     s.kills++;
     s.killsBy[e.type] = (s.killsBy[e.type] ?? 0) + 1;
+    if (s.buff) s.buff.kills--; // a shrine's buff wears off after so many kills
     gainXp(s, Math.round(XP[e.type] * runScale(s.runLevel).xp), e.pos, ev);
     // Killing the Chieftain completes the run.
     if (e.type === 'chieftain') {

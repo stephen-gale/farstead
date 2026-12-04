@@ -56,7 +56,8 @@ export interface State {
   rift: { camps: number; need: number; boss: number | null; round: number }; // camps cleared towards the Chieftain
   /** This run's shrines (where they are comes from the zone) and the buff from the last one used. */
   shrines: { id: number; kind: ShrineKind; used: boolean }[];
-  buff: { kind: ShrineKind; t: number } | null; zapT: number;
+  buff: { kind: ShrineKind; kills: number } | null; // kills left before it wears off
+  zapT: number; // Shrine of Storms: seconds to the next lightning strike
   /** Items lying on the ground (walk over one to pick it up), and those picked up this run. */
   loot: { id: number; pos: Vec; item: Item }[]; found: Item[];
   player: Player; enemies: Enemy[]; nextId: number;

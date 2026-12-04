@@ -56,7 +56,8 @@ export function zone(seed: number): Zone {
     { id: 11, x: 40, z: -30, enemies: ['brute', 'brute', 'archer'], side: true },
     { id: 12, x: -48, z: 54, enemies: ['goblin', 'goblin', 'minion', 'minion'], side: true },
   ];
-  const z: Zone = { start: { x: 0, z: 78 }, paths: [MAIN, ...SIDES], camps, ruins: { x: 0, z: -76, r: 17 } };
+  // The start is on the path (which runs from (0, 86) to (8, 72)).
+  const z: Zone = { start: { x: 4.6, z: 78 }, paths: [MAIN, ...SIDES], camps, ruins: { x: 0, z: -76, r: 17 } };
   cached = { seed, zone: z };
   return z;
 }
@@ -73,6 +74,7 @@ export function openness(z: Zone, p: Vec): number {
   for (const path of z.paths) for (let i = 0; i < path.length - 1; i++) d = Math.min(d, segDist(p, path[i], path[i + 1]) - 2.5);
   for (const c of z.camps) d = Math.min(d, Math.hypot(p.x - c.x, p.z - c.z) - (c.boss ? 10 : 7));
   d = Math.min(d, Math.hypot(p.x - z.ruins.x, p.z - z.ruins.z) - z.ruins.r);
+  d = Math.min(d, Math.hypot(p.x - z.start.x, p.z - z.start.z) - 5); // a clearing round the start
   return Math.max(0, d);
 }
 
@@ -164,7 +166,7 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     if (c.boss) continue;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
     if (d > 4.5 && d < 7.5 && rnd() < 0.45) {
-      const kind = pick(rnd(), ['tent', 'tent', 'crate', 'barrel', 'sack', 'weaponrack', 'lumber', 'flag']);
+      const kind = pick(rnd(), ['tent', 'tent', 'crate', 'barrel', 'sack', 'weaponrack', 'lumber']); // no flags: they looked like objectives
       out.push({ kind, x: p.x, z: p.z, rot: Math.atan2(c.x - p.x, c.z - p.z), scale: PROP_SCALE, r: kind === 'tent' ? 1.3 : kind === 'flag' || kind === 'sack' ? 0 : 0.5 });
     }
   }

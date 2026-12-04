@@ -46,13 +46,14 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
 .empty-slot { position: absolute; width: 70px; height: 70px; transform: translate(-50%, 50%); border-radius: 50%; border: 2px dashed #ffffff25; pointer-events: none; }
 .btn { position: relative; border-radius: 50%; border: 3px solid #0006; color: #fff; pointer-events: auto; padding: 0; flex: none;
   display: grid; place-items: center; align-content: center; gap: 1px; touch-action: none; box-shadow: 0 4px 0 #0007, inset 0 2px 0 #ffffff30; }
-.btn svg { width: 44%; height: 44%; fill: currentColor; }
+.btn svg { width: 66%; height: 66%; fill: currentColor; filter: drop-shadow(0 2px 1px #0006); }
 .btn span { font-size: 10px; letter-spacing: .02em; text-shadow: 0 1px 2px #0009; }
 .btn.down { box-shadow: 0 1px 0 #0007, inset 0 2px 0 #ffffff30; filter: brightness(1.2); }
 .block { width: 70px; height: 70px; background: radial-gradient(circle at 50% 35%, #5a7ad0, #2a3d80); }
 .strike { width: 104px; height: 104px; background: radial-gradient(circle at 50% 35%, #e0503a, #8f2016); }
 .strike span { font-size: 12px; font-weight: 800; }
-.block span { font-size: 11px; font-weight: 800; }
+.block span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; font-weight: 900; }
+.block.now svg { opacity: .25; }
 .charge { width: 70px; height: 70px; background: radial-gradient(circle at 50% 35%, #d8a440, #8a5a14); overflow: hidden; }
 .op { width: 70px; height: 70px; background: radial-gradient(circle at 50% 35%, #6a5a70, #3a3040); opacity: .45; filter: grayscale(.8); }
 .op.ready { opacity: 1; filter: none; background: radial-gradient(circle at 50% 35%, #ffe070, #d08a10); color: #3a1c00; animation: pulse .5s infinite alternate; }
@@ -68,7 +69,7 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
 .block.cueing .cue { opacity: 1; }
 .block.cueing { box-shadow: 0 4px 0 #0007, 0 0 18px #ff5a3c80; }
 .block.now { background: radial-gradient(circle at 50% 35%, #fff2a0, #f0b020); color: #3a1c00; box-shadow: 0 4px 0 #0007, 0 0 28px #ffd040; }
-.block.now span { text-shadow: none; font-size: 16px; }
+.block.now span { text-shadow: none; }
 .block.now .cue { border-color: #fff2a0; transform: translate(-50%, -50%) scale(1.08); }
 
 /* Floating numbers and words. */
@@ -107,9 +108,14 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 #overlay .bar i { display: block; height: 100%; width: 0; background: #ffd870; transition: width .2s; }
 
 
-/* Strike as the movement wheel: dragging it slides its face towards your thumb, with a ring round the edge. */
-#buttons .strike svg, #buttons .strike span { transform: translate(var(--wx, 0), var(--wy, 0)); transition: transform .06s; }
-#buttons .strike.steer { box-shadow: 0 0 0 4px #ffffff40, 0 4px 0 #0007; filter: none; }
+/* Strike as the movement wheel: the icon stays put; the button tilts towards your thumb and a glowing arc on its rim
+   points the way you're going. */
+#buttons .strike.steer { transform: translate(-50%, 50%) perspective(260px) rotateX(calc(var(--ty, 0) * -16deg)) rotateY(calc(var(--tx, 0) * 16deg));
+  box-shadow: 0 0 0 3px #ffffff30, 0 4px 0 #0007; filter: none; }
+.strike .tilt { position: absolute; inset: -7px; border-radius: 50%; pointer-events: none; opacity: 0; transform: rotate(var(--wa, 0deg));
+  background: conic-gradient(from -40deg, #fff 0deg, #fff 80deg, transparent 80deg);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); transition: opacity .1s; }
+.strike.steer .tilt { opacity: calc(.35 + var(--wm, 0) * .65); }
 
 .pop.xp { color: #ffd870; font-size: 13px; }
 .pop.crit { color: #ff8a3a; font-size: 26px; }

@@ -24,11 +24,14 @@ let cls: ClassId = (() => { try { return localStorage.getItem('warrior-class') =
 const iconFor = (c: ClassId, a: Ability | 'strike') => (c === 'mage' ? MAGE_ICONS : ICONS)[a];
 // Fill the buttons with the class's icons and names (the Mage's spells sit in the Warrior's slots).
 function dressButtons(c: ClassId) {
-  bStrike.innerHTML = `${iconFor(c, 'strike')}<span>${NAMES[c].strike}</span>`;
+  bStrike.innerHTML = `<b class="tilt"></b>${iconFor(c, 'strike')}`;
+  bStrike.setAttribute('aria-label', NAMES[c].strike);
   for (const a of ABILITIES) {
     const el = abilityBtn[a.id];
     el.querySelectorAll('svg, span').forEach(n => n.remove());
-    el.insertAdjacentHTML('beforeend', `${iconFor(c, a.id)}<span${a.id === 'block' ? ' id="blocklabel"' : ''}>${NAMES[c][a.id]}</span>`);
+    // Big icons, no labels; Block keeps a hidden label that shows NOW in the parry window.
+    el.insertAdjacentHTML('beforeend', `${iconFor(c, a.id)}${a.id === 'block' ? '<span id="blocklabel"></span>' : ''}`);
+    el.setAttribute('aria-label', NAMES[c][a.id]);
   }
   document.body.dataset.cls = c;
 }
@@ -205,7 +208,7 @@ async function start() {
     bBlock.classList.toggle('now', !!th?.now);
     const win = mods(state).parryWindow;
     bBlock.style.setProperty('--k', th ? String(Math.min(1, Math.max(0, (th.total - th.left) / (th.total - win)))) : '0');
-    blockLabel.textContent = th?.now ? 'NOW' : NAMES[state.cls].block;
+    blockLabel.textContent = th?.now ? 'NOW' : '';
     view.marker(th?.id ?? null, !!th?.now);
     if (th?.now && cued !== th.id) { cued = th.id; sfx.cue(); buzz(8); }
     if (!th) cued = -1;

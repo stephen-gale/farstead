@@ -55,6 +55,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | The start is on the path in a small clearing. Button icons fill the buttons (no labels; Block still says NOW). Strike's icon stays still when used as the wheel: the button tilts towards your thumb with an arc on its rim. No flags in camps (they looked like objectives). |
 | 2026-12-04 | No Abilities menu: the buttons have fixed places (Block, Overpower and Charge round Strike, one slot free). |
 | 2026-12-04 | Dragging the Frost Bolt button only walks (it was casting non-stop while you moved). |
 | 2026-12-04 | Spamming Block (or Arcane Shield) parries and reflects: every press opens the parry window, held or not. |

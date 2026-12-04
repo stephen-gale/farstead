@@ -66,14 +66,16 @@ export class Controls {
       const m = Math.min(1, Math.max(0, (d - 10) / 40));
       this.wheelMove = { x: dx / (d || 1) * m, z: dy / (d || 1) * m };
       const k = Math.min(d, 26) / (d || 1);
-      el.style.setProperty('--wx', `${dx * k}px`); el.style.setProperty('--wy', `${dy * k}px`);
+      // The icon stays put; the button tilts towards the thumb and an arc on its rim points the way you're going.
+      el.style.setProperty('--tx', (dx * k / 26).toFixed(3)); el.style.setProperty('--ty', (dy * k / 26).toFixed(3));
+      el.style.setProperty('--wa', `${Math.atan2(dx, -dy) * 180 / Math.PI}deg`); el.style.setProperty('--wm', String(m));
     });
     const up = (e: PointerEvent) => {
       const w = this.wheel;
       if (!w || e.pointerId !== w.id) return;
       if (w.mode === 'pending') this.pressed.strike = true; // a tap: one swing
       this.wheel = null; this.held.strike = false; this.wheelMove = { x: 0, z: 0 };
-      el.classList.remove('down', 'steer'); el.style.removeProperty('--wx'); el.style.removeProperty('--wy');
+      el.classList.remove('down', 'steer'); for (const v of ['--tx', '--ty', '--wa', '--wm']) el.style.removeProperty(v);
     };
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);

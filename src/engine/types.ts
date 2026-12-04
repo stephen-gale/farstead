@@ -1,3 +1,4 @@
+import type { PerkId } from './perks';
 import type { EnemyType } from './tuning';
 
 export interface Vec { x: number; z: number }
@@ -10,7 +11,7 @@ export type PlayerAction =
   | { kind: 'overpower'; t: number; target: number | null; hit: boolean };
 
 export interface Player {
-  pos: Vec; vel: Vec; facing: number; hp: number;
+  pos: Vec; vel: Vec; facing: number; hp: number; maxHp: number;
   calm: number; // seconds since last hurt (health comes back after a while)
   action: PlayerAction;
   blocking: boolean; blockT: number;
@@ -35,6 +36,11 @@ export interface CampState { id: number; status: 'dormant' | 'awake' | 'cleared'
 export interface State {
   tick: number; seed: number; worldSeed: number;
   phase: Phase; camps: CampState[];
+  /** This run's progress: level and XP, upgrades taken, kills, and the rift towards the next Chieftain. */
+  level: number; xp: number; perks: Partial<Record<PerkId, number>>; kills: number;
+  rift: { kills: number; need: number; boss: number | null; round: number };
+  /** Upgrades on offer after a level-up; the fight waits while these are shown. `pending` = more level-ups to come. */
+  choices: PerkId[] | null; pending: number;
   player: Player; enemies: Enemy[]; nextId: number;
 }
 
@@ -48,7 +54,7 @@ export interface Input {
 
 export type GameEvent =
   | { type: 'swing'; step: number }
-  | { type: 'hit'; id: number; damage: number; pos: Vec; heavy: boolean; hitstop: number; kind: 'strike' | 'charge' | 'overpower' }
+  | { type: 'hit'; id: number; damage: number; pos: Vec; heavy: boolean; hitstop: number; kind: 'strike' | 'charge' | 'overpower' | 'thorns'; crit: boolean }
   | { type: 'kill'; id: number; pos: Vec }
   | { type: 'charge' }
   | { type: 'windup'; id: number }
@@ -60,5 +66,9 @@ export type GameEvent =
   | { type: 'overpower' }
   | { type: 'spawn'; id: number }
   | { type: 'campCleared'; id: number; boss: boolean }
+  | { type: 'xp'; amount: number; pos: Vec }
+  | { type: 'levelUp'; level: number }
+  | { type: 'bossRises'; id: number; pos: Vec }
+  | { type: 'bossDown'; pos: Vec }
   | { type: 'campWoke'; id: number }
   | { type: 'die' };

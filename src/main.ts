@@ -1,8 +1,13 @@
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
-import { newGame, respawn, step, threat } from './engine/sim';
+import { PERKS, mods, xpToNext, type PerkId } from './engine/perks';
+import { choose, newGame, step, threat } from './engine/sim';
 import { WORLD_SEED, ZONE } from './engine/world';
-import { BLOCK, CHARGE, OVERPOWER, TICK } from './engine/tuning';
+import { BLOCK, OVERPOWER, TICK } from './engine/tuning';
+import guideText from '../docs/guide.md?raw';
+import { markdown } from './ui/markdown';
+import { perkIcon } from './ui/perkIcons';
+import { formatTime, getStats, saveStats, track, trackPerk, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { State } from './engine/types';
 import { buzz, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
@@ -13,7 +18,7 @@ import { View } from './ui/view';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner');
-const hpFill = $('hpfill'), hpText = $('hptext'), roomLabel = $('room');
+const hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp };
 // Fill the buttons from the shared icons, then place them in the player's chosen slots.
@@ -61,17 +66,47 @@ async function start() {
   const showBanner = (text: string) => { banner.textContent = text; banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); };
 
   const pauseBtn = $('pause');
-  // The start screen: just the title and Start run.
+  let runTime = 0, offering = false;
+  const startRun = () => {
+    unlockAudio();
+    seed++; state = newGame(seed); prev = state; view.reset(state); runTime = 0; cued = -1;
+    trackRunStart();
+    overlay.classList.remove('on'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
+  };
+  // Home: Start run, Stats and Guide.
   const title = () => {
     paused = true;
     pauseBtn.classList.add('hidden');
-    overlay.innerHTML = '<h1>Warrior</h1><button id="go">Start run</button>';
+    overlay.innerHTML = '<h1>Warrior</h1><button id="go">Start run</button><button id="stats" class="alt">Stats</button><button id="guide" class="alt">Guide</button>';
     overlay.classList.add('on');
-    $('go').addEventListener('click', () => {
-      unlockAudio();
-      seed++; state = newGame(seed); prev = state; view.reset(state);
-      overlay.classList.remove('on'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
-    });
+    document.body.classList.add('menu');
+    $('go').addEventListener('click', startRun);
+    $('stats').addEventListener('click', statsScreen);
+    $('guide').addEventListener('click', guideScreen);
+  };
+  const statsScreen = () => {
+    const st = getStats();
+    overlay.innerHTML = `<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div><button id="back">Back</button>`;
+    $('back').addEventListener('click', title);
+  };
+  const guideScreen = () => {
+    overlay.innerHTML = `<div class="guide">${markdown(guideText)}</div><button id="back" class="sticky">Back</button>`;
+    overlay.classList.add('scroll');
+    $('back').addEventListener('click', () => { overlay.classList.remove('scroll'); title(); });
+  };
+  // Level-up: pick one of three upgrades (the fight waits).
+  const choicesScreen = () => {
+    if (!state.choices) return;
+    paused = true;
+    overlay.innerHTML = `<h1>Level ${state.level - state.pending}</h1><div class="cards">${state.choices.map(id =>
+      `<button class="card" data-perk="${id}">${perkIcon(id)}<b>${PERKS[id].name}</b><span>${PERKS[id].text}</span>${state.perks[id] ? `<i>${'●'.repeat(state.perks[id]!)}</i>` : ''}</button>`).join('')}</div>`;
+    overlay.classList.add('on');
+    overlay.querySelectorAll<HTMLElement>('[data-perk]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.perk as PerkId;
+      state = choose(state, id); prev = state; trackPerk(id); sfx.pick();
+      if (state.choices) choicesScreen();
+      else { overlay.classList.remove('on'); paused = false; last = performance.now(); }
+    }));
   };
   title();
   pauseBtn.addEventListener('click', () => {
@@ -84,7 +119,7 @@ async function start() {
     overlay.classList.add('on');
     $('resume').addEventListener('click', () => { overlay.classList.remove('on'); paused = false; last = performance.now(); });
     $('abilities').addEventListener('click', () => abilitiesScreen(0));
-    $('quit').addEventListener('click', title);
+    $('quit').addEventListener('click', () => { trackRunEnd(state, runTime, false); title(); });
   }
   // Abilities: the cluster as it appears in play. Tap a slot, then pick what goes in it.
   function abilitiesScreen(sel: number) {
@@ -106,19 +141,17 @@ async function start() {
     $('back').addEventListener('click', pauseMenu);
   }
   // Pause by itself when the app goes to the background.
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });
+  document.addEventListener('visibilitychange', () => { saveStats(); if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });
+  setInterval(saveStats, 5000);
 
   const died = () => {
+    trackRunEnd(state, runTime, true);
     setTimeout(() => {
       paused = true;
       pauseBtn.classList.add('hidden');
-      overlay.innerHTML = '<h1>You fell</h1><button id="go">Rise again</button>';
+      overlay.innerHTML = `<h1>You fell</h1><div class="statlist"><span>Level</span><b>${state.level}</b><span>Enemies defeated</span><b>${state.kills}</b><span>Time</span><b>${formatTime(runTime)}</b></div><button id="go">Home</button>`;
       overlay.classList.add('on');
-      $('go').addEventListener('click', () => {
-        // Back at the start of the zone at full health; cleared camps stay cleared.
-        state = respawn(state); prev = state; view.reset(state);
-        overlay.classList.remove('on'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
-      });
+      $('go').addEventListener('click', title);
     }, 1400);
   };
 
@@ -133,30 +166,45 @@ async function start() {
         const scale = slowmo > 0 ? BLOCK.slowmoScale : 1;
         slowmo = Math.max(0, slowmo - realDt);
         acc += realDt * scale; animDt = realDt * scale;
+        if (state.phase === 'fight' && !state.choices) { runTime += realDt; trackTime(realDt); }
+        if (state.choices) acc = 0; // the fight waits while upgrades are on offer
         while (acc >= TICK) {
           prev = state;
           const r = step(state, controls.read());
           state = r.state;
           acc -= TICK;
           view.impacts(prev, state);
+          track(r.events, prev);
           const fx = view.handle(r.events, state);
           if (fx.slowmo) slowmo = BLOCK.slowmo;
           for (const e of r.events) {
             if (e.type === 'die') died();
             if (e.type === 'hurt') { document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt'); }
-            if (e.type === 'campCleared') showBanner(e.boss ? 'Chieftain slain!' : 'Camp cleared');
+            if (e.type === 'campCleared') showBanner('Camp cleared');
+            if (e.type === 'levelUp') showBanner(`Level ${e.level}`);
+            if (e.type === 'bossRises') showBanner('The Chieftain rises!');
+            if (e.type === 'bossDown') showBanner('Chieftain slain!');
           }
           if (fx.hitstop > 0) { hitstop = fx.hitstop; acc = Math.min(acc, TICK * 0.5); break; }
+          if (state.choices) { acc = 0; break; }
         }
       }
     }
+    // A level-up: let the ding play, then offer the upgrades.
+    if (state.choices && !offering && !paused) { offering = true; setTimeout(() => { offering = false; if (state.choices) choicesScreen(); }, 1100); }
     view.render(prev, state, Math.min(1, acc / TICK), animDt, realDt);
     // HUD.
     const p = state.player, hp = Math.max(0, p.hp);
-    hpFill.style.width = `${hp}%`; hpText.textContent = String(Math.ceil(hp));
-    hpFill.parentElement!.classList.toggle('low', hp < 30);
-    roomLabel.textContent = `${ZONE.name} · camps ${state.camps.filter(c => c.status === 'cleared').length}/${state.camps.length}`;
-    bCharge.style.setProperty('--cd', String(p.chargeCd / CHARGE.cooldown));
+    hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
+    hpFill.parentElement!.classList.toggle('low', hp < p.maxHp * 0.3);
+    lvl.textContent = String(state.level);
+    xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
+    // The rift bar: kills towards the Chieftain, then his health while he's up.
+    const boss = state.rift.boss === null ? undefined : state.enemies.find(e => e.id === state.rift.boss);
+    rift.classList.toggle('boss', !!boss);
+    riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : state.rift.kills / state.rift.need * 100}%`;
+    riftText.textContent = boss ? 'Chieftain' : `Chieftain · ${state.rift.need - state.rift.kills} more`;
+    bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).chargeCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);
     bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));
@@ -164,7 +212,8 @@ async function start() {
     const th = state.phase === 'fight' ? threat(state) : null;
     bBlock.classList.toggle('cueing', !!th);
     bBlock.classList.toggle('now', !!th?.now);
-    bBlock.style.setProperty('--k', th ? String(Math.min(1, Math.max(0, (th.total - th.left) / (th.total - BLOCK.parryWindow)))) : '0');
+    const win = mods(state).parryWindow;
+    bBlock.style.setProperty('--k', th ? String(Math.min(1, Math.max(0, (th.total - th.left) / (th.total - win)))) : '0');
     blockLabel.textContent = th?.now ? 'NOW' : 'Block';
     view.marker(th?.id ?? null, !!th?.now);
     if (th?.now && cued !== th.id) { cued = th.id; sfx.cue(); buzz(8); }

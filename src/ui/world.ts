@@ -88,6 +88,7 @@ export class WorldView {
     };
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
     ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
     this.group.add(ground);
   }
 
@@ -136,6 +137,9 @@ export class WorldView {
             inst.setMatrixAt(n, m);
           });
           inst.computeBoundingSphere();
+          // Everything casts a shadow; flat things (floor tiles) receive them too.
+          inst.castShadow = kind !== 'floor_tile';
+          inst.receiveShadow = kind === 'floor_tile' || kind.startsWith('rubble');
           chunk.group.add(inst);
         }
       }

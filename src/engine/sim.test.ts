@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, respawn, step, threat } from './sim';
+import { choose, newGame, step, threat } from './sim';
+import { PERKS, RIFT, XP, mods, xpToNext } from './perks';
 import { zone } from './world';
 import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
@@ -188,23 +189,87 @@ describe('the world', () => {
     expect(run(s, secs(8)).s.player.hp).toBeGreaterThan(60);
   });
 
-  it('dying sends you back to the start at full health; awake camps fall asleep, cleared ones stay cleared', () => {
+  it('dying ends the run', () => {
     const s = arena(['brute', 0, -1.5]);
-    s.camps[2].status = 'awake'; s.camps[0].status = 'cleared';
     s.player.hp = 0;
     const dead = run(s, 1);
     expect(dead.events.some(e => e.type === 'die')).toBe(true);
-    const back = respawn(dead.s);
-    expect(back.player.hp).toBe(100);
-    expect(back.player.pos).toEqual(zone(1).start);
-    expect(back.camps[2].status).toBe('dormant');
-    expect(back.camps[0].status).toBe('cleared');
-    expect(back.enemies.filter(e => e.camp === 3)).toHaveLength(0);
+    expect(dead.s.phase).toBe('dead');
   });
 
   it('the sim is deterministic for a seed', () => {
     const a = run(newGame(42), 600, k => ({ move: { x: 0.2, z: -1 }, strike: k % 40 < 5 })).s;
     const b = run(newGame(42), 600, k => ({ move: { x: 0.2, z: -1 }, strike: k % 40 < 5 })).s;
     expect(a).toEqual(b);
+  });
+});
+
+describe('a run', () => {
+  const kill = (s: State) => { s.enemies[0].hp = 1; return run(s, secs(0.4), { strike: true }); };
+
+  it('starts at level 1; kills give XP', () => {
+    const s = arena(['goblin', 0, -1.2]);
+    expect(s.level).toBe(1);
+    const r = kill(s);
+    expect(r.s.xp).toBe(XP.goblin);
+    expect(r.s.kills).toBe(1);
+  });
+
+  it('a level-up offers three different upgrades and the fight waits until you pick one', () => {
+    const s = arena(['goblin', 0, -1.2], ['goblin', 3, -3]);
+    s.xp = xpToNext(1) - 1;
+    const r = kill(s);
+    expect(r.events.some(e => e.type === 'levelUp' && e.level === 2)).toBe(true);
+    expect(r.s.level).toBe(2);
+    expect(new Set(r.s.choices).size).toBe(3);
+    const frozen = run(r.s, 30, { move: { x: 1, z: 0 } }).s;
+    expect(frozen.player.pos).toEqual(r.s.player.pos);
+    const picked = choose(r.s, r.s.choices![0]);
+    expect(picked.choices).toBeNull();
+    expect(picked.perks[r.s.choices![0]]).toBe(1);
+  });
+
+  it('several level-ups at once offer their choices one after another', () => {
+    const s = arena(['brute', 0, -1.5]);
+    s.xp = 0; s.level = 1;
+    s.enemies[0].hp = 1;
+    const r = run(s, secs(0.4), { strike: true }); // a brute: 40 XP, exactly one level
+    expect(r.s.level).toBe(2);
+    const t = structuredClone(r.s); t.pending = 1;
+    const after = choose(t, t.choices![0]);
+    expect(after.choices).toHaveLength(3);
+    expect(after.pending).toBe(0);
+  });
+
+  it('upgrades do what they say: Vigour adds health, Might adds damage, maxed ones stop being offered', () => {
+    let s = arena(); s.choices = ['vigour', 'might', 'fury'];
+    s = choose(s, 'vigour');
+    expect(s.player.maxHp).toBe(125);
+    expect(s.player.hp).toBe(125);
+    s.choices = ['might', 'fury', 'swift']; s = choose(s, 'might');
+    expect(mods(s).damage).toBeCloseTo(1.2);
+    s.perks.fury = PERKS.fury.max;
+    for (let seed = 1; seed < 30; seed++) {
+      const t = structuredClone(s); t.seed = seed; t.choices = ['swift', 'crit', 'leech']; t.pending = 1;
+      expect(choose(t, 'swift').choices).not.toContain('fury');
+    }
+  });
+
+  it('the rift: enough kills and the Chieftain rises nearby; killing him gives a pile of XP and starts the bar again', () => {
+    const s = arena(['goblin', 0, -1.2]);
+    s.rift.kills = RIFT.first - 1;
+    let r = kill(s);
+    expect(r.events.some(e => e.type === 'bossRises')).toBe(true);
+    const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
+    expect(Math.hypot(boss.pos.x - r.s.player.pos.x, boss.pos.z - r.s.player.pos.z)).toBeLessThan(12);
+    expect(r.s.rift.boss).toBe(boss.id);
+    // Kills while he's up don't count.
+    r.s.choices = null;
+    const t = r.s; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
+    const xpBefore = t.xp, levelBefore = t.level;
+    r = run(t, secs(0.4), { strike: true });
+    expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
+    expect(r.s.level > levelBefore || r.s.xp > xpBefore).toBe(true);
+    expect(r.s.rift).toMatchObject({ kills: 0, need: RIFT.first + RIFT.more, boss: null, round: 1 });
   });
 });

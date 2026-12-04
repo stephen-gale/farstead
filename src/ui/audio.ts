@@ -56,6 +56,15 @@ export const sfx = {
   /** The parry window opening: a short bright tick. */
   cue() { tone('sine', 1320, 1320, 0.06, 0.12); },
   windup() { tone('sine', 220, 330, 0.25, 0.06); },
+  /** Level-up: our own fanfare, a bright rising arpeggio over a warm chord, with a shimmer on top. */
+  ding() {
+    [392, 523, 659, 784, 1047].forEach((f, k) => tone('triangle', f, f, 0.5, 0.2, k * 0.07));
+    [523, 659, 784].forEach(f => tone('sine', f, f, 1.4, 0.12, 0.35));
+    for (let k = 0; k < 6; k++) tone('sine', 2093 + k * 180, 2093 + k * 180, 0.25, 0.04, 0.4 + k * 0.06);
+  },
+  pick() { tone('triangle', 660, 990, 0.12, 0.2); },
+  /** The Chieftain rising: a low rumble and a horn-like swell. */
+  bossRises() { burst('lowpass', 300, 60, 1.6, 0.9); tone('sawtooth', 82, 98, 1.4, 0.18); tone('sawtooth', 123, 147, 1.4, 0.1); },
   clear() { [523, 659, 784, 1047].forEach((f, k) => tone('triangle', f, f, 0.35, 0.18, k * 0.09)); },
   die() { tone('sawtooth', 300, 60, 1.0, 0.25); burst('lowpass', 800, 80, 0.8, 0.5); },
 };

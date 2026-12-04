@@ -45,6 +45,7 @@ export class View {
   private playerFlash = 0;
   private cheer = false;
   private dead = false;
+  private sun!: THREE.DirectionalLight;
   private bang: THREE.Sprite;
   private trail: SwordTrail;
   private time = 0;
@@ -55,14 +56,21 @@ export class View {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.3;
+    // Shadows: one 1024 px map from the sun, following the warrior, so everything near you casts one.
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // A misty forest evening: soft sky light, a low warm sun, and fog that hides where the world stops loading.
     const mist = 0x8aa39c;
     this.scene.background = new THREE.Color(mist);
     this.scene.fog = new THREE.Fog(mist, 30, 56);
-    this.scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a5638, 1.9));
-    const sun = new THREE.DirectionalLight(0xffe2b8, 2.2);
-    sun.position.set(-6, 10, 4);
-    this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a5638, 1.45));
+    const sun = new THREE.DirectionalLight(0xffe2b8, 2.9);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 26, bottom: -14, near: 1, far: 70 });
+    sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
+    this.scene.add(sun, sun.target);
+    this.sun = sun;
     this.world = new WorldView(this.scene, seed);
     this.fx = new Fx(this.scene, this.camera, popLayer);
     this.player = makeFigure('knight');
@@ -93,7 +101,8 @@ export class View {
   }
 
   private blob(r: number) {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }));
+    // A faint contact shadow right under the feet; the sun casts the real one.
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.y = 0.015;
     this.scene.add(m);
     return m;
@@ -203,6 +212,10 @@ export class View {
     for (const [id, v] of this.enemies) if (!seen.has(id)) { this.removeEnemy(v); this.enemies.delete(id); }
 
     this.world.update(px, pz);
+    // The sun (and its shadow map) follows the warrior; snapped to texels so shadows don't shimmer as you move.
+    const snap = 40 / 1024, sx = Math.round(px / snap) * snap, sz = Math.round(pz / snap) * snap;
+    this.sun.position.set(sx - 12, 22, sz + 8);
+    this.sun.target.position.set(sx, 0, sz - 4);
     this.fx.update(realDt);
     this.updateCamera(px, pz, realDt);
     this.renderer.render(this.scene, this.camera);
@@ -298,7 +311,7 @@ export class View {
           const dir = new THREE.Vector3(e.pos.x - p.pos.x, 0, e.pos.z - p.pos.z).normalize();
           const where = at(e.pos.x, e.pos.z, 1);
           this.fx.sparksAt(where, dir, e.heavy ? 14 : 7, e.kind === 'overpower' ? 0xffd27a : 0xfff0c0);
-          this.fx.text(where, String(e.damage), e.kind === 'overpower' ? 'big gold' : e.heavy ? 'big' : '');
+          this.fx.text(where, e.crit ? `${e.damage}!` : String(e.damage), e.crit ? 'big crit' : e.kind === 'overpower' ? 'big gold' : e.heavy ? 'big' : '');
           if (e.kind === 'charge') { this.fx.ring(at(p.pos.x, p.pos.z), 1.6, 0xffe0a0, 0.35, 0.18); sfx.chargeHit(); }
           else sfx.hit(e.heavy);
           this.fx.kick(e.kind === 'overpower' ? 0.75 : e.heavy ? 0.4 : 0.18);
@@ -325,6 +338,10 @@ export class View {
           hitstop = Math.max(hitstop, 0.08); slowmo = true;
           break;
         case 'campCleared': sfx.clear(); this.cheer = true; break;
+        case 'xp': this.fx.text(at(e.pos.x, e.pos.z, 0.6), `+${e.amount} XP`, 'xp'); break;
+        case 'levelUp': sfx.ding(); buzz([20, 40, 60]); this.fx.ding(at(p.pos.x, p.pos.z, 0)); this.cheer = true; break;
+        case 'bossRises': sfx.bossRises(); buzz([80, 60, 120]); this.fx.kick(0.6); this.fx.ring(at(e.pos.x, e.pos.z), 3, 0x8a2aff, 1, 0.3); break;
+        case 'bossDown': this.fx.kick(0.8); this.fx.ring(at(e.pos.x, e.pos.z), 3.5, 0xffd040, 0.9, 0.35); break;
         case 'die': sfx.die(); buzz([60, 40, 120]); break;
       }
     }

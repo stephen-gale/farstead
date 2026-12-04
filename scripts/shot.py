@@ -22,6 +22,8 @@ with sync_playwright() as p:
     pg.goto(f'http://127.0.0.1:{port}/#autotest')
     pg.wait_for_selector('#go', timeout=60000)
     pg.screenshot(path='shots/title.png')
+    pg.click('#stats'); pg.wait_for_timeout(150); pg.screenshot(path='shots/stats.png'); pg.click('#back')
+    pg.click('#guide'); pg.wait_for_timeout(150); pg.screenshot(path='shots/guide.png'); pg.click('#back')
     pg.click('#go')
     pg.wait_for_timeout(2500)
     pg.screenshot(path='shots/room.png')
@@ -38,6 +40,12 @@ with sync_playwright() as p:
     # Installable: a manifest with icons, and a service worker in control.
     installable = pg.evaluate('''async () => { const r = await navigator.serviceWorker.getRegistration(); const m = await (await fetch('manifest.webmanifest')).json(); return !!r && m.icons.length >= 2; }''')
     print('installable:', installable)
+    # A level-up: the ding, then three upgrades to pick from.
+    pg.evaluate("__set(s => { s.xp = 39; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.rift.kills = 10; })")
+    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1 }]; })")
+    pg.keyboard.press('KeyJ'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding.png')
+    pg.wait_for_selector('.card', timeout=5000); pg.screenshot(path='shots/levelup.png')
+    pg.click('.card'); pg.wait_for_timeout(1800); pg.screenshot(path='shots/boss.png')
     pg.click('#pause'); pg.wait_for_timeout(200); pg.screenshot(path='shots/paused.png')
     pg.click('#abilities'); pg.wait_for_timeout(200); pg.screenshot(path='shots/abilities.png')
     pg.click('[data-slot="3"]'); pg.click('[data-pick="block"]'); pg.wait_for_timeout(200); pg.screenshot(path='shots/abilities-moved.png')

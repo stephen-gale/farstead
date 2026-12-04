@@ -39,6 +39,7 @@ export function makeFigure(key: ModelKey, height?: number): Figure {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     m.frustumCulled = false;
+    m.castShadow = true;
     const list = (Array.isArray(m.material) ? m.material : [m.material]).map(x => {
       const c = (x as THREE.MeshStandardMaterial).clone();
       c.emissive = new THREE.Color(0, 0, 0);

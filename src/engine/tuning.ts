@@ -89,3 +89,6 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
 /** At most this many enemies swing at you at once; the rest circle, waiting their turn. */
 export const ATTACKERS = 3;
 export const CIRCLE_DIST = 2.8;
+
+/** What each enemy is called on screen and in the guide. */
+export const ENEMY_NAMES: Record<EnemyType, string> = { goblin: 'Goblin', minion: 'Skeleton', brute: 'Brute', chieftain: 'Chieftain' };

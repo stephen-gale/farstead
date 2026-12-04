@@ -50,7 +50,7 @@ export function zone(seed: number): Zone {
     { id: 5, x: 6, z: -18, enemies: ['goblin', 'goblin', 'goblin', 'goblin', 'goblin', 'minion'] },
     { id: 6, x: -6, z: -40, enemies: ['brute', 'brute', 'goblin', 'goblin'] },
     { id: 7, x: 0, z: -60, enemies: ['minion', 'minion', 'minion', 'brute'] },
-    { id: 8, x: 0, z: -80, enemies: ['chieftain', 'minion', 'minion'], boss: true },
+    { id: 8, x: 0, z: -80, enemies: ['brute', 'minion', 'minion', 'minion'] },
     { id: 9, x: 40, z: 52, enemies: ['goblin', 'goblin', 'goblin', 'goblin', 'goblin'], side: true },
     { id: 10, x: -44, z: 8, enemies: ['minion', 'minion', 'minion', 'goblin'], side: true },
     { id: 11, x: 40, z: -30, enemies: ['brute', 'brute', 'minion'], side: true },

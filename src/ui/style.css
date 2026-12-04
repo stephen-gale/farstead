@@ -5,18 +5,30 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* HUD: health along the top, room number under it. */
-#hud { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 70px; pointer-events: none; }
+#hud { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 12px; right: 66px; pointer-events: none; display: grid; gap: 7px; }
+/* The rift bar: purple kills towards the Chieftain; red with his health once he's up. */
+#rift { position: relative; height: 16px; border-radius: 8px; background: #1a1024; border: 2px solid #4a2a6a; overflow: hidden; }
+#rift i { position: absolute; inset: 0; width: 0; background: linear-gradient(#b070ff, #6a2ac0); transition: width .2s; }
+#rift span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; text-shadow: 0 1px 2px #000; }
+#rift.boss { border-color: #7a2018; }
+#rift.boss i { background: linear-gradient(#ff5a3a, #a01a10); }
+/* Level badge, health and XP. */
+.me { display: flex; align-items: center; gap: 6px; width: min(260px, 100%); }
+.me b { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; color: #2a1400;
+  background: radial-gradient(circle at 40% 35%, #ffe08a, #c8881c); border: 2px solid #5a3400; }
+.me .bars { flex: 1; display: grid; gap: 3px; }
+.xp { height: 5px; border-radius: 3px; background: #1d1810; overflow: hidden; }
+.xp i { display: block; height: 100%; width: 0; background: #ffd040; transition: width .2s; }
 /* Pause: top right, 44 px. */
 #pause { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: 12px; width: 46px; height: 46px; border-radius: 12px; border: 2px solid #ffffff30;
   background: #0008; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; }
 #pause i { width: 6px; height: 18px; border-radius: 2px; background: #f4ecdc; }
 #pause.hidden { display: none; }
-.hp { position: relative; height: 18px; border-radius: 9px; background: #1d1018; border: 2px solid #3a2530; overflow: hidden; }
+.hp { position: relative; height: 15px; border-radius: 9px; background: #1d1018; border: 2px solid #3a2530; overflow: hidden; }
 .hp i { position: absolute; inset: 0; width: 100%; background: linear-gradient(#ff6a4a, #c22a1e); transition: width .15s; }
 .hp span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; text-shadow: 0 1px 2px #000; }
 .hp.low i { animation: lowhp .6s infinite alternate; }
 @keyframes lowhp { to { filter: brightness(1.6); } }
-#room { margin-top: 6px; font-size: 13px; color: #d9c9a8; text-shadow: 0 1px 3px #000; }
 
 /* Movement: drag anywhere above the buttons; a stick appears under the thumb. */
 #stickzone { position: fixed; left: 0; right: 0; top: 70px; bottom: 0; }
@@ -112,3 +124,32 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 /* Strike as the movement wheel: dragging it slides its face towards your thumb, with a ring round the edge. */
 #buttons .strike svg, #buttons .strike span { transform: translate(var(--wx, 0), var(--wy, 0)); transition: transform .06s; }
 #buttons .strike.steer { box-shadow: 0 0 0 4px #ffffff40, 0 4px 0 #0007; filter: none; }
+
+.pop.xp { color: #ffd870; font-size: 13px; }
+.pop.crit { color: #ff8a3a; font-size: 26px; }
+/* Level-up cards. */
+.cards { display: grid; gap: 10px; width: min(340px, 92vw); }
+#overlay .card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left;
+  min-height: 76px; padding: 10px 14px; border-radius: 14px; background: linear-gradient(#3a2e44, #241c2c); color: #f4ecdc; box-shadow: 0 4px 0 #120c18, inset 0 1px 0 #ffffff20; border: 2px solid #6a5478; }
+.card .picon { grid-row: span 2; }
+.card b { font-size: 17px; color: #ffe0a0; align-self: end; }
+.card span { font-size: 13px; color: #cdbfa6; font-weight: 500; align-self: start; }
+.card i { position: absolute; right: 12px; top: 8px; font-style: normal; font-size: 9px; color: #ffd040; letter-spacing: 2px; }
+#overlay .card { position: relative; }
+.picon { display: grid; place-items: center; border-radius: 8px; border: 2px solid #1a1010; box-shadow: inset 0 0 0 2px #ffffff35, inset 0 -6px 10px #0006, 0 2px 0 #0008; }
+.picon svg { width: 62%; height: 62%; fill: #fff; filter: drop-shadow(0 2px 1px #0008); }
+/* Stats and the run summary. */
+.statlist { display: grid; grid-template-columns: auto auto; gap: 8px 24px; font-size: 16px; color: #cdbfa6; font-weight: 500; text-align: left; }
+.statlist b { color: #ffe0a0; text-align: right; }
+/* The guide: scrolls, with Back pinned at the bottom. */
+#overlay.scroll { place-items: start center; align-content: start; overflow-y: auto; touch-action: pan-y; padding-bottom: 90px; }
+.guide { max-width: 520px; text-align: left; color: #e4d8c2; font-weight: 500; font-size: 14px; line-height: 1.45; }
+.guide h2 { color: #ffe0a0; font-size: 26px; margin: 8px 0 4px; } .guide h3 { color: #ffd070; margin: 18px 0 6px; font-size: 17px; }
+.guide ul { margin: 0; padding-left: 18px; } .guide li { margin: 3px 0; } .guide b { color: #fff; }
+.guide table { border-collapse: collapse; width: 100%; font-size: 12px; } .guide th, .guide td { padding: 5px 6px; border-bottom: 1px solid #ffffff18; text-align: left; vertical-align: top; }
+.guide th { color: #ffd070; }
+#overlay button.sticky { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 16px); left: 50%; transform: translateX(-50%); }
+
+/* On the home screens the fight's HUD and buttons step aside. */
+body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
+#overlay.scroll { background: #0b0910f2; }

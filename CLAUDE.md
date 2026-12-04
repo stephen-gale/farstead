@@ -1,7 +1,7 @@
 # Working on warrior
 
-A mobile 3D hack-and-slash prototype, played **one-handed in portrait**: clear each room of enemies to open the door to
-the next (Archero-style). One thumb handles everything: Strike (auto-aimed), Block (parry on the NOW cue), Charge
+A mobile 3D hack-and-slash prototype, played **one-handed in portrait**, in one open world (Gloomwood, streamed in chunks).
+Runs start at level 1: kills give XP, each level offers three upgrades (Archero-style), and a rift bar summons the boss. One thumb handles everything: Strike (auto-aimed), Block (parry on the NOW cue), Charge
 and Overpower, and dragging to move; the warrior never moves or attacks on his own. Not twitchy: the grind is the game, kept enticing. Uses the models from Dungeon Healer (`stephen-gale/healer`).
 Design and tuning notes: `docs/design.md`.
 
@@ -18,9 +18,12 @@ Design and tuning notes: `docs/design.md`.
   every control reachable by one thumb: a Diablo Immortal-style cluster in the bottom-right corner (big Strike, ability
   slots round it, positions in `src/ui/layout.ts`, chosen in Pause → Abilities); drag above it to move.
 - Run `npm test` before shipping, and check visual changes with `npm run shot` (builds, plays a few seconds headlessly
-  at 393 × 744, screenshots into `shots/`). `#autotest` in the URL exposes `__game()`, `__set(fn)` and `__room(n)`.
+  at 393 × 744, screenshots into `shots/`). `#autotest` in the URL exposes `__game()`, `__set(fn)` and `__tp(x, z)`.
+- Keep the player's guide `docs/guide.md` up to date with every change to abilities, upgrades, enemies or how a run
+  works (it's shown in the app under Guide; `src/engine/guide.test.ts` checks upgrades and enemies match the code).
 - 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (KayKit Adventurers and
-  Skeletons on GitHub, Quaternius raw files on the healer repo's `models` branch). Keep every pack collected.
+  Skeletons, Medieval Hexagon and Dungeon Remastered on GitHub, Quaternius raw files on the healer repo's `models`
+  branch); scenery goes to `public/models/props/`. Keep every pack collected.
 - Installable as an app: `public/manifest.webmanifest`, icons in `public/icons/` (rendered from the knight's own sword
   model by `python3 scripts/make-icon.py`, so they match the chunky low-poly style), and `public/sw.js` (offline, cache
   first then refresh). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`; `npm run shot`

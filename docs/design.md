@@ -19,6 +19,21 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
   **NOW**, the "!" turns gold, with a tick and a buzz. Press then to parry.
 
+## The world and a run
+- **Gloomwood:** one open zone (200 × 200 m) instead of rooms. A path winds north from the start past camps to old
+  ruins; side trails lead to more camps. Scenery (KayKit Medieval Hexagon and Dungeon Remastered) is generated cell by
+  cell from a fixed seed and streamed in 16 m chunks around you (`src/engine/world.ts`, `src/ui/world.ts`).
+- **Camps** wake as you approach (their enemies rise), notice you within 8.5 m, give up and walk home beyond 22 m,
+  and come back a minute after being cleared once you're out of sight.
+- **A run** starts at level 1. Kills give XP; each level-up plays our own golden "ding" (pillar of light, fanfare)
+  and offers three upgrades, Archero-style (`src/engine/perks.ts`; they stack, each has a maximum). The fight waits
+  while you pick.
+- **The rift bar** at the top counts kills towards the Chieftain (40 for the first, 20 more each time). When it fills
+  he rises near you and the bar shows his health; killing him gives 300 XP (loot later). Dying ends the run.
+- Health comes back after 5 s out of the fight. Sun shadows from everything near you (one 1024 px map that follows you).
+- **Home:** Start run, Stats (time played in runs, enemies defeated; more is tracked in `src/ui/stats.ts`), Guide
+  (`docs/guide.md`, shown in the app; a test keeps it in step with the upgrades and enemies).
+
 ## Combat rules (numbers in `src/engine/tuning.ts`)
 - **Strike:** hold for the three-hit combo (10, 10, 18), auto-aimed at the nearest enemy. Each swing lunges towards the target, stopping at arm's length.
 - **Charge:** 5 s cooldown. Rushes the nearest enemy within 9 m (invulnerable while charging), hits everything within
@@ -41,7 +56,7 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 - Fixed 60 Hz simulation with interpolated rendering, so movement stays smooth on 90/120 Hz screens.
 - Synthesised sound effects (no files): swing whooshes, thumps, a metallic ring on a parry.
 
-## Rooms
+## Rooms (replaced by the open world)
 Five rooms that loop, enemies getting 15% more health each time round. Clearing a room raises the portcullis; walk
 through it for the next room and a quarter of your health back. Death restarts from room 1.
 
@@ -62,6 +77,7 @@ game's own-names rule.
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | One open world (Gloomwood) streamed in chunks instead of rooms. Runs start at level 1 with XP, a ding and three upgrades per level; a rift bar summons the Chieftain. Home screen with Start run, Stats and Guide. Strike doubles as a movement wheel. Shadows. |
 | 2026-12-04 | Like Diablo Immortal: the cluster sits bottom right, characters are small on screen (camera pulled back, bigger room), and swings leave a subtle fiery swoosh. |
 | 2026-12-04 | Controls follow Diablo Immortal: a big Strike in the middle with ability slots round it; Pause → Abilities chooses which ability goes in which slot. |
 | 2026-12-04 | The warrior doesn't move or attack on his own: Strike is back as a held button (auto-aimed). Pause button; the start screen is just Start run, no how-to-play. Icon: the knight's sword with an extremely thick blade. |

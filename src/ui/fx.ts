@@ -1,7 +1,7 @@
 // Screen effects: sparks, slash arcs, ground rings, floating damage numbers and camera shake.
 import * as THREE from 'three';
 
-interface Spark { mesh: THREE.Mesh; vel: THREE.Vector3; life: number; max: number }
+interface Spark { mesh: THREE.Mesh; vel: THREE.Vector3; life: number; max: number; float?: boolean }
 interface Fade { mesh: THREE.Mesh; life: number; max: number; grow: number; opacity: number; spin?: number }
 
 export class Fx {
@@ -63,13 +63,47 @@ export class Fx {
     setTimeout(() => el.remove(), 900);
   }
 
+  /** The level-up "ding": a golden pillar of light round the warrior, a burst ring and sparks drifting up. */
+  ding(pos: THREE.Vector3) {
+    const geo = new THREE.CylinderGeometry(1.1, 1.1, 7, 32, 1, true);
+    geo.translate(0, 3.5, 0);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { t: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float t; varying vec2 vUv; void main() { float a = (1.0 - vUv.y) * (1.0 - t) * (0.55 + 0.45 * sin(vUv.x * 40.0 + t * 20.0)); gl_FragColor = vec4(vec3(1.0, 0.85, 0.4) * a, a); }',
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    });
+    const pillar = new THREE.Mesh(geo, mat);
+    pillar.position.set(pos.x, 0, pos.z);
+    this.scene.add(pillar);
+    const start = performance.now();
+    const tick = () => {
+      const t = (performance.now() - start) / 1400;
+      mat.uniforms.t.value = t;
+      pillar.scale.set(1 + t * 0.6, 1, 1 + t * 0.6);
+      if (t < 1) requestAnimationFrame(tick); else { this.scene.remove(pillar); geo.dispose(); mat.dispose(); }
+    };
+    requestAnimationFrame(tick);
+    this.ring(pos, 2.2, 0xffd060, 0.6, 0.25);
+    this.ring(pos, 1.2, 0xfff2b0, 0.45, 0.15);
+    for (let k = 0; k < 24; k++) {
+      const m = new THREE.Mesh(this.sparkGeo, new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true }));
+      const a = Math.random() * Math.PI * 2, r = 0.4 + Math.random() * 0.8;
+      m.position.set(pos.x + Math.sin(a) * r, 0.2 + Math.random() * 1.5, pos.z + Math.cos(a) * r);
+      const v = new THREE.Vector3(Math.sin(a) * 0.4, 3 + Math.random() * 3, Math.cos(a) * 0.4);
+      m.lookAt(m.position.clone().add(v));
+      this.scene.add(m);
+      this.sparks.push({ mesh: m, vel: v, life: 1 + Math.random() * 0.5, max: 1.5, float: true });
+    }
+  }
+
   /** Camera shake: trauma decays, and the shake is its square, so big hits jolt and small ones tick. */
   kick(amount: number) { this.trauma = Math.min(1, this.trauma + amount); }
 
   update(dt: number) {
     for (const s of this.sparks) {
       s.life -= dt;
-      s.vel.y -= 14 * dt;
+      if (!s.float) s.vel.y -= 14 * dt;
       s.mesh.position.addScaledVector(s.vel, dt);
       (s.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, s.life / s.max);
       if (s.life <= 0) { this.scene.remove(s.mesh); (s.mesh.material as THREE.Material).dispose(); }

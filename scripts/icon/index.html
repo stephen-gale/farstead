@@ -1,0 +1,42 @@
+<!doctype html>
+<!-- Renders the app icon from the knight's own sword model: `npm run icon` (see scripts/make-icon.py). -->
+<html><body style="margin:0;background:transparent"><canvas id="c" width="512" height="512"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(512, 512, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.7;
+const scene = new THREE.Scene();
+// Background: the game's dark dungeon red, lighter in the middle.
+const bg = document.createElement('canvas'); bg.width = bg.height = 512;
+const g = bg.getContext('2d'), grad = g.createRadialGradient(256, 210, 20, 256, 256, 380);
+grad.addColorStop(0, '#6a2420'); grad.addColorStop(1, '#140a0e'); g.fillStyle = grad; g.fillRect(0, 0, 512, 512);
+void bg;
+scene.add(new THREE.HemisphereLight(0xfff0dc, 0x302838, 1.6));
+const key = new THREE.DirectionalLight(0xfff2e0, 3.4); key.position.set(-4, 5, 5); scene.add(key);
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/knight.glb');
+const sword = gltf.scene.getObjectByName('1H_Sword');
+sword.removeFromParent();
+sword.position.set(0, 0, 0); sword.rotation.set(0, 0, 0); sword.scale.set(1, 1, 1);
+sword.updateMatrixWorld(true);
+const pivot = new THREE.Group(); pivot.add(sword); scene.add(pivot);
+// Centre it, stand it diagonally, and fit it to the frame.
+const box = new THREE.Box3().setFromObject(sword), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+sword.position.sub(mid);
+const long = Math.max(size.x, size.y, size.z);
+const axis = size.y === long ? 'y' : size.x === long ? 'x' : 'z';
+if (axis === 'x') sword.parent.rotation.z = Math.PI / 2;
+if (axis === 'z') sword.parent.rotation.x = Math.PI / 2;
+const outer = new THREE.Group(); scene.remove(pivot); outer.add(pivot); scene.add(outer);
+outer.rotation.z = -Math.PI / 4; outer.rotation.x = 0.25; outer.rotation.y = 0.35;
+// The outline and background are added afterwards (scripts/make-icon.py), around the transparent render.
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -50, 50);
+const half = long * 0.5; cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half; cam.updateProjectionMatrix();
+cam.position.set(0, 0, 10); cam.lookAt(0, 0, 0);
+renderer.render(scene, cam);
+window.done = true;
+</script></body></html>

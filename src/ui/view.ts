@@ -211,7 +211,7 @@ export class View {
       case 'spawn': {
         v.spawnT += dt;
         if (c.spawn) scrub(f, c.spawn, Math.min(3.5, v.spawnT / d.spawn * 2.2), 0);
-        else { f.body.scale.setScalar(1); loop(f, c.idle, 0); }
+        else loop(f, c.idle, 0);
         f.root.scale.setScalar(c.spawn ? 1 : Math.min(1, 0.3 + v.spawnT / d.spawn));
         break;
       }

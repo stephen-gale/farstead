@@ -8,7 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export type ModelKey = 'knight' | 'goblin' | 'minion' | 'brute' | 'blade' | 'axe';
 const KEYS: ModelKey[] = ['knight', 'goblin', 'minion', 'brute', 'blade', 'axe'];
 /** Height in metres each model is scaled to. */
-const HEIGHT: Partial<Record<ModelKey, number>> = { knight: 1.9, goblin: 1.05, minion: 1.8, brute: 2.4 };
+const HEIGHT: Partial<Record<ModelKey, number>> = { knight: 1.9, goblin: 1.9, minion: 1.8, brute: 2.4 };
 
 const loaded = new Map<ModelKey, GLTF>();
 

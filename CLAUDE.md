@@ -19,7 +19,8 @@ Design and tuning notes: `docs/design.md`.
   at 393 × 744, screenshots into `shots/`). `#autotest` in the URL exposes `__game()`, `__set(fn)` and `__room(n)`.
 - 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (KayKit Adventurers and
   Skeletons on GitHub, Quaternius raw files on the healer repo's `models` branch). Keep every pack collected.
-- Installable as an app: `public/manifest.webmanifest`, icons in `public/icons/`, and `public/sw.js` (offline, cache
+- Installable as an app: `public/manifest.webmanifest`, icons in `public/icons/` (rendered from the knight's own sword
+  model by `python3 scripts/make-icon.py`, so they match the chunky low-poly style), and `public/sw.js` (offline, cache
   first then refresh). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`; `npm run shot`
   checks it's still installable.
 - Uses UK English.

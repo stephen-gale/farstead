@@ -52,7 +52,7 @@ const MODELS = {
   knight: {
     src: adv('Knight'), drop: ['1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield', 'Spike_Shield', '2H_Sword'],
     clips: ['Idle', 'Running_A', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop',
-      '1H_Melee_Attack_Stab', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer'],
+      '1H_Melee_Attack_Stab', '2H_Melee_Attack_Chop', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer'],
   },
   minion: {
     src: skel('Skeleton_Minion'),

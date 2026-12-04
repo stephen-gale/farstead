@@ -2,7 +2,7 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has the rift (camps cleared towards the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, type EnemyType, type Swing } from './tuning';
+import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, type EnemyType, type Swing } from './tuning';
 import type { State } from './types';
 
 /** Everything that can change how the character plays, in plain units. Talents set them, and so do gear's stats. */
@@ -24,6 +24,11 @@ export interface Effects {
   cleave?: number; // 1: Strike swings much wider and further
   shock?: number; // 1: Charge stuns everything near where you land
   sweep?: number; // 1: Overpower hits everything around you
+  rageGain?: number; // +fraction rage from everything
+  rageCost?: number; // rage abilities cost this much less
+  rageDamage?: number; // +fraction damage while you have at least half your rage
+  rageHeal?: number; // a rage ability heals this fraction of max health
+  rampage?: number; // 1: a rage ability that hits three or more enemies gives some rage back
 }
 export type Effect = keyof Effects;
 
@@ -37,6 +42,12 @@ export interface Talent {
  *  single-point talents at the heart of the tree change an ability. */
 export const TALENTS: Talent[] = [
   { id: 'cruelty', name: 'Cruelty', text: '+2% chance to crit', max: 5, tier: 0, col: 0, fx: { crit: 0.02 } },
+  // The rage column: talents for rage and whichever rage ability you use.
+  { id: 'wrath', name: 'Unbridled Wrath', text: '+10% rage from everything', max: 5, tier: 0, col: 3, fx: { rageGain: 0.1 } },
+  { id: 'focus', name: 'Focused Rage', text: 'Rage abilities cost 4 less', max: 3, tier: 1, col: 3, fx: { rageCost: 4 } },
+  { id: 'battleFury', name: 'Battle Fury', text: '+4% damage while at half rage or more', max: 3, tier: 2, col: 3, fx: { rageDamage: 0.04 } },
+  { id: 'fervour', name: 'Fervour', text: 'Rage abilities heal 6% of max health', max: 2, tier: 3, col: 3, fx: { rageHeal: 0.06 } },
+  { id: 'rampage', name: 'Rampage', text: 'A rage ability that hits 3+ enemies refunds 15 rage', max: 1, tier: 4, col: 3, fx: { rampage: 1 } },
   { id: 'toughness', name: 'Toughness', text: '+8 max health', max: 5, tier: 0, col: 1, fx: { hp: 8 } },
   { id: 'impCharge', name: 'Improved Charge', text: 'Charge: 10% shorter cooldown, +25% damage', max: 2, tier: 0, col: 2, fx: { chargeCd: 0.1, chargeDamage: 0.25 } },
   { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 3, tier: 1, col: 0, fx: { leech: 1 } },
@@ -125,7 +136,8 @@ export const mods = (s: State) => {
   const frenzy = buff(s, 'frenzy');
   return {
     /** Everything you deal is multiplied by `out` (gear and level, Shrine of Power); everything you take by `taken`. */
-    out: (1 + f(s, 'damage') + LEVEL.damage * (s.level - 1)) * (buff(s, 'power') ? SHRINE.power.damage : 1),
+    out: (1 + f(s, 'damage') + LEVEL.damage * (s.level - 1)) * (buff(s, 'power') ? SHRINE.power.damage : 1)
+      * ((s.player?.rage ?? 0) >= RAGE.max / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
     speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),
     move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
@@ -139,6 +151,9 @@ export const mods = (s: State) => {
     overpower: OVERPOWER.damage * (1 + f(s, 'overpower')),
     sweep: f(s, 'sweep') > 0,
     thorns: f(s, 'thorns'),
+    rageGain: 1 + f(s, 'rageGain'),
+    clapCost: Math.max(10, THUNDERCLAP.cost - f(s, 'rageCost')),
+    rageHeal: f(s, 'rageHeal'), rampage: f(s, 'rampage') > 0,
     regenAfter: Math.max(1.5, PLAYER.regenAfter - 2.4 * f(s, 'regen')), regen: PLAYER.regen * (1 + f(s, 'regen')),
   };
 };

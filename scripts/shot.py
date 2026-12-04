@@ -51,6 +51,11 @@ with sync_playwright() as p:
     pg.evaluate("__set(s => { const e = s.enemies.find(e => e.state === 'windup'); if (e) e.t = 0.25; })")
     pg.wait_for_timeout(60); pg.screenshot(path='shots/now.png')
     pg.keyboard.press('KeyK'); pg.wait_for_timeout(300); pg.screenshot(path='shots/parry.png')
+    # Rage and Thunderclap: enough rage, the button glowing, then the slam.
+    pg.evaluate("__set(s => { s.player.rage = 70; s.player.sinceHit = 0; })"); pg.wait_for_timeout(150); pg.screenshot(path='shots/rage.png')
+    pg.keyboard.press('KeyU'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
+    pg.wait_for_timeout(120); pg.screenshot(path='shots/clap.png')
+    pg.wait_for_timeout(500); pg.screenshot(path='shots/clap-after.png')
     box = pg.locator('#b-strike').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
     pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx - 30, cy - 30, steps=5); pg.wait_for_timeout(200); pg.screenshot(path='shots/wheel.png'); pg.mouse.up()
     # Installable: a manifest with icons, and a service worker in control.

@@ -2,7 +2,7 @@
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
-import { ENEMIES, OVERPOWER, type EnemyType } from '../engine/tuning';
+import { ENEMIES, OVERPOWER, THUNDERCLAP, type EnemyType } from '../engine/tuning';
 import { zone } from '../engine/world';
 import type { Enemy, GameEvent, Shot, State } from '../engine/types';
 import { buzz, sfx } from './audio';
@@ -250,8 +250,9 @@ export class View {
     const a = p1.action;
     const sw = a.kind === 'swing' ? swingFor(cur, a.step) : null;
     const swinging = sw && a.kind === 'swing' ? a.t > sw.windup * 0.4 && a.t < sw.windup + sw.active + sw.recover * 0.45
-      : a.kind === 'overpower' ? a.t > OVERPOWER.windup * 0.4 && a.t < OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover * 0.4 : false;
-    this.trail.update(realDt, swinging, a.kind === 'overpower' ? 1 : a.kind === 'swing' && a.step === 2 ? 0.35 : 0);
+      : a.kind === 'overpower' ? a.t > OVERPOWER.windup * 0.4 && a.t < OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover * 0.4
+      : a.kind === 'clap' ? a.t > THUNDERCLAP.windup * 0.4 && a.t < THUNDERCLAP.windup + 0.08 : false;
+    this.trail.update(realDt, swinging, a.kind === 'overpower' || a.kind === 'clap' ? 1 : a.kind === 'swing' && a.step === 2 ? 0.35 : 0);
     this.drawLoot(cur, realDt);
     this.drawShrines(cur, px, pz, realDt);
     this.drawShots(prev, cur, alpha, realDt);
@@ -298,6 +299,11 @@ export class View {
     }
     if (a.kind === 'overpower') {
       scrub(f, OVERPOWER.clip, clipTime(a.t, OVERPOWER.windup, OVERPOWER.active + OVERPOWER.recover, OVERPOWER.clipFrom, OVERPOWER.clipImpact, OVERPOWER.clipTo), 0.04);
+      return;
+    }
+    if (a.kind === 'clap') {
+      const c = THUNDERCLAP;
+      scrub(f, c.clip, clipTime(a.t, c.windup, c.recover, c.clipFrom, c.clipImpact, c.clipTo), 0.04);
       return;
     }
     if (a.kind === 'charge') { scrub(f, 'Blocking', 0.4, 0.05); return; }
@@ -417,6 +423,18 @@ export class View {
           this.fx.text(at(p.pos.x, p.pos.z, 1.6), e.item.name, 'loot');
           break;
         }
+        case 'thunderclap': {
+          // The slam: a crack of thunder, a bright shockwave out to its full reach, dust and sparks, a big shake.
+          sfx.thunderclap(); buzz([40, 30, 60]); this.fx.kick(0.85);
+          const c = at(e.pos.x, e.pos.z, 0);
+          this.fx.ring(c, e.radius, 0xbfe0ff, 0.5, 0.45);
+          this.fx.ring(c, e.radius * 0.65, 0xffffff, 0.4, 0.3);
+          this.fx.ring(c, 1.2, 0xfff2c0, 0.3, 0.25);
+          this.fx.sparksAt(at(e.pos.x, e.pos.z, 0.3), new THREE.Vector3(0, 0.6, 0), 30, 0xd8ecff);
+          for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; this.fx.bolt(at(e.pos.x, e.pos.z, 2.2), at(e.pos.x + Math.sin(a) * e.radius * 0.8, e.pos.z + Math.cos(a) * e.radius * 0.8, 0.1)); }
+          break;
+        }
+        case 'noRage': sfx.noRage(); break;
         case 'overpower': sfx.overpower(); break;
         case 'windup': if (this.enemies.get(e.id)?.type === 'brute') sfx.windup(); break;
         case 'hurt': sfx.hurt(); buzz(40); this.playerFlash = 0.15; this.fx.kick(0.35); this.fx.text(at(p.pos.x, p.pos.z), `-${e.damage}`, 'hurt');

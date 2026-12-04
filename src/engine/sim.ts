@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, SHOT, SLOWED, TICK, type EnemyType,
+  AIM_RANGE, ATTACKERS, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, SHOT, SLOWED, THUNDERCLAP, TICK, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, RIFT, SHRINE, XP, addFx, runScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -20,7 +20,7 @@ const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn';
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
-    blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1 };
+    blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1, rage: 0, sinceHit: 99 };
 }
 
 /** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
@@ -162,9 +162,13 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   p.calm += TICK;
   const m = mods(s);
   if (p.calm > m.regenAfter && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + m.regen * TICK);
+  // Rage drains once you've neither hit nor been hit for a while.
+  p.sinceHit += TICK;
+  if (p.sinceHit > RAGE.drainAfter && p.calm > RAGE.drainAfter) p.rage = Math.max(0, p.rage - RAGE.drain * TICK);
   const a = p.action;
-  // Block works any time except mid-charge or mid-overpower, cutting a swing short, so the cue can always be answered.
-  const busy = a.kind === 'charge' || a.kind === 'overpower';
+  // Block works any time except mid-charge, mid-overpower or mid-Thunderclap, cutting a swing short, so the cue can
+  // always be answered.
+  const busy = a.kind === 'charge' || a.kind === 'overpower' || a.kind === 'clap';
 
   // Block: hold to block.
   const wasBlocking = p.blocking;
@@ -176,16 +180,25 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   if ((p.blocking || p.sincePress === 0) && (a.kind === 'swing' || a.kind === 'recover')) p.action = { kind: 'none' };
 
   // Start actions.
-  if (input.overpower && p.overpowerT > 0 && !(p.action.kind === 'charge')) {
+  const free = p.action.kind !== 'charge' && p.action.kind !== 'overpower' && p.action.kind !== 'clap';
+  if (input.thunderclap && free && p.rage < m.clapCost) ev.push({ type: 'noRage' });
+  if (input.thunderclap && free && p.rage >= m.clapCost) {
+    // Thunderclap (the rage ability): spend the rage, slam the ground.
+    p.rage -= m.clapCost;
+    p.action = { kind: 'clap', t: 0, hit: false };
+    p.blocking = false; p.queued = false;
+    if (m.rageHeal) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * m.rageHeal); // Fervour
+  } else if (input.overpower && p.overpowerT > 0 && !(p.action.kind === 'charge') && p.action.kind !== 'clap') {
     const t = pickTarget(s, AIM_RANGE + 1, aim);
     p.action = { kind: 'overpower', t: 0, target: t?.id ?? null, hit: false };
     p.overpowerT = 0; p.blocking = false; p.queued = false;
     ev.push({ type: 'overpower' });
-  } else if (input.charge && p.chargeCd <= 0 && p.action.kind !== 'charge' && p.action.kind !== 'overpower') {
+  } else if (input.charge && p.chargeCd <= 0 && free) {
     const t = pickTarget(s, CHARGE.range, aim);
     const dir = t ? norm(sub(t.pos, p.pos)) : dirOf(aim);
     p.action = { kind: 'charge', t: 0, target: t?.id ?? null, dir, hit: false };
     p.chargeCd = m.chargeCd; p.blocking = false; p.queued = false; p.facing = angleOf(dir);
+    addRage(s, RAGE.charge);
     ev.push({ type: 'charge' });
   } else if (input.strike && !p.blocking) {
     // Strike: swing at the nearest enemy (auto-aimed); holding it chains the combo.
@@ -234,6 +247,23 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
       if (m.sweep) ev.push({ type: 'shock', pos: { ...p.pos }, radius: OVERPOWER.range + 1 });
     }
     if (act.t >= OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover) p.action = { kind: 'none' };
+  } else if (act.kind === 'clap') {
+    const c = THUNDERCLAP;
+    act.t += TICK; damp(p, 0.6);
+    if (!act.hit && act.t >= c.windup) {
+      act.hit = true;
+      ev.push({ type: 'thunderclap', pos: { ...p.pos }, radius: c.radius });
+      let hits = 0;
+      for (const e of s.enemies) {
+        if (!targetable(e) || len(sub(e.pos, p.pos)) > c.radius + ENEMIES[e.type].radius) continue;
+        damageEnemy(s, e, c.damage, norm(sub(e.pos, p.pos)), c.knock, true, 'clap', hits ? 0 : c.hitstop, ev);
+        hits++;
+        // Stunned, except the Chieftain, who only takes the damage.
+        if (alive(e) && e.type !== 'chieftain') { e.state = 'stunned'; e.t = c.stun; e.token = false; }
+      }
+      if (m.rampage && hits >= 3) p.rage = Math.min(RAGE.max, p.rage + 15);
+    }
+    if (act.t >= c.windup + c.recover) p.action = { kind: 'none' };
   } else if (act.kind === 'recover') {
     act.t += TICK; damp(p, 0.8);
     if (act.t >= act.dur) p.action = { kind: 'none' };
@@ -297,10 +327,12 @@ function updateShots(s: State, ev: GameEvent[]) {
       } else if (p.blocking) {
         const dmg = Math.round(sh.damage * (1 - m.blockReduce) * m.taken);
         p.hp -= dmg; p.calm = 0; p.facing = angleOf({ x: -sh.vel.x, z: -sh.vel.z });
+        addRage(s, RAGE.blocked + dmg * RAGE.taken);
         ev.push({ type: 'blocked', id: sh.owner, damage: dmg });
       } else {
         const dmg = Math.round(sh.damage * m.taken);
         p.hp -= dmg; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
+        addRage(s, dmg * RAGE.taken);
         ev.push({ type: 'hurt', damage: dmg }, { type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
       }
     }
@@ -415,8 +447,13 @@ function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
   }
 }
 
+/** Add rage (Unbridled Wrath adds more), up to the most you can hold. */
+function addRage(s: State, amount: number) {
+  s.player.rage = Math.min(RAGE.max, s.player.rage + amount * mods(s).rageGain);
+}
+
 function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number, heavy: boolean, kind: HitKind, hitstop: number, ev: GameEvent[]) {
-  const d = ENEMIES[e.type], m = mods(s);
+  const d = ENEMIES[e.type], m = mods(s), base = damage;
   aggroCamp(s, e.camp);
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
@@ -424,6 +461,8 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   damage = Math.round(damage * m.out * (crit ? m.critMult : 1));
   if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   e.hp -= damage;
+  // Rage from what you deal (Thunderclap and shrine lightning don't build it).
+  if (kind !== 'clap' && kind !== 'zap') { addRage(s, base * RAGE.dealt); s.player.sinceHit = 0; }
   const k = knock * d.knockScale;
   e.knock = { x: e.knock.x + dir.x * k, z: e.knock.z + dir.z * k };
   ev.push({ type: 'hit', id: e.id, damage, pos: { ...e.pos }, heavy: heavy || crit, hitstop: crit ? Math.max(hitstop, 0.07) : hitstop, kind, crit });
@@ -549,6 +588,7 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
       const away = norm(sub(e.pos, p.pos));
       e.knock = { x: away.x * 3 * d.knockScale, z: away.z * 3 * d.knockScale };
       p.overpowerT = OVERPOWER.window;
+      addRage(s, RAGE.parry);
       ev.push({ type: 'parry', id: e.id, pos: { ...e.pos } }, { type: 'overpowerReady' });
       return;
     }
@@ -558,6 +598,7 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
     if (m.thorns) damageEnemy(s, e, m.thorns, norm(sub(e.pos, p.pos)), 1, false, 'thorns', 0, ev);
     const away = norm(sub(p.pos, e.pos)), push = d.poise ? 4 : 1.5;
     p.vel = { x: p.vel.x + away.x * push, z: p.vel.z + away.z * push };
+    addRage(s, RAGE.blocked + dmg * RAGE.taken);
     ev.push({ type: 'blocked', id: e.id, damage: dmg });
     return;
   }
@@ -565,6 +606,7 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
   p.hp -= dmg; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
   const away = norm(sub(p.pos, e.pos)), push = d.poise ? 6 : 2;
   p.vel = { x: p.vel.x + away.x * push, z: p.vel.z + away.z * push };
+  addRage(s, dmg * RAGE.taken);
   ev.push({ type: 'hurt', damage: dmg });
 }
 

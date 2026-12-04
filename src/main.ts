@@ -19,9 +19,9 @@ import { View } from './ui/view';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
-const hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
-const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike');
-const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp };
+const rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
+const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
+const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
 /** The paper doll's warrior: a chunky knight in silhouette, sword and shield. */
 const KNIGHT = `<svg class="knight" viewBox="0 0 100 150"><defs><linearGradient id="kn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5a80"/><stop offset="1" stop-color="#2a2236"/></linearGradient></defs>
   <g fill="url(#kn)" stroke="#8a78a4" stroke-width="1.5" stroke-linejoin="round">
@@ -37,7 +37,7 @@ function dressButtons() {
   bStrike.setAttribute('aria-label', NAMES.strike);
   for (const a of ABILITIES) {
     const el = abilityBtn[a.id];
-    el.querySelectorAll('svg, span').forEach(n => n.remove());
+    el.querySelectorAll(':scope > svg, :scope > span').forEach(n => n.remove());
     // Big icons, no labels; Block keeps a hidden label that shows NOW in the parry window.
     el.insertAdjacentHTML('beforeend', `${ICONS[a.id]}${a.id === 'block' ? '<span id="blocklabel"></span>' : ''}`);
     el.setAttribute('aria-label', NAMES[a.id]);
@@ -71,7 +71,7 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
-  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: bBlock, charge: bCharge, overpower: bOp });
+  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap });
   controls.onFirstTouch = unlockAudio;
   const resize = () => view.resize(innerWidth, innerHeight);
   addEventListener('resize', resize); resize();
@@ -211,7 +211,7 @@ async function start() {
     const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = talent(picked)!;
     const tiers = [...new Set(TALENTS.map(x => x.tier))].sort((a, b) => a - b);
     show(`<h1>Talents</h1><small class="hint">${free} point${free === 1 ? '' : 's'} to spend</small>
-      <div class="tree">${tiers.map(tier => `<div class="tier${tierOpen(t, tier) ? '' : ' locked'}">${[0, 1, 2].map(col => {
+      <div class="tree">${tiers.map(tier => `<div class="tier${tierOpen(t, tier) ? '' : ' locked'}">${[0, 1, 2, 3].map(col => {
         const x = TALENTS.find(y => y.tier === tier && y.col === col);
         if (!x) return '<span></span>';
         const r = t[x.id] ?? 0;
@@ -318,6 +318,7 @@ async function start() {
             if (e.type === 'campCleared') showBanner('Camp cleared');
             if (e.type === 'levelUp') { showBanner(`Level ${e.level}`); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
+            if (e.type === 'noRage') { bClap.classList.remove('nope'); void bClap.offsetWidth; bClap.classList.add('nope'); }
             if (e.type === 'pickup') {
               const where = addItem(profile, e.item);
               if (where === 'lost') { runLost++; showBanner('Bag full'); }
@@ -330,7 +331,8 @@ async function start() {
         }
       }
     }
-    view.render(prev, state, Math.min(1, acc / TICK), animDt, realDt);
+    // Nothing to draw behind the menu screens (they're opaque).
+    if (!(paused && document.body.classList.contains('menu'))) view.render(prev, state, Math.min(1, acc / TICK), animDt, realDt);
     // HUD.
     const p = state.player, hp = Math.max(0, p.hp);
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
@@ -347,6 +349,12 @@ async function start() {
     bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).chargeCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);
+    // Rage, and Thunderclap filling up to its cost.
+    const m0 = mods(state);
+    rageFill.style.width = `${p.rage}%`;
+    bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
+    bClap.classList.toggle('ready', p.rage >= m0.clapCost);
+    $('clapcost').textContent = String(m0.clapCost);
     bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));
     // The Block cue: a ring closes in as an attack winds up, and the button flashes NOW inside the parry window.
     const th = state.phase === 'fight' ? threat(state) : null;

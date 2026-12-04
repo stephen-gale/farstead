@@ -9,7 +9,8 @@ export type PlayerAction =
   | { kind: 'swing'; step: number; t: number; target: number | null; hit: boolean }
   | { kind: 'charge'; t: number; target: number | null; dir: Vec; hit: boolean }
   | { kind: 'recover'; t: number; dur: number }
-  | { kind: 'overpower'; t: number; target: number | null; hit: boolean };
+  | { kind: 'overpower'; t: number; target: number | null; hit: boolean }
+  | { kind: 'clap'; t: number; hit: boolean };
 
 /** Anything flying: archers' bolts, skeleton mages' fireballs, and shots parried back. */
 export interface Shot {
@@ -28,6 +29,7 @@ export interface Player {
   sincePress: number; // seconds since Block was last pressed: every press opens the parry window, held or not
   chargeCd: number; overpowerT: number; invuln: number;
   queued: boolean; grace: number; lastStep: number;
+  rage: number; sinceHit: number; // rage, and seconds since you last hit something (rage drains after a while out of the fight)
 }
 
 export type EnemyState = 'spawn' | 'idle' | 'home' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';
@@ -70,6 +72,7 @@ export interface Input {
   blockTap: boolean; // pressed this tick (so quick taps and spamming count)
   charge: boolean; // pressed this tick
   overpower: boolean; // pressed this tick
+  thunderclap: boolean; // pressed this tick
 }
 
 export type GameEvent =
@@ -87,6 +90,8 @@ export type GameEvent =
   | { type: 'parry'; id: number; pos: Vec }
   | { type: 'overpowerReady' }
   | { type: 'overpower' }
+  | { type: 'thunderclap'; pos: Vec; radius: number }
+  | { type: 'noRage' } // a rage ability pressed without enough rage
   | { type: 'spawn'; id: number }
   | { type: 'campCleared'; id: number; boss: boolean }
   | { type: 'xp'; amount: number; pos: Vec }
@@ -102,4 +107,4 @@ export type GameEvent =
   | { type: 'campWoke'; id: number }
   | { type: 'die' };
 
-export type HitKind = 'strike' | 'charge' | 'overpower' | 'thorns' | 'reflect' | 'zap';
+export type HitKind = 'strike' | 'charge' | 'overpower' | 'thorns' | 'reflect' | 'zap' | 'clap';

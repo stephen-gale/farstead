@@ -3,10 +3,10 @@ import { newGame, step, threat } from './sim';
 import { RIFT, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, talentFx, validTalents, xpToNext } from './talents';
 import { LOOT, gearFx, rollItem } from './loot';
 import { zone } from './world';
-import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, SHOT, TICK, type EnemyType } from './tuning';
+import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
-const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false };
+const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, thunderclap: false };
 
 /** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
  *  to the warrior, already risen and chasing. Every camp is cleared, so nothing else wakes. */
@@ -14,6 +14,7 @@ const C3 = zone(7).camps[2], O = { x: C3.x, z: C3.z };
 function arena(...placed: [EnemyType, number, number][]): State {
   const s = newGame(1);
   s.shrines.forEach(sh => { sh.used = true; }); // no shrine buffs unless a test wants one
+  s.player.sinceHit = 0; // in the thick of it: rage doesn't drain
   for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
   s.player.pos = { ...O }; s.player.facing = Math.PI;
   s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }));
@@ -292,6 +293,62 @@ describe('a run', () => {
   });
 });
 
+
+describe('rage and Thunderclap', () => {
+  it('rage builds from dealing damage and from taking it, and nothing else costs it', () => {
+    const s = arena(['brute', 0, -1.6]); s.enemies[0].hp = 999;
+    const r = run(s, secs(0.4), k => ({ strike: k === 0 }));
+    expect(r.s.player.rage).toBeCloseTo(COMBO[0].damage * RAGE.dealt);
+    const h = arena(['goblin', 0, -1.2]); h.enemies[0].cd = 0; h.enemies[0].token = true;
+    expect(run(h, secs(1.5)).s.player.rage).toBeCloseTo(ENEMIES.goblin.damage * RAGE.taken);
+    const c = arena(['brute', 0, -6]); c.enemies[0].hp = 999;
+    expect(run(c, secs(0.6), k => ({ charge: k === 0 })).s.player.rage).toBeGreaterThanOrEqual(RAGE.charge); // Charge costs none, gives some
+  });
+
+  it('rage drains after a while out of the fight', () => {
+    const s = arena(); s.player.rage = 50; s.player.calm = 0;
+    expect(run(s, secs(3)).s.player.rage).toBe(50);
+    expect(run(s, secs(RAGE.drainAfter + 2)).s.player.rage).toBeLessThan(50);
+  });
+
+  it('Thunderclap needs rage: without enough nothing happens', () => {
+    const s = arena(['goblin', 0, -2]); s.player.rage = THUNDERCLAP.cost - 1;
+    const r = run(s, secs(1), k => ({ thunderclap: k === 0 }));
+    expect(r.events.some(e => e.type === 'noRage')).toBe(true);
+    expect(r.events.some(e => e.type === 'thunderclap')).toBe(false);
+  });
+
+  it('Thunderclap spends rage, hits and stuns everything around you; the Chieftain only takes the damage', () => {
+    const s = arena(['goblin', 0, -2], ['brute', 3, 1], ['chieftain', -2.5, 1], ['goblin', 0, 7]);
+    s.enemies.forEach(e => { e.hp = 999; e.maxHp = 999; });
+    s.player.rage = 60;
+    const r = run(s, secs(THUNDERCLAP.windup + 0.1), k => ({ thunderclap: k === 0 }));
+    expect(r.s.player.rage).toBeCloseTo(60 - THUNDERCLAP.cost);
+    expect(r.events.filter(e => e.type === 'hit' && e.kind === 'clap')).toHaveLength(3);
+    const [g, b, c, far] = r.s.enemies;
+    expect(g.state).toBe('stunned'); expect(b.state).toBe('stunned');
+    expect(c.state).not.toBe('stunned'); expect(c.hp).toBeLessThan(999);
+    expect(far.hp).toBe(999);
+  });
+
+  it('rage talents: Unbridled Wrath gives more, Focused Rage cuts the cost, Fervour heals, Rampage refunds', () => {
+    const s = arena(['brute', 0, -1.6]); s.enemies[0].hp = 999; s.fx = talentFx({ wrath: 5 });
+    expect(run(s, secs(0.4), k => ({ strike: k === 0 })).s.player.rage).toBeCloseTo(COMBO[0].damage * RAGE.dealt * 1.5);
+    const f = arena(); f.fx = talentFx({ focus: 3 });
+    expect(mods(f).clapCost).toBe(THUNDERCLAP.cost - 12);
+    const h = arena(['goblin', 0, -2]); h.fx = talentFx({ fervour: 2 }); h.player.rage = 60; h.player.hp = 50;
+    expect(run(h, 2, k => ({ thunderclap: k === 0 })).s.player.hp).toBeCloseTo(50 + 100 * 0.12, 0);
+    const p = arena(['goblin', 0, -2], ['goblin', 2, 0], ['goblin', -2, 0]); p.fx = talentFx({ rampage: 1 }); p.player.rage = THUNDERCLAP.cost;
+    p.enemies.forEach(e => { e.hp = 999; });
+    expect(run(p, secs(THUNDERCLAP.windup + 0.1), k => ({ thunderclap: k === 0 })).s.player.rage).toBeCloseTo(15, 0);
+  });
+
+  it('Battle Fury adds damage only at half rage or more', () => {
+    const s = arena(); s.fx = talentFx({ battleFury: 3 });
+    s.player.rage = 49; const low = mods(s).out;
+    s.player.rage = 50; expect(mods(s).out).toBeCloseTo(low * 1.12);
+  });
+});
 
 describe('talents', () => {
   it('a point per level past the first; a tier opens after 3 points per tier above it; ranks stop at the max', () => {

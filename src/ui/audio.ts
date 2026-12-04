@@ -64,6 +64,8 @@ export const sfx = {
   },
   twang() { tone('triangle', 220, 140, 0.09, 0.18); burst('highpass', 3000, 1500, 0.06, 0.12); },
   fireball() { burst('lowpass', 600, 1800, 0.4, 0.35); },
+  thunderclap() { burst('lowpass', 1800, 60, 0.9, 1.2); tone('sine', 90, 35, 0.7, 0.9); burst('highpass', 4000, 1500, 0.25, 0.4, 1); },
+  noRage() { tone('square', 180, 140, 0.08, 0.05); },
   zap() { burst('highpass', 3000, 6000, 0.12, 0.35, 2); tone('square', 1200, 300, 0.08, 0.05); },
   shrine() { [523, 659, 784, 1047].forEach((f, k) => tone('sine', f, f, 0.6, 0.12, k * 0.07)); burst('bandpass', 800, 3000, 0.6, 0.2, 2); },
   drop() { tone('sine', 880, 1320, 0.25, 0.12); tone('triangle', 1320, 1760, 0.3, 0.08, 0.08); },

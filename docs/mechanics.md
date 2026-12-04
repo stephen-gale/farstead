@@ -12,7 +12,7 @@ stats. Everything is saved in the browser (`warrior-character`).
 - **The ding:** each level heals you fully and adds **+3% damage** and **+4 max health** (on top of 100 health), plus a
   **talent point**. No menu: the fight carries on.
 - **Talents** (home screen, between runs): one point per level past the first (29 at level 30). The tree has five
-  tiers; a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
+  tiers in four columns (the fourth for rage); a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
   in tiers 1–2, …). The single-point talents in the middle of the tree change an ability. Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
@@ -96,10 +96,27 @@ down.
 - **Overpower:** only in the 2.5 s after a parry. A 3 m lunge at the nearest enemy for **50**, hitting everything in
   a 2.4 m arc in front.
 
+## Rage
+- A red bar under the (green) health bar, **0–100**, empty at the start of a run.
+- Built by **dealing damage** (**0.4** rage per point of a hit's base damage: a full combo gives about 15), **taking
+  damage** (**0.8** per point taken), blocking a hit or shot (**4**, plus 0.8 per point that gets through), a parry
+  (**6**) and Charge (**10**). Thunderclap and shrine lightning don't build it.
+- It drains at **5 a second** once you've neither hit anything nor been hit for **6 s**.
+- None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. Thunderclap is the only one so
+  far (later you'll choose one), in the fourth slot of the cluster.
+- **Thunderclap:** costs **40** rage. A two-handed slam (0.32 s wind-up, 0.38 s recovery): **24** damage to everything
+  within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
+  and glows when it's ready; pressed without enough rage it shakes and nothing happens.
+
 ## Talents
 | Talent | Tier | Effect per rank | Max |
 |---|---|---|---|
 | Cruelty | 1 | +2% chance to crit | 5 |
+| Unbridled Wrath | 1 | +10% rage from everything | 5 |
+| Focused Rage | 2 | Rage abilities cost 4 less | 3 |
+| Battle Fury | 3 | +4% damage while at half rage or more | 3 |
+| Fervour | 4 | Rage abilities heal 6% of max health | 2 |
+| Rampage | 5 | A rage ability that hits 3+ enemies refunds 15 rage | 1 |
 | Toughness | 1 | +8 max health | 5 |
 | Improved Charge | 1 | Charge: 10% shorter cooldown, +25% damage | 2 |
 | Blood Craze | 2 | Heal 1 per hit | 3 |
@@ -114,6 +131,8 @@ down.
 | Fleet Foot | 5 | +6% move speed | 2 |
 | Sweeping Strikes | 5 | Overpower hits everything around you | 1 |
 
+- The tree is four columns; the fourth is the **rage column** (the first five above), for rage and whichever rage
+  ability you use. A rage ability never costs less than 10.
 - **Cleave:** swings 75% wider and 0.9 m longer. **Shockwave:** stuns everything within 3.5 m of where you land for
   1.5 s. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. **Second Wind:** each rank also brings
   regeneration 0.48 s sooner (never sooner than 1.5 s). Block can't stop more than 95%; Charge's cooldown can't drop

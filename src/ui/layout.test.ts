@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_LAYOUT, SLOTS, SLOT_SIZE, STRIKE, CLUSTER } from './layout';
 
 describe('ability layout', () => {
-  it('every ability has a slot, with one slot free', () => {
-    expect(DEFAULT_LAYOUT.filter(Boolean).sort()).toEqual(['block', 'charge', 'overpower']);
+  it('every ability has a slot', () => {
+    expect(DEFAULT_LAYOUT.filter(Boolean).sort()).toEqual(['block', 'charge', 'overpower', 'thunderclap']);
     expect(DEFAULT_LAYOUT).toHaveLength(SLOTS.length);
   });
 

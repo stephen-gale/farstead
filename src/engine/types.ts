@@ -42,7 +42,7 @@ export interface Enemy {
   slow: number; // seconds left of being slowed (Frost Bolt)
 }
 
-export type Phase = 'fight' | 'dead';
+export type Phase = 'fight' | 'dead' | 'won'; // won: the Chieftain is dead and the run is complete
 
 /** A camp sleeps until you come near, wakes (its enemies rise), and once cleared comes back after a while. */
 export interface CampState { id: number; status: 'dormant' | 'awake' | 'cleared'; timer: number }
@@ -53,6 +53,7 @@ export interface State {
   phase: Phase; camps: CampState[];
   /** This run's progress: level and XP, upgrades taken, kills, and the rift towards the next Chieftain. */
   level: number; xp: number; perks: Partial<Record<PerkId, number>>; kills: number;
+  killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
   rift: { camps: number; need: number; boss: number | null; round: number }; // camps cleared towards the Chieftain
   /** Upgrades on offer after a level-up; the fight waits while these are shown. `pending` = more level-ups to come. */
   choices: PerkId[] | null; pending: number;

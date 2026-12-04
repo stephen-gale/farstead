@@ -12,11 +12,13 @@ tables against the code. Why things are the way they are: `docs/design.md`.
   you choose; several level-ups at once offer their choices one after another.
 - **The rift:** every camp you clear fills the bar at the top. After **4** camps the **Chieftain** rises about 9 m from
   you on open ground and comes straight for you; the bar shows his health and camps don't count while he's up. Killing
-  him gives 300 XP; the bar empties and needs **2 more** camps each time, and each Chieftain has **30% more health**.
+  him gives 300 XP and **completes the run**: a summary shows the time, enemies defeated and a count of each type.
 - **The arrow** at your feet points to the nearest camp you haven't cleared (or the Chieftain while he's up), hidden
   once you're within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
 - **Dying ends the run** (summary: level, kills, time), back to the home screen.
+- Stats (the bar-chart button on the home screen) shows time played in runs, enemies defeated and a count of each
+  enemy type over all runs.
 
 ## The world: Gloomwood
 - One zone, 200 × 200 m, **laid out afresh every run** from the run's seed. You can't go further south than the start.

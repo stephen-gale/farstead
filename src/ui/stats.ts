@@ -6,6 +6,8 @@ export interface Stats {
   timePlayed: number; // seconds in runs (not paused or on menus)
   enemiesDefeated: number;
   runs: number;
+  runsCompleted: number; // Chieftain killed
+  fastestRun: number; // seconds, 0 = none yet
   deaths: number;
   bossesSlain: number;
   bestLevel: number;
@@ -22,7 +24,7 @@ export interface Stats {
 }
 
 const KEY = 'warrior-stats';
-const empty = (): Stats => ({ timePlayed: 0, enemiesDefeated: 0, runs: 0, deaths: 0, bossesSlain: 0, bestLevel: 1, mostKillsInRun: 0,
+const empty = (): Stats => ({ timePlayed: 0, enemiesDefeated: 0, runs: 0, runsCompleted: 0, fastestRun: 0, deaths: 0, bossesSlain: 0, bestLevel: 1, mostKillsInRun: 0,
   longestRun: 0, parries: 0, overpowers: 0, charges: 0, crits: 0, damageDealt: 0, damageTaken: 0, kills: {}, perksTaken: {} });
 
 export function loadStats(): Stats {
@@ -65,8 +67,9 @@ export function track(events: GameEvent[], s: State) {
 export function trackTime(seconds: number) { stats.timePlayed += seconds; dirty = true; }
 export function trackRunStart() { stats.runs++; dirty = true; saveStats(); }
 export function trackPerk(id: string) { stats.perksTaken[id] = (stats.perksTaken[id] ?? 0) + 1; dirty = true; }
-export function trackRunEnd(s: State, seconds: number, died: boolean) {
+export function trackRunEnd(s: State, seconds: number, died: boolean, completed = false) {
   if (died) stats.deaths++;
+  if (completed) { stats.runsCompleted++; stats.fastestRun = stats.fastestRun ? Math.min(stats.fastestRun, seconds) : seconds; }
   stats.mostKillsInRun = Math.max(stats.mostKillsInRun, s.kills);
   stats.longestRun = Math.max(stats.longestRun, seconds);
   dirty = true; saveStats();

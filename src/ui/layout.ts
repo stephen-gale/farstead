@@ -17,7 +17,8 @@ export const MAGE_ICONS: Record<Ability | 'strike', string> = {
 export const ICONS: Record<Ability | 'strike', string> = {
   strike: '<svg viewBox="0 0 24 24"><path d="M19 2l3 0 0 3-9.5 9.5 1.5 1.5-1.5 1.5-1.8-1.8L6 20l-2 2-2-2 2-2 4.3-4.7-1.8-1.8L8 10l1.5 1.5z"/></svg>',
   block: '<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/></svg>',
-  charge: '<svg viewBox="0 0 24 24"><path d="M4 12h11l-4-5h3l6 5-6 5h-3l4-5H4z"/></svg>',
+  // Two chevrons pointing up: forward, fast.
+  charge: '<svg viewBox="0 0 24 24"><path d="M2 11L12 2l10 9v4.5l-10-9-10 9z"/><path d="M2 19l10-9 10 9v4.5l-10-9-10 9z"/></svg>',
   overpower: '<svg viewBox="0 0 24 24"><path d="M12 2l2.4 6.2L21 9l-5 4.3L17.6 20 12 16.6 6.4 20 8 13.3 3 9l6.6-.8z"/></svg>',
 };
 export const ABILITIES: { id: Ability; name: string; note: string }[] = [

@@ -56,6 +56,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | Killing the Chieftain completes the run: a Run complete screen with the time, enemies defeated and a count of each enemy type. Stats shows the same breakdown over all runs. Charge's icon is two chevrons pointing up. |
 | 2026-12-04 | A new map every run (paths, camps and side trails from the run's seed). The rift bar counts camps cleared (4, then 2 more each time), not kills. A golden arrow at your feet points to the next camp. Stats is a bar-chart icon in the top right of the home screen. |
 | 2026-12-04 | The start is on the path in a small clearing. Button icons fill the buttons (no labels; Block still says NOW). Strike's icon stays still when used as the wheel: the button tilts towards your thumb with an arc on its rim. No flags in camps (they looked like objectives). |
 | 2026-12-04 | No Abilities menu: the buttons have fixed places (Block, Overpower and Charge round Strike, one slot free). |

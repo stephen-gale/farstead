@@ -1,7 +1,7 @@
 # Working on warrior
 
 A mobile 3D hack-and-slash prototype, played **one-handed in portrait**, in one open world (Gloomwood, laid out afresh each run and streamed in chunks).
-Runs start at level 1: kills give XP, each level offers three upgrades (Archero-style), and clearing camps fills a rift bar that summons the boss. Two classes, Warrior and Mage (Frost Bolt, Arcane Shield, Fire Blast, Blink in the same slots).
+Runs start at level 1: kills give XP, each level offers three upgrades (Archero-style), and clearing camps fills a rift bar that summons the boss; killing it completes the run. Two classes, Warrior and Mage (Frost Bolt, Arcane Shield, Fire Blast, Blink in the same slots).
 One thumb handles everything: Strike (auto-aimed), Block (parry on the NOW cue), Charge
 and Overpower, and dragging to move; the warrior never moves or attacks on his own. Not twitchy: the grind is the game, kept enticing. Uses the models from Dungeon Healer (`stephen-gale/healer`).
 Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve's decisions: `docs/design.md`.

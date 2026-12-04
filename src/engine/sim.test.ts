@@ -282,7 +282,7 @@ describe('a run', () => {
     }
   });
 
-  it('the rift: clear enough camps and the Chieftain rises nearby; killing him gives a pile of XP and starts the bar again', () => {
+  it('the rift: clear enough camps and the Chieftain rises nearby; killing him gives a pile of XP and completes the run', () => {
     const s = arena(['goblin', 0, -1.2]);
     s.camps[2].status = 'awake'; s.rift.camps = RIFT.first - 1;
     let r = kill(s);
@@ -297,7 +297,9 @@ describe('a run', () => {
     r = run(t, secs(0.4), { strike: true });
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
     expect(r.s.level > levelBefore || r.s.xp > xpBefore).toBe(true);
-    expect(r.s.rift).toMatchObject({ camps: 0, need: RIFT.first + RIFT.more, boss: null, round: 1 });
+    expect(r.s.phase).toBe('won');
+    expect(r.s.killsBy).toMatchObject({ goblin: 1, chieftain: 1 });
+    expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).toEqual(r.s.player.pos); // nothing moves once it's won
   });
 
   it('every new game lays out a different map; the same seed gives the same one', () => {

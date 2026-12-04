@@ -27,7 +27,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, cls: ClassId = 'wa
   const z = zone(worldSeed);
   return { tick: 0, seed, worldSeed, cls, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
-    level: 1, xp: 0, perks: {}, kills: 0, rift: { camps: 0, need: RIFT.first, boss: null, round: 0 }, choices: null, pending: 0 };
+    level: 1, xp: 0, perks: {}, kills: 0, killsBy: {}, rift: { camps: 0, need: RIFT.first, boss: null, round: 0 }, choices: null, pending: 0 };
 }
 
 /** Take one of the upgrades on offer; if more level-ups are waiting, the next three come straight away. */
@@ -81,7 +81,7 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   const s: State = structuredClone(prev);
   const ev: GameEvent[] = [];
   s.tick++;
-  if (s.phase === 'dead' || s.choices) return { state: s, events: ev }; // run over, or picking an upgrade
+  if (s.phase !== 'fight' || s.choices) return { state: s, events: ev }; // run over (or won), or picking an upgrade
   const p = s.player;
   updatePlayer(s, p, input, ev);
   for (const e of s.enemies) updateEnemy(s, e, ev);
@@ -452,10 +452,12 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     e.knock = { x: e.knock.x * 1.6, z: e.knock.z * 1.6 };
     ev.push({ type: 'kill', id: e.id, pos: { ...e.pos } });
     s.kills++;
+    s.killsBy[e.type] = (s.killsBy[e.type] ?? 0) + 1;
     gainXp(s, XP[e.type], e.pos, ev);
-    // Killing the Chieftain starts the rift bar again (it fills as camps are cleared: see updateCamps).
+    // Killing the Chieftain completes the run.
     if (e.type === 'chieftain') {
       s.rift = { camps: 0, need: s.rift.need + RIFT.more, boss: null, round: s.rift.round + 1 };
+      s.phase = 'won';
       ev.push({ type: 'bossDown', pos: { ...e.pos } });
     }
     return;

@@ -3,7 +3,7 @@
 import { mods, perkInfo, xpToNext, type PerkId } from './engine/perks';
 import { choose, newGame, objective, step, threat } from './engine/sim';
 import { WORLD_SEED, ZONE } from './engine/world';
-import { BLOCK, OVERPOWER, TICK, type ClassId } from './engine/tuning';
+import { BLOCK, ENEMY_NAMES, OVERPOWER, TICK, type ClassId, type EnemyType } from './engine/tuning';
 import { perkIcon } from './ui/perkIcons';
 import { formatTime, getStats, saveStats, track, trackPerk, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { State } from './engine/types';
@@ -107,10 +107,15 @@ async function start() {
     $('go').addEventListener('click', startRun);
     statsBtn.classList.remove('hidden');
   };
+  /** Kills by enemy type, in the game's order, leaving out types with none. */
+  const ORDER: EnemyType[] = ['goblin', 'minion', 'archer', 'skelmage', 'brute', 'chieftain'];
+  const breakdown = (by: Partial<Record<string, number>>) => ORDER.filter(t => by[t])
+    .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const statsScreen = () => {
     statsBtn.classList.add('hidden');
-    const st = getStats();
-    overlay.innerHTML = `<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div><button id="back">Back</button>`;
+    const st = getStats(), by = breakdown(st.kills);
+    overlay.innerHTML = `<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div>
+      ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="back">Back</button>`;
     $('back').addEventListener('click', title);
   };
   // Level-up: pick one of three upgrades (the fight waits).
@@ -148,10 +153,26 @@ async function start() {
     setTimeout(() => {
       paused = true;
       pauseBtn.classList.add('hidden');
+      document.body.classList.add('menu');
       overlay.innerHTML = `<h1>You fell</h1><div class="statlist"><span>Level</span><b>${state.level}</b><span>Enemies defeated</span><b>${state.kills}</b><span>Time</span><b>${formatTime(runTime)}</b></div><button id="go">Home</button>`;
       overlay.classList.add('on');
       $('go').addEventListener('click', title);
     }, 1400);
+  };
+
+  // The Chieftain is dead: the run is complete.
+  const runComplete = () => {
+    trackRunEnd(state, runTime, false, true);
+    setTimeout(() => {
+      paused = true;
+      pauseBtn.classList.add('hidden');
+      const by = breakdown(state.killsBy);
+      overlay.innerHTML = `<h1>Run complete</h1><div class="statlist"><span>Time</span><b>${formatTime(runTime)}</b><span>Enemies defeated</span><b>${state.kills}</b></div>
+        ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="go">Home</button>`;
+      overlay.classList.add('on');
+      document.body.classList.add('menu');
+      $('go').addEventListener('click', title);
+    }, 1800);
   };
 
   let last = performance.now();
@@ -182,7 +203,7 @@ async function start() {
             if (e.type === 'campCleared') showBanner('Camp cleared');
             if (e.type === 'levelUp') showBanner(`Level ${e.level}`);
             if (e.type === 'bossRises') showBanner('The Chieftain rises!');
-            if (e.type === 'bossDown') showBanner('Chieftain slain!');
+            if (e.type === 'bossDown') { showBanner('Chieftain slain!'); runComplete(); }
           }
           if (fx.hitstop > 0) { hitstop = fx.hitstop; acc = Math.min(acc, TICK * 0.5); break; }
           if (state.choices) { acc = 0; break; }
@@ -190,7 +211,7 @@ async function start() {
       }
     }
     // A level-up: let the ding play, then offer the upgrades.
-    if (state.choices && !offering && !paused) { offering = true; setTimeout(() => { offering = false; if (state.choices) choicesScreen(); }, 1100); }
+    if (state.choices && !offering && !paused && state.phase === 'fight') { offering = true; setTimeout(() => { offering = false; if (state.choices) choicesScreen(); }, 1100); }
     view.render(prev, state, Math.min(1, acc / TICK), animDt, realDt);
     // HUD.
     const p = state.player, hp = Math.max(0, p.hp);

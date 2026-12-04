@@ -82,6 +82,7 @@ game's own-names rule.
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | The Mage felt slow: Frost Bolt casts in 0.32 s (was 0.5), flies 40% faster, and she walks at 75% speed while casting; dragging the Frost Bolt button walks and keeps casting. A test keeps her damage within 20% of the Warrior's. |
 | 2026-12-04 | A Mage class, chosen under Start run (Warrior / Mage, remembered): Frost Bolt (Strike, slows), Arcane Shield (Block), Fire Blast (Overpower), Blink (Charge), with its own twelve upgrades. Ranged enemies (Skeleton Archers, Skeleton Mages): holding Block stops a shot, a timed Block sends it back at the shooter, for both classes. |
 | 2026-12-04 | One open world (Gloomwood) streamed in chunks instead of rooms. Runs start at level 1 with XP, a ding and three upgrades per level; a rift bar summons the Chieftain. Home screen with Start run, Stats and Guide. Strike doubles as a movement wheel. Shadows. |
 | 2026-12-04 | Like Diablo Immortal: the cluster sits bottom right, characters are small on screen (camera pulled back, bigger room), and swings leave a subtle fiery swoosh. |

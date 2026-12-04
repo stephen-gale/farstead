@@ -287,6 +287,17 @@ describe('the Mage', () => {
     expect(r.s.enemies[0].slow).toBeGreaterThan(0);
   });
 
+  it('she walks while casting, and keeps the Warrior\'s pace for damage', () => {
+    const s = mage(['brute', 0, -7]);
+    s.enemies[0].hp = 9999; s.enemies[0].state = 'stunned'; s.enemies[0].t = 99;
+    const r = run(s, secs(3), { strike: true, move: { x: 1, z: 0 } });
+    expect(r.s.player.pos.x - O.x).toBeGreaterThan(5);
+    const mageDamage = r.events.filter(e => e.type === 'hit').reduce((a, e) => a + (e as { damage: number }).damage, 0);
+    const w = arena(['brute', 0, -1.6]); w.enemies[0].hp = 9999; w.enemies[0].state = 'stunned'; w.enemies[0].t = 99;
+    const warriorDamage = run(w, secs(3), { strike: true }).events.filter(e => e.type === 'hit').reduce((a, e) => a + (e as { damage: number }).damage, 0);
+    expect(mageDamage / warriorDamage).toBeGreaterThan(0.8);
+  });
+
   it('Blink jumps a short way the way you push, and goes on cooldown', () => {
     const s = mage();
     const r = run(s, 2, k => ({ move: { x: 1, z: 0 }, charge: k === 0 }));

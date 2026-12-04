@@ -20,7 +20,7 @@ Choose **Warrior** or **Mage** under Start run.
 
 ## Mage
 The Mage's spells sit in the same four slots.
-- **Frost Bolt** (Strike): tap to cast, hold to keep casting. An icy bolt at the nearest enemy: 14 damage, and it slows them for 2 seconds.
+- **Frost Bolt** (Strike): tap to cast, hold to keep casting, or **drag it to walk and keep casting**. An icy bolt at the nearest enemy: 14 damage, and it slows them for 2 seconds. She can walk while casting.
 - **Arcane Shield** (Block): works like Block. Hold it to stop 80% of a hit from any side; press it on **NOW** to parry.
 - **Fire Blast** (Overpower): lights up after a parry. An explosion round the target: 45 damage to everything within 2.6 m.
 - **Blink** (Charge): jump 7 m the way you're dragging (or facing). 5 second cooldown.

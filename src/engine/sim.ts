@@ -202,7 +202,8 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   } else if (act.kind === 'cast') {
     const b = MAGE.bolt, tgt = s.enemies.find(e => e.id === act.target && targetable(e));
     const wind = b.windup / m.speed, total = (b.windup + b.recover) / m.speed;
-    act.t += TICK; damp(p, 0.6);
+    act.t += TICK;
+    speed = PLAYER.speed * m.move * b.walk; // walking while casting
     if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 2 * TICK);
     if (!act.fired && act.t >= wind) {
       act.fired = true;
@@ -235,12 +236,15 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
 
   // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. He only moves when you drag.
   const go = mv, going = moving;
-  if (p.action.kind === 'none') {
+  const casting = p.action.kind === 'cast';
+  if (p.action.kind === 'none' || casting) {
     const want = { x: go.x * speed, z: go.z * speed };
     const dv = sub(want, p.vel), dl = len(dv);
     const rate = (going ? PLAYER.accel : PLAYER.decel) * TICK;
     if (dl <= rate) p.vel = want; else p.vel = { x: p.vel.x + dv.x / dl * rate, z: p.vel.z + dv.z / dl * rate };
-    if (p.blocking) {
+    if (casting) {
+      // Casting faces the target (set above); the walk doesn't turn her.
+    } else if (p.blocking) {
       // Blocking turns you to face whoever is about to hit you (generous on a touchscreen).
       const threat = s.enemies.filter(e => e.state === 'windup' || e.state === 'strike').sort((x, y) => len(sub(x.pos, p.pos)) - len(sub(y.pos, p.pos)))[0];
       const to = threat ? angleOf(sub(threat.pos, p.pos)) : moving ? angleOf(mv) : p.facing;

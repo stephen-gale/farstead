@@ -82,6 +82,7 @@ async function start() {
     unlockAudio();
     seed++; state = newGame(seed, undefined, cls); prev = state; view.reset(state); runTime = 0; cued = -1;
     dressButtons(cls); blockLabel = $('blocklabel');
+    controls.castWhileMoving = cls === 'mage';
     trackRunStart();
     overlay.classList.remove('on'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
   };

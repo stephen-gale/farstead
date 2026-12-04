@@ -17,8 +17,6 @@ export class Controls {
   private wheelMove: Vec = { x: 0, z: 0 };
   private keys = new Set<string>();
   onFirstTouch: () => void = () => {};
-  /** The Mage: dragging the Strike wheel walks and keeps casting (kiting with one thumb). */
-  castWhileMoving = false;
 
   constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'block' | 'charge' | 'overpower', HTMLElement>) {
     zone.addEventListener('pointerdown', e => this.stickDown(e));
@@ -63,7 +61,7 @@ export class Controls {
       const w = this.wheel;
       if (!w || e.pointerId !== w.id) return;
       const dx = e.clientX - w.x, dy = e.clientY - w.y, d = Math.hypot(dx, dy);
-      if (w.mode !== 'move' && d > 14) { w.mode = 'move'; this.held.strike = this.castWhileMoving; el.classList.add('steer'); }
+      if (w.mode !== 'move' && d > 14) { w.mode = 'move'; this.held.strike = false; el.classList.add('steer'); }
       if (w.mode !== 'move') return;
       const m = Math.min(1, Math.max(0, (d - 10) / 40));
       this.wheelMove = { x: dx / (d || 1) * m, z: dy / (d || 1) * m };

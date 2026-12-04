@@ -61,8 +61,8 @@ tables against the code. Why things are the way they are: `docs/design.md`.
 
 ## Mage
 The Mage's spells sit in the same four slots.
-- **Frost Bolt** (Strike): tap to cast, hold to keep casting, or drag the button to walk and keep casting. 0.32 s per
-  cast; she walks at 75% speed while casting. An icy bolt at the nearest enemy within 13 m (24 m/s): **14** damage,
+- **Frost Bolt** (Strike): tap to cast, hold still to keep casting; dragging the button walks (no casting). 0.32 s per
+  cast; she can walk at 75% speed while a cast finishes. An icy bolt at the nearest enemy within 13 m (24 m/s): **14** damage,
   and it **slows** them (everything they do at 55% speed) for **2 s**.
 - **Arcane Shield** (Block): works exactly like Block.
 - **Fire Blast** (Overpower): only in the 2.5 s after a parry. An explosion round the nearest enemy (or 4 m ahead):

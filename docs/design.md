@@ -57,6 +57,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | Dragging the Frost Bolt button only walks (it was casting non-stop while you moved). |
 | 2026-12-04 | Spamming Block (or Arcane Shield) parries and reflects: every press opens the parry window, held or not. |
 | 2026-12-04 | Levels take twice the XP (80 + 60 per level after). |
 | 2026-12-04 | No guide in the game. Mechanics are documented in `docs/mechanics.md` (every rule and number, checked against the code by a test); `docs/design.md` keeps the pitch, controls, feel and decisions. |

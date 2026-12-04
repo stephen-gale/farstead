@@ -7,7 +7,7 @@ tables against the code. Why things are the way they are: `docs/design.md`.
 ## A run
 - Choose **Warrior** or **Mage** under Start run (remembered between visits).
 - Every run starts at **level 1** at the south end of Gloomwood, at full health (100).
-- Kills give XP. A level takes `40 + 30 × (level − 1)` XP (40 to reach level 2, 70 to reach 3, …).
+- Kills give XP. A level takes `80 + 60 × (level − 1)` XP (80 to reach level 2, 140 more to reach 3, …).
 - Each level-up offers **three different upgrades** that aren't maxed out; pick one. They stack. The fight waits while
   you choose; several level-ups at once offer their choices one after another.
 - **The rift:** every kill fills the bar at the top. After **40** kills the **Chieftain** rises about 9 m from you on

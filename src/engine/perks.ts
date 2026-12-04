@@ -42,7 +42,7 @@ export const perkInfo = (cls: ClassId, id: PerkId) => (cls === 'mage' ? MAGE_PER
 
 /** XP for each kill, and how much a level takes. */
 export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20 };
-export const xpToNext = (level: number) => 40 + 30 * (level - 1);
+export const xpToNext = (level: number) => 80 + 60 * (level - 1);
 
 /** The rift: kills needed for the first Chieftain, and how many more each time after. */
 export const RIFT = { first: 40, more: 20, bossScale: 0.3 };

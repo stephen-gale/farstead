@@ -231,9 +231,9 @@ describe('a run', () => {
 
   it('several level-ups at once offer their choices one after another', () => {
     const s = arena(['brute', 0, -1.5]);
-    s.xp = 0; s.level = 1;
+    s.xp = xpToNext(1) - XP.brute; s.level = 1;
     s.enemies[0].hp = 1;
-    const r = run(s, secs(0.4), { strike: true }); // a brute: 40 XP, exactly one level
+    const r = run(s, secs(0.4), { strike: true }); // a brute's XP tips it over into level 2
     expect(r.s.level).toBe(2);
     const t = structuredClone(r.s); t.pending = 1;
     const after = choose(t, t.choices![0]);

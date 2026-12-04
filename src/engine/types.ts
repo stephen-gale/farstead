@@ -53,7 +53,7 @@ export interface State {
   phase: Phase; camps: CampState[];
   /** This run's progress: level and XP, upgrades taken, kills, and the rift towards the next Chieftain. */
   level: number; xp: number; perks: Partial<Record<PerkId, number>>; kills: number;
-  rift: { kills: number; need: number; boss: number | null; round: number };
+  rift: { camps: number; need: number; boss: number | null; round: number }; // camps cleared towards the Chieftain
   /** Upgrades on offer after a level-up; the fight waits while these are shown. `pending` = more level-ups to come. */
   choices: PerkId[] | null; pending: number;
   player: Player; enemies: Enemy[]; nextId: number;

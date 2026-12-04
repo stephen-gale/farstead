@@ -44,8 +44,8 @@ export const perkInfo = (cls: ClassId, id: PerkId) => (cls === 'mage' ? MAGE_PER
 export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20 };
 export const xpToNext = (level: number) => 80 + 60 * (level - 1);
 
-/** The rift: kills needed for the first Chieftain, and how many more each time after. */
-export const RIFT = { first: 40, more: 20, bossScale: 0.3 };
+/** The rift: camps to clear for the first Chieftain, and how many more each time after. */
+export const RIFT = { first: 4, more: 2, bossScale: 0.3 };
 
 const n = (s: State, id: PerkId) => s.perks[id] ?? 0;
 

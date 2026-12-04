@@ -40,7 +40,9 @@ export class View {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(44, 1, 0.5, 90);
   readonly fx: Fx;
-  readonly world: WorldView;
+  world: WorldView;
+  private worldSeed: number;
+  private arrow: THREE.Mesh;
   private player: Figure;
   private playerShadow: THREE.Mesh;
   private enemies = new Map<number, EnemyView>();
@@ -78,6 +80,15 @@ export class View {
     this.scene.add(sun, sun.target);
     this.sun = sun;
     this.world = new WorldView(this.scene, seed);
+    this.worldSeed = seed;
+    // The arrow at your feet pointing to the next camp (or the Chieftain): a golden chevron that bobs outwards.
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0.55); shape.lineTo(0.42, -0.1); shape.lineTo(0.16, -0.1); shape.lineTo(0.16, -0.45); shape.lineTo(-0.16, -0.45); shape.lineTo(-0.16, -0.1); shape.lineTo(-0.42, -0.1); shape.closePath();
+    const ag = new THREE.ShapeGeometry(shape); ag.rotateX(-Math.PI / 2); ag.rotateY(Math.PI);
+    this.arrow = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.85, depthWrite: false }));
+    this.arrow.scale.setScalar(1.7);
+    this.arrow.visible = false;
+    this.scene.add(this.arrow);
     this.fx = new Fx(this.scene, this.camera, popLayer);
     this.player = makeFigure('knight');
     this.scene.add(this.player.root);
@@ -103,6 +114,17 @@ export class View {
     this.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, color: 0xff5a3c }));
     this.bang.scale.setScalar(0.9); this.bang.renderOrder = 20; this.bang.visible = false;
     this.scene.add(this.bang);
+  }
+
+  /** Point the arrow at the objective; hidden once you're close. */
+  pointTo(at: { x: number; z: number } | null, dead: boolean) {
+    const p = this.player.root.position;
+    const d = at ? Math.hypot(at.x - p.x, at.z - p.z) : 0;
+    this.arrow.visible = !!at && !dead && d > 12;
+    if (!this.arrow.visible || !at) return;
+    const a = Math.atan2(at.x - p.x, at.z - p.z), r = 2.1 + Math.sin(this.time * 5) * 0.2;
+    this.arrow.position.set(p.x + Math.sin(a) * r, 0.06, p.z + Math.cos(a) * r);
+    this.arrow.rotation.y = a;
   }
 
   marker(id: number | null, now: boolean) {
@@ -131,6 +153,12 @@ export class View {
 
   /** A fresh room: drop the old enemies' models. */
   reset(s: State) {
+    // Each run has its own map: rebuild the world when the seed changes.
+    if (s.worldSeed !== this.worldSeed) {
+      this.scene.remove(this.world.group);
+      this.world = new WorldView(this.scene, s.worldSeed);
+      this.worldSeed = s.worldSeed;
+    }
     for (const v of this.enemies.values()) this.removeEnemy(v);
     this.enemies.clear();
     this.cheer = false; this.dead = false;

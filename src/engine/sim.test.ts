@@ -9,7 +9,7 @@ const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTa
 
 /** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
  *  to the warrior, already risen and chasing. Every camp is cleared, so nothing else wakes. */
-const O = { x: 8, z: 26 };
+const C3 = zone(7).camps[2], O = { x: C3.x, z: C3.z };
 function arena(...placed: [EnemyType, number, number][]): State {
   const s = newGame(1);
   for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
@@ -164,7 +164,8 @@ describe('the world', () => {
 
   it('starts at the south end of the zone with every camp asleep', () => {
     const s = newGame(3);
-    expect(s.player.pos).toEqual(zone(3).start);
+    expect(s.player.pos).toEqual(zone(s.worldSeed).start);
+    expect(s.player.pos.z).toBeGreaterThan(70);
     expect(s.enemies).toHaveLength(0);
     expect(s.camps.every(c => c.status === 'dormant')).toBe(true);
   });
@@ -281,22 +282,33 @@ describe('a run', () => {
     }
   });
 
-  it('the rift: enough kills and the Chieftain rises nearby; killing him gives a pile of XP and starts the bar again', () => {
+  it('the rift: clear enough camps and the Chieftain rises nearby; killing him gives a pile of XP and starts the bar again', () => {
     const s = arena(['goblin', 0, -1.2]);
-    s.rift.kills = RIFT.first - 1;
+    s.camps[2].status = 'awake'; s.rift.camps = RIFT.first - 1;
     let r = kill(s);
+    expect(r.events.some(e => e.type === 'campCleared')).toBe(true);
     expect(r.events.some(e => e.type === 'bossRises')).toBe(true);
     const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
     expect(Math.hypot(boss.pos.x - r.s.player.pos.x, boss.pos.z - r.s.player.pos.z)).toBeLessThan(12);
     expect(r.s.rift.boss).toBe(boss.id);
-    // Kills while he's up don't count.
     r.s.choices = null;
     const t = r.s; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
     const xpBefore = t.xp, levelBefore = t.level;
     r = run(t, secs(0.4), { strike: true });
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
     expect(r.s.level > levelBefore || r.s.xp > xpBefore).toBe(true);
-    expect(r.s.rift).toMatchObject({ kills: 0, need: RIFT.first + RIFT.more, boss: null, round: 1 });
+    expect(r.s.rift).toMatchObject({ camps: 0, need: RIFT.first + RIFT.more, boss: null, round: 1 });
+  });
+
+  it('every new game lays out a different map; the same seed gives the same one', () => {
+    const a = zone(101), b = zone(202), a2 = zone(101);
+    expect(a.camps.map(c => [Math.round(c.x), Math.round(c.z)])).not.toEqual(b.camps.map(c => [Math.round(c.x), Math.round(c.z)]));
+    expect(a2.camps).toEqual(a.camps);
+    for (const z of [a, b]) {
+      expect(z.camps.length).toBeGreaterThanOrEqual(10);
+      for (const c of z.camps) expect(Math.max(Math.abs(c.x), Math.abs(c.z))).toBeLessThan(92);
+      expect(z.start.z).toBeGreaterThan(70);
+    }
   });
 });
 
@@ -327,7 +339,9 @@ describe('the Mage', () => {
   it('Blink jumps a short way the way you push, and goes on cooldown', () => {
     const s = mage();
     const r = run(s, 2, k => ({ move: { x: 1, z: 0 }, charge: k === 0 }));
-    expect(r.s.player.pos.x - O.x).toBeGreaterThan(5);
+    // Up to 7 m, stopping short of anything solid (camps have crates and tents round the edge).
+    expect(r.s.player.pos.x - O.x).toBeGreaterThan(3);
+    expect(r.s.player.pos.x - O.x).toBeLessThanOrEqual(7.01);
     expect(r.events.some(e => e.type === 'blink')).toBe(true);
     expect(r.s.player.chargeCd).toBeGreaterThan(MAGE.blink.cooldown - 0.5);
   });

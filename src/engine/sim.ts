@@ -27,7 +27,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, cls: ClassId = 'wa
   const z = zone(worldSeed);
   return { tick: 0, seed, worldSeed, cls, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
-    level: 1, xp: 0, perks: {}, kills: 0, rift: { kills: 0, need: RIFT.first, boss: null, round: 0 }, choices: null, pending: 0 };
+    level: 1, xp: 0, perks: {}, kills: 0, rift: { camps: 0, need: RIFT.first, boss: null, round: 0 }, choices: null, pending: 0 };
 }
 
 /** Take one of the upgrades on offer; if more level-ups are waiting, the next three come straight away. */
@@ -335,6 +335,20 @@ function updateShots(s: State, ev: GameEvent[]) {
   s.shots = keep;
 }
 
+/** Where the arrow points: the Chieftain while he's up, otherwise the nearest camp you haven't cleared. */
+export function objective(s: State): Vec | null {
+  const boss = s.rift.boss === null ? undefined : s.enemies.find(e => e.id === s.rift.boss && alive(e));
+  if (boss) return { ...boss.pos };
+  const z = zone(s.worldSeed), p = s.player.pos;
+  let best: Vec | null = null, bd = Infinity;
+  for (const c of s.camps) {
+    if (c.status === 'cleared') continue;
+    const d = z.camps.find(x => x.id === c.id)!, dist = Math.hypot(d.x - p.x, d.z - p.z);
+    if (dist < bd) { bd = dist; best = { x: d.x, z: d.z }; }
+  }
+  return best;
+}
+
 /** The nearest enemy that can be hit. */
 export function nearest(s: State): Enemy | null {
   let best: Enemy | null = null, bd = Infinity;
@@ -439,11 +453,11 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     ev.push({ type: 'kill', id: e.id, pos: { ...e.pos } });
     s.kills++;
     gainXp(s, XP[e.type], e.pos, ev);
-    // The rift: every kill fills the bar; the Chieftain rises once it's full, and killing him starts it again.
+    // Killing the Chieftain starts the rift bar again (it fills as camps are cleared: see updateCamps).
     if (e.type === 'chieftain') {
-      s.rift = { kills: 0, need: s.rift.need + RIFT.more, boss: null, round: s.rift.round + 1 };
+      s.rift = { camps: 0, need: s.rift.need + RIFT.more, boss: null, round: s.rift.round + 1 };
       ev.push({ type: 'bossDown', pos: { ...e.pos } });
-    } else if (s.rift.boss === null && ++s.rift.kills >= s.rift.need) spawnBoss(s, ev);
+    }
     return;
   }
   // A hit interrupts a wind-up, unless the enemy has poise; stuns and staggers keep running.
@@ -622,7 +636,11 @@ function updateCamps(s: State, ev: GameEvent[]) {
       c.status = 'awake';
       ev.push({ type: 'campWoke', id: c.id });
     } else if (c.status === 'awake') {
-      if (!mine.length) { c.status = 'cleared'; c.timer = CAMP.respawn; ev.push({ type: 'campCleared', id: c.id, boss: !!def.boss }); }
+      if (!mine.length) {
+        c.status = 'cleared'; c.timer = CAMP.respawn; ev.push({ type: 'campCleared', id: c.id, boss: !!def.boss });
+        // The rift: every camp cleared fills the bar; the Chieftain rises once it's full.
+        if (s.rift.boss === null && ++s.rift.camps >= s.rift.need) spawnBoss(s, ev);
+      }
       else if (dist > CAMP.sleep && mine.every(e => e.state === 'idle' || e.state === 'spawn' || e.state === 'home')) {
         s.enemies = s.enemies.filter(e => e.camp !== c.id);
         c.status = 'dormant';

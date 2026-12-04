@@ -1,12 +1,12 @@
-// The open world: one zone, Gloomwood, generated from the seed. A path winds north from the start through camps to
-// ruins where the Chieftain waits; side trails lead to more camps for grinding. Scenery is worked out cell by cell
+// The open world: one zone, Gloomwood, laid out afresh from each run's seed. A path winds north from the start past
+// camps to old ruins; side trails lead to more camps for grinding. Scenery is worked out cell by cell
 // (a pure function of the seed and the cell), which is what lets the game load areas lazily as you move.
 import { rand } from './rng';
 import type { EnemyType } from './tuning';
 import type { Vec } from './types';
 
 export const ZONE = { name: 'Gloomwood', half: 100 };
-/** The world's seed: fixed, so Gloomwood looks the same every time you play. */
+/** The default world seed (tests use it); each run in the game picks its own, so the map is new every time. */
 export const WORLD_SEED = 7;
 /** Size of one scenery cell in metres. */
 export const CELL = 4;
@@ -26,39 +26,54 @@ export interface Zone {
   ruins: { x: number; z: number; r: number };
 }
 
-const MAIN: Vec[] = [
-  { x: 0, z: 86 }, { x: 8, z: 72 }, { x: -9, z: 50 }, { x: 7, z: 28 }, { x: -9, z: 6 },
-  { x: 5, z: -16 }, { x: -6, z: -38 }, { x: 0, z: -58 }, { x: 0, z: -78 },
-];
-const SIDES: Vec[][] = [
-  [{ x: 8, z: 72 }, { x: 24, z: 62 }, { x: 40, z: 52 }],
-  [{ x: -9, z: 6 }, { x: -26, z: 12 }, { x: -44, z: 8 }],
-  [{ x: 5, z: -16 }, { x: 22, z: -24 }, { x: 40, z: -30 }],
-  [{ x: -9, z: 50 }, { x: -30, z: 46 }, { x: -48, z: 54 }],
-];
-
 let cached: { seed: number; zone: Zone } | null = null;
 
-/** The zone's layout (camps, paths, ruins). The same seed always gives the same zone. */
+/** What camps hold, by how far along the zone they are (0 near the start, 1 by the ruins). */
+const TIERS: EnemyType[][][] = [
+  [['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'minion']],
+  [['minion', 'minion', 'goblin', 'archer'], ['goblin', 'goblin', 'goblin', 'archer'], ['minion', 'minion', 'minion'], ['goblin', 'goblin', 'skelmage']],
+  [['brute', 'minion', 'minion'], ['goblin', 'goblin', 'goblin', 'goblin', 'archer', 'archer'], ['minion', 'minion', 'skelmage', 'skelmage'], ['brute', 'goblin', 'archer']],
+  [['brute', 'brute', 'goblin', 'skelmage'], ['minion', 'minion', 'archer', 'skelmage', 'brute'], ['brute', 'brute', 'archer'], ['brute', 'minion', 'minion', 'minion']],
+];
+
+/** The zone's layout, laid out afresh from the seed: a path winding north from the start through seven camps to the
+ *  ruins, with side trails to more camps. Camps get harder the further along they are. */
 export function zone(seed: number): Zone {
   if (cached?.seed === seed) return cached.zone;
-  const camps: CampDef[] = [
-    { id: 1, x: 10, z: 70, enemies: ['goblin', 'goblin', 'goblin'] },
-    { id: 2, x: -10, z: 48, enemies: ['goblin', 'goblin', 'goblin', 'goblin'] },
-    { id: 3, x: 8, z: 26, enemies: ['minion', 'minion', 'goblin', 'archer'] },
-    { id: 4, x: -10, z: 4, enemies: ['brute', 'minion', 'minion'] },
-    { id: 5, x: 6, z: -18, enemies: ['goblin', 'goblin', 'goblin', 'goblin', 'archer', 'archer'] },
-    { id: 6, x: -6, z: -40, enemies: ['brute', 'brute', 'goblin', 'skelmage'] },
-    { id: 7, x: 0, z: -60, enemies: ['minion', 'minion', 'archer', 'skelmage', 'brute'] },
-    { id: 8, x: 0, z: -80, enemies: ['brute', 'minion', 'minion', 'minion'] },
-    { id: 9, x: 40, z: 52, enemies: ['goblin', 'goblin', 'goblin', 'goblin', 'goblin'], side: true },
-    { id: 10, x: -44, z: 8, enemies: ['minion', 'minion', 'skelmage', 'skelmage'], side: true },
-    { id: 11, x: 40, z: -30, enemies: ['brute', 'brute', 'archer'], side: true },
-    { id: 12, x: -48, z: 54, enemies: ['goblin', 'goblin', 'minion', 'minion'], side: true },
-  ];
-  // The start is on the path (which runs from (0, 86) to (8, 72)).
-  const z: Zone = { start: { x: 4.6, z: 78 }, paths: [MAIN, ...SIDES], camps, ruins: { x: 0, z: -76, r: 17 } };
+  let s = seed;
+  const r = () => { let v: number; [v, s] = rand(s); return v; };
+  const lim = ZONE.half - 22;
+  // The main path: from the south edge northwards in eight legs, wandering east and west.
+  const main: Vec[] = [{ x: (r() - 0.5) * 30, z: SOUTH + 2 }];
+  for (let k = 1; k <= 8; k++) {
+    const prev = main[k - 1];
+    main.push({ x: Math.max(-lim, Math.min(lim, prev.x + (r() - 0.5) * 36)), z: SOUTH + 2 - k * 20 }); // the last bend, and the ruins, end up about 74 m north of centre
+  }
+  const camps: CampDef[] = [];
+  const tierAt = (z: number) => Math.min(TIERS.length - 1, Math.floor(((SOUTH - z) / (SOUTH + 80)) * TIERS.length));
+  const fill = (z: number) => { const t = TIERS[tierAt(z)]; return [...t[Math.floor(r() * t.length)]]; };
+  // A camp beside the path at each bend (not the first), on alternating-ish sides.
+  for (let k = 1; k < main.length - 1; k++) {
+    const a = main[k], b = main[k + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
+    const side = r() < 0.5 ? -1 : 1, off = 7 + r() * 3;
+    camps.push({ id: camps.length + 1, x: a.x + (-dz / l) * off * side, z: a.z + (dx / l) * off * side, enemies: fill(a.z) });
+  }
+  // The ruins at the end of the path, with a camp inside.
+  const end = main[main.length - 1], ruins = { x: end.x, z: end.z, r: 17 };
+  camps.push({ id: camps.length + 1, x: end.x, z: end.z - 2, enemies: fill(end.z) });
+  // Side trails: four branches off the path, east or west, each to a camp.
+  const sides: Vec[][] = [];
+  const picks = [1, 3, 5, 6].map(k => k + (r() < 0.5 ? 0 : 1)).filter((k, n, a) => a.indexOf(k) === n);
+  for (const k of picks) {
+    const from = main[k], dir = from.x > 0 ? -1 : from.x < 0 ? 1 : (r() < 0.5 ? -1 : 1);
+    const len = 30 + r() * 15, bend = { x: from.x + dir * len * 0.5, z: from.z + (r() - 0.5) * 12 };
+    const to = { x: Math.max(-lim, Math.min(lim, from.x + dir * len)), z: from.z + (r() - 0.5) * 16 };
+    sides.push([from, bend, to]);
+    camps.push({ id: camps.length + 1, x: to.x, z: to.z, enemies: fill(to.z), side: true });
+  }
+  const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 }, paths: [main, ...sides], camps, ruins };
   cached = { seed, zone: z };
+  propCache.clear(); // a new world: the old scenery is no use
   return z;
 }
 

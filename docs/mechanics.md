@@ -10,15 +10,20 @@ tables against the code. Why things are the way they are: `docs/design.md`.
 - Kills give XP. A level takes `80 + 60 × (level − 1)` XP (80 to reach level 2, 140 more to reach 3, …).
 - Each level-up offers **three different upgrades** that aren't maxed out; pick one. They stack. The fight waits while
   you choose; several level-ups at once offer their choices one after another.
-- **The rift:** every kill fills the bar at the top. After **40** kills the **Chieftain** rises about 9 m from you on
-  open ground and comes straight for you; the bar shows his health and kills don't count while he's up. Killing him
-  gives 300 XP; the bar empties and needs **20 more** kills each time, and each Chieftain has **30% more health**.
+- **The rift:** every camp you clear fills the bar at the top. After **4** camps the **Chieftain** rises about 9 m from
+  you on open ground and comes straight for you; the bar shows his health and camps don't count while he's up. Killing
+  him gives 300 XP; the bar empties and needs **2 more** camps each time, and each Chieftain has **30% more health**.
+- **The arrow** at your feet points to the nearest camp you haven't cleared (or the Chieftain while he's up), hidden
+  once you're within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
 - **Dying ends the run** (summary: level, kills, time), back to the home screen.
 
 ## The world: Gloomwood
-- One zone, 200 × 200 m, the same every time (fixed seed). You can't go further south than the start.
-- A path winds north from the start past seven camps to ruins; four side trails lead to more camps (12 camps).
+- One zone, 200 × 200 m, **laid out afresh every run** from the run's seed. You can't go further south than the start.
+- A path winds north from the start in eight legs (wandering east and west) with a camp beside each bend, ending at
+  ruins with a camp inside; up to four side trails branch off east or west, each to a camp (11–12 camps).
+- What a camp holds depends on how far north it is: goblins near the start, then skeletons and archers, then brutes
+  and skeleton mages near the ruins.
 - The forest thins near open ground and thickens further in; trees and rocks block movement, bushes and grass don't.
 - **Camps:** a camp wakes when you come within **26 m** (its enemies rise from the ground and wait). They notice you
   within **8.5 m**, and once one notices you (or is hit) the whole camp comes. Chase them more than **22 m** from their

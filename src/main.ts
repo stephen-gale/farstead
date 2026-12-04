@@ -1,7 +1,7 @@
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { mods, perkInfo, xpToNext, type PerkId } from './engine/perks';
-import { choose, newGame, step, threat } from './engine/sim';
+import { choose, newGame, objective, step, threat } from './engine/sim';
 import { WORLD_SEED, ZONE } from './engine/world';
 import { BLOCK, OVERPOWER, TICK, type ClassId } from './engine/tuning';
 import { perkIcon } from './ui/perkIcons';
@@ -77,11 +77,15 @@ async function start() {
 
   const showBanner = (text: string) => { banner.textContent = text; banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); };
 
-  const pauseBtn = $('pause');
+  const pauseBtn = $('pause'), statsBtn = $('statsbtn');
+  // Stats: a bar-chart button in the top right of the home screen.
+  statsBtn.addEventListener('click', () => statsScreen());
   let runTime = 0, offering = false;
   const startRun = () => {
     unlockAudio();
-    seed++; state = newGame(seed, undefined, cls); prev = state; view.reset(state); runTime = 0; cued = -1;
+    statsBtn.classList.add('hidden');
+    // A new map every run: the world's seed is the run's seed.
+    seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1; state = newGame(seed, seed, cls); prev = state; view.reset(state); runTime = 0; cued = -1;
     dressButtons(cls); blockLabel = $('blocklabel');
     trackRunStart();
     overlay.classList.remove('on'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
@@ -92,7 +96,7 @@ async function start() {
     pauseBtn.classList.add('hidden');
     overlay.innerHTML = `<h1>Warrior</h1><button id="go">Start run</button>
       <div class="classes" role="radiogroup">${(['warrior', 'mage'] as ClassId[]).map(c => `<button role="radio" aria-checked="${c === cls}" class="cls${c === cls ? ' on' : ''}" data-cls="${c}">${c === 'mage' ? 'Mage' : 'Warrior'}</button>`).join('')}</div>
-      <button id="stats" class="alt">Stats</button>`;
+`;
     overlay.classList.add('on');
     overlay.querySelectorAll<HTMLElement>('[data-cls]').forEach(b => b.addEventListener('click', () => {
       cls = b.dataset.cls as ClassId;
@@ -101,9 +105,10 @@ async function start() {
     }));
     document.body.classList.add('menu');
     $('go').addEventListener('click', startRun);
-    $('stats').addEventListener('click', statsScreen);
+    statsBtn.classList.remove('hidden');
   };
   const statsScreen = () => {
+    statsBtn.classList.add('hidden');
     const st = getStats();
     overlay.innerHTML = `<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div><button id="back">Back</button>`;
     $('back').addEventListener('click', title);
@@ -196,8 +201,9 @@ async function start() {
     // The rift bar: kills towards the Chieftain, then his health while he's up.
     const boss = state.rift.boss === null ? undefined : state.enemies.find(e => e.id === state.rift.boss);
     rift.classList.toggle('boss', !!boss);
-    riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : state.rift.kills / state.rift.need * 100}%`;
-    riftText.textContent = boss ? 'Chieftain' : `Chieftain · ${state.rift.need - state.rift.kills} more`;
+    const left = state.rift.need - state.rift.camps;
+    riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : state.rift.camps / state.rift.need * 100}%`;
+    riftText.textContent = boss ? 'Chieftain' : `Chieftain · ${left} camp${left === 1 ? '' : 's'} to clear`;
     bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).slotCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);
@@ -210,6 +216,7 @@ async function start() {
     bBlock.style.setProperty('--k', th ? String(Math.min(1, Math.max(0, (th.total - th.left) / (th.total - win)))) : '0');
     blockLabel.textContent = th?.now ? 'NOW' : '';
     view.marker(th?.id ?? null, !!th?.now);
+    view.pointTo(objective(state), state.phase === 'dead');
     if (th?.now && cued !== th.id) { cued = th.id; sfx.cue(); buzz(8); }
     if (!th) cued = -1;
     requestAnimationFrame(frame);

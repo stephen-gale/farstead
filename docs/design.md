@@ -18,12 +18,13 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
   **NOW**, the "!" turns gold, with a tick and a buzz. Press then to parry.
 
 ## The world, a run, combat and classes
-Every rule and number is in `docs/mechanics.md`. In short: one open zone (Gloomwood) streamed in 16 m chunks; runs
+Every rule and number is in `docs/mechanics.md`. In short: one open zone (Gloomwood), laid out afresh each run and
+streamed in 16 m chunks; runs
 start at level 1 with an upgrade from three at each level (Archero-style) and a rift bar that summons the Chieftain;
 Warrior or Mage, with the Mage's spells in the Warrior's slots. Scenery: KayKit Forest Nature Pack (trees, bushes,
 rocks, grass), Medieval Hexagon (camps, the edge), Dungeon Remastered (the ruins).
 
-- **Home:** Start run (with the Warrior / Mage choice under it) and Stats (time played in runs and enemies defeated;
+- **Home:** Start run (with the Warrior / Mage choice under it) and a bar-chart button for Stats (time played in runs and enemies defeated;
   more is tracked in `src/ui/stats.ts`).
 
 ## Feel
@@ -55,6 +56,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | A new map every run (paths, camps and side trails from the run's seed). The rift bar counts camps cleared (4, then 2 more each time), not kills. A golden arrow at your feet points to the next camp. Stats is a bar-chart icon in the top right of the home screen. |
 | 2026-12-04 | The start is on the path in a small clearing. Button icons fill the buttons (no labels; Block still says NOW). Strike's icon stays still when used as the wheel: the button tilts towards your thumb with an arc on its rim. No flags in camps (they looked like objectives). |
 | 2026-12-04 | No Abilities menu: the buttons have fixed places (Block, Overpower and Charge round Strike, one slot free). |
 | 2026-12-04 | Dragging the Frost Bolt button only walks (it was casting non-stop while you moved). |

@@ -33,6 +33,10 @@ with sync_playwright() as p:
     pg.screenshot(path='shots/combo.png')
     pg.wait_for_timeout(900); pg.keyboard.up('KeyJ')
     pg.screenshot(path='shots/after.png')
+    # Installable: a manifest with icons, and a service worker in control.
+    installable = pg.evaluate('''async () => { const r = await navigator.serviceWorker.getRegistration(); const m = await (await fetch('manifest.webmanifest')).json(); return !!r && m.icons.length >= 2; }''')
+    print('installable:', installable)
+    if not installable: errors.append('not installable')
     print('page errors:', errors or 'none')
     b.close()
 srv.shutdown()

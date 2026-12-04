@@ -119,3 +119,8 @@ async function start() {
 }
 
 void start();
+
+// Installable and playable offline (production builds only).
+if ('serviceWorker' in navigator && location.protocol.startsWith('http') && import.meta.env.PROD) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

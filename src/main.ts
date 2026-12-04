@@ -1,9 +1,9 @@
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
-import { PERKS, mods, xpToNext, type PerkId } from './engine/perks';
+import { mods, perkInfo, xpToNext, type PerkId } from './engine/perks';
 import { choose, newGame, step, threat } from './engine/sim';
 import { WORLD_SEED, ZONE } from './engine/world';
-import { BLOCK, OVERPOWER, TICK } from './engine/tuning';
+import { BLOCK, OVERPOWER, TICK, type ClassId } from './engine/tuning';
 import guideText from '../docs/guide.md?raw';
 import { markdown } from './ui/markdown';
 import { perkIcon } from './ui/perkIcons';
@@ -11,7 +11,7 @@ import { formatTime, getStats, saveStats, track, trackPerk, trackRunEnd, trackRu
 import type { State } from './engine/types';
 import { buzz, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ABILITIES, ICONS, SLOTS, STRIKE, assign, loadLayout, saveLayout, type Ability } from './ui/layout';
+import { ABILITIES, ICONS, MAGE_ICONS, NAMES, SLOTS, STRIKE, assign, loadLayout, saveLayout, type Ability } from './ui/layout';
 import { loadModels } from './ui/models';
 import { View } from './ui/view';
 
@@ -21,10 +21,21 @@ const overlay = $('overlay'), banner = $('banner');
 const hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp };
-// Fill the buttons from the shared icons, then place them in the player's chosen slots.
-bStrike.innerHTML = `${ICONS.strike}<span>Strike</span>`;
-for (const a of ABILITIES) abilityBtn[a.id].insertAdjacentHTML('beforeend', `${ICONS[a.id]}<span${a.id === 'block' ? ' id="blocklabel"' : ''}>${a.name}</span>`);
-const blockLabel = $('blocklabel');
+// The chosen class (Warrior or Mage), remembered between visits.
+let cls: ClassId = (() => { try { return localStorage.getItem('warrior-class') === 'mage' ? 'mage' : 'warrior'; } catch { return 'warrior'; } })();
+const iconFor = (c: ClassId, a: Ability | 'strike') => (c === 'mage' ? MAGE_ICONS : ICONS)[a];
+// Fill the buttons with the class's icons and names (the Mage's spells sit in the Warrior's slots).
+function dressButtons(c: ClassId) {
+  bStrike.innerHTML = `${iconFor(c, 'strike')}<span>${NAMES[c].strike}</span>`;
+  for (const a of ABILITIES) {
+    const el = abilityBtn[a.id];
+    el.querySelectorAll('svg, span').forEach(n => n.remove());
+    el.insertAdjacentHTML('beforeend', `${iconFor(c, a.id)}<span${a.id === 'block' ? ' id="blocklabel"' : ''}>${NAMES[c][a.id]}</span>`);
+  }
+  document.body.dataset.cls = c;
+}
+dressButtons(cls);
+let blockLabel = $('blocklabel');
 const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`; el.style.bottom = `${y}px`; };
 let layout = loadLayout();
 function placeButtons() {
@@ -69,7 +80,8 @@ async function start() {
   let runTime = 0, offering = false;
   const startRun = () => {
     unlockAudio();
-    seed++; state = newGame(seed); prev = state; view.reset(state); runTime = 0; cued = -1;
+    seed++; state = newGame(seed, undefined, cls); prev = state; view.reset(state); runTime = 0; cued = -1;
+    dressButtons(cls); blockLabel = $('blocklabel');
     trackRunStart();
     overlay.classList.remove('on'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
   };
@@ -77,8 +89,15 @@ async function start() {
   const title = () => {
     paused = true;
     pauseBtn.classList.add('hidden');
-    overlay.innerHTML = '<h1>Warrior</h1><button id="go">Start run</button><button id="stats" class="alt">Stats</button><button id="guide" class="alt">Guide</button>';
+    overlay.innerHTML = `<h1>Warrior</h1><button id="go">Start run</button>
+      <div class="classes" role="radiogroup">${(['warrior', 'mage'] as ClassId[]).map(c => `<button role="radio" aria-checked="${c === cls}" class="cls${c === cls ? ' on' : ''}" data-cls="${c}">${c === 'mage' ? 'Mage' : 'Warrior'}</button>`).join('')}</div>
+      <button id="stats" class="alt">Stats</button><button id="guide" class="alt">Guide</button>`;
     overlay.classList.add('on');
+    overlay.querySelectorAll<HTMLElement>('[data-cls]').forEach(b => b.addEventListener('click', () => {
+      cls = b.dataset.cls as ClassId;
+      try { localStorage.setItem('warrior-class', cls); } catch { /* storage unavailable */ }
+      title();
+    }));
     document.body.classList.add('menu');
     $('go').addEventListener('click', startRun);
     $('stats').addEventListener('click', statsScreen);
@@ -99,7 +118,7 @@ async function start() {
     if (!state.choices) return;
     paused = true;
     overlay.innerHTML = `<h1>Level ${state.level - state.pending}</h1><div class="cards">${state.choices.map(id =>
-      `<button class="card" data-perk="${id}">${perkIcon(id)}<b>${PERKS[id].name}</b><span>${PERKS[id].text}</span>${state.perks[id] ? `<i>${'●'.repeat(state.perks[id]!)}</i>` : ''}</button>`).join('')}</div>`;
+      `<button class="card" data-perk="${id}">${perkIcon(id)}<b>${perkInfo(state.cls, id).name}</b><span>${perkInfo(state.cls, id).text}</span>${state.perks[id] ? `<i>${'●'.repeat(state.perks[id]!)}</i>` : ''}</button>`).join('')}</div>`;
     overlay.classList.add('on');
     overlay.querySelectorAll<HTMLElement>('[data-perk]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.perk as PerkId;
@@ -125,13 +144,13 @@ async function start() {
   function abilitiesScreen(sel: number) {
     const slotHtml = (a: Ability | null, i: number) => {
       const p = SLOTS[i], style = `left:${p.x}px;bottom:${p.y}px`;
-      const cls = a ? `slot btn ${a === 'block' ? 'block' : a === 'charge' ? 'charge' : 'op ready'}` : 'slot empty';
-      return `<div role="button" tabindex="0" class="${cls}${i === sel ? ' sel' : ''}" data-slot="${i}" style="${style}">${a ? `${ICONS[a]}<span>${ABILITIES.find(x => x.id === a)!.name}</span>` : '<span>Empty</span>'}</div>`;
+      const klass = a ? `slot btn ${a === 'block' ? 'block' : a === 'charge' ? 'charge' : 'op ready'}` : 'slot empty';
+      return `<div role="button" tabindex="0" class="${klass}${i === sel ? ' sel' : ''}" data-slot="${i}" style="${style}">${a ? `${iconFor(state.cls, a)}<span>${NAMES[state.cls][a]}</span>` : '<span>Empty</span>'}</div>`;
     };
     const current = layout[sel];
     overlay.innerHTML = `<h1>Abilities</h1>
-      <div class="editor"><div class="slot btn strike" style="left:${STRIKE.x}px;bottom:${STRIKE.y}px">${ICONS.strike}<span>Strike</span></div>${layout.map(slotHtml).join('')}</div>
-      <div class="picks">${ABILITIES.map(a => `<button data-pick="${a.id}" class="${current === a.id ? 'on' : ''}">${ICONS[a.id]}${a.name}</button>`).join('')}<button data-pick="" class="${current ? '' : 'on'}">Empty</button></div>
+      <div class="editor"><div class="slot btn strike" style="left:${STRIKE.x}px;bottom:${STRIKE.y}px">${iconFor(state.cls, 'strike')}<span>${NAMES[state.cls].strike}</span></div>${layout.map(slotHtml).join('')}</div>
+      <div class="picks">${ABILITIES.map(a => `<button data-pick="${a.id}" class="${current === a.id ? 'on' : ''}">${iconFor(state.cls, a.id)}${NAMES[state.cls][a.id]}</button>`).join('')}<button data-pick="" class="${current ? '' : 'on'}">Empty</button></div>
       <button id="back">Done</button>`;
     overlay.querySelectorAll<HTMLElement>('[data-slot]').forEach(b => b.addEventListener('click', () => abilitiesScreen(Number(b.dataset.slot))));
     overlay.querySelectorAll<HTMLElement>('[data-pick]').forEach(b => b.addEventListener('click', () => {
@@ -204,7 +223,7 @@ async function start() {
     rift.classList.toggle('boss', !!boss);
     riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : state.rift.kills / state.rift.need * 100}%`;
     riftText.textContent = boss ? 'Chieftain' : `Chieftain · ${state.rift.need - state.rift.kills} more`;
-    bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).chargeCd));
+    bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).slotCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);
     bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));
@@ -214,7 +233,7 @@ async function start() {
     bBlock.classList.toggle('now', !!th?.now);
     const win = mods(state).parryWindow;
     bBlock.style.setProperty('--k', th ? String(Math.min(1, Math.max(0, (th.total - th.left) / (th.total - win)))) : '0');
-    blockLabel.textContent = th?.now ? 'NOW' : 'Block';
+    blockLabel.textContent = th?.now ? 'NOW' : NAMES[state.cls].block;
     view.marker(th?.id ?? null, !!th?.now);
     if (th?.now && cued !== th.id) { cued = th.id; sfx.cue(); buzz(8); }
     if (!th) cued = -1;

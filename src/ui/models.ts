@@ -5,10 +5,10 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-export type ModelKey = 'knight' | 'goblin' | 'minion' | 'brute' | 'blade' | 'axe';
-const KEYS: ModelKey[] = ['knight', 'goblin', 'minion', 'brute', 'blade', 'axe'];
+export type ModelKey = 'knight' | 'mage' | 'goblin' | 'minion' | 'brute' | 'archer' | 'skelmage' | 'blade' | 'axe' | 'crossbow' | 'staff' | 'arrow';
+const KEYS: ModelKey[] = ['knight', 'mage', 'goblin', 'minion', 'brute', 'archer', 'skelmage', 'blade', 'axe', 'crossbow', 'staff', 'arrow'];
 /** Height in metres each model is scaled to. */
-const HEIGHT: Partial<Record<ModelKey, number>> = { knight: 1.9, goblin: 1.9, minion: 1.8, brute: 2.4 };
+const HEIGHT: Partial<Record<ModelKey, number>> = { mage: 1.95, archer: 1.8, skelmage: 1.85, knight: 1.9, goblin: 1.9, minion: 1.8, brute: 2.4 };
 
 const loaded = new Map<ModelKey, GLTF>();
 

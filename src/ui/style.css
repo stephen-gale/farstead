@@ -153,3 +153,13 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 /* On the home screens the fight's HUD and buttons step aside. */
 body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 #overlay.scroll { background: #0b0910f2; }
+
+/* Class choice under Start run: two buttons that work as radio buttons. */
+.classes { display: flex; gap: 8px; }
+#overlay .classes .cls { min-width: 96px; min-height: 46px; font-size: 15px; background: #2a2230; color: #b8aac4; box-shadow: 0 3px 0 #120c18; border: 2px solid #4a3a58; }
+#overlay .classes .cls.on { background: linear-gradient(#5a4a78, #3a2c50); color: #fff; border-color: #c8a0ff; }
+/* The Mage's buttons: Frost Bolt icy, Arcane Shield violet, Blink purple, Fire Blast fiery. */
+body[data-cls="mage"] .strike { background: radial-gradient(circle at 50% 35%, #6ac0f0, #1a4a8a); }
+body[data-cls="mage"] .block { background: radial-gradient(circle at 50% 35%, #9a7ae0, #3a2470); }
+body[data-cls="mage"] .charge { background: radial-gradient(circle at 50% 35%, #c08af0, #4a1a7a); }
+body[data-cls="mage"] .op.ready { background: radial-gradient(circle at 50% 35%, #ffb040, #c03a08); }

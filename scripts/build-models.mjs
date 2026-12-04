@@ -55,6 +55,15 @@ const MODELS = {
     clips: ['Idle_Combat', 'Walking_D_Skeletons', '1H_Melee_Attack_Jump_Chop', 'Hit_A', 'Block_Hit', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons', 'Taunt'],
   },
   goblin: { src: raw('char__Goblin_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
+  mage: {
+    src: adv('Mage'), drop: ['Spellbook', 'Spellbook_open', '1H_Wand'],
+    clips: ['Idle', 'Running_A', 'Spellcast_Shoot', 'Spellcast_Raise', 'Spellcast_Long', 'Blocking', 'Block_Hit', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer'],
+  },
+  archer: { src: skel('Skeleton_Rogue'), clips: ['Idle_Combat', 'Running_C', '1H_Ranged_Shoot', 'Hit_A', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons'] },
+  skelmage: { src: skel('Skeleton_Mage'), clips: ['Idle_Combat', 'Running_C', 'Spellcast_Shoot', 'Hit_A', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons'] },
+  crossbow: { src: skelAsset('Skeleton_Crossbow'), clips: [] },
+  staff: { src: skelAsset('Skeleton_Staff'), clips: [] },
+  arrow: { src: skelAsset('Skeleton_Arrow'), clips: [] },
   // Weapons, attached to a hand bone in the game.
   blade: { src: skelAsset('Skeleton_Blade'), clips: [] },
   axe: { src: skelAsset('Skeleton_Axe'), clips: [] },

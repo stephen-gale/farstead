@@ -65,7 +65,7 @@ export const OVERPOWER = {
   clip: '1H_Melee_Attack_Stab', clipFrom: 0.35, clipImpact: 0.75, clipTo: 1.35,
 };
 
-export type EnemyType = 'goblin' | 'minion' | 'brute' | 'chieftain';
+export type EnemyType = 'goblin' | 'minion' | 'brute' | 'chieftain' | 'archer' | 'skelmage';
 
 export interface EnemyDef {
   hp: number; radius: number; speed: number;
@@ -77,12 +77,16 @@ export interface EnemyDef {
   spawn: number; // seconds to rise from the ground
   hurt: number; // flinch time
   clipAttack: string; clipFrom: number; clipImpact: number; clipTo: number;
+  /** Ranged enemies keep their distance and shoot: a projectile of this kind, speed (m/s) and preferred range (m). */
+  ranged?: { shot: 'bolt' | 'fireball'; speed: number; range: number };
 }
 
 export const ENEMIES: Record<EnemyType, EnemyDef> = {
   goblin: { hp: 28, radius: 0.4, speed: 3.6, windup: 0.85, active: 0.08, recover: 0.5, cooldown: 1.0, reach: 1.25, damage: 6, arc: 1.6, poise: false, knockScale: 1.2, spawn: 0.5, hurt: 0.35, clipAttack: 'SwordSlash', clipFrom: 0.1, clipImpact: 0.5, clipTo: 1.0 },
   minion: { hp: 40, radius: 0.42, speed: 2.7, windup: 0.95, active: 0.08, recover: 0.5, cooldown: 1.3, reach: 1.4, damage: 9, arc: 1.6, poise: false, knockScale: 1, spawn: 1.6, hurt: 0.4, clipAttack: '1H_Melee_Attack_Slice_Diagonal', clipFrom: 0.1, clipImpact: 0.45, clipTo: 1.0 },
   chieftain: { hp: 650, radius: 0.9, speed: 2.3, windup: 1.4, active: 0.12, recover: 0.9, cooldown: 1.6, reach: 2.7, damage: 30, arc: 1.6, poise: true, knockScale: 0.1, spawn: 1.6, hurt: 0.2, clipAttack: '1H_Melee_Attack_Jump_Chop', clipFrom: 0.15, clipImpact: 0.8, clipTo: 1.33 },
+  archer: { hp: 34, radius: 0.42, speed: 2.8, windup: 0.9, active: 0.05, recover: 0.6, cooldown: 1.6, reach: 1.2, damage: 8, arc: 1, poise: false, knockScale: 1, spawn: 1.6, hurt: 0.4, clipAttack: '1H_Ranged_Shoot', clipFrom: 0.1, clipImpact: 0.55, clipTo: 1.0, ranged: { shot: 'bolt', speed: 13, range: 8 } },
+  skelmage: { hp: 45, radius: 0.42, speed: 2.4, windup: 1.1, active: 0.05, recover: 0.7, cooldown: 2.2, reach: 1.2, damage: 16, arc: 1, poise: false, knockScale: 1, spawn: 1.6, hurt: 0.4, clipAttack: 'Spellcast_Shoot', clipFrom: 0.1, clipImpact: 0.5, clipTo: 0.9, ranged: { shot: 'fireball', speed: 8.5, range: 9 } },
   brute: { hp: 130, radius: 0.6, speed: 2.1, windup: 1.3, active: 0.1, recover: 0.8, cooldown: 1.8, reach: 2.0, damage: 24, arc: 1.4, poise: true, knockScale: 0.3, spawn: 1.6, hurt: 0.25, clipAttack: '1H_Melee_Attack_Jump_Chop', clipFrom: 0.15, clipImpact: 0.8, clipTo: 1.33 },
 };
 
@@ -91,4 +95,19 @@ export const ATTACKERS = 3;
 export const CIRCLE_DIST = 2.8;
 
 /** What each enemy is called on screen and in the guide. */
-export const ENEMY_NAMES: Record<EnemyType, string> = { goblin: 'Goblin', minion: 'Skeleton', brute: 'Brute', chieftain: 'Chieftain' };
+export const ENEMY_NAMES: Record<EnemyType, string> = { goblin: 'Goblin', minion: 'Skeleton', brute: 'Brute', chieftain: 'Chieftain', archer: 'Skeleton Archer', skelmage: 'Skeleton Mage' };
+
+export type ClassId = 'warrior' | 'mage';
+
+/** The Mage's spells, in the same four slots as the Warrior's abilities. */
+export const MAGE = {
+  // Frost Bolt (Strike): a quick cast, an icy bolt that slows what it hits.
+  bolt: { windup: 0.26, recover: 0.24, speed: 17, damage: 14, range: 13, slow: 2, slowBy: 0.45, clip: 'Spellcast_Shoot', clipFrom: 0.15, clipImpact: 0.45, clipTo: 0.9 },
+  // Fire Blast (Overpower, after a parry): an explosion round the target.
+  blast: { windup: 0.15, recover: 0.4, damage: 45, radius: 2.6, knock: 6, hitstop: 0.12, clip: 'Spellcast_Raise', clipFrom: 0.6, clipImpact: 1.0, clipTo: 1.6 },
+  // Blink (Charge): jump a short way in the direction you're dragging (or facing).
+  blink: { cooldown: 5, distance: 7, invuln: 0.25, recover: 0.12, freeze: 1 },
+};
+
+/** Projectiles: how fast a reflected shot flies back, and how hard it hits. */
+export const SHOT = { reflectSpeed: 20, reflectDamage: 2.5, radius: 0.35, life: 3 };

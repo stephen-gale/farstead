@@ -31,7 +31,11 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 - **The rift bar** at the top counts kills towards the Chieftain (40 for the first, 20 more each time). When it fills
   he rises near you and the bar shows his health; killing him gives 300 XP (loot later). Dying ends the run.
 - Health comes back after 5 s out of the fight. Sun shadows from everything near you (one 1024 px map that follows you).
-- **Home:** Start run, Stats (time played in runs, enemies defeated; more is tracked in `src/ui/stats.ts`), Guide
+- **Classes:** Warrior or Mage (`MAGE` in `src/engine/tuning.ts`, `MAGE_PERKS` in `src/engine/perks.ts`). The Mage's
+  spells use the Warrior's four slots and the same twelve upgrade effects under her own names.
+- **Shots** (`updateShots` in `src/engine/sim.ts`): Frost Bolts, crossbow bolts and fireballs. The Block cue counts
+  down a shot on its way; a timed Block reflects it at the shooter for 2.5× damage and opens Overpower/Fire Blast.
+- **Home:** Start run (with the class choice under it), Stats (time played in runs, enemies defeated; more is tracked in `src/ui/stats.ts`), Guide
   (`docs/guide.md`, shown in the app; a test keeps it in step with the upgrades and enemies).
 
 ## Combat rules (numbers in `src/engine/tuning.ts`)
@@ -77,6 +81,7 @@ game's own-names rule.
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | A Mage class, chosen under Start run (Warrior / Mage, remembered): Frost Bolt (Strike, slows), Arcane Shield (Block), Fire Blast (Overpower), Blink (Charge), with its own twelve upgrades. Ranged enemies (Skeleton Archers, Skeleton Mages): holding Block stops a shot, a timed Block sends it back at the shooter, for both classes. |
 | 2026-12-04 | One open world (Gloomwood) streamed in chunks instead of rooms. Runs start at level 1 with XP, a ding and three upgrades per level; a rift bar summons the Chieftain. Home screen with Start run, Stats and Guide. Strike doubles as a movement wheel. Shadows. |
 | 2026-12-04 | Like Diablo Immortal: the cluster sits bottom right, characters are small on screen (camera pulled back, bigger room), and swings leave a subtle fiery swoosh. |
 | 2026-12-04 | Controls follow Diablo Immortal: a big Strike in the middle with ability slots round it; Pause → Abilities chooses which ability goes in which slot. |

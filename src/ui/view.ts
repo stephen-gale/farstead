@@ -1,8 +1,9 @@
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
-import { COMBO, ENEMIES, OVERPOWER, type EnemyType } from '../engine/tuning';
-import type { Enemy, GameEvent, State } from '../engine/types';
+import { mods, swingFor } from '../engine/perks';
+import { ENEMIES, MAGE, OVERPOWER, type ClassId, type EnemyType } from '../engine/tuning';
+import type { Enemy, GameEvent, Shot, State } from '../engine/types';
 import { buzz, sfx } from './audio';
 import { Fx } from './fx';
 import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure } from './models';
@@ -26,6 +27,8 @@ interface EnemyView {
 }
 
 const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: string; death: string; spawn?: string; runScale: number }> = {
+  archer: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
+  skelmage: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   goblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.1 },
   minion: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_B', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   chieftain: { idle: 'Idle_Combat', run: 'Walking_D_Skeletons', hurt: 'Block_Hit', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
@@ -46,6 +49,9 @@ export class View {
   private cheer = false;
   private dead = false;
   private sun!: THREE.DirectionalLight;
+  private bubble: THREE.Mesh;
+  private cls: ClassId = 'warrior';
+  private shots = new Map<number, THREE.Object3D>();
   private bang: THREE.Sprite;
   private trail: SwordTrail;
   private time = 0;
@@ -79,6 +85,15 @@ export class View {
     loop(this.player, 'Idle');
     this.trail = new SwordTrail(this.player.body.getObjectByName('1H_Sword')!);
     this.scene.add(this.trail.mesh);
+    // The Mage's Arcane Shield: a glowing bubble while blocking.
+    this.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 16), new THREE.ShaderMaterial({
+      uniforms: { t: { value: 0 } },
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'uniform float t; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(vN, vV)), 2.2); float a = f * 0.9 + 0.08 + 0.05 * sin(t * 6.0); gl_FragColor = vec4(vec3(0.55, 0.65, 1.0) * a, a); }',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    }));
+    this.bubble.visible = false;
+    this.scene.add(this.bubble);
     // The "!" over whoever is about to hit you (red while it winds up, gold inside the parry window).
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d')!;
@@ -94,7 +109,7 @@ export class View {
     const v = id === null ? undefined : this.enemies.get(id);
     this.bang.visible = !!v;
     if (!v) return;
-    const top = v.type === 'chieftain' ? 4.6 : v.type === 'brute' ? 3.3 : v.type === 'goblin' ? 2.5 : 2.7;
+    const top = v.type === 'chieftain' ? 4.6 : v.type === 'brute' ? 3.3 : 2.6;
     this.bang.position.set(v.fig.root.position.x, top + Math.sin(this.time * 14) * 0.06, v.fig.root.position.z);
     (this.bang.material as THREE.SpriteMaterial).color.setHex(now ? 0xffd040 : 0xff5a3c);
     this.bang.scale.setScalar(now ? 1.15 : 0.9);
@@ -119,6 +134,16 @@ export class View {
     for (const v of this.enemies.values()) this.removeEnemy(v);
     this.enemies.clear();
     this.cheer = false; this.dead = false;
+    for (const o of this.shots.values()) this.scene.remove(o);
+    this.shots.clear();
+    // The chosen class's figure: the knight or the mage (staff in hand).
+    if (s.cls !== this.cls) {
+      this.cls = s.cls;
+      this.scene.remove(this.player.root);
+      this.player = makeFigure(s.cls === 'mage' ? 'mage' : 'knight');
+      this.scene.add(this.player.root);
+      this.trail.mesh.visible = false;
+    }
     loop(this.player, 'Idle', 0);
     this.camPos.set(s.player.pos.x, 0, s.player.pos.z);
   }
@@ -132,6 +157,8 @@ export class View {
     const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : makeFigure(e.type);
     if (e.type === 'minion') attach(fig, 'handslot.r', makeProp('blade'));
     if (e.type === 'brute' || e.type === 'chieftain') attach(fig, 'handslot.r', makeProp('axe'));
+    if (e.type === 'archer') attach(fig, 'handslot.r', makeProp('crossbow'));
+    if (e.type === 'skelmage') attach(fig, 'handslot.r', makeProp('staff'));
     this.scene.add(fig.root);
     const d = ENEMIES[e.type];
     // The strike zone: a faint wedge showing where the hit will land, filling up as the wind-up runs.
@@ -182,12 +209,15 @@ export class View {
     this.playerShadow.position.set(px, 0.015, pz);
     this.animatePlayer(cur);
     this.player.mixer.update(dt);
-    // The swoosh follows the blade from just before the hit through the follow-through.
-    const a = p1.action;
-    const sw = a.kind === 'swing' ? COMBO[a.step] : null;
+    // The swoosh follows the blade from just before the hit through the follow-through (the Warrior's sword only).
+    const a = this.cls === 'warrior' ? p1.action : { kind: 'none' as const };
+    const sw = a.kind === 'swing' ? swingFor(cur, a.step) : null;
     const swinging = sw && a.kind === 'swing' ? a.t > sw.windup * 0.4 && a.t < sw.windup + sw.active + sw.recover * 0.45
       : a.kind === 'overpower' ? a.t > OVERPOWER.windup * 0.4 && a.t < OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover * 0.4 : false;
     this.trail.update(realDt, swinging, a.kind === 'overpower' ? 1 : a.kind === 'swing' && a.step === 2 ? 0.35 : 0);
+    this.bubble.visible = this.cls === 'mage' && p1.blocking;
+    if (this.bubble.visible) { this.bubble.position.set(px, 0.95, pz); (this.bubble.material as THREE.ShaderMaterial).uniforms.t.value += realDt; }
+    this.drawShots(prev, cur, alpha, realDt);
     this.playerFlash = Math.max(0, this.playerFlash - realDt);
     flash(this.player, this.playerFlash > 0 ? 0.9 : 0, 0xff2020);
 
@@ -224,8 +254,16 @@ export class View {
   private animatePlayer(s: State) {
     const p = s.player, a = p.action, f = this.player;
     if (s.phase === 'dead') { if (!this.dead) { this.dead = true; once(f, 'Death_A', 0.1); } return; }
+    if (a.kind === 'cast') {
+      // Cast timing follows Quickening, the same way the engine does.
+      const b = MAGE.bolt, sp = mods(s).speed;
+      scrub(f, b.clip, clipTime(a.t, b.windup / sp, b.recover / sp, b.clipFrom, b.clipImpact, b.clipTo), 0.05);
+      return;
+    }
+    if (a.kind === 'blast') { const b = MAGE.blast; scrub(f, b.clip, clipTime(a.t, b.windup, b.recover, b.clipFrom, b.clipImpact, b.clipTo), 0.04); return; }
+    if (a.kind === 'recover' && this.cls === 'mage') { scrub(f, 'Dodge_Forward', 0.25 + a.t, 0.03); return; }
     if (a.kind === 'swing') {
-      const sw = COMBO[a.step];
+      const sw = swingFor(s, a.step);
       scrub(f, sw.clip, clipTime(a.t, sw.windup, sw.active + sw.recover, sw.clipFrom, sw.clipImpact, sw.clipTo), 0.05);
       return;
     }
@@ -320,7 +358,26 @@ export class View {
           break;
         }
         case 'kill': sfx.kill(); break;
-        case 'charge': sfx.charge(); this.fx.ring(at(p.pos.x, p.pos.z), 0.9, 0xffffff, 0.25, 0.1, 0.5); break;
+        case 'charge': if (this.cls === 'warrior') { sfx.charge(); this.fx.ring(at(p.pos.x, p.pos.z), 0.9, 0xffffff, 0.25, 0.1, 0.5); } break;
+        case 'shot': if (e.mine) { if (e.kind === 'frost') sfx.frost(); } else if (e.kind === 'bolt') sfx.twang(); else sfx.fireball(); break;
+        case 'shotHit': this.fx.sparksAt(at(e.pos.x, e.pos.z, 1.1), new THREE.Vector3(0, 0.5, 0), 8, e.kind === 'frost' ? 0xbfe8ff : e.kind === 'fireball' ? 0xff8a30 : 0xfff0c0); break;
+        case 'reflect':
+          sfx.parry(); buzz([15, 30, 25]);
+          this.fx.ring(at(p.pos.x, p.pos.z), 1.2, 0xfff2a0, 0.45, 0.16);
+          this.fx.text(at(p.pos.x, p.pos.z), 'REFLECT!', 'parry');
+          this.fx.kick(0.25); hitstop = Math.max(hitstop, 0.06); slowmo = true;
+          break;
+        case 'blink': {
+          sfx.blink();
+          for (const v of [e.from, e.to]) { this.fx.ring(at(v.x, v.z), 1, 0xb08aff, 0.35, 0.14); this.fx.sparksAt(at(v.x, v.z, 1), new THREE.Vector3(0, 1, 0), 10, 0xc8b0ff); }
+          break;
+        }
+        case 'blast':
+          sfx.blast(); buzz(45); this.fx.kick(0.7);
+          this.fx.ring(at(e.pos.x, e.pos.z), 2.6, 0xff8a20, 0.45, 0.4);
+          this.fx.ring(at(e.pos.x, e.pos.z), 1.4, 0xffe080, 0.35, 0.3);
+          this.fx.sparksAt(at(e.pos.x, e.pos.z, 0.8), new THREE.Vector3(0, 1.4, 0), 26, 0xffa040);
+          break;
         case 'overpower': sfx.overpower(); break;
         case 'windup': if (this.enemies.get(e.id)?.type === 'brute') sfx.windup(); break;
         case 'hurt': sfx.hurt(); buzz(40); this.playerFlash = 0.15; this.fx.kick(0.35); this.fx.text(at(p.pos.x, p.pos.z), `-${e.damage}`, 'hurt');
@@ -346,6 +403,37 @@ export class View {
       }
     }
     return { hitstop, slowmo };
+  }
+
+  /** Projectiles: icy Frost Bolts, crossbow bolts (the arrow model) and fireballs, each with a little trail. */
+  private drawShots(prev: State, cur: State, alpha: number, dt: number) {
+    const seen = new Set<number>();
+    for (const sh of cur.shots) {
+      seen.add(sh.id);
+      let o = this.shots.get(sh.id);
+      if (!o) { o = this.makeShot(sh); this.shots.set(sh.id, o); this.scene.add(o); }
+      const p0 = prev.shots.find(x => x.id === sh.id) ?? sh;
+      o.position.set(p0.pos.x + (sh.pos.x - p0.pos.x) * alpha, 1.1, p0.pos.z + (sh.pos.z - p0.pos.z) * alpha);
+      o.rotation.y = Math.atan2(sh.vel.x, sh.vel.z);
+      o.rotation.z += dt * 8;
+      if (Math.random() < 0.6) this.fx.sparksAt(o.position.clone(), new THREE.Vector3(-sh.vel.x, 0, -sh.vel.z).normalize().multiplyScalar(0.2), 1,
+        sh.kind === 'frost' ? 0xbfe8ff : sh.kind === 'fireball' ? 0xffa040 : 0xfff0c0);
+    }
+    for (const [id, o] of this.shots) if (!seen.has(id)) { this.scene.remove(o); this.shots.delete(id); }
+  }
+
+  private makeShot(sh: Shot): THREE.Object3D {
+    if (sh.kind === 'bolt') {
+      const g = new THREE.Group(), arrow = makeProp('arrow');
+      arrow.scale.setScalar(1.6); arrow.rotation.x = Math.PI / 2; g.add(arrow);
+      if (sh.mine) g.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
+      return g;
+    }
+    const colour = sh.kind === 'frost' ? 0x3a9cff : 0xff7a20, core = sh.kind === 'frost' ? 0xbfe8ff : 0xffe080;
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(sh.kind === 'fireball' ? 0.32 : 0.2, 0), new THREE.MeshBasicMaterial({ color: core })));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(sh.kind === 'fireball' ? 0.55 : 0.36, 12, 8), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })));
+    return g;
   }
 
   /** Overpower's shockwave the moment it lands (the sword trail covers every swing). */

@@ -45,15 +45,15 @@ export function zone(seed: number): Zone {
   const camps: CampDef[] = [
     { id: 1, x: 10, z: 70, enemies: ['goblin', 'goblin', 'goblin'] },
     { id: 2, x: -10, z: 48, enemies: ['goblin', 'goblin', 'goblin', 'goblin'] },
-    { id: 3, x: 8, z: 26, enemies: ['minion', 'minion', 'goblin', 'goblin'] },
+    { id: 3, x: 8, z: 26, enemies: ['minion', 'minion', 'goblin', 'archer'] },
     { id: 4, x: -10, z: 4, enemies: ['brute', 'minion', 'minion'] },
-    { id: 5, x: 6, z: -18, enemies: ['goblin', 'goblin', 'goblin', 'goblin', 'goblin', 'minion'] },
-    { id: 6, x: -6, z: -40, enemies: ['brute', 'brute', 'goblin', 'goblin'] },
-    { id: 7, x: 0, z: -60, enemies: ['minion', 'minion', 'minion', 'brute'] },
+    { id: 5, x: 6, z: -18, enemies: ['goblin', 'goblin', 'goblin', 'goblin', 'archer', 'archer'] },
+    { id: 6, x: -6, z: -40, enemies: ['brute', 'brute', 'goblin', 'skelmage'] },
+    { id: 7, x: 0, z: -60, enemies: ['minion', 'minion', 'archer', 'skelmage', 'brute'] },
     { id: 8, x: 0, z: -80, enemies: ['brute', 'minion', 'minion', 'minion'] },
     { id: 9, x: 40, z: 52, enemies: ['goblin', 'goblin', 'goblin', 'goblin', 'goblin'], side: true },
-    { id: 10, x: -44, z: 8, enemies: ['minion', 'minion', 'minion', 'goblin'], side: true },
-    { id: 11, x: 40, z: -30, enemies: ['brute', 'brute', 'minion'], side: true },
+    { id: 10, x: -44, z: 8, enemies: ['minion', 'minion', 'skelmage', 'skelmage'], side: true },
+    { id: 11, x: 40, z: -30, enemies: ['brute', 'brute', 'archer'], side: true },
     { id: 12, x: -48, z: 54, enemies: ['goblin', 'goblin', 'minion', 'minion'], side: true },
   ];
   const z: Zone = { start: { x: 0, z: 78 }, paths: [MAIN, ...SIDES], camps, ruins: { x: 0, z: -76, r: 17 } };

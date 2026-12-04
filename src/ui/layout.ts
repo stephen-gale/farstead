@@ -2,6 +2,18 @@
 // it. Which ability sits in which slot is the player's choice (Pause → Abilities), saved in the browser.
 
 export type Ability = 'block' | 'charge' | 'overpower';
+import type { ClassId } from '../engine/tuning';
+/** What each slot is called for each class (the Mage's spells sit in the Warrior's slots). */
+export const NAMES: Record<ClassId, Record<Ability | 'strike', string>> = {
+  warrior: { strike: 'Strike', block: 'Block', charge: 'Charge', overpower: 'Overpower' },
+  mage: { strike: 'Frost Bolt', block: 'Arcane Shield', charge: 'Blink', overpower: 'Fire Blast' },
+};
+export const MAGE_ICONS: Record<Ability | 'strike', string> = {
+  strike: '<svg viewBox="0 0 24 24"><path d="M11 1h2v5l3-2 1 2-4 2.5V11h3.5L19 7l2 1-2 3h3v2h-3l2 3-2 1-2.5-4H13v3.5L17 18l-1 2-3-2v5h-2v-5l-3 2-1-2 4-2.5V13H7.5L5 17l-2-1 2-3H2v-2h3L3 8l2-1 2.5 4H11V7.5L7 6l1-2 3 2z"/></svg>',
+  block: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm0 3a7 7 0 110 14 7 7 0 010-14z"/><circle cx="12" cy="12" r="3"/></svg>',
+  charge: '<svg viewBox="0 0 24 24"><path d="M12 2c3 3 1 5 3 7s5 0 5 4a8 8 0 01-16 0c0-4 3-6 3-6s0 3 2 3c-1-3 0-6 3-8z" opacity=".35"/><path d="M4 12h9l-3-4h3l5 4-5 4h-3l3-4H4z"/></svg>',
+  overpower: '<svg viewBox="0 0 24 24"><path d="M12 1c4 4 1 7 4 9 1-2 3-3 3-3s2 3 2 6a9 9 0 01-18 0c0-4 3-7 3-7s0 4 3 4c-2-4 0-7 3-9z"/></svg>',
+};
 export const ICONS: Record<Ability | 'strike', string> = {
   strike: '<svg viewBox="0 0 24 24"><path d="M19 2l3 0 0 3-9.5 9.5 1.5 1.5-1.5 1.5-1.8-1.8L6 20l-2 2-2-2 2-2 4.3-4.7-1.8-1.8L8 10l1.5 1.5z"/></svg>',
   block: '<svg viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/></svg>',

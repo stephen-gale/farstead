@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { choose, newGame, step, threat } from './sim';
 import { PERKS, RIFT, XP, mods, xpToNext } from './perks';
 import { zone } from './world';
-import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, TICK, type EnemyType } from './tuning';
+import { BLOCK, CHARGE, COMBO, ENEMIES, MAGE, OVERPOWER, SHOT, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, charge: false, overpower: false };
@@ -14,7 +14,7 @@ function arena(...placed: [EnemyType, number, number][]): State {
   const s = newGame(1);
   for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
   s.player.pos = { ...O }; s.player.facing = Math.PI;
-  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1 }));
+  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }));
   return s;
 }
 
@@ -271,5 +271,81 @@ describe('a run', () => {
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
     expect(r.s.level > levelBefore || r.s.xp > xpBefore).toBe(true);
     expect(r.s.rift).toMatchObject({ kills: 0, need: RIFT.first + RIFT.more, boss: null, round: 1 });
+  });
+});
+
+
+describe('the Mage', () => {
+  const mage = (...placed: [EnemyType, number, number][]) => { const s = arena(...placed); s.cls = 'mage'; return s; };
+
+  it('Frost Bolt: a cast sends an icy bolt at the nearest enemy, which hurts and slows it', () => {
+    const s = mage(['brute', 0, -6]);
+    s.enemies[0].hp = 999;
+    const r = run(s, secs(0.9), k => ({ strike: k === 0 }));
+    expect(r.events.some(e => e.type === 'shot' && e.kind === 'frost')).toBe(true);
+    expect(r.events.some(e => e.type === 'hit' && e.kind === 'frost')).toBe(true);
+    expect(r.s.enemies[0].slow).toBeGreaterThan(0);
+  });
+
+  it('Blink jumps a short way the way you push, and goes on cooldown', () => {
+    const s = mage();
+    const r = run(s, 2, k => ({ move: { x: 1, z: 0 }, charge: k === 0 }));
+    expect(r.s.player.pos.x - O.x).toBeGreaterThan(5);
+    expect(r.events.some(e => e.type === 'blink')).toBe(true);
+    expect(r.s.player.chargeCd).toBeGreaterThan(MAGE.blink.cooldown - 0.5);
+  });
+
+  it('Fire Blast, after a parry, blows up everything round the target', () => {
+    const s = mage(['minion', 0, -5], ['minion', 1, -5.5], ['minion', 6, 4]);
+    s.player.overpowerT = 2;
+    const r = run(s, secs(0.4), k => ({ overpower: k === 0 }));
+    expect(r.events.filter(e => e.type === 'hit' && e.kind === 'blast')).toHaveLength(2);
+  });
+});
+
+describe('shots', () => {
+  const incoming = (s: State, distance: number) => {
+    s.shots.push({ id: 99, kind: 'bolt', mine: false, owner: 1, pos: { x: O.x, z: O.z - distance }, vel: { x: 0, z: 13 }, damage: 8, life: 3, pierce: 0, hit: [] });
+    return s;
+  };
+
+  it('an arrow that reaches you hurts', () => {
+    const s = incoming(arena(['archer', 0, -9]), 3);
+    expect(run(s, secs(0.4)).s.player.hp).toBe(100 - 8);
+  });
+
+  it('holding Block stops most of it', () => {
+    const s = incoming(arena(['archer', 0, -9]), 3);
+    s.player.blocking = true; s.player.blockT = 2;
+    const r = run(s, secs(0.4), { block: true });
+    expect(r.events.some(e => e.type === 'blocked')).toBe(true);
+    expect(r.s.player.hp).toBeGreaterThan(95);
+  });
+
+  it('Block pressed just as it arrives sends it back at the archer, harder (for either class)', () => {
+    for (const cls of ['warrior', 'mage'] as const) {
+      const s = incoming(arena(['archer', 0, -9]), 2); s.cls = cls;
+      s.enemies[0].hp = 999;
+      const r = run(s, secs(1.2), k => ({ block: k >= 2 })); // it arrives about 0.1 s in
+      expect(r.events.some(e => e.type === 'reflect'), cls).toBe(true);
+      expect(r.events.some(e => e.type === 'hit' && e.kind === 'reflect' && e.damage === 8 * SHOT.reflectDamage), cls).toBe(true);
+      expect(r.s.player.hp).toBe(100);
+    }
+  });
+
+  it('archers keep their distance and shoot', () => {
+    const s = arena(['archer', 0, -3]);
+    s.enemies[0].cd = 0;
+    const r = run(s, secs(2.5));
+    const a = r.s.enemies[0];
+    expect(Math.hypot(a.pos.x - r.s.player.pos.x, a.pos.z - r.s.player.pos.z)).toBeGreaterThan(4);
+    expect(r.events.some(e => e.type === 'shot' && e.kind === 'bolt')).toBe(true);
+  });
+
+  it('the Block cue counts down an arrow on its way', () => {
+    const s = incoming(arena(['archer', 0, -9]), 6);
+    expect(threat(s)).toMatchObject({ id: 1, now: false });
+    s.shots[0].pos.z = O.z - 2;
+    expect(threat(s)?.now).toBe(true);
   });
 });

@@ -8,9 +8,12 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 ## Controls (one thumb)
 - The warrior only moves and attacks when you tell him to.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb).
-- **Buttons:** one row at the bottom centre, reachable with either thumb: Charge, Block, Strike (biggest), Overpower
-  (dim until a parry opens it, with a draining ring).
-- **Pause** at the top right (Resume or Quit run); the game also pauses when the app goes to the background.
+- **Buttons (Diablo Immortal style):** a cluster at the bottom centre: a big Strike in the middle and four ability
+  slots in an arc round its top (left, upper-left, upper-right, right). Overpower is dim until a parry opens it, with a
+  draining ring. Default: Block left, Overpower upper-left, Charge upper-right, right slot empty.
+- **Abilities** (Pause → Abilities): the cluster as it appears in play; tap a slot, then pick Block, Charge, Overpower
+  or Empty. Moving an ability into a taken slot swaps the two. Saved in the browser (`warrior-slots`).
+- **Pause** at the top right (Resume, Abilities, Quit run); the game also pauses when the app goes to the background.
 - The start screen is just the title and **Start run** (no how-to-play screen).
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
@@ -56,5 +59,6 @@ game's own-names rule.
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | Controls follow Diablo Immortal: a big Strike in the middle with ability slots round it; Pause → Abilities chooses which ability goes in which slot. |
 | 2026-12-04 | The warrior doesn't move or attack on his own: Strike is back as a held button (auto-aimed). Pause button; the start screen is just Start run, no how-to-play. Icon: the knight's sword with an extremely thick blade. |
 | 2026-12-04 | One-handed, portrait, not twitchy; the grind is the game (like WoW), kept enticing. The warrior auto-fights (no Strike button), moving is optional, Charge auto-targets, Block works from any side and turns you to face the hit, and a ring-and-NOW cue on Block (plus a "!" over the attacker) shows when to press it. |

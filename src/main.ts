@@ -5,6 +5,7 @@ import { BLOCK, CHARGE, OVERPOWER, PLAYER, TICK } from './engine/tuning';
 import type { State } from './engine/types';
 import { buzz, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
+import { ABILITIES, ICONS, SLOTS, STRIKE, assign, loadLayout, saveLayout, type Ability } from './ui/layout';
 import { loadModels } from './ui/models';
 import { View } from './ui/view';
 
@@ -12,7 +13,26 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), fade = $('fade'), banner = $('banner');
 const hpFill = $('hpfill'), hpText = $('hptext'), roomLabel = $('room');
-const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), blockLabel = $('blocklabel');
+const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike');
+const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp };
+// Fill the buttons from the shared icons, then place them in the player's chosen slots.
+bStrike.innerHTML = `${ICONS.strike}<span>Strike</span>`;
+for (const a of ABILITIES) abilityBtn[a.id].insertAdjacentHTML('beforeend', `${ICONS[a.id]}<span${a.id === 'block' ? ' id="blocklabel"' : ''}>${a.name}</span>`);
+const blockLabel = $('blocklabel');
+const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`; el.style.bottom = `${y}px`; };
+let layout = loadLayout();
+function placeButtons() {
+  at(bStrike, STRIKE.x, STRIKE.y);
+  const cluster = $('buttons');
+  cluster.querySelectorAll('.empty-slot').forEach(e => e.remove());
+  SLOTS.forEach((p, i) => {
+    const a = layout[i];
+    if (a) { at(abilityBtn[a], p.x, p.y); abilityBtn[a].style.display = ''; return; }
+    const e = document.createElement('div'); e.className = 'empty-slot'; at(e, p.x, p.y); cluster.appendChild(e);
+  });
+  for (const a of ABILITIES) if (!layout.includes(a.id)) abilityBtn[a.id].style.display = 'none';
+}
+placeButtons();
 
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
@@ -56,11 +76,34 @@ async function start() {
   pauseBtn.addEventListener('click', () => {
     if (paused || state.phase === 'dead') return;
     paused = true;
-    overlay.innerHTML = '<h1>Paused</h1><button id="resume">Resume</button><button id="quit" class="alt">Quit run</button>';
+    pauseMenu();
+  });
+  function pauseMenu() {
+    overlay.innerHTML = '<h1>Paused</h1><button id="resume">Resume</button><button id="abilities" class="alt">Abilities</button><button id="quit" class="alt">Quit run</button>';
     overlay.classList.add('on');
     $('resume').addEventListener('click', () => { overlay.classList.remove('on'); paused = false; last = performance.now(); });
+    $('abilities').addEventListener('click', () => abilitiesScreen(0));
     $('quit').addEventListener('click', title);
-  });
+  }
+  // Abilities: the cluster as it appears in play. Tap a slot, then pick what goes in it.
+  function abilitiesScreen(sel: number) {
+    const slotHtml = (a: Ability | null, i: number) => {
+      const p = SLOTS[i], style = `left:${p.x}px;bottom:${p.y}px`;
+      const cls = a ? `slot btn ${a === 'block' ? 'block' : a === 'charge' ? 'charge' : 'op ready'}` : 'slot empty';
+      return `<div role="button" tabindex="0" class="${cls}${i === sel ? ' sel' : ''}" data-slot="${i}" style="${style}">${a ? `${ICONS[a]}<span>${ABILITIES.find(x => x.id === a)!.name}</span>` : '<span>Empty</span>'}</div>`;
+    };
+    const current = layout[sel];
+    overlay.innerHTML = `<h1>Abilities</h1>
+      <div class="editor"><div class="slot btn strike" style="left:${STRIKE.x}px;bottom:${STRIKE.y}px">${ICONS.strike}<span>Strike</span></div>${layout.map(slotHtml).join('')}</div>
+      <div class="picks">${ABILITIES.map(a => `<button data-pick="${a.id}" class="${current === a.id ? 'on' : ''}">${ICONS[a.id]}${a.name}</button>`).join('')}<button data-pick="" class="${current ? '' : 'on'}">Empty</button></div>
+      <button id="back">Done</button>`;
+    overlay.querySelectorAll<HTMLElement>('[data-slot]').forEach(b => b.addEventListener('click', () => abilitiesScreen(Number(b.dataset.slot))));
+    overlay.querySelectorAll<HTMLElement>('[data-pick]').forEach(b => b.addEventListener('click', () => {
+      layout = assign(layout, sel, (b.dataset.pick || null) as Ability | null);
+      saveLayout(layout); placeButtons(); abilitiesScreen(sel);
+    }));
+    $('back').addEventListener('click', pauseMenu);
+  }
   // Pause by itself when the app goes to the background.
   document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });
 

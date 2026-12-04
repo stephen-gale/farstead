@@ -108,3 +108,7 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 #overlay .picks button svg { width: 20px; height: 20px; fill: currentColor; }
 #overlay .picks button.on { background: linear-gradient(#ffd870, #d8901c); color: #2a1400; box-shadow: 0 3px 0 #6a3c00; }
 .editor .op { animation: none; }
+
+/* Strike as the movement wheel: dragging it slides its face towards your thumb, with a ring round the edge. */
+#buttons .strike svg, #buttons .strike span { transform: translate(var(--wx, 0), var(--wy, 0)); transition: transform .06s; }
+#buttons .strike.steer { box-shadow: 0 0 0 4px #ffffff40, 0 4px 0 #0007; filter: none; }

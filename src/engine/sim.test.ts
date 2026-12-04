@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { enterRoom, newGame, step, threat } from './sim';
+import { newGame, respawn, step, threat } from './sim';
+import { zone } from './world';
 import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, charge: false, overpower: false };
 
-/** A room with the given enemies placed exactly, already risen. */
+/** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
+ *  to the warrior, already risen and chasing. Every camp is cleared, so nothing else wakes. */
+const O = { x: 8, z: 26 };
 function arena(...placed: [EnemyType, number, number][]): State {
   const s = newGame(1);
-  s.player.pos = { x: 0, z: 0 }; s.player.facing = Math.PI;
-  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, pos: { x, z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1 }));
+  for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
+  s.player.pos = { ...O }; s.player.facing = Math.PI;
+  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1 }));
   return s;
 }
 
@@ -28,7 +32,7 @@ describe('combat', () => {
     const s = arena(['brute', 0, -5]);
     s.enemies[0].cd = 99;
     const { events, s: after } = run(s, secs(2));
-    expect(after.player.pos).toEqual({ x: 0, z: 0 });
+    expect(after.player.pos).toEqual(O);
     expect(events.some(e => e.type === 'swing')).toBe(false);
   });
 
@@ -101,7 +105,7 @@ describe('combat', () => {
     s.enemies[0].state = 'staggered'; s.enemies[0].t = 1;
     const { s: after, events } = run(s, secs(0.6), k => ({ overpower: k === 0 }));
     expect(events.some(x => x.type === 'kill')).toBe(true);
-    expect(after.player.pos.z).toBeLessThan(-1);
+    expect(after.player.pos.z).toBeLessThan(O.z - 1);
   });
 
   it('Overpower does nothing without a parry first', () => {
@@ -115,7 +119,7 @@ describe('combat', () => {
     const { s: after, events } = run(s, secs(0.6), k => ({ charge: k === 0 }));
     expect(events.filter(x => x.type === 'hit')).toHaveLength(2);
     expect(after.enemies.filter(e => e.state === 'stunned')).toHaveLength(2);
-    expect(after.player.pos.z).toBeLessThan(-4.5);
+    expect(after.player.pos.z).toBeLessThan(O.z - 4.5);
     expect(after.player.chargeCd).toBeGreaterThan(CHARGE.cooldown - 1);
     expect(run(after, 5, k => ({ charge: k === 0 })).events.some(x => x.type === 'charge')).toBe(false);
   });
@@ -125,27 +129,82 @@ describe('combat', () => {
     expect(run(s, 30).s.enemies.filter(e => e.token)).toHaveLength(3);
   });
 
-  it('clearing a room opens the door, and walking through it exits', () => {
+});
+
+describe('the world', () => {
+  const near = (s: State, id: number, d: number) => { const c = zone(s.worldSeed).camps.find(x => x.id === id)!; s.player.pos = { x: c.x, z: c.z + d }; return c; };
+  const sleep = (s: State) => { for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; } return s; };
+
+  it('starts at the south end of the zone with every camp asleep', () => {
+    const s = newGame(3);
+    expect(s.player.pos).toEqual(zone(3).start);
+    expect(s.enemies).toHaveLength(0);
+    expect(s.camps.every(c => c.status === 'dormant')).toBe(true);
+  });
+
+  it('a camp wakes as you approach: its enemies rise and wait until you come close, then all of them come', () => {
+    let s = sleep(newGame(1)); s.camps[0].status = 'dormant';
+    const c = near(s, 1, 20);
+    let r = run(s, 1);
+    expect(r.events.some(e => e.type === 'campWoke')).toBe(true);
+    expect(r.s.enemies.map(e => e.type)).toEqual(c.enemies);
+    r = run(r.s, secs(2.5));
+    expect(r.s.enemies.every(e => e.state === 'idle')).toBe(true);
+    s = r.s; s.player.pos = { x: c.x, z: c.z + 7 };
+    expect(run(s, 2).s.enemies.every(e => e.state === 'chase')).toBe(true);
+  });
+
+  it('chase too far from their camp and they give up and walk home, healing', () => {
+    const s = arena(['goblin', 0, -1.5]);
+    s.enemies[0].hp = 5; s.enemies[0].home = { x: O.x, z: O.z - 30 };
+    const after = run(s, 2).s.enemies[0];
+    expect(after.state).toBe('home');
+    expect(after.hp).toBeGreaterThan(5);
+  });
+
+  it('clearing a camp says so; it comes back a minute later, once you are out of sight', () => {
     const s = arena(['goblin', 0, -1.2]);
-    s.enemies[0].hp = 1;
+    s.camps[2].status = 'awake'; s.enemies[0].hp = 1;
     const cleared = run(s, secs(0.4), { strike: true });
-    expect(cleared.events.some(x => x.type === 'clear')).toBe(true);
-    const out = run(cleared.s, secs(3), { move: { x: 0, z: -1 } });
-    expect(out.events.some(x => x.type === 'exit')).toBe(true);
+    expect(cleared.events.some(e => e.type === 'campCleared' && e.id === 3)).toBe(true);
+    const c = cleared.s.camps[2];
+    expect(c.status).toBe('cleared');
+    c.timer = 0.01;
+    expect(run(cleared.s, 3).s.camps[2].status).toBe('cleared'); // still in sight
+    const away = cleared.s; away.player.pos = { x: O.x, z: O.z + 50 };
+    expect(run(away, 3).s.camps[2].status).toBe('dormant');
   });
 
-  it('each room spawns its enemies away from the player, rising before they fight', () => {
-    const r = enterRoom(newGame(5), 2);
-    expect(r.state.enemies.map(e => e.type).sort()).toEqual(['brute', 'minion', 'minion']);
-    for (const e of r.state.enemies) {
-      expect(e.state).toBe('spawn');
-      expect(Math.hypot(e.pos.x - r.state.player.pos.x, e.pos.z - r.state.player.pos.z)).toBeGreaterThan(4);
-    }
+  it('you can\'t leave the zone', () => {
+    const s = sleep(newGame(1));
+    s.player.pos = { x: 92, z: 0 };
+    const after = run(s, secs(3), { move: { x: 1, z: 0 } }).s;
+    expect(after.player.pos.x).toBeLessThanOrEqual(96);
   });
 
-  it('the bot-free sim is deterministic for a seed', () => {
-    const a = run(newGame(42), 300, k => ({ block: k % 50 < 10 })).s;
-    const b = run(newGame(42), 300, k => ({ block: k % 50 < 10 })).s;
+  it('health comes back after a few seconds out of the fight', () => {
+    const s = arena(); s.player.hp = 40; s.player.calm = 0;
+    expect(run(s, secs(3)).s.player.hp).toBe(40);
+    expect(run(s, secs(8)).s.player.hp).toBeGreaterThan(60);
+  });
+
+  it('dying sends you back to the start at full health; awake camps fall asleep, cleared ones stay cleared', () => {
+    const s = arena(['brute', 0, -1.5]);
+    s.camps[2].status = 'awake'; s.camps[0].status = 'cleared';
+    s.player.hp = 0;
+    const dead = run(s, 1);
+    expect(dead.events.some(e => e.type === 'die')).toBe(true);
+    const back = respawn(dead.s);
+    expect(back.player.hp).toBe(100);
+    expect(back.player.pos).toEqual(zone(1).start);
+    expect(back.camps[2].status).toBe('dormant');
+    expect(back.camps[0].status).toBe('cleared');
+    expect(back.enemies.filter(e => e.camp === 3)).toHaveLength(0);
+  });
+
+  it('the sim is deterministic for a seed', () => {
+    const a = run(newGame(42), 600, k => ({ move: { x: 0.2, z: -1 }, strike: k % 40 < 5 })).s;
+    const b = run(newGame(42), 600, k => ({ move: { x: 0.2, z: -1 }, strike: k % 40 < 5 })).s;
     expect(a).toEqual(b);
   });
 });

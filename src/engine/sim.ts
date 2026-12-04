@@ -1,11 +1,11 @@
 // The whole fight, as pure functions: step(state, input) advances one fixed tick and returns the new state plus what
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
-import { ROOMS, roomScale } from './rooms';
 import { rand } from './rng';
 import {
-  AIM_RANGE, ARENA, ATTACKERS, BLOCK, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, TICK, type EnemyType,
+  AIM_RANGE, ATTACKERS, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, TICK, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, Input, Player, State, Vec } from './types';
+import { WORLD_SEED, collide, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, z: a.z - b.z });
@@ -16,39 +16,26 @@ const turnTo = (from: number, to: number, max: number) => { const d = wrap(to - 
 const alive = (e: Enemy) => e.state !== 'dead';
 const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn';
 
-export const DOOR = { x: 0, z: -ARENA.halfD, halfW: 1.2 };
-
-export function newPlayer(): Player {
-  return { pos: { x: 0, z: ARENA.halfD - 1.5 }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, action: { kind: 'none' },
+export function newPlayer(at: Vec): Player {
+  return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, calm: 99, action: { kind: 'none' },
     blocking: false, blockT: 0, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1 };
 }
 
-export function newGame(seed: number): State {
-  return enterRoom({ tick: 0, seed, room: 0, phase: 'fight', player: newPlayer(), enemies: [], nextId: 1 }, 0).state;
+/** A new game: the warrior at the start of the zone, every camp asleep. */
+export function newGame(seed: number, worldSeed = WORLD_SEED): State {
+  const z = zone(worldSeed);
+  return { tick: 0, seed, worldSeed, phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
+    camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })) };
 }
 
-/** Start a room: the player at the bottom, its enemies spread out across the top two thirds. */
-export function enterRoom(s: State, room: number, hp = s.player.hp): { state: State; events: GameEvent[] } {
-  let seed = s.seed, nextId = s.nextId;
-  const def = ROOMS[room % ROOMS.length], scale = roomScale(room);
-  const enemies: Enemy[] = [];
-  const events: GameEvent[] = [];
-  for (const type of def) {
-    let pos: Vec = { x: 0, z: 0 };
-    for (let k = 0; k < 20; k++) {
-      let r: number; [r, seed] = rand(seed); const x = (r * 2 - 1) * (ARENA.halfW - 1);
-      [r, seed] = rand(seed); const z = -ARENA.halfD + 1.5 + r * ARENA.halfD * 1.1;
-      pos = { x, z };
-      if (enemies.every(e => len(sub(e.pos, pos)) > 1.6)) break;
-    }
-    const d = ENEMIES[type]; let r: number; [r, seed] = rand(seed);
-    const id = nextId++;
-    enemies.push({ id, type, pos, knock: { x: 0, z: 0 }, facing: 0, hp: Math.round(d.hp * scale), maxHp: Math.round(d.hp * scale),
-      state: 'spawn', t: d.spawn + r * 0.4, cd: 0.4 + r * 0.6, token: false, orbit: r < 0.5 ? -1 : 1 });
-    events.push({ type: 'spawn', id });
-  }
-  const player = { ...newPlayer(), hp };
-  return { state: { ...s, seed, nextId, room, phase: 'fight', player, enemies }, events };
+/** After dying: back at the start with full health; camps that were awake go back to sleep (cleared ones stay cleared). */
+export function respawn(prev: State): State {
+  const s: State = structuredClone(prev);
+  s.player = newPlayer(zone(s.worldSeed).start);
+  s.enemies = s.enemies.filter(e => s.camps.find(c => c.id === e.camp)?.status === 'cleared');
+  for (const c of s.camps) if (c.status === 'awake') c.status = 'dormant';
+  s.phase = 'fight';
+  return s;
 }
 
 /** Advance one tick. */
@@ -63,8 +50,7 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   assignTokens(s);
   separate(s);
   s.enemies = s.enemies.filter(e => !(e.state === 'dead' && e.t > 4));
-  if (s.phase === 'fight' && !s.enemies.some(alive)) { s.phase = 'clear'; ev.push({ type: 'clear' }); }
-  if (s.phase === 'clear' && p.pos.z < DOOR.z + 0.9 && Math.abs(p.pos.x - DOOR.x) < DOOR.halfW) ev.push({ type: 'exit' });
+  updateCamps(s, ev);
   if (p.hp <= 0) { s.phase = 'dead'; ev.push({ type: 'die' }); }
   return { state: s, events: ev };
 }
@@ -92,6 +78,9 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   p.invuln = Math.max(0, p.invuln - TICK);
   if (p.overpowerT > 0) p.overpowerT = Math.max(0, p.overpowerT - TICK);
   p.grace = Math.max(0, p.grace - TICK);
+  // Out of the fight for a while, health comes back.
+  p.calm += TICK;
+  if (p.calm > PLAYER.regenAfter && p.hp > 0) p.hp = Math.min(PLAYER.hp, p.hp + PLAYER.regen * TICK);
   const a = p.action;
   // Block works any time except mid-charge or mid-overpower, cutting a swing short, so the cue can always be answered.
   const busy = a.kind === 'charge' || a.kind === 'overpower';
@@ -177,7 +166,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     } else if (going) p.facing = turnTo(p.facing, angleOf(go), PLAYER.turn * TICK);
   }
   p.pos = { x: p.pos.x + p.vel.x * TICK, z: p.pos.z + p.vel.z * TICK };
-  clampArena(p.pos, PLAYER.radius, s.phase === 'clear');
+  collide(s.worldSeed, p.pos, PLAYER.radius);
 }
 
 /** The nearest enemy that can be hit. */
@@ -255,6 +244,7 @@ function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
 
 function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number, heavy: boolean, kind: 'strike' | 'charge' | 'overpower', hitstop: number, ev: GameEvent[]) {
   const d = ENEMIES[e.type];
+  aggroCamp(s, e.camp);
   e.hp -= damage;
   const k = knock * d.knockScale;
   e.knock = { x: e.knock.x + dir.x * k, z: e.knock.z + dir.z * k };
@@ -270,7 +260,6 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   if (d.poise && (e.state === 'windup' || e.state === 'strike')) return;
   e.state = 'hurt'; e.t = d.hurt * (heavy ? 1.6 : 1);
   if (d.poise) e.t = d.hurt;
-  void s;
 }
 
 // --------------------------------------------------------------------------------------------------------------- enemies
@@ -281,16 +270,35 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
   e.pos = { x: e.pos.x + e.knock.x * TICK, z: e.pos.z + e.knock.z * TICK };
   const fade = Math.pow(0.0015, TICK);
   e.knock = { x: e.knock.x * fade, z: e.knock.z * fade };
-  clampArena(e.pos, d.radius, false);
+  collide(s.worldSeed, e.pos, d.radius);
   e.t -= TICK; e.cd -= TICK;
   if (e.state === 'dead') { e.t += 2 * TICK; return; }
   const to = sub(p.pos, e.pos), dist = len(to), face = angleOf(to);
   const touch = d.radius + PLAYER.radius;
   switch (e.state) {
-    case 'spawn': if (e.t <= 0) { e.state = 'chase'; e.facing = face; } break;
+    case 'spawn': if (e.t <= 0) { e.state = 'idle'; e.facing = face; } break;
+    case 'idle':
+      // Waiting at camp until you come close.
+      if (s.phase === 'fight' && dist < CAMP.aggro) aggroCamp(s, e.camp);
+      break;
+    case 'home': {
+      // Gave up the chase: walk home, healing on the way.
+      const g = sub(e.home, e.pos), gl = len(g);
+      e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.5 * TICK);
+      if (gl < 0.3) { e.state = 'idle'; e.hp = e.maxHp; break; }
+      const m = Math.min(d.speed * 1.2 * TICK, gl);
+      e.pos = { x: e.pos.x + g.x / gl * m, z: e.pos.z + g.z / gl * m };
+      e.facing = turnTo(e.facing, angleOf(g), 8 * TICK);
+      break;
+    }
     case 'hurt': case 'stunned': case 'staggered': if (e.t <= 0) { e.state = 'chase'; e.cd = Math.max(e.cd, 0.3); } break;
     case 'chase': {
       if (s.phase === 'dead') break;
+      // Too far from home: the whole camp gives up and goes back.
+      if (Math.hypot(p.pos.x - e.home.x, p.pos.z - e.home.z) > CAMP.leash) {
+        for (const o of s.enemies) if (o.camp === e.camp && o.state === 'chase') { o.state = 'home'; o.token = false; }
+        break;
+      }
       let goal: Vec;
       if (e.token) {
         if (dist <= d.reach * 0.8 + touch - 0.4 && e.cd <= 0) { e.state = 'windup'; e.t = d.windup; e.facing = face; ev.push({ type: 'windup', id: e.id }); break; }
@@ -334,13 +342,13 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
       return;
     }
     const dmg = Math.round(d.damage * (1 - BLOCK.reduce));
-    p.hp -= dmg;
+    p.hp -= dmg; p.calm = 0;
     const away = norm(sub(p.pos, e.pos)), push = d.poise ? 4 : 1.5;
     p.vel = { x: p.vel.x + away.x * push, z: p.vel.z + away.z * push };
     ev.push({ type: 'blocked', id: e.id, damage: dmg });
     return;
   }
-  p.hp -= d.damage; p.invuln = PLAYER.hurtInvuln;
+  p.hp -= d.damage; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
   const away = norm(sub(p.pos, e.pos)), push = d.poise ? 6 : 2;
   p.vel = { x: p.vel.x + away.x * push, z: p.vel.z + away.z * push };
   ev.push({ type: 'hurt', damage: d.damage });
@@ -375,10 +383,45 @@ function separate(s: State) {
   }
 }
 
-function clampArena(v: Vec, r: number, doorOpen: boolean) {
-  v.x = Math.max(-ARENA.halfW + r, Math.min(ARENA.halfW - r, v.x));
-  const top = doorOpen && Math.abs(v.x - DOOR.x) < DOOR.halfW ? -ARENA.halfD - 1 : -ARENA.halfD + r;
-  v.z = Math.max(top, Math.min(ARENA.halfD - r, v.z));
+// ----------------------------------------------------------------------------------------------------------------- camps
+
+/** Wake camps you come near (their enemies rise from the ground), put untouched ones back to sleep when you leave,
+ *  notice when one is cleared, and bring cleared ones back after a while once you're out of sight. */
+function updateCamps(s: State, ev: GameEvent[]) {
+  const z = zone(s.worldSeed), p = s.player;
+  for (const c of s.camps) {
+    const def = z.camps.find(d => d.id === c.id)!;
+    const dist = Math.hypot(p.pos.x - def.x, p.pos.z - def.z);
+    const mine = s.enemies.filter(e => e.camp === c.id && alive(e));
+    if (c.status === 'dormant' && dist < CAMP.wake && s.phase === 'fight') {
+      def.enemies.forEach((type, k) => {
+        const a = (k / def.enemies.length) * Math.PI * 2 + 0.4;
+        let r: number; [r, s.seed] = rand(s.seed);
+        const ring = type === 'chieftain' ? 0 : 2.4 + r * 1.2;
+        const home = { x: def.x + Math.sin(a) * ring, z: def.z + Math.cos(a) * ring };
+        const d = ENEMIES[type];
+        s.enemies.push({ id: s.nextId++, type, camp: c.id, home: { ...home }, pos: { ...home }, knock: { x: 0, z: 0 }, facing: r * 6.28,
+          hp: d.hp, maxHp: d.hp, state: 'spawn', t: d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1 });
+        ev.push({ type: 'spawn', id: s.nextId - 1 });
+      });
+      c.status = 'awake';
+      ev.push({ type: 'campWoke', id: c.id });
+    } else if (c.status === 'awake') {
+      if (!mine.length) { c.status = 'cleared'; c.timer = CAMP.respawn; ev.push({ type: 'campCleared', id: c.id, boss: !!def.boss }); }
+      else if (dist > CAMP.sleep && mine.every(e => e.state === 'idle' || e.state === 'spawn' || e.state === 'home')) {
+        s.enemies = s.enemies.filter(e => e.camp !== c.id);
+        c.status = 'dormant';
+      }
+    } else if (c.status === 'cleared') {
+      c.timer -= TICK;
+      if (c.timer <= 0 && dist > CAMP.sleep) c.status = 'dormant';
+    }
+  }
+}
+
+/** A camp's enemies all join in once one of them notices you or gets hit. */
+function aggroCamp(s: State, camp: number) {
+  for (const e of s.enemies) if (e.camp === camp && (e.state === 'idle' || e.state === 'home')) e.state = 'chase';
 }
 
 export type { EnemyType };

@@ -11,26 +11,30 @@ export type PlayerAction =
 
 export interface Player {
   pos: Vec; vel: Vec; facing: number; hp: number;
+  calm: number; // seconds since last hurt (health comes back after a while)
   action: PlayerAction;
   blocking: boolean; blockT: number;
   chargeCd: number; overpowerT: number; invuln: number;
   queued: boolean; grace: number; lastStep: number;
 }
 
-export type EnemyState = 'spawn' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';
+export type EnemyState = 'spawn' | 'idle' | 'home' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';
 
 export interface Enemy {
-  id: number; type: EnemyType;
+  id: number; type: EnemyType; camp: number; home: Vec;
   pos: Vec; knock: Vec; facing: number; hp: number; maxHp: number;
   state: EnemyState; t: number; cd: number; token: boolean;
   orbit: number; // which way it circles while waiting
 }
 
-export type Phase = 'fight' | 'clear' | 'dead';
+export type Phase = 'fight' | 'dead';
+
+/** A camp sleeps until you come near, wakes (its enemies rise), and once cleared comes back after a while. */
+export interface CampState { id: number; status: 'dormant' | 'awake' | 'cleared'; timer: number }
 
 export interface State {
-  tick: number; seed: number;
-  room: number; phase: Phase;
+  tick: number; seed: number; worldSeed: number;
+  phase: Phase; camps: CampState[];
   player: Player; enemies: Enemy[]; nextId: number;
 }
 
@@ -55,6 +59,6 @@ export type GameEvent =
   | { type: 'overpowerReady' }
   | { type: 'overpower' }
   | { type: 'spawn'; id: number }
-  | { type: 'clear' }
-  | { type: 'exit' }
+  | { type: 'campCleared'; id: number; boss: boolean }
+  | { type: 'campWoke'; id: number }
   | { type: 'die' };

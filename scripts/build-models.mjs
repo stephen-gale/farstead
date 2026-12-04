@@ -2,7 +2,11 @@
 // Quaternius monsters). Unlike the healer build, each model keeps the clips it needs under their own names, so the
 // knight keeps his whole combo, block and dodge set.
 //
-//   node scripts/build-models.mjs <quaternius raw dir> <KayKit Adventurers dir> <KayKit Skeletons dir> [keys...]
+//   node scripts/build-models.mjs <quaternius raw dir> <KayKit Adventurers dir> <KayKit Skeletons dir> \
+//     <KayKit Medieval Hexagon dir> <KayKit Dungeon Remastered dir> [keys...]
+//
+// Scenery (the PROPS list) goes to public/models/props/: trees, rocks and camp bits from Medieval Hexagon, ruins from
+// Dungeon Remastered.
 //
 // Raw Quaternius files live on the healer repo's `models` branch; the KayKit packs are on GitHub.
 import { NodeIO } from '@gltf-transform/core';
@@ -12,11 +16,29 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { statSync } from 'node:fs';
 
-const [RAW, ADV, SKEL] = process.argv.slice(2, 5);
+const [RAW, ADV, SKEL, HEX, DUN] = process.argv.slice(2, 7);
 const raw = n => `${RAW}/${n}`;
 const adv = n => `${ADV}/addons/kaykit_character_pack_adventures/Characters/gltf/${n}.glb`;
 const skel = n => `${SKEL}/addons/kaykit_character_pack_skeletons/Characters/gltf/${n}.glb`;
 const skelAsset = n => `${SKEL}/addons/kaykit_character_pack_skeletons/Assets/gltf/${n}.gltf`;
+const hex = n => `${HEX}/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/${n}.gltf`;
+const dun = n => `${DUN}/addons/kaykit_dungeon_remastered/Assets/gltf/${n}.gltf.glb`;
+
+const PROPS = {
+  tree_a: hex('nature/tree_single_A'), tree_b: hex('nature/tree_single_B'),
+  trees_a_large: hex('nature/trees_A_large'), trees_a_medium: hex('nature/trees_A_medium'), trees_a_small: hex('nature/trees_A_small'),
+  trees_b_large: hex('nature/trees_B_large'), trees_b_medium: hex('nature/trees_B_medium'), trees_b_small: hex('nature/trees_B_small'),
+  tree_cut: hex('nature/tree_single_A_cut'),
+  rock_a: hex('nature/rock_single_A'), rock_b: hex('nature/rock_single_B'), rock_c: hex('nature/rock_single_C'), rock_d: hex('nature/rock_single_D'), rock_e: hex('nature/rock_single_E'),
+  mountain: hex('nature/mountain_A_grass_trees'), hill: hex('nature/hills_A_trees'),
+  tent: hex('props/tent'), crate: hex('props/crate_A_big'), barrel: hex('props/barrel'), sack: hex('props/sack'),
+  fence: hex('../buildings/neutral/fence_wood_straight'), weaponrack: hex('props/weaponrack'), lumber: hex('props/resource_lumber'), flag: hex('props/flag_red'),
+  ruin_house: hex('../buildings/neutral/building_destroyed'),
+  wall: dun('wall'), wall_broken: dun('wall_broken'), wall_arched: dun('wall_arched'), pillar: dun('pillar'), pillar_dec: dun('pillar_decorated'),
+  rubble: dun('rubble_large'), rubble_half: dun('rubble_half'), column: dun('column'), banner: dun('banner_patternA_red'),
+  torch: dun('torch_lit'), floor_tile: dun('floor_tile_large'), barrier: dun('barrier'), chest: dun('chest').replace('.gltf.glb', '.glb'),
+  bones_sword: dun('sword_shield_broken'),
+};
 
 const MODELS = {
   knight: {
@@ -40,7 +62,19 @@ const MODELS = {
 
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-const only = process.argv.slice(5);
+const only = process.argv.slice(7);
+import { existsSync, mkdirSync } from 'node:fs';
+mkdirSync('public/models/props', { recursive: true });
+for (const [key, src] of Object.entries(PROPS)) {
+  if (only.length && !only.includes(key) && !only.includes('props')) continue; // `props` builds all scenery
+  if (!existsSync(src)) throw new Error(`${key}: ${src} not found`);
+  const doc = await io.read(src);
+  for (const a of doc.getRoot().listAnimations()) a.dispose();
+  await doc.transform(prune(), dedup(), weld(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], lossless: true }), prune());
+  await doc.transform(meshopt({ encoder: MeshoptEncoder }));
+  await io.write(`public/models/props/${key}.glb`, doc);
+  console.log('prop', key.padEnd(14), `${(statSync(`public/models/props/${key}.glb`).size / 1024).toFixed(0)} KB`);
+}
 let total = 0;
 for (const [key, m] of Object.entries(MODELS)) {
   if (only.length && !only.includes(key)) continue;

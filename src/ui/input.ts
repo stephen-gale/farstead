@@ -1,5 +1,6 @@
-// One-thumb touch controls: drag anywhere above the buttons to move (a floating stick appears under your thumb); the
-// buttons sit in one row at the bottom centre. Keyboard for testing on a computer (WASD move, J strike, K block,
+// One-thumb touch controls. Strike doubles as the movement wheel: tap it to swing, hold it still to keep the combo
+// going, or press and drag it to walk that way. Dragging anywhere else on the screen also moves (a floating stick
+// appears under your thumb). Keyboard for testing on a computer (WASD move, J strike, K block,
 // L charge, Space overpower).
 import type { Input, Vec } from '../engine/types';
 
@@ -10,7 +11,10 @@ export class Controls {
   private stickId: number | null = null;
   private origin = { x: 0, y: 0 };
   private held = { block: false, strike: false };
-  private pressed = { charge: false, overpower: false };
+  private pressed = { charge: false, overpower: false, strike: false };
+  // Strike's wheel: 'pending' until the thumb either lifts (a tap), stays put (a held combo) or drags (walking).
+  private wheel: { id: number; x: number; y: number; t: number; mode: 'pending' | 'hold' | 'move' } | null = null;
+  private wheelMove: Vec = { x: 0, z: 0 };
   private keys = new Set<string>();
   onFirstTouch: () => void = () => {};
 
@@ -19,14 +23,16 @@ export class Controls {
     window.addEventListener('pointermove', e => this.stickMove(e));
     window.addEventListener('pointerup', e => this.stickUp(e));
     window.addEventListener('pointercancel', e => this.stickUp(e));
+    this.setupWheel(buttons.strike);
     for (const [name, el] of Object.entries(buttons) as [keyof typeof buttons, HTMLElement][]) {
+      if (name === 'strike') continue;
       const down = (e: PointerEvent) => {
         e.preventDefault(); this.onFirstTouch();
         el.setPointerCapture(e.pointerId);
         el.classList.add('down');
-        if (name === 'block' || name === 'strike') this.held[name] = true; else this.pressed[name] = true;
+        if (name === 'block') this.held.block = true; else this.pressed[name] = true;
       };
-      const up = () => { el.classList.remove('down'); if (name === 'block' || name === 'strike') this.held[name] = false; };
+      const up = () => { el.classList.remove('down'); if (name === 'block') this.held.block = false; };
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
@@ -41,6 +47,35 @@ export class Controls {
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
     window.addEventListener('blur', () => { this.keys.clear(); this.held.block = this.held.strike = false; this.release(); });
+  }
+
+  private setupWheel(el: HTMLElement) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault(); this.onFirstTouch();
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('down');
+      this.wheel = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), mode: 'pending' };
+    });
+    el.addEventListener('pointermove', e => {
+      const w = this.wheel;
+      if (!w || e.pointerId !== w.id) return;
+      const dx = e.clientX - w.x, dy = e.clientY - w.y, d = Math.hypot(dx, dy);
+      if (w.mode !== 'move' && d > 14) { w.mode = 'move'; this.held.strike = false; el.classList.add('steer'); }
+      if (w.mode !== 'move') return;
+      const m = Math.min(1, Math.max(0, (d - 10) / 40));
+      this.wheelMove = { x: dx / (d || 1) * m, z: dy / (d || 1) * m };
+      const k = Math.min(d, 26) / (d || 1);
+      el.style.setProperty('--wx', `${dx * k}px`); el.style.setProperty('--wy', `${dy * k}px`);
+    });
+    const up = (e: PointerEvent) => {
+      const w = this.wheel;
+      if (!w || e.pointerId !== w.id) return;
+      if (w.mode === 'pending') this.pressed.strike = true; // a tap: one swing
+      this.wheel = null; this.held.strike = false; this.wheelMove = { x: 0, z: 0 };
+      el.classList.remove('down', 'steer'); el.style.removeProperty('--wx'); el.style.removeProperty('--wy');
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
   }
 
   private stickDown(e: PointerEvent) {
@@ -85,7 +120,9 @@ export class Controls {
 
   /** This tick's input. Taps on Charge and Overpower are kept until a tick uses them. */
   read(): Input {
-    let { x, z } = this.move;
+    // Strike held still for a moment keeps the combo going.
+    if (this.wheel?.mode === 'pending' && performance.now() - this.wheel.t > 200) { this.wheel.mode = 'hold'; this.held.strike = true; }
+    let { x, z } = this.wheel?.mode === 'move' ? this.wheelMove : this.move;
     const k = this.keys;
     if (k.size) {
       const kx = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
@@ -94,12 +131,12 @@ export class Controls {
     }
     const input: Input = {
       move: { x, z },
-      strike: this.held.strike || k.has('KeyJ'),
+      strike: this.held.strike || this.pressed.strike || k.has('KeyJ'),
       block: this.held.block || k.has('KeyK'),
       charge: this.pressed.charge,
       overpower: this.pressed.overpower,
     };
-    this.pressed.charge = this.pressed.overpower = false;
+    this.pressed.charge = this.pressed.overpower = this.pressed.strike = false;
     return input;
   }
 }

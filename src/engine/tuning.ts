@@ -2,7 +2,9 @@
 
 export const TICK = 1 / 60;
 
-export const ARENA = { halfW: 6.5, halfD: 10 };
+/** Camps wake when you come within `wake` m, fall back asleep beyond `sleep` m if untouched, chase you up to `leash` m
+ *  from home, notice you within `aggro` m, and come back `respawn` s after being cleared (once you're out of sight). */
+export const CAMP = { wake: 26, sleep: 42, aggro: 8.5, leash: 22, respawn: 60 };
 
 export const PLAYER = {
   radius: 0.45,
@@ -13,6 +15,8 @@ export const PLAYER = {
   turn: 20, // radians per second towards where you're going
   blockSpeed: 0.4, // fraction of speed while blocking
   hurtInvuln: 0.35,
+  regenAfter: 5, // seconds without being hurt before health comes back
+  regen: 8, // health per second
 };
 
 /** One swing of a combo: wind-up, the frames that hit, recovery. Input during recovery chains the next swing. */
@@ -61,7 +65,7 @@ export const OVERPOWER = {
   clip: '1H_Melee_Attack_Stab', clipFrom: 0.35, clipImpact: 0.75, clipTo: 1.35,
 };
 
-export type EnemyType = 'goblin' | 'minion' | 'brute';
+export type EnemyType = 'goblin' | 'minion' | 'brute' | 'chieftain';
 
 export interface EnemyDef {
   hp: number; radius: number; speed: number;
@@ -78,6 +82,7 @@ export interface EnemyDef {
 export const ENEMIES: Record<EnemyType, EnemyDef> = {
   goblin: { hp: 28, radius: 0.4, speed: 3.6, windup: 0.85, active: 0.08, recover: 0.5, cooldown: 1.0, reach: 1.25, damage: 6, arc: 1.6, poise: false, knockScale: 1.2, spawn: 0.5, hurt: 0.35, clipAttack: 'SwordSlash', clipFrom: 0.1, clipImpact: 0.5, clipTo: 1.0 },
   minion: { hp: 40, radius: 0.42, speed: 2.7, windup: 0.95, active: 0.08, recover: 0.5, cooldown: 1.3, reach: 1.4, damage: 9, arc: 1.6, poise: false, knockScale: 1, spawn: 1.6, hurt: 0.4, clipAttack: '1H_Melee_Attack_Slice_Diagonal', clipFrom: 0.1, clipImpact: 0.45, clipTo: 1.0 },
+  chieftain: { hp: 650, radius: 0.9, speed: 2.3, windup: 1.4, active: 0.12, recover: 0.9, cooldown: 1.6, reach: 2.7, damage: 30, arc: 1.6, poise: true, knockScale: 0.1, spawn: 1.6, hurt: 0.2, clipAttack: '1H_Melee_Attack_Jump_Chop', clipFrom: 0.15, clipImpact: 0.8, clipTo: 1.33 },
   brute: { hp: 130, radius: 0.6, speed: 2.1, windup: 1.3, active: 0.1, recover: 0.8, cooldown: 1.8, reach: 2.0, damage: 24, arc: 1.4, poise: true, knockScale: 0.3, spawn: 1.6, hurt: 0.25, clipAttack: '1H_Melee_Attack_Jump_Chop', clipFrom: 0.15, clipImpact: 0.8, clipTo: 1.33 },
 };
 

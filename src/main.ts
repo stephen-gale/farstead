@@ -1,7 +1,8 @@
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
-import { enterRoom, newGame, step, threat } from './engine/sim';
-import { BLOCK, CHARGE, OVERPOWER, PLAYER, TICK } from './engine/tuning';
+import { newGame, respawn, step, threat } from './engine/sim';
+import { WORLD_SEED, ZONE } from './engine/world';
+import { BLOCK, CHARGE, OVERPOWER, TICK } from './engine/tuning';
 import type { State } from './engine/types';
 import { buzz, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
@@ -11,7 +12,7 @@ import { View } from './ui/view';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
-const overlay = $('overlay'), fade = $('fade'), banner = $('banner');
+const overlay = $('overlay'), banner = $('banner');
 const hpFill = $('hpfill'), hpText = $('hptext'), roomLabel = $('room');
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp };
@@ -37,14 +38,14 @@ placeButtons();
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-declare global { interface Window { __game?: () => State; __set?: (fn: (s: State) => void) => void; __room?: (n: number) => void } }
+declare global { interface Window { __game?: () => State; __set?: (fn: (s: State) => void) => void; __tp?: (x: number, z: number) => void } }
 
 async function start() {
   overlay.classList.add('on');
   overlay.innerHTML = '<h1>Warrior</h1><div class="bar"><i id="load"></i></div>';
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
-  const view = new View(canvas, $('pops'));
+  const view = new View(canvas, $('pops'), WORLD_SEED);
   const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: bBlock, charge: bCharge, overpower: bOp });
   controls.onFirstTouch = unlockAudio;
   const resize = () => view.resize(innerWidth, innerHeight);
@@ -53,9 +54,9 @@ async function start() {
   let seed = (Date.now() % 100000) + 1;
   let state = newGame(seed), prev = state;
   let cued = -1;
-  let acc = 0, hitstop = 0, slowmo = 0, paused = true, transitioning = false;
+  let acc = 0, hitstop = 0, slowmo = 0, paused = true;
   view.reset(state);
-  if (location.hash.includes('autotest')) { window.__game = () => state; window.__set = fn => { fn(state); prev = state; }; window.__room = n => { state = enterRoom(state, n).state; prev = state; view.reset(state); }; }
+  if (location.hash.includes('autotest')) { window.__game = () => state; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; }
 
   const showBanner = (text: string) => { banner.textContent = text; banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); };
 
@@ -69,7 +70,7 @@ async function start() {
     $('go').addEventListener('click', () => {
       unlockAudio();
       seed++; state = newGame(seed); prev = state; view.reset(state);
-      overlay.classList.remove('on'); pauseBtn.classList.remove('hidden'); paused = false; showBanner('Room 1');
+      overlay.classList.remove('on'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
     });
   };
   title();
@@ -107,28 +108,16 @@ async function start() {
   // Pause by itself when the app goes to the background.
   document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });
 
-  const nextRoom = () => {
-    transitioning = true;
-    fade.classList.add('on');
-    setTimeout(() => {
-      // A breather between rooms: a quarter of your health back.
-      state = enterRoom(state, state.room + 1, Math.min(PLAYER.hp, state.player.hp + 25)).state; prev = state;
-      view.reset(state);
-      fade.classList.remove('on');
-      showBanner(`Room ${state.room + 1}`);
-      transitioning = false;
-    }, 320);
-  };
-
   const died = () => {
     setTimeout(() => {
       paused = true;
       pauseBtn.classList.add('hidden');
-      overlay.innerHTML = `<h1>You fell</h1><p>You reached room ${state.room + 1}.</p><button id="go">Start run</button>`;
+      overlay.innerHTML = '<h1>You fell</h1><button id="go">Rise again</button>';
       overlay.classList.add('on');
       $('go').addEventListener('click', () => {
-        seed++; state = newGame(seed); prev = state; view.reset(state);
-        overlay.classList.remove('on'); pauseBtn.classList.remove('hidden'); paused = false; showBanner('Room 1');
+        // Back at the start of the zone at full health; cleared camps stay cleared.
+        state = respawn(state); prev = state; view.reset(state);
+        overlay.classList.remove('on'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
       });
     }, 1400);
   };
@@ -138,7 +127,7 @@ async function start() {
     const realDt = Math.min(0.05, (now - last) / 1000);
     last = now;
     let animDt = 0;
-    if (!paused && !transitioning) {
+    if (!paused) {
       if (hitstop > 0) hitstop -= realDt;
       else {
         const scale = slowmo > 0 ? BLOCK.slowmoScale : 1;
@@ -153,13 +142,11 @@ async function start() {
           const fx = view.handle(r.events, state);
           if (fx.slowmo) slowmo = BLOCK.slowmo;
           for (const e of r.events) {
-            if (e.type === 'exit') nextRoom();
             if (e.type === 'die') died();
             if (e.type === 'hurt') { document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt'); }
-            if (e.type === 'clear') showBanner('Cleared!');
+            if (e.type === 'campCleared') showBanner(e.boss ? 'Chieftain slain!' : 'Camp cleared');
           }
           if (fx.hitstop > 0) { hitstop = fx.hitstop; acc = Math.min(acc, TICK * 0.5); break; }
-          if (transitioning) break;
         }
       }
     }
@@ -168,7 +155,7 @@ async function start() {
     const p = state.player, hp = Math.max(0, p.hp);
     hpFill.style.width = `${hp}%`; hpText.textContent = String(Math.ceil(hp));
     hpFill.parentElement!.classList.toggle('low', hp < 30);
-    roomLabel.textContent = `Room ${state.room + 1}`;
+    roomLabel.textContent = `${ZONE.name} · camps ${state.camps.filter(c => c.status === 'cleared').length}/${state.camps.length}`;
     bCharge.style.setProperty('--cd', String(p.chargeCd / CHARGE.cooldown));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);

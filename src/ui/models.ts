@@ -31,7 +31,7 @@ export interface Figure {
   materials: THREE.MeshStandardMaterial[];
 }
 
-export function makeFigure(key: ModelKey): Figure {
+export function makeFigure(key: ModelKey, height?: number): Figure {
   const g = loaded.get(key)!;
   const body = cloneSkinned(g.scene);
   const materials: THREE.MeshStandardMaterial[] = [];
@@ -48,7 +48,7 @@ export function makeFigure(key: ModelKey): Figure {
     m.material = Array.isArray(m.material) ? list : list[0];
   });
   // Scale to height and stand on the floor (measured on this copy, the same way the healer game does).
-  const want = HEIGHT[key];
+  const want = height ?? HEIGHT[key];
   const root = new THREE.Group();
   if (want) {
     const box = new THREE.Box3().setFromObject(body), tall = box.getSize(new THREE.Vector3()).y || 1;

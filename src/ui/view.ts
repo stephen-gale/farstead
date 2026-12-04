@@ -1,13 +1,13 @@
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
-import { COMBO, ENEMIES, OVERPOWER, ARENA, type EnemyType } from '../engine/tuning';
+import { COMBO, ENEMIES, OVERPOWER, type EnemyType } from '../engine/tuning';
 import type { Enemy, GameEvent, State } from '../engine/types';
 import { buzz, sfx } from './audio';
 import { Fx } from './fx';
 import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure } from './models';
 import { SwordTrail } from './trail';
-import { buildWorld, type World } from './world';
+import { WorldView } from './world';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerpAngle = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -28,6 +28,7 @@ interface EnemyView {
 const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: string; death: string; spawn?: string; runScale: number }> = {
   goblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.1 },
   minion: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_B', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
+  chieftain: { idle: 'Idle_Combat', run: 'Walking_D_Skeletons', hurt: 'Block_Hit', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   brute: { idle: 'Idle_Combat', run: 'Walking_D_Skeletons', hurt: 'Hit_A', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1.2 },
 };
 
@@ -36,7 +37,7 @@ export class View {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(44, 1, 0.5, 90);
   readonly fx: Fx;
-  private world: World;
+  readonly world: WorldView;
   private player: Figure;
   private playerShadow: THREE.Mesh;
   private enemies = new Map<number, EnemyView>();
@@ -48,19 +49,21 @@ export class View {
   private trail: SwordTrail;
   private time = 0;
 
-  constructor(canvas: HTMLCanvasElement, popLayer: HTMLElement) {
+  constructor(canvas: HTMLCanvasElement, popLayer: HTMLElement, seed: number) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.3;
-    this.scene.background = new THREE.Color(0x0b0910);
-    this.scene.fog = new THREE.Fog(0x0b0910, 26, 48);
-    this.scene.add(new THREE.HemisphereLight(0xc8c0e0, 0x302838, 2.3));
-    const sun = new THREE.DirectionalLight(0xfff0e0, 1.6);
-    sun.position.set(-4, 10, 6);
+    // A misty forest evening: soft sky light, a low warm sun, and fog that hides where the world stops loading.
+    const mist = 0x8aa39c;
+    this.scene.background = new THREE.Color(mist);
+    this.scene.fog = new THREE.Fog(mist, 30, 56);
+    this.scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a5638, 1.9));
+    const sun = new THREE.DirectionalLight(0xffe2b8, 2.2);
+    sun.position.set(-6, 10, 4);
     this.scene.add(sun);
-    this.world = buildWorld(this.scene);
+    this.world = new WorldView(this.scene, seed);
     this.fx = new Fx(this.scene, this.camera, popLayer);
     this.player = makeFigure('knight');
     this.scene.add(this.player.root);
@@ -83,7 +86,7 @@ export class View {
     const v = id === null ? undefined : this.enemies.get(id);
     this.bang.visible = !!v;
     if (!v) return;
-    const top = v.type === 'brute' ? 3.3 : v.type === 'goblin' ? 2.5 : 2.7;
+    const top = v.type === 'chieftain' ? 4.6 : v.type === 'brute' ? 3.3 : v.type === 'goblin' ? 2.5 : 2.7;
     this.bang.position.set(v.fig.root.position.x, top + Math.sin(this.time * 14) * 0.06, v.fig.root.position.z);
     (this.bang.material as THREE.SpriteMaterial).color.setHex(now ? 0xffd040 : 0xff5a3c);
     this.bang.scale.setScalar(now ? 1.15 : 0.9);
@@ -108,7 +111,7 @@ export class View {
     this.enemies.clear();
     this.cheer = false; this.dead = false;
     loop(this.player, 'Idle', 0);
-    this.camPos.set(s.player.pos.x * 0.4, 0, Math.min(ARENA.halfD - 5.5, s.player.pos.z));
+    this.camPos.set(s.player.pos.x, 0, s.player.pos.z);
   }
 
   private removeEnemy(v: EnemyView) {
@@ -116,9 +119,10 @@ export class View {
   }
 
   private addEnemy(e: Enemy): EnemyView {
-    const fig = makeFigure(e.type);
+    // The Chieftain is a brute twice as tall.
+    const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : makeFigure(e.type);
     if (e.type === 'minion') attach(fig, 'handslot.r', makeProp('blade'));
-    if (e.type === 'brute') attach(fig, 'handslot.r', makeProp('axe'));
+    if (e.type === 'brute' || e.type === 'chieftain') attach(fig, 'handslot.r', makeProp('axe'));
     this.scene.add(fig.root);
     const d = ENEMIES[e.type];
     // The strike zone: a faint wedge showing where the hit will land, filling up as the wind-up runs.
@@ -142,7 +146,7 @@ export class View {
     }
     stars.visible = false;
     fig.root.add(stars);
-    stars.position.y = (e.type === 'brute' ? 2.4 : 1.9);
+    stars.position.y = e.type === 'chieftain' ? 3.7 : e.type === 'brute' ? 2.4 : 1.9;
     // A health bar, shown once it's been hit.
     const bar = new THREE.Group();
     const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.1), new THREE.MeshBasicMaterial({ color: 0x1a0d10, depthTest: false }));
@@ -198,8 +202,7 @@ export class View {
     }
     for (const [id, v] of this.enemies) if (!seen.has(id)) { this.removeEnemy(v); this.enemies.delete(id); }
 
-    this.world.setDoor(cur.phase === 'clear');
-    this.world.update(realDt, performance.now() / 1000);
+    this.world.update(px, pz);
     this.fx.update(realDt);
     this.updateCamera(px, pz, realDt);
     this.renderer.render(this.scene, this.camera);
@@ -220,7 +223,7 @@ export class View {
     if (a.kind === 'charge') { scrub(f, 'Blocking', 0.4, 0.05); return; }
     if (a.kind === 'recover') { scrub(f, 'Block_Attack', 0.35 + a.t * 2, 0.04); return; }
     if (p.blocking) { loop(f, 'Blocking', 0.08); return; }
-    if (s.phase === 'clear' && !this.cheer && Math.hypot(p.vel.x, p.vel.z) < 0.2) { this.cheer = true; once(f, 'Cheer', 0.2); return; }
+    if (this.cheer && Math.hypot(p.vel.x, p.vel.z) < 0.2 && p.action.kind === 'none') { this.cheer = false; once(f, 'Cheer', 0.2); return; }
     if (f.current === f.actions.Cheer && f.actions.Cheer.isRunning() && Math.hypot(p.vel.x, p.vel.z) < 0.2) return;
     const speed = Math.hypot(p.vel.x, p.vel.z);
     if (speed > 0.6) loop(f, 'Running_A', 0.12, Math.max(0.7, speed / 5.6 * 1.15));
@@ -271,12 +274,10 @@ export class View {
   }
 
   private updateCamera(px: number, pz: number, dt: number) {
-    // Follow the warrior, eased, and stop at the walls so the room stays framed.
-    const tx = px * 0.4;
-    const tz = Math.max(-ARENA.halfD + 5.5, Math.min(ARENA.halfD - 5.5, pz));
+    // Follow the warrior, eased.
     const k = 1 - Math.exp(-dt * 7);
-    this.camPos.x += (tx - this.camPos.x) * k;
-    this.camPos.z += (tz - this.camPos.z) * k;
+    this.camPos.x += (px - this.camPos.x) * k;
+    this.camPos.z += (pz - this.camPos.z) * k;
     const s = this.fx.shake;
     // About 50° down and far back, so characters are small on screen as in Diablo Immortal.
     this.camera.position.set(this.camPos.x + s.x, 22.5 + s.y, this.camPos.z + 19 + s.z);
@@ -323,7 +324,7 @@ export class View {
           this.fx.kick(0.3);
           hitstop = Math.max(hitstop, 0.08); slowmo = true;
           break;
-        case 'clear': sfx.clear(); break;
+        case 'campCleared': sfx.clear(); this.cheer = true; break;
         case 'die': sfx.die(); buzz([60, 40, 120]); break;
       }
     }

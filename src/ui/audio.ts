@@ -53,6 +53,8 @@ export const sfx = {
   },
   overpower() { burst('bandpass', 400, 2500, 0.16, 0.5, 1.2); },
   hurt() { burst('lowpass', 900, 150, 0.2, 0.7); tone('sawtooth', 160, 90, 0.18, 0.15); },
+  /** The parry window opening: a short bright tick. */
+  cue() { tone('sine', 1320, 1320, 0.06, 0.12); },
   windup() { tone('sine', 220, 330, 0.25, 0.06); },
   clear() { [523, 659, 784, 1047].forEach((f, k) => tone('triangle', f, f, 0.35, 0.18, k * 0.09)); },
   die() { tone('sawtooth', 300, 60, 1.0, 0.25); burst('lowpass', 800, 80, 0.8, 0.5); },

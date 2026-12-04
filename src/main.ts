@@ -1,9 +1,9 @@
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
-import { enterRoom, newGame, step } from './engine/sim';
+import { enterRoom, newGame, step, threat } from './engine/sim';
 import { BLOCK, CHARGE, OVERPOWER, PLAYER, TICK } from './engine/tuning';
 import type { State } from './engine/types';
-import { unlockAudio } from './ui/audio';
+import { buzz, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
 import { loadModels } from './ui/models';
 import { View } from './ui/view';
@@ -12,7 +12,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), fade = $('fade'), banner = $('banner');
 const hpFill = $('hpfill'), hpText = $('hptext'), roomLabel = $('room');
-const bOp = $('b-overpower'), bCharge = $('b-charge');
+const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), blockLabel = $('blocklabel');
 
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
@@ -25,13 +25,14 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'));
-  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: $('b-block'), charge: bCharge, overpower: bOp });
+  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { block: bBlock, charge: bCharge, overpower: bOp });
   controls.onFirstTouch = unlockAudio;
   const resize = () => view.resize(innerWidth, innerHeight);
   addEventListener('resize', resize); resize();
 
   let seed = (Date.now() % 100000) + 1;
   let state = newGame(seed), prev = state;
+  let cued = -1;
   let acc = 0, hitstop = 0, slowmo = 0, paused = true, transitioning = false;
   view.reset(state);
   if (location.hash.includes('autotest')) { window.__game = () => state; window.__set = fn => { fn(state); prev = state; }; window.__room = n => { state = enterRoom(state, n).state; prev = state; view.reset(state); }; }
@@ -39,11 +40,11 @@ async function start() {
   const showBanner = (text: string) => { banner.textContent = text; banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); };
 
   const help = `<div class="help">
-      <b>Move</b><span>Drag anywhere on the left</span>
-      <b>Strike</b><span>Tap or hold for a three-hit combo</span>
-      <b>Charge</b><span>Rush the nearest enemy and stun them</span>
-      <b>Block</b><span>Hold to block. Press it just as a hit lands to <b>parry</b></span>
+      <b>Fight</b><span>Your warrior attacks on his own</span>
+      <b>Block</b><span>Press when it flashes <b>NOW</b> to parry. Hold to block from any side</span>
       <b>Overpower</b><span>Lights up after a parry: a huge hit</span>
+      <b>Charge</b><span>Rush the nearest enemy and stun them</span>
+      <b>Move</b><span>Optional: drag above the buttons</span>
     </div>`;
   overlay.innerHTML = `<h1>Warrior</h1>${help}<button id="go">Fight</button>`;
   $('go').addEventListener('click', () => { unlockAudio(); overlay.classList.remove('on'); paused = false; showBanner('Room 1'); });
@@ -113,6 +114,15 @@ async function start() {
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);
     bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));
+    // The Block cue: a ring closes in as an attack winds up, and the button flashes NOW inside the parry window.
+    const th = state.phase === 'fight' ? threat(state) : null;
+    bBlock.classList.toggle('cueing', !!th);
+    bBlock.classList.toggle('now', !!th?.now);
+    bBlock.style.setProperty('--k', th ? String(Math.min(1, Math.max(0, (th.total - th.left) / (th.total - BLOCK.parryWindow)))) : '0');
+    blockLabel.textContent = th?.now ? 'NOW' : 'Block';
+    view.marker(th?.id ?? null, !!th?.now);
+    if (th?.now && cued !== th.id) { cued = th.id; sfx.cue(); buzz(8); }
+    if (!th) cued = -1;
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

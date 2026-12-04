@@ -35,8 +35,7 @@ export interface State {
 }
 
 export interface Input {
-  move: Vec; // joystick, length 0..1, screen up = -z
-  strike: boolean; // held
+  move: Vec; // drag to move, length 0..1, screen up = -z; with no drag the warrior fights on his own
   block: boolean; // held
   charge: boolean; // pressed this tick
   overpower: boolean; // pressed this tick

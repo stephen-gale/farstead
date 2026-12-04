@@ -93,9 +93,10 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   if (p.overpowerT > 0) p.overpowerT = Math.max(0, p.overpowerT - TICK);
   p.grace = Math.max(0, p.grace - TICK);
   const a = p.action;
-  const busy = a.kind === 'charge' || a.kind === 'overpower' || (a.kind === 'swing' && a.t < COMBO[a.step].windup + COMBO[a.step].active);
+  // Block works any time except mid-charge or mid-overpower, cutting a swing short, so the cue can always be answered.
+  const busy = a.kind === 'charge' || a.kind === 'overpower';
 
-  // Block: hold to block; it cancels a swing's recovery, never a charge or overpower.
+  // Block: hold to block.
   const wasBlocking = p.blocking;
   p.blocking = input.block && !busy;
   if (p.blocking) { if (!wasBlocking) p.blockT = 0; else p.blockT += TICK; if (a.kind === 'swing' || a.kind === 'recover') p.action = { kind: 'none' }; }
@@ -112,10 +113,13 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     p.action = { kind: 'charge', t: 0, target: t?.id ?? null, dir, hit: false };
     p.chargeCd = CHARGE.cooldown; p.blocking = false; p.queued = false; p.facing = angleOf(dir);
     ev.push({ type: 'charge' });
-  } else if (input.strike && !p.blocking) {
+  } else if (!moving && !p.blocking && s.phase === 'fight') {
+    // Fighting on his own: swing at whoever is in reach, chaining the combo while they're still there.
+    const near = nearest(s);
+    const inReach = near && len(sub(near.pos, p.pos)) <= COMBO[0].range + ENEMIES[near.type].radius + 0.15;
     const cur = p.action;
-    if (cur.kind === 'none') startSwing(s, p, p.grace > 0 && p.lastStep < COMBO.length - 1 ? p.lastStep + 1 : 0, aim, ev);
-    else if (cur.kind === 'swing') p.queued = true;
+    if (cur.kind === 'none' && inReach) startSwing(s, p, p.grace > 0 && p.lastStep < COMBO.length - 1 ? p.lastStep + 1 : 0, aim, ev);
+    else if (cur.kind === 'swing' && near && len(sub(near.pos, p.pos)) <= AIM_RANGE) p.queued = true;
   }
 
   // Run the current action.
@@ -160,21 +164,57 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     speed = PLAYER.speed * (p.blocking ? PLAYER.blockSpeed : 1);
   }
 
-  // Free movement: accelerate towards the stick, ease to a stop, turn smoothly.
+  // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. With no drag, walk to the nearest
+  // enemy (or, once the room is clear, to the door).
+  let go = mv;
+  if (!moving && !p.blocking && p.action.kind === 'none') {
+    const near = nearest(s);
+    const goal = s.phase === 'clear' ? { x: DOOR.x, z: DOOR.z - 1 } : near?.pos;
+    const stop = near && s.phase === 'fight' ? COMBO[0].range + ENEMIES[near.type].radius - 0.1 : 0;
+    if (goal) {
+      const d = sub(goal, p.pos), dl = len(d);
+      if (dl > stop) go = { x: d.x / dl * PLAYER.autoSpeed, z: d.z / dl * PLAYER.autoSpeed };
+    }
+  }
+  const going = len(go) > 0;
   if (p.action.kind === 'none') {
-    const want = { x: mv.x * speed, z: mv.z * speed };
+    const want = { x: go.x * speed, z: go.z * speed };
     const dv = sub(want, p.vel), dl = len(dv);
-    const rate = (moving ? PLAYER.accel : PLAYER.decel) * TICK;
+    const rate = (going ? PLAYER.accel : PLAYER.decel) * TICK;
     if (dl <= rate) p.vel = want; else p.vel = { x: p.vel.x + dv.x / dl * rate, z: p.vel.z + dv.z / dl * rate };
     if (p.blocking) {
       // Blocking turns you to face whoever is about to hit you (generous on a touchscreen).
       const threat = s.enemies.filter(e => e.state === 'windup' || e.state === 'strike').sort((x, y) => len(sub(x.pos, p.pos)) - len(sub(y.pos, p.pos)))[0];
       const to = threat ? angleOf(sub(threat.pos, p.pos)) : moving ? angleOf(mv) : p.facing;
       p.facing = turnTo(p.facing, to, PLAYER.turn * TICK);
-    } else if (moving) p.facing = turnTo(p.facing, angleOf(mv), PLAYER.turn * TICK);
+    } else if (going) p.facing = turnTo(p.facing, angleOf(go), PLAYER.turn * TICK);
   }
   p.pos = { x: p.pos.x + p.vel.x * TICK, z: p.pos.z + p.vel.z * TICK };
   clampArena(p.pos, PLAYER.radius, s.phase === 'clear');
+}
+
+function nearest(s: State): Enemy | null {
+  let best: Enemy | null = null, bd = Infinity;
+  for (const e of s.enemies) {
+    if (!targetable(e)) continue;
+    const d = len(sub(e.pos, s.player.pos));
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+/** The attack about to land on you, if any: for the Block button's cue. `now` is true inside the parry window. */
+export function threat(s: State): { id: number; left: number; total: number; now: boolean } | null {
+  const p = s.player;
+  let best: Enemy | null = null;
+  for (const e of s.enemies) {
+    if (e.state !== 'windup') continue;
+    const d = ENEMIES[e.type], to = sub(p.pos, e.pos);
+    if (len(to) > d.reach + PLAYER.radius + 0.5) continue;
+    if (!best || e.t < best.t) best = e;
+  }
+  if (!best) return null;
+  return { id: best.id, left: best.t, total: ENEMIES[best.type].windup, now: best.t <= BLOCK.parryWindow };
 }
 
 function startSwing(s: State, p: Player, stepIdx: number, aim: number, ev: GameEvent[]) {
@@ -294,8 +334,9 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
   const to = sub(p.pos, e.pos), dist = len(to);
   if (dist > d.reach + PLAYER.radius || Math.abs(wrap(angleOf(to) - e.facing)) > d.arc / 2) return;
   if (p.action.kind === 'charge' || p.invuln > 0) return;
-  const facingEnemy = Math.abs(wrap(angleOf(sub(e.pos, p.pos)) - p.facing)) <= BLOCK.arc / 2;
-  if (p.blocking && facingEnemy) {
+  if (p.blocking) {
+    // Blocks from any side, turning to face the hit.
+    p.facing = angleOf(sub(e.pos, p.pos));
     if (p.blockT <= BLOCK.parryWindow) {
       e.state = 'staggered'; e.t = BLOCK.parryStagger; e.token = false;
       const away = norm(sub(e.pos, p.pos));

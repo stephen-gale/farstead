@@ -13,6 +13,7 @@ export const PLAYER = {
   turn: 20, // radians per second towards where you're going
   blockSpeed: 0.4, // fraction of speed while blocking
   hurtInvuln: 0.35,
+  autoSpeed: 0.85, // fraction of speed when walking to the next enemy on his own
 };
 
 /** One swing of a combo: wind-up, the frames that hit, recovery. Input during recovery chains the next swing. */
@@ -43,9 +44,8 @@ export const CHARGE = {
 };
 
 export const BLOCK = {
-  arc: 2.6, // radians in front of you
   reduce: 0.8, // damage blocked
-  parryWindow: 0.2, // a hit landing this soon after you start blocking is parried
+  parryWindow: 0.3, // a hit landing this soon after you start blocking is parried (the Block button flashes NOW)
   parryStagger: 1.4,
   slowmo: 0.3, // seconds of slow motion on a parry
   slowmoScale: 0.3,
@@ -77,9 +77,9 @@ export interface EnemyDef {
 }
 
 export const ENEMIES: Record<EnemyType, EnemyDef> = {
-  goblin: { hp: 28, radius: 0.4, speed: 3.6, windup: 0.5, active: 0.08, recover: 0.5, cooldown: 1.0, reach: 1.25, damage: 6, arc: 1.6, poise: false, knockScale: 1.2, spawn: 0.5, hurt: 0.35, clipAttack: 'SwordSlash', clipFrom: 0.1, clipImpact: 0.5, clipTo: 1.0 },
-  minion: { hp: 40, radius: 0.42, speed: 2.7, windup: 0.6, active: 0.08, recover: 0.5, cooldown: 1.3, reach: 1.4, damage: 9, arc: 1.6, poise: false, knockScale: 1, spawn: 1.6, hurt: 0.4, clipAttack: '1H_Melee_Attack_Slice_Diagonal', clipFrom: 0.1, clipImpact: 0.45, clipTo: 1.0 },
-  brute: { hp: 130, radius: 0.6, speed: 2.1, windup: 0.95, active: 0.1, recover: 0.8, cooldown: 1.8, reach: 2.0, damage: 24, arc: 1.4, poise: true, knockScale: 0.3, spawn: 1.6, hurt: 0.25, clipAttack: '1H_Melee_Attack_Jump_Chop', clipFrom: 0.15, clipImpact: 0.8, clipTo: 1.33 },
+  goblin: { hp: 28, radius: 0.4, speed: 3.6, windup: 0.85, active: 0.08, recover: 0.5, cooldown: 1.0, reach: 1.25, damage: 6, arc: 1.6, poise: false, knockScale: 1.2, spawn: 0.5, hurt: 0.35, clipAttack: 'SwordSlash', clipFrom: 0.1, clipImpact: 0.5, clipTo: 1.0 },
+  minion: { hp: 40, radius: 0.42, speed: 2.7, windup: 0.95, active: 0.08, recover: 0.5, cooldown: 1.3, reach: 1.4, damage: 9, arc: 1.6, poise: false, knockScale: 1, spawn: 1.6, hurt: 0.4, clipAttack: '1H_Melee_Attack_Slice_Diagonal', clipFrom: 0.1, clipImpact: 0.45, clipTo: 1.0 },
+  brute: { hp: 130, radius: 0.6, speed: 2.1, windup: 1.3, active: 0.1, recover: 0.8, cooldown: 1.8, reach: 2.0, damage: 24, arc: 1.4, poise: true, knockScale: 0.3, spawn: 1.6, hurt: 0.25, clipAttack: '1H_Melee_Attack_Jump_Chop', clipFrom: 0.15, clipImpact: 0.8, clipTo: 1.33 },
 };
 
 /** At most this many enemies swing at you at once; the rest circle, waiting their turn. */

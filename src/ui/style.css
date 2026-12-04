@@ -13,24 +13,25 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
 @keyframes lowhp { to { filter: brightness(1.6); } }
 #room { margin-top: 6px; font-size: 13px; color: #d9c9a8; text-shadow: 0 1px 3px #000; }
 
-/* Joystick: appears where the left thumb lands. */
-#stickzone { position: fixed; left: 0; top: 70px; bottom: 0; width: 55%; }
+/* Movement: drag anywhere above the buttons; a stick appears under the thumb. */
+#stickzone { position: fixed; left: 0; right: 0; top: 70px; bottom: 0; }
 #stick { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
   background: radial-gradient(#ffffff10, #ffffff06); border: 2px solid #ffffff30; pointer-events: none; opacity: 0; transition: opacity .12s; }
 #stick.on { opacity: 1; }
 #knob { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: #ffffff40; border: 2px solid #ffffff70; }
 
-/* Buttons: an arc round the right thumb. */
-#buttons { position: fixed; right: 0; bottom: 0; width: 230px; height: 250px; pointer-events: none; }
-.btn { position: absolute; border-radius: 50%; border: 3px solid #0006; color: #fff; pointer-events: auto; padding: 0;
+/* Buttons: one row at the bottom centre, Block biggest in the middle, for either thumb. */
+#buttons { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 22px);
+  display: flex; align-items: flex-end; gap: 18px; pointer-events: none; }
+.btn { position: relative; border-radius: 50%; border: 3px solid #0006; color: #fff; pointer-events: auto; padding: 0; flex: none;
   display: grid; place-items: center; align-content: center; gap: 1px; touch-action: none; box-shadow: 0 4px 0 #0007, inset 0 2px 0 #ffffff30; }
-.btn svg { width: 46%; height: 46%; fill: currentColor; }
+.btn svg { width: 44%; height: 44%; fill: currentColor; }
 .btn span { font-size: 10px; letter-spacing: .02em; text-shadow: 0 1px 2px #0009; }
 .btn.down { transform: translateY(3px) scale(.96); box-shadow: 0 1px 0 #0007, inset 0 2px 0 #ffffff30; filter: brightness(1.2); }
-.strike { width: 96px; height: 96px; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 34px); background: radial-gradient(circle at 50% 35%, #e0503a, #8f2016); }
-.block { width: 70px; height: 70px; right: 128px; bottom: calc(env(safe-area-inset-bottom) + 26px); background: radial-gradient(circle at 50% 35%, #5a7ad0, #2a3d80); }
-.charge { width: 66px; height: 66px; right: 36px; bottom: calc(env(safe-area-inset-bottom) + 142px); background: radial-gradient(circle at 50% 35%, #d8a440, #8a5a14); overflow: hidden; }
-.op { width: 74px; height: 74px; right: 118px; bottom: calc(env(safe-area-inset-bottom) + 112px); background: radial-gradient(circle at 50% 35%, #6a5a70, #3a3040); opacity: .45; filter: grayscale(.8); }
+.block { width: 108px; height: 108px; background: radial-gradient(circle at 50% 35%, #5a7ad0, #2a3d80); margin-bottom: 10px; }
+.block span { font-size: 13px; font-weight: 800; }
+.charge { width: 72px; height: 72px; background: radial-gradient(circle at 50% 35%, #d8a440, #8a5a14); overflow: hidden; }
+.op { width: 76px; height: 76px; background: radial-gradient(circle at 50% 35%, #6a5a70, #3a3040); opacity: .45; filter: grayscale(.8); }
 .op.ready { opacity: 1; filter: none; background: radial-gradient(circle at 50% 35%, #ffe070, #d08a10); color: #3a1c00; animation: pulse .5s infinite alternate; }
 .op.ready span { text-shadow: none; }
 @keyframes pulse { from { box-shadow: 0 4px 0 #0007, 0 0 0 0 #ffd04080; } to { box-shadow: 0 4px 0 #0007, 0 0 0 12px #ffd04000; } }
@@ -38,6 +39,14 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
   background: conic-gradient(#ffe070 calc(var(--left, 0) * 360deg), transparent 0); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
 .charge .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000a calc(var(--cd, 0) * 360deg), transparent 0); }
 .charge.cooling { filter: grayscale(.6); }
+/* The Block cue: a red ring that closes on the button as the attack winds up, meeting its edge at the parry window. */
+.block .cue { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; border-radius: 50%; pointer-events: none;
+  border: 4px solid #ff5a3c; opacity: 0; transform: translate(-50%, -50%) scale(calc(2.1 - var(--k, 0) * 1.1)); }
+.block.cueing .cue { opacity: 1; }
+.block.cueing { box-shadow: 0 4px 0 #0007, 0 0 18px #ff5a3c80; }
+.block.now { background: radial-gradient(circle at 50% 35%, #fff2a0, #f0b020); color: #3a1c00; box-shadow: 0 4px 0 #0007, 0 0 28px #ffd040; }
+.block.now span { text-shadow: none; font-size: 16px; }
+.block.now .cue { border-color: #fff2a0; transform: translate(-50%, -50%) scale(1.08); }
 
 /* Floating numbers and words. */
 #pops { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }

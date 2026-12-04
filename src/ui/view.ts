@@ -43,6 +43,7 @@ export class View {
   private playerFlash = 0;
   private cheer = false;
   private dead = false;
+  private bang: THREE.Sprite;
   private time = 0;
 
   constructor(canvas: HTMLCanvasElement, popLayer: HTMLElement) {
@@ -63,6 +64,25 @@ export class View {
     this.scene.add(this.player.root);
     this.playerShadow = this.blob(0.55);
     loop(this.player, 'Idle');
+    // The "!" over whoever is about to hit you (red while it winds up, gold inside the parry window).
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d')!;
+    g.font = '900 104px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 14; g.strokeStyle = '#1a0808'; g.strokeText('!', 64, 70); g.fillStyle = '#ffffff'; g.fillText('!', 64, 70);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    this.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, color: 0xff5a3c }));
+    this.bang.scale.setScalar(0.9); this.bang.renderOrder = 20; this.bang.visible = false;
+    this.scene.add(this.bang);
+  }
+
+  marker(id: number | null, now: boolean) {
+    const v = id === null ? undefined : this.enemies.get(id);
+    this.bang.visible = !!v;
+    if (!v) return;
+    const top = v.type === 'brute' ? 3.3 : v.type === 'goblin' ? 2.5 : 2.7;
+    this.bang.position.set(v.fig.root.position.x, top + Math.sin(this.time * 14) * 0.06, v.fig.root.position.z);
+    (this.bang.material as THREE.SpriteMaterial).color.setHex(now ? 0xffd040 : 0xff5a3c);
+    this.bang.scale.setScalar(now ? 1.15 : 0.9);
   }
 
   private blob(r: number) {
@@ -118,7 +138,7 @@ export class View {
     }
     stars.visible = false;
     fig.root.add(stars);
-    stars.position.y = (e.type === 'brute' ? 2.4 : e.type === 'goblin' ? 1.3 : 1.85);
+    stars.position.y = (e.type === 'brute' ? 2.4 : 1.9);
     // A health bar, shown once it's been hit.
     const bar = new THREE.Group();
     const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.1), new THREE.MeshBasicMaterial({ color: 0x1a0d10, depthTest: false }));

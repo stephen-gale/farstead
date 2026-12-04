@@ -25,14 +25,14 @@ with sync_playwright() as p:
     pg.click('#go')
     pg.wait_for_timeout(2500)
     pg.screenshot(path='shots/room.png')
-    # Walk up towards the enemies, then fight with the keyboard.
-    pg.keyboard.down('KeyW'); pg.wait_for_timeout(900); pg.keyboard.up('KeyW')
-    pg.keyboard.press('KeyL'); pg.wait_for_timeout(250)
-    pg.screenshot(path='shots/charge.png')
-    pg.keyboard.down('KeyJ'); pg.wait_for_timeout(450)
-    pg.screenshot(path='shots/combo.png')
-    pg.wait_for_timeout(900); pg.keyboard.up('KeyJ')
-    pg.screenshot(path='shots/after.png')
+    # Hands off: he should walk in and fight on his own.
+    pg.wait_for_timeout(1800); pg.screenshot(path='shots/auto.png')
+    # A goblin winding up next to him: the Block cue, then NOW.
+    pg.evaluate("__set(s => { const e = s.enemies.find(e => e.state !== 'dead'); if (!e) return; e.pos = { x: s.player.pos.x + 1.1, z: s.player.pos.z }; e.state = 'windup'; e.t = 0.7; e.token = true; })")
+    pg.wait_for_timeout(120); pg.screenshot(path='shots/cue.png')
+    pg.evaluate("__set(s => { const e = s.enemies.find(e => e.state === 'windup'); if (e) e.t = 0.25; })")
+    pg.wait_for_timeout(60); pg.screenshot(path='shots/now.png')
+    pg.keyboard.press('KeyK'); pg.wait_for_timeout(300); pg.screenshot(path='shots/parry.png')
     # Installable: a manifest with icons, and a service worker in control.
     installable = pg.evaluate('''async () => { const r = await navigator.serviceWorker.getRegistration(); const m = await (await fetch('manifest.webmanifest')).json(); return !!r && m.icons.length >= 2; }''')
     print('installable:', installable)

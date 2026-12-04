@@ -1,7 +1,8 @@
 # Working on warrior
 
-A mobile 3D hack-and-slash prototype: clear each room of enemies to open the door to the next (Archero-style), as a
-warrior with Strike, Charge, Block (parry) and Overpower. Uses the models from Dungeon Healer (`stephen-gale/healer`).
+A mobile 3D hack-and-slash prototype, played **one-handed in portrait**: clear each room of enemies to open the door to
+the next (Archero-style). The warrior fights on his own; the player's thumb handles Block (parry on the NOW cue),
+Charge and Overpower. Not twitchy: the grind is the game, kept enticing. Uses the models from Dungeon Healer (`stephen-gale/healer`).
 Design and tuning notes: `docs/design.md`.
 
 - Merge changes to `main` straight away unless Steve says otherwise. Pushing to `main` deploys to GitHub Pages
@@ -13,8 +14,8 @@ Design and tuning notes: `docs/design.md`.
 - Every number that shapes the feel lives in `src/engine/tuning.ts`. Attack animations are scrubbed to the combat
   timings (`clipFrom` / `clipImpact` / `clipTo`), so changing a wind-up never desyncs the animation.
 - Feel first: hits need hit-stop, flash, sparks, sound, shake and a buzz; enemy attacks need a readable wind-up.
-- Steve plays on an Android phone in portrait: design for 393 × 744 first, tap targets at least 44 px, controls under
-  the thumbs (joystick left, buttons right).
+- Steve plays on an Android phone in portrait, one-handed: design for 393 × 744 first, tap targets at least 44 px,
+  every control reachable by one thumb (buttons in a row at the bottom centre; drag above them to move).
 - Run `npm test` before shipping, and check visual changes with `npm run shot` (builds, plays a few seconds headlessly
   at 393 × 744, screenshots into `shots/`). `#autotest` in the URL exposes `__game()`, `__set(fn)` and `__room(n)`.
 - 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (KayKit Adventurers and

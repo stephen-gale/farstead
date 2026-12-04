@@ -1,14 +1,15 @@
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
-import { mods, swingFor } from '../engine/perks';
-import { ENEMIES, MAGE, OVERPOWER, type ClassId, type EnemyType } from '../engine/tuning';
+import { swingFor, type ShrineKind } from '../engine/talents';
+import { ENEMIES, OVERPOWER, type EnemyType } from '../engine/tuning';
+import { zone } from '../engine/world';
 import type { Enemy, GameEvent, Shot, State } from '../engine/types';
 import { buzz, sfx } from './audio';
 import { Fx } from './fx';
 import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure } from './models';
 import { SwordTrail } from './trail';
-import { WorldView } from './world';
+import { WorldView, propGroup } from './world';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerpAngle = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -25,6 +26,9 @@ interface EnemyView {
   stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh;
   flashT: number; last: string; lastPos: THREE.Vector2; deadT: number; spawnT: number;
 }
+
+/** Each shrine's colour: Power red, Frenzy orange, Warding blue, Storms violet. */
+export const SHRINE_COLOUR: Record<ShrineKind, number> = { power: 0xff4030, frenzy: 0xffa020, warding: 0x40a0ff, storm: 0xb070ff };
 
 const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: string; death: string; spawn?: string; runScale: number }> = {
   archer: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
@@ -51,8 +55,19 @@ export class View {
   private cheer = false;
   private dead = false;
   private sun!: THREE.DirectionalLight;
-  private bubble: THREE.Mesh;
-  private cls: ClassId = 'warrior';
+  private beams = new Map<number, THREE.Group>(); // items on the ground
+  // Greens on their way down: a glowing comet arcing through the sky from where it dropped, trailing green light.
+  private comets: { id: number; from: THREE.Vector3; to: THREE.Vector3; t: number; head: THREE.Sprite }[] = [];
+  private glows: { s: THREE.Sprite; life: number; max: number; size: number }[] = [];
+  private glowTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, '#ffffff'); r.addColorStop(0.25, '#9affa8'); r.addColorStop(0.6, '#20ff4022'); r.addColorStop(1, '#00000000');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })();
+  private shrineViews = new Map<number, { g: THREE.Group; gem: THREE.Mesh; glow: THREE.Mesh; light: THREE.Mesh }>();
+  private aura: THREE.Mesh; // the shrine buff, round the warrior's feet
   private shots = new Map<number, THREE.Object3D>();
   private bang: THREE.Sprite;
   private trail: SwordTrail;
@@ -96,15 +111,6 @@ export class View {
     loop(this.player, 'Idle');
     this.trail = new SwordTrail(this.player.body.getObjectByName('1H_Sword')!);
     this.scene.add(this.trail.mesh);
-    // The Mage's Arcane Shield: a glowing bubble while blocking.
-    this.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.1, 24, 16), new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 } },
-      vertexShader: 'varying vec3 vN; varying vec3 vV; void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-      fragmentShader: 'uniform float t; varying vec3 vN; varying vec3 vV; void main() { float f = pow(1.0 - abs(dot(vN, vV)), 2.2); float a = f * 0.9 + 0.08 + 0.05 * sin(t * 6.0); gl_FragColor = vec4(vec3(0.55, 0.65, 1.0) * a, a); }',
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    }));
-    this.bubble.visible = false;
-    this.scene.add(this.bubble);
     // The "!" over whoever is about to hit you (red while it winds up, gold inside the parry window).
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d')!;
@@ -114,6 +120,9 @@ export class View {
     this.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, color: 0xff5a3c }));
     this.bang.scale.setScalar(0.9); this.bang.renderOrder = 20; this.bang.visible = false;
     this.scene.add(this.bang);
+    this.aura = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    this.aura.rotation.x = -Math.PI / 2; this.aura.visible = false;
+    this.scene.add(this.aura);
   }
 
   /** Point the arrow at the objective; hidden once you're close. */
@@ -164,14 +173,14 @@ export class View {
     this.cheer = false; this.dead = false;
     for (const o of this.shots.values()) this.scene.remove(o);
     this.shots.clear();
-    // The chosen class's figure: the knight or the mage (staff in hand).
-    if (s.cls !== this.cls) {
-      this.cls = s.cls;
-      this.scene.remove(this.player.root);
-      this.player = makeFigure(s.cls === 'mage' ? 'mage' : 'knight');
-      this.scene.add(this.player.root);
-      this.trail.mesh.visible = false;
-    }
+    for (const g of this.beams.values()) this.scene.remove(g);
+    this.beams.clear();
+    for (const c of this.comets) this.scene.remove(c.head);
+    for (const g of this.glows) this.scene.remove(g.s);
+    this.comets = []; this.glows = [];
+    for (const v of this.shrineViews.values()) this.scene.remove(v.g);
+    this.shrineViews.clear();
+    for (const sh of zone(s.worldSeed).shrines) this.addShrine(sh.id, sh.x, sh.z, sh.kind);
     loop(this.player, 'Idle', 0);
     this.camPos.set(s.player.pos.x, 0, s.player.pos.z);
   }
@@ -238,13 +247,13 @@ export class View {
     this.animatePlayer(cur);
     this.player.mixer.update(dt);
     // The swoosh follows the blade from just before the hit through the follow-through (the Warrior's sword only).
-    const a = this.cls === 'warrior' ? p1.action : { kind: 'none' as const };
+    const a = p1.action;
     const sw = a.kind === 'swing' ? swingFor(cur, a.step) : null;
     const swinging = sw && a.kind === 'swing' ? a.t > sw.windup * 0.4 && a.t < sw.windup + sw.active + sw.recover * 0.45
       : a.kind === 'overpower' ? a.t > OVERPOWER.windup * 0.4 && a.t < OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover * 0.4 : false;
     this.trail.update(realDt, swinging, a.kind === 'overpower' ? 1 : a.kind === 'swing' && a.step === 2 ? 0.35 : 0);
-    this.bubble.visible = this.cls === 'mage' && p1.blocking;
-    if (this.bubble.visible) { this.bubble.position.set(px, 0.95, pz); (this.bubble.material as THREE.ShaderMaterial).uniforms.t.value += realDt; }
+    this.drawLoot(cur, realDt);
+    this.drawShrines(cur, px, pz, realDt);
     this.drawShots(prev, cur, alpha, realDt);
     this.playerFlash = Math.max(0, this.playerFlash - realDt);
     flash(this.player, this.playerFlash > 0 ? 0.9 : 0, 0xff2020);
@@ -282,14 +291,6 @@ export class View {
   private animatePlayer(s: State) {
     const p = s.player, a = p.action, f = this.player;
     if (s.phase === 'dead') { if (!this.dead) { this.dead = true; once(f, 'Death_A', 0.1); } return; }
-    if (a.kind === 'cast') {
-      // Cast timing follows Quickening, the same way the engine does.
-      const b = MAGE.bolt, sp = mods(s).speed;
-      scrub(f, b.clip, clipTime(a.t, b.windup / sp, b.recover / sp, b.clipFrom, b.clipImpact, b.clipTo), 0.05);
-      return;
-    }
-    if (a.kind === 'blast') { const b = MAGE.blast; scrub(f, b.clip, clipTime(a.t, b.windup, b.recover, b.clipFrom, b.clipImpact, b.clipTo), 0.04); return; }
-    if (a.kind === 'recover' && this.cls === 'mage') { scrub(f, 'Dodge_Forward', 0.25 + a.t, 0.03); return; }
     if (a.kind === 'swing') {
       const sw = swingFor(s, a.step);
       scrub(f, sw.clip, clipTime(a.t, sw.windup, sw.active + sw.recover, sw.clipFrom, sw.clipImpact, sw.clipTo), 0.05);
@@ -386,26 +387,36 @@ export class View {
           break;
         }
         case 'kill': sfx.kill(); break;
-        case 'charge': if (this.cls === 'warrior') { sfx.charge(); this.fx.ring(at(p.pos.x, p.pos.z), 0.9, 0xffffff, 0.25, 0.1, 0.5); } break;
-        case 'shot': if (e.mine) { if (e.kind === 'frost') sfx.frost(); } else if (e.kind === 'bolt') sfx.twang(); else sfx.fireball(); break;
-        case 'shotHit': this.fx.sparksAt(at(e.pos.x, e.pos.z, 1.1), new THREE.Vector3(0, 0.5, 0), 8, e.kind === 'frost' ? 0xbfe8ff : e.kind === 'fireball' ? 0xff8a30 : 0xfff0c0); break;
+        case 'charge': sfx.charge(); this.fx.ring(at(p.pos.x, p.pos.z), 0.9, 0xffffff, 0.25, 0.1, 0.5); break;
+        case 'shot': if (!e.mine) { if (e.kind === 'bolt') sfx.twang(); else sfx.fireball(); } break;
+        case 'shotHit': this.fx.sparksAt(at(e.pos.x, e.pos.z, 1.1), new THREE.Vector3(0, 0.5, 0), 8, e.kind === 'fireball' ? 0xff8a30 : 0xfff0c0); break;
         case 'reflect':
           sfx.parry(); buzz([15, 30, 25]);
           this.fx.ring(at(p.pos.x, p.pos.z), 1.2, 0xfff2a0, 0.45, 0.16);
           this.fx.text(at(p.pos.x, p.pos.z), 'REFLECT!', 'parry');
           this.fx.kick(0.25); hitstop = Math.max(hitstop, 0.06); slowmo = true;
           break;
-        case 'blink': {
-          sfx.blink();
-          for (const v of [e.from, e.to]) { this.fx.ring(at(v.x, v.z), 1, 0xb08aff, 0.35, 0.14); this.fx.sparksAt(at(v.x, v.z, 1), new THREE.Vector3(0, 1, 0), 10, 0xc8b0ff); }
+        case 'shock':
+          sfx.blast(); buzz(35); this.fx.kick(0.5);
+          this.fx.ring(at(e.pos.x, e.pos.z), e.radius, 0xffe0a0, 0.5, 0.35);
+          this.fx.sparksAt(at(e.pos.x, e.pos.z, 0.4), new THREE.Vector3(0, 0.8, 0), 18, 0xffe0a0);
+          break;
+        case 'zap': sfx.zap(); for (const to of e.to) this.fx.bolt(at(e.from.x, e.from.z, 1.2), at(to.x, to.z, 1)); break;
+        case 'shrine': {
+          sfx.shrine(); buzz([20, 30, 40]);
+          const v = this.shrineViews.get(e.id), c = SHRINE_COLOUR[e.kind];
+          if (v) { this.fx.ring(v.g.position.clone().setY(0.05), 2.4, c, 0.7, 0.35); this.fx.sparksAt(v.g.position.clone().setY(1.4), new THREE.Vector3(0, 1.5, 0), 30, c); }
+          this.fx.ding(at(p.pos.x, p.pos.z, 0), c);
           break;
         }
-        case 'blast':
-          sfx.blast(); buzz(45); this.fx.kick(0.7);
-          this.fx.ring(at(e.pos.x, e.pos.z), 2.6, 0xff8a20, 0.45, 0.4);
-          this.fx.ring(at(e.pos.x, e.pos.z), 1.4, 0xffe080, 0.35, 0.3);
-          this.fx.sparksAt(at(e.pos.x, e.pos.z, 0.8), new THREE.Vector3(0, 1.4, 0), 26, 0xffa040);
+        case 'drop': sfx.drop(); this.launch(e.id, e.from.x, e.from.z, e.pos.x, e.pos.z); break;
+        case 'pickup': {
+          sfx.pickup(); buzz(15);
+          const g = this.beams.get(e.id);
+          if (g && s.phase === 'fight') { this.fx.sparksAt(g.position.clone().setY(0.6), new THREE.Vector3(0, 1, 0), 12, 0x40ff60); this.scene.remove(g); this.beams.delete(e.id); }
+          this.fx.text(at(p.pos.x, p.pos.z, 1.6), e.item.name, 'loot');
           break;
+        }
         case 'overpower': sfx.overpower(); break;
         case 'windup': if (this.enemies.get(e.id)?.type === 'brute') sfx.windup(); break;
         case 'hurt': sfx.hurt(); buzz(40); this.playerFlash = 0.15; this.fx.kick(0.35); this.fx.text(at(p.pos.x, p.pos.z), `-${e.damage}`, 'hurt');
@@ -433,7 +444,7 @@ export class View {
     return { hitstop, slowmo };
   }
 
-  /** Projectiles: icy Frost Bolts, crossbow bolts (the arrow model) and fireballs, each with a little trail. */
+  /** Projectiles: crossbow bolts (the arrow model) and fireballs, each with a little trail. */
   private drawShots(prev: State, cur: State, alpha: number, dt: number) {
     const seen = new Set<number>();
     for (const sh of cur.shots) {
@@ -445,7 +456,7 @@ export class View {
       o.rotation.y = Math.atan2(sh.vel.x, sh.vel.z);
       o.rotation.z += dt * 8;
       if (Math.random() < 0.6) this.fx.sparksAt(o.position.clone(), new THREE.Vector3(-sh.vel.x, 0, -sh.vel.z).normalize().multiplyScalar(0.2), 1,
-        sh.kind === 'frost' ? 0xbfe8ff : sh.kind === 'fireball' ? 0xffa040 : 0xfff0c0);
+        sh.kind === 'fireball' ? 0xffa040 : 0xfff0c0);
     }
     for (const [id, o] of this.shots) if (!seen.has(id)) { this.scene.remove(o); this.shots.delete(id); }
   }
@@ -457,11 +468,133 @@ export class View {
       if (sh.mine) g.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
       return g;
     }
-    const colour = sh.kind === 'frost' ? 0x3a9cff : 0xff7a20, core = sh.kind === 'frost' ? 0xbfe8ff : 0xffe080;
+    const colour = 0xff7a20, core = 0xffe080;
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(sh.kind === 'fireball' ? 0.32 : 0.2, 0), new THREE.MeshBasicMaterial({ color: core })));
-    g.add(new THREE.Mesh(new THREE.SphereGeometry(sh.kind === 'fireball' ? 0.55 : 0.36, 12, 8), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })));
+    g.add(new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: core })));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })));
     return g;
+  }
+
+  /** A green item on the ground: a tall beam of green light you can see from afar, and a spinning gem. */
+  private addBeam(id: number, x: number, z: number) {
+    const g = new THREE.Group();
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 9, 16, 1, true), new THREE.ShaderMaterial({
+      uniforms: { c: { value: new THREE.Color(0x30ff50) }, t: { value: 0 } },
+      vertexShader: 'varying float vY; void main() { vY = position.y / 9.0 + 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec3 c; uniform float t; varying float vY; void main() { float a = pow(1.0 - vY, 1.6) * (0.75 + 0.25 * sin(t * 4.0)); gl_FragColor = vec4(c * a, a); }',
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    }));
+    beam.position.y = 4.5; beam.name = 'beam';
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: 0x8aff9a }));
+    gem.position.y = 0.55; gem.name = 'gem';
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0x30ff50, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    pool.rotation.x = -Math.PI / 2; pool.position.y = 0.03;
+    g.add(beam, gem, pool);
+    g.position.set(x, 0, z);
+    g.scale.set(1, 0.01, 1); // grows up out of the ground
+    this.scene.add(g);
+    this.beams.set(id, g);
+  }
+
+  /** A green flies up out of the camp (or the fallen Chieftain), arcs high through the sky leaving a trail of green
+   *  light, and comes down where it lands; its beam rises there. As Diablo does for legendaries. */
+  launch(id: number, fx: number, fz: number, tx: number, tz: number) {
+    const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xb0ffb8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    head.scale.setScalar(1.3);
+    this.scene.add(head);
+    this.comets.push({ id, from: new THREE.Vector3(fx, 1, fz), to: new THREE.Vector3(tx, 0.3, tz), t: 0, head });
+  }
+
+  private flyComets(s: State, dt: number) {
+    const DUR = 1.25, APEX = 7;
+    const at = (c: typeof this.comets[number], k: number) => {
+      const p = c.from.clone().lerp(c.to, k);
+      p.y = c.from.y + (c.to.y - c.from.y) * k + Math.sin(k * Math.PI) * APEX;
+      return p;
+    };
+    for (const c of this.comets) {
+      const k0 = c.t;
+      c.t = Math.min(1, c.t + dt / DUR);
+      c.head.position.copy(at(c, c.t));
+      // The trail: soft green glows laid evenly along the arc it just flew (however slow the frame), fading out.
+      const steps = Math.max(1, Math.ceil((c.t - k0) * 90));
+      for (let n = 1; n <= steps; n++) {
+        const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0x40ff60, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        g.position.copy(at(c, k0 + (c.t - k0) * n / steps));
+        this.scene.add(g);
+        const life = 1.1 + Math.random() * 0.3;
+        this.glows.push({ s: g, life, max: life, size: 0.8 });
+      }
+      if (c.t >= 1) {
+        this.scene.remove(c.head);
+        // Landed: a burst, and the beam (unless it was picked up mid-flight).
+        this.fx.ring(c.to.clone().setY(0.05), 1.1, 0x40ff60, 0.45, 0.2);
+        this.fx.sparksAt(c.to.clone().setY(0.5), new THREE.Vector3(0, 1, 0), 14, 0x60ff80);
+        sfx.pickup();
+        if (s.loot.some(l => l.id === c.id) || s.phase !== 'fight') this.addBeam(c.id, c.to.x, c.to.z);
+      }
+    }
+    this.comets = this.comets.filter(c => c.t < 1);
+    for (const g of this.glows) {
+      g.life -= dt;
+      const k = g.life / g.max;
+      g.s.scale.setScalar(g.size * (0.4 + 0.6 * k));
+      g.s.material.opacity = k * k;
+      if (g.life <= 0) { this.scene.remove(g.s); g.s.material.dispose(); }
+    }
+    this.glows = this.glows.filter(g => g.life > 0);
+  }
+
+  private drawLoot(s: State, dt: number) {
+    this.flyComets(s, dt);
+    for (const l of s.loot) if (!this.beams.has(l.id) && !this.comets.some(c => c.id === l.id)) this.addBeam(l.id, l.pos.x, l.pos.z);
+    for (const [id, g] of this.beams) {
+      if (!s.loot.some(l => l.id === id) && s.phase === 'fight') { this.scene.remove(g); this.beams.delete(id); continue; }
+      g.scale.y = Math.min(1, g.scale.y + dt * 3);
+      const gem = g.getObjectByName('gem')!; gem.rotation.y += dt * 2.5; gem.position.y = 0.55 + Math.sin(this.time * 3 + id) * 0.08;
+      ((g.getObjectByName('beam') as THREE.Mesh).material as THREE.ShaderMaterial).uniforms.t.value += dt;
+    }
+  }
+
+  /** A shrine: an old pillar with a glowing crystal floating over it and a soft column of light, in its colour. Once
+   *  used, the crystal and light go out. */
+  private addShrine(id: number, x: number, z: number, kind: ShrineKind) {
+    const c = SHRINE_COLOUR[kind], g = new THREE.Group();
+    // An old carved pillar, cut down to a 1.3 m plinth.
+    void propGroup('pillar_dec').then(base => {
+      const box = new THREE.Box3().setFromObject(base), k = 1.4 / Math.max(0.01, box.max.y - box.min.y);
+      base.scale.set(k * 1.7, k, k * 1.7); base.position.y = -box.min.y * k; // squat and chunky
+      g.add(base);
+    }).catch(() => {});
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshBasicMaterial({ color: c }));
+    gem.scale.y = 1.5;
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 12), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const light = new THREE.Mesh(new THREE.CircleGeometry(2.2, 32), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
+    light.rotation.x = -Math.PI / 2; light.position.y = 0.03;
+    g.add(gem, glow, light);
+    g.position.set(x, 0, z);
+    this.scene.add(g);
+    this.shrineViews.set(id, { g, gem, glow, light });
+  }
+
+  private drawShrines(s: State, px: number, pz: number, dt: number) {
+    const top = 2.05;
+    for (const sh of s.shrines) {
+      const v = this.shrineViews.get(sh.id);
+      if (!v) continue;
+      v.gem.visible = v.glow.visible = v.light.visible = !sh.used;
+      v.gem.rotation.y += dt * 1.5;
+      v.gem.position.y = v.glow.position.y = top + Math.sin(this.time * 2 + sh.id) * 0.12;
+      v.glow.scale.setScalar(1 + Math.sin(this.time * 3 + sh.id) * 0.1);
+    }
+    this.aura.visible = !!s.buff;
+    if (s.buff) {
+      const mat = this.aura.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(SHRINE_COLOUR[s.buff.kind]);
+      mat.opacity = s.buff.t < 3 ? 0.3 + 0.3 * Math.sin(this.time * 16) : 0.55; // flickers as it runs out
+      this.aura.position.set(px, 0.04, pz);
+      this.aura.rotation.z += dt * 1.5;
+    }
   }
 
   /** Overpower's shockwave the moment it lands (the sword trail covers every swing). */

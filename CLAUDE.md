@@ -1,7 +1,7 @@
 # Working on warrior
 
 A mobile 3D hack-and-slash prototype, played **one-handed in portrait**, in one open world (Gloomwood, laid out afresh each run and streamed in chunks).
-Runs start at level 1: kills give XP, each level offers three upgrades (Archero-style), and clearing camps fills a rift bar that summons the boss; killing it completes the run. Two classes, Warrior and Mage (Frost Bolt, Arcane Shield, Fire Blast, Blink in the same slots).
+Progression is early-WoW: a character kept between runs (levels to 30, a talent point per level; talents change the abilities), green gear with suffix stats, and run levels (difficulty tiers) picked on the home screen. In a run, clearing camps fills a rift bar that summons the boss; killing it completes the run. Shrines buff you when you walk up to them. Warrior only for now: the Mage is recorded in `docs/mage.md`.
 One thumb handles everything: Strike (auto-aimed), Block (parry on the NOW cue), Charge
 and Overpower, and dragging to move; the warrior never moves or attacks on his own. Not twitchy: the grind is the game, kept enticing. Uses the models from Dungeon Healer (`stephen-gale/healer`).
 Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve's decisions: `docs/design.md`.
@@ -20,8 +20,8 @@ Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve'
   slots round it, positions in `src/ui/layout.ts`); drag above it to move.
 - Run `npm test` before shipping, and check visual changes with `npm run shot` (builds, plays a few seconds headlessly
   at 393 × 744, screenshots into `shots/`). `#autotest` in the URL exposes `__game()`, `__set(fn)` and `__tp(x, z)`.
-- Keep `docs/mechanics.md` in step with the engine: every change to abilities, upgrades, enemies, camps, the rift or
-  XP (`src/engine/mechanics.test.ts` checks the upgrade and enemy tables against the code). Record Steve's decisions in
+- Keep `docs/mechanics.md` in step with the engine: every change to abilities, talents, gear, shrines, run levels, enemies, camps, the rift or
+  XP (`src/engine/mechanics.test.ts` checks the talent, shrine, suffix and enemy tables against the code). Record Steve's decisions in
   the table in `docs/design.md`.
 - 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (KayKit Adventurers and
   Skeletons, Medieval Hexagon and Dungeon Remastered on GitHub; the Forest Nature Pack zip on this repo's `models`

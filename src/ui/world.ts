@@ -12,7 +12,7 @@ const UNLOAD = 60; // drop chunks further than this
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const props = new Map<string, Promise<GLTF>>();
-const loadProp = (kind: string) => {
+export const loadProp = (kind: string) => {
   let p = props.get(kind);
   if (!p) { p = loader.loadAsync(`${import.meta.env.BASE_URL}models/props/${kind}.glb`); props.set(kind, p); }
   return p;
@@ -31,6 +31,17 @@ function parts(kind: string, g: GLTF) {
   });
   partsCache.set(kind, list);
   return list;
+}
+
+/** One prop as an ordinary group of meshes (for the odd piece placed by hand, such as a shrine's plinth). */
+export async function propGroup(kind: string): Promise<THREE.Group> {
+  const g = await loadProp(kind), out = new THREE.Group();
+  for (const part of parts(kind, g)) {
+    const m = new THREE.Mesh(part.geometry, part.material);
+    m.applyMatrix4(part.matrix); m.castShadow = true; m.receiveShadow = true;
+    out.add(m);
+  }
+  return out;
 }
 
 /** The ground: grass, worn to dirt along the paths and in clearings, stone in the ruins. */

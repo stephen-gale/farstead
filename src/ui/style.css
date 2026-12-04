@@ -138,14 +138,6 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 
 /* Class choice under Start run: two buttons that work as radio buttons. */
-.classes { display: flex; gap: 8px; }
-#overlay .classes .cls { min-width: 96px; min-height: 46px; font-size: 15px; background: #2a2230; color: #b8aac4; box-shadow: 0 3px 0 #120c18; border: 2px solid #4a3a58; }
-#overlay .classes .cls.on { background: linear-gradient(#5a4a78, #3a2c50); color: #fff; border-color: #c8a0ff; }
-/* The Mage's buttons: Frost Bolt icy, Arcane Shield violet, Blink purple, Fire Blast fiery. */
-body[data-cls="mage"] .strike { background: radial-gradient(circle at 50% 35%, #6ac0f0, #1a4a8a); }
-body[data-cls="mage"] .block { background: radial-gradient(circle at 50% 35%, #9a7ae0, #3a2470); }
-body[data-cls="mage"] .charge { background: radial-gradient(circle at 50% 35%, #c08af0, #4a1a7a); }
-body[data-cls="mage"] .op.ready { background: radial-gradient(circle at 50% 35%, #ffb040, #c03a08); }
 
 /* Stats: a bar-chart button in the top right of the home screen (where Pause sits in a run). */
 #statsbtn { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: 12px; width: 46px; height: 46px; border-radius: 12px;
@@ -155,3 +147,65 @@ body[data-cls="mage"] .op.ready { background: radial-gradient(circle at 50% 35%,
 
 /* The breakdown of kills by enemy type, under the totals. */
 .statlist.sub { font-size: 14px; gap: 5px 24px; padding-top: 10px; border-top: 1px solid #ffffff22; min-width: 220px; }
+
+/* The shrine buff under the health bar: its colour, what it does, and a bar draining as it runs out. */
+#buff { display: none; position: relative; isolation: isolate; width: min(260px, 100%); padding: 3px 8px; border-radius: 6px; font-size: 11px; overflow: hidden;
+  background: #00000088; border: 1px solid var(--c, #fff); color: #fff; text-shadow: 0 1px 2px #000; }
+#buff.on { display: block; }
+#buff::before { content: ''; position: absolute; inset: 0; width: calc(var(--left, 1) * 100%); background: var(--c, #fff); opacity: .35; z-index: -1; }
+#buff[data-kind="power"] { --c: #ff4030; } #buff[data-kind="frenzy"] { --c: #ffa020; }
+#buff[data-kind="warding"] { --c: #40a0ff; } #buff[data-kind="storm"] { --c: #b070ff; }
+.pop.loot { color: #40ff60; font-size: 15px; animation-duration: 1.6s; }
+
+/* Screens that scroll from the top (Character, Talents). */
+#overlay.page { align-content: start; overflow-y: auto; touch-action: pan-y; padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: 30px; }
+#overlay h2 { margin: 6px 0 0; font-size: 18px; color: #ffe0a0; }
+#overlay small { color: #b8aac4; font-weight: 500; }
+#overlay small.gold { color: #ffd040; font-weight: 700; }
+#overlay .char { display: grid; gap: 6px; justify-items: center; color: #cdbfa6; font-size: 16px; }
+#overlay .lvlbar { width: 200px; height: 6px; justify-self: center; }
+#overlay .lvlbar i { background: linear-gradient(#a070ff, #6030c0); }
+.row { display: flex; gap: 10px; justify-content: center; }
+#overlay button.half { min-width: 0; width: 145px; position: relative; }
+#overlay button:disabled { opacity: .4; }
+.badge { position: absolute; top: -7px; right: -7px; min-width: 24px; height: 24px; border-radius: 12px; background: #ffd040; color: #2a1400;
+  font-style: normal; font-size: 13px; display: grid; place-items: center; box-shadow: 0 0 10px #ffd040aa; }
+/* Run level: arrows either side, locked until you've earned the next one. */
+.runlevel { display: flex; align-items: center; gap: 10px; }
+.runlevel div { display: grid; gap: 2px; min-width: 150px; }
+.runlevel b { font-size: 18px; color: #ffe0a0; }
+#overlay .runlevel .arrow { min-width: 48px; width: 48px; min-height: 48px; font-size: 28px; padding: 0; background: #3a3040; color: #f4ecdc; box-shadow: 0 3px 0 #1a1420; }
+/* Items: green names, as in early WoW. */
+.green { color: #1eff00; }
+.items { display: grid; gap: 6px; width: min(350px, 92vw); }
+#overlay button.item { min-height: 54px; min-width: 0; width: 100%; display: grid; gap: 2px; text-align: left; padding: 7px 12px; background: #221a28;
+  color: #cdbfa6; box-shadow: none; border: 1px solid #3a3044; font-size: 14px; }
+#overlay button.item:disabled { opacity: 1; }
+#overlay button.item small { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #8a7c98; }
+#overlay button.item span { font-size: 12px; font-weight: 500; }
+#overlay button.item .none { color: #6a5c78; }
+#overlay button.item.up { border-color: #1eff0088; }
+#overlay button.item.up small::after { content: ' · upgrade'; color: #1eff00; }
+.itemcard { display: grid; gap: 4px; padding: 14px 18px; border-radius: 10px; background: #221a28; border: 1px solid #1eff0066; min-width: 260px; }
+.itemcard b { font-size: 17px; }
+.itemcard span { color: #cdbfa6; font-size: 13px; font-weight: 500; }
+.diff { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; font-size: 14px; }
+.diff .plus { color: #1eff00; } .diff .minus { color: #ff4a3a; }
+.loot { display: grid; gap: 4px; font-size: 15px; }
+/* Talents: a tree of icons, three across, tiers opening downwards. */
+.tree { display: grid; gap: 10px; }
+.tier { display: grid; grid-template-columns: repeat(3, 64px); gap: 16px; justify-content: center; }
+.tier.locked { opacity: .35; }
+#overlay button.tal { min-width: 0; min-height: 0; width: 64px; height: 64px; padding: 6px; position: relative; background: #1a141e; border: 2px solid #3a3044;
+  box-shadow: none; border-radius: 10px; filter: grayscale(.85); }
+#overlay button.tal.has, #overlay button.tal.can { filter: none; }
+#overlay button.tal.can { border-color: #1eff00aa; }
+#overlay button.tal.max { border-color: #ffd040; }
+#overlay button.tal.sel { outline: 3px solid #fff; outline-offset: 1px; }
+#overlay button.tal .picon { width: 48px !important; height: 48px !important; }
+#overlay button.tal i { position: absolute; right: -6px; bottom: -6px; font-style: normal; font-size: 11px; background: #0b0910; border: 1px solid #5a4a68;
+  border-radius: 6px; padding: 1px 4px; color: #f4ecdc; }
+#overlay button.tal.max i { color: #ffd040; border-color: #ffd040; }
+.talinfo { display: grid; gap: 3px; width: min(330px, 92vw); min-height: 66px; }
+.talinfo b { font-size: 17px; color: #ffe0a0; }
+.talinfo span { color: #cdbfa6; font-weight: 500; }

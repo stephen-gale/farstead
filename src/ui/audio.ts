@@ -62,10 +62,12 @@ export const sfx = {
     [523, 659, 784].forEach(f => tone('sine', f, f, 1.4, 0.12, 0.35));
     for (let k = 0; k < 6; k++) tone('sine', 2093 + k * 180, 2093 + k * 180, 0.25, 0.04, 0.4 + k * 0.06);
   },
-  frost() { burst('bandpass', 2500, 5000, 0.18, 0.18, 4); tone('sine', 1760, 2640, 0.12, 0.06); },
   twang() { tone('triangle', 220, 140, 0.09, 0.18); burst('highpass', 3000, 1500, 0.06, 0.12); },
   fireball() { burst('lowpass', 600, 1800, 0.4, 0.35); },
-  blink() { tone('sine', 400, 1600, 0.15, 0.15); tone('sine', 1600, 400, 0.15, 0.08, 0.12); },
+  zap() { burst('highpass', 3000, 6000, 0.12, 0.35, 2); tone('square', 1200, 300, 0.08, 0.05); },
+  shrine() { [523, 659, 784, 1047].forEach((f, k) => tone('sine', f, f, 0.6, 0.12, k * 0.07)); burst('bandpass', 800, 3000, 0.6, 0.2, 2); },
+  drop() { tone('sine', 880, 1320, 0.25, 0.12); tone('triangle', 1320, 1760, 0.3, 0.08, 0.08); },
+  pickup() { tone('triangle', 660, 990, 0.12, 0.12); tone('triangle', 990, 1320, 0.15, 0.1, 0.06); },
   blast() { burst('lowpass', 2000, 100, 0.6, 1); tone('sine', 120, 40, 0.5, 0.8); },
   pick() { tone('triangle', 660, 990, 0.12, 0.2); },
   /** The Chieftain rising: a low rumble and a horn-like swell. */

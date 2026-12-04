@@ -2,10 +2,11 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, MAGE, OVERPOWER, PLAYER, SHOT, TICK, type ClassId, type EnemyType,
+  AIM_RANGE, ATTACKERS, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, SHOT, SLOWED, TICK, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
-import { PERKS, PERK_IDS, RIFT, XP, mods, swingFor, xpToNext, type PerkId } from './perks';
+import { MAX_LEVEL, RIFT, SHRINE, XP, addFx, runScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
+import { LOOT, rollItem } from './loot';
 import { WORLD_SEED, collide, openness, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
@@ -22,42 +23,81 @@ export function newPlayer(at: Vec): Player {
     blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1 };
 }
 
-/** A new game: the warrior at the start of the zone, every camp asleep. */
-export function newGame(seed: number, worldSeed = WORLD_SEED, cls: ClassId = 'warrior'): State {
-  const z = zone(worldSeed);
-  return { tick: 0, seed, worldSeed, cls, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
+/** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
+ *  `worldSeed`, every camp asleep. */
+export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { level: 1, xp: 0 }): State {
+  const z = zone(worldSeed), gear = { ...build.gear };
+  const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level);
+  const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
-    level: 1, xp: 0, perks: {}, kills: 0, killsBy: {}, rift: { camps: 0, need: RIFT.first, boss: null, round: 0 }, choices: null, pending: 0 };
-}
-
-/** Take one of the upgrades on offer; if more level-ups are waiting, the next three come straight away. */
-export function choose(prev: State, perk: PerkId): State {
-  const s: State = structuredClone(prev);
-  if (!s.choices?.includes(perk)) return s;
-  s.perks[perk] = (s.perks[perk] ?? 0) + 1;
-  const m = mods(s);
-  if (perk === 'vigour') s.player.hp += m.maxHp - s.player.maxHp;
-  s.player.maxHp = m.maxHp;
-  s.choices = null;
-  if (s.pending > 0) { s.pending--; s.choices = rollChoices(s); }
+    level, xp: build.xp, xpRun: 0, runLevel, talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
+    kills: 0, killsBy: {}, rift: { camps: 0, need: RIFT.first, boss: null, round: 0 },
+    shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0 };
+  s.player.hp = s.player.maxHp = mods(s).maxHp;
   return s;
 }
 
-/** Three different upgrades that aren't maxed out yet. */
-function rollChoices(s: State): PerkId[] {
-  const pool = PERK_IDS.filter(id => (s.perks[id] ?? 0) < PERKS[id].max), out: PerkId[] = [];
-  while (out.length < 3 && pool.length) { let r: number; [r, s.seed] = rand(s.seed); out.push(pool.splice(Math.floor(r * pool.length), 1)[0]); }
-  return out;
+/** XP goes to the character; each level (the ding) makes it a little stronger and heals it fully. */
+function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[]) {
+  s.xpRun += amount;
+  ev.push({ type: 'xp', amount, pos: { ...at } });
+  if (s.level >= MAX_LEVEL) return;
+  s.xp += amount;
+  while (s.level < MAX_LEVEL && s.xp >= xpToNext(s.level)) {
+    s.xp -= xpToNext(s.level); s.level++;
+    s.player.hp = s.player.maxHp = mods(s).maxHp;
+    ev.push({ type: 'levelUp', level: s.level });
+  }
+  if (s.level >= MAX_LEVEL) s.xp = 0;
 }
 
-function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[]) {
-  s.xp += amount;
-  ev.push({ type: 'xp', amount, pos: { ...at } });
-  while (s.xp >= xpToNext(s.level)) {
-    s.xp -= xpToNext(s.level); s.level++;
-    ev.push({ type: 'levelUp', level: s.level });
-    if (s.choices) s.pending++; else s.choices = rollChoices(s);
+/** Drop a green item on the ground near `at`. */
+function dropItem(s: State, at: Vec, ev: GameEvent[]) {
+  let item, a: number;
+  [item, s.seed] = rollItem(s.seed, s.runLevel, s.nextId++);
+  [a, s.seed] = rand(s.seed);
+  const pos = { x: at.x + Math.sin(a * 6.283) * 2.5, z: at.z + Math.cos(a * 6.283) * 2.5 };
+  collide(s.worldSeed, pos, 0.3);
+  s.loot.push({ id: item.id, pos, item });
+  ev.push({ type: 'drop', id: item.id, from: { x: at.x, z: at.z }, pos: { ...pos }, item });
+}
+
+/** Walk over an item to pick it up. */
+function updateLoot(s: State, ev: GameEvent[], all = false) {
+  s.loot = s.loot.filter(l => {
+    if (!all && len(sub(l.pos, s.player.pos)) > LOOT.reach) return true;
+    s.found.push(l.item);
+    ev.push({ type: 'pickup', id: l.id, item: l.item });
+    return false;
+  });
+}
+
+/** Shrines: walk up to an unused one and its buff starts (replacing any other). Shrine of Storms zaps nearby enemies
+ *  while it lasts. */
+function updateShrines(s: State, ev: GameEvent[]) {
+  const p = s.player, z = zone(s.worldSeed);
+  for (const sh of s.shrines) {
+    if (sh.used) continue;
+    const at = z.shrines.find(d => d.id === sh.id)!;
+    if (len(sub(p.pos, at)) > SHRINE.reach) continue;
+    sh.used = true; s.buff = { kind: sh.kind, t: SHRINE.duration }; s.zapT = 0;
+    ev.push({ type: 'shrine', id: sh.id, kind: sh.kind });
   }
+  if (!s.buff) return;
+  s.buff.t -= TICK;
+  if (s.buff.kind === 'storm') {
+    s.zapT -= TICK;
+    if (s.zapT <= 0) {
+      const st = SHRINE.storm, near = s.enemies.filter(e => targetable(e) && len(sub(e.pos, p.pos)) < st.range)
+        .sort((a, b) => len(sub(a.pos, p.pos)) - len(sub(b.pos, p.pos))).slice(0, st.targets);
+      if (near.length) {
+        s.zapT = st.every;
+        ev.push({ type: 'zap', from: { ...p.pos }, to: near.map(e => ({ ...e.pos })) });
+        for (const e of near) damageEnemy(s, e, st.damage, norm(sub(e.pos, p.pos)), 1, false, 'zap', 0, ev);
+      }
+    }
+  }
+  if (s.buff.t <= 0) { ev.push({ type: 'buffEnd', kind: s.buff.kind }); s.buff = null; }
 }
 
 /** The Chieftain rises a little way ahead of you, on open ground. */
@@ -68,7 +108,7 @@ function spawnBoss(s: State, ev: GameEvent[]) {
     const a = Math.PI + (k % 2 ? 1 : -1) * Math.floor((k + 1) / 2) * 0.4, c = { x: p.pos.x + Math.sin(a) * 9, z: p.pos.z + Math.cos(a) * 9 };
     if (openness(z, c) <= 0) { at = c; break; }
   }
-  const d = ENEMIES.chieftain, hp = Math.round(d.hp * (1 + RIFT.bossScale * s.rift.round));
+  const d = ENEMIES.chieftain, hp = Math.round(d.hp * runScale(s.runLevel).hp * (1 + RIFT.bossScale * s.rift.round));
   const id = s.nextId++;
   s.enemies.push({ id, type: 'chieftain', camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
     state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0 });
@@ -81,7 +121,7 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   const s: State = structuredClone(prev);
   const ev: GameEvent[] = [];
   s.tick++;
-  if (s.phase !== 'fight' || s.choices) return { state: s, events: ev }; // run over (or won), or picking an upgrade
+  if (s.phase !== 'fight') return { state: s, events: ev }; // run over (or won)
   const p = s.player;
   updatePlayer(s, p, input, ev);
   for (const e of s.enemies) updateEnemy(s, e, ev);
@@ -90,6 +130,8 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   separate(s);
   s.enemies = s.enemies.filter(e => !(e.state === 'dead' && e.t > 4));
   updateCamps(s, ev);
+  if (s.phase === 'fight') { updateShrines(s, ev); updateLoot(s, ev); }
+  else if (s.phase === 'won') updateLoot(s, ev, true); // the Chieftain's loot goes straight in the bag
   if (p.hp <= 0) { s.phase = 'dead'; ev.push({ type: 'die' }); }
   return { state: s, events: ev };
 }
@@ -123,7 +165,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   if (p.calm > m.regenAfter && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + m.regen * TICK);
   const a = p.action;
   // Block works any time except mid-charge or mid-overpower, cutting a swing short, so the cue can always be answered.
-  const busy = a.kind === 'charge' || a.kind === 'overpower' || a.kind === 'blast';
+  const busy = a.kind === 'charge' || a.kind === 'overpower';
 
   // Block: hold to block.
   const wasBlocking = p.blocking;
@@ -132,25 +174,10 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   // Every press opens the parry window (even a tap too quick to see as held, and every press when spamming).
   p.sincePress += TICK;
   if ((input.blockTap || (p.blocking && !wasBlocking)) && !busy) p.sincePress = 0;
-  if ((p.blocking || p.sincePress === 0) && (a.kind === 'swing' || a.kind === 'cast' || a.kind === 'recover')) p.action = { kind: 'none' };
+  if ((p.blocking || p.sincePress === 0) && (a.kind === 'swing' || a.kind === 'recover')) p.action = { kind: 'none' };
 
   // Start actions.
-  const mage = s.cls === 'mage';
-  if (mage && input.overpower && p.overpowerT > 0) {
-    // Fire Blast: an explosion round the nearest enemy.
-    const t = pickTarget(s, MAGE.bolt.range, aim);
-    p.action = { kind: 'blast', t: 0, target: t?.id ?? null, hit: false };
-    p.overpowerT = 0; p.blocking = false; p.queued = false;
-    ev.push({ type: 'overpower' });
-  } else if (mage && input.charge && p.chargeCd <= 0 && p.action.kind !== 'blast') {
-    blink(s, p, aim, m, ev);
-  } else if (mage && input.strike && !p.blocking) {
-    // Frost Bolt: cast at the nearest enemy (auto-aimed); holding it keeps casting.
-    if (p.action.kind === 'none') startCast(s, p, aim);
-    else if (p.action.kind === 'cast') p.queued = true;
-  } else if (mage) {
-    // (no new action)
-  } else if (input.overpower && p.overpowerT > 0 && !(p.action.kind === 'charge')) {
+  if (input.overpower && p.overpowerT > 0 && !(p.action.kind === 'charge')) {
     const t = pickTarget(s, AIM_RANGE + 1, aim);
     p.action = { kind: 'overpower', t: 0, target: t?.id ?? null, hit: false };
     p.overpowerT = 0; p.blocking = false; p.queued = false;
@@ -201,36 +228,13 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     if (act.t <= OVERPOWER.windup + OVERPOWER.active) lungeTowards(p, tgt, OVERPOWER.lunge / (OVERPOWER.windup + OVERPOWER.active));
     else damp(p, 0.7);
     if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 3 * TICK);
-    if (!act.hit && act.t >= OVERPOWER.windup) { act.hit = true; meleeHit(s, p, OVERPOWER.range, OVERPOWER.arc, m.overpower, OVERPOWER.knock, OVERPOWER.hitstop, true, 'overpower', ev); }
-    if (act.t >= OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover) p.action = { kind: 'none' };
-  } else if (act.kind === 'cast') {
-    const b = MAGE.bolt, tgt = s.enemies.find(e => e.id === act.target && targetable(e));
-    const wind = b.windup / m.speed, total = (b.windup + b.recover) / m.speed;
-    act.t += TICK;
-    speed = PLAYER.speed * m.move * b.walk; // walking while casting
-    if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 2 * TICK);
-    if (!act.fired && act.t >= wind) {
-      act.fired = true;
-      const dir = tgt ? norm(sub(tgt.pos, p.pos)) : dirOf(p.facing);
-      fire(s, { kind: 'frost', mine: true, owner: 0, from: p.pos, dir, speed: b.speed, damage: b.damage * m.damage, pierce: m.pierce }, ev);
-    }
-    if (act.t >= total) { p.action = { kind: 'none' }; if (p.queued) { p.queued = false; startCast(s, p, aim); } }
-  } else if (act.kind === 'blast') {
-    const b = MAGE.blast, tgt = s.enemies.find(e => e.id === act.target && targetable(e));
-    act.t += TICK; damp(p, 0.6);
-    if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 3 * TICK);
-    if (!act.hit && act.t >= b.windup) {
+    if (!act.hit && act.t >= OVERPOWER.windup) {
       act.hit = true;
-      const at = tgt ? { ...tgt.pos } : { x: p.pos.x + Math.sin(p.facing) * 4, z: p.pos.z + Math.cos(p.facing) * 4 };
-      ev.push({ type: 'blast', pos: at });
-      let first = true;
-      for (const e of s.enemies) {
-        if (!targetable(e) || len(sub(e.pos, at)) > b.radius + ENEMIES[e.type].radius) continue;
-        damageEnemy(s, e, m.blast, norm(sub(e.pos, at)), b.knock, true, 'blast', first ? b.hitstop : 0, ev);
-        first = false;
-      }
+      // Sweeping Strike: all the way round, a little further.
+      meleeHit(s, p, OVERPOWER.range + (m.sweep ? 1 : 0), m.sweep ? Math.PI * 2 : OVERPOWER.arc, m.overpower, OVERPOWER.knock, OVERPOWER.hitstop, true, 'overpower', ev);
+      if (m.sweep) ev.push({ type: 'shock', pos: { ...p.pos }, radius: OVERPOWER.range + 1 });
     }
-    if (act.t >= b.windup + b.recover) p.action = { kind: 'none' };
+    if (act.t >= OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover) p.action = { kind: 'none' };
   } else if (act.kind === 'recover') {
     act.t += TICK; damp(p, 0.8);
     if (act.t >= act.dur) p.action = { kind: 'none' };
@@ -240,15 +244,12 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
 
   // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. He only moves when you drag.
   const go = mv, going = moving;
-  const casting = p.action.kind === 'cast';
-  if (p.action.kind === 'none' || casting) {
+  if (p.action.kind === 'none') {
     const want = { x: go.x * speed, z: go.z * speed };
     const dv = sub(want, p.vel), dl = len(dv);
     const rate = (going ? PLAYER.accel : PLAYER.decel) * TICK;
     if (dl <= rate) p.vel = want; else p.vel = { x: p.vel.x + dv.x / dl * rate, z: p.vel.z + dv.z / dl * rate };
-    if (casting) {
-      // Casting faces the target (set above); the walk doesn't turn her.
-    } else if (p.blocking) {
+    if (p.blocking) {
       // Blocking turns you to face whoever is about to hit you (generous on a touchscreen).
       const threat = s.enemies.filter(e => e.state === 'windup' || e.state === 'strike').sort((x, y) => len(sub(x.pos, p.pos)) - len(sub(y.pos, p.pos)))[0];
       const to = threat ? angleOf(sub(threat.pos, p.pos)) : moving ? angleOf(mv) : p.facing;
@@ -257,31 +258,6 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   }
   p.pos = { x: p.pos.x + p.vel.x * TICK, z: p.pos.z + p.vel.z * TICK };
   collide(s.worldSeed, p.pos, PLAYER.radius);
-}
-
-/** Frost Bolt: start a cast at the nearest enemy. */
-function startCast(s: State, p: Player, aim: number) {
-  const t = pickTarget(s, MAGE.bolt.range, aim);
-  if (t) p.facing = angleOf(sub(t.pos, p.pos)); else p.facing = aim;
-  p.action = { kind: 'cast', t: 0, target: t?.id ?? null, fired: false };
-}
-
-/** Blink: jump a short way the way you're dragging (or facing), stopping short of anything solid. Shimmer freezes
- *  enemies near where you were. */
-function blink(s: State, p: Player, aim: number, m: ReturnType<typeof mods>, ev: GameEvent[]) {
-  const from = { ...p.pos }, dir = dirOf(aim);
-  let to = { ...from };
-  for (let d = 0.5; d <= MAGE.blink.distance; d += 0.5) {
-    const c = { x: from.x + dir.x * d, z: from.z + dir.z * d }, check = { ...c };
-    collide(s.worldSeed, check, PLAYER.radius);
-    if (len(sub(check, c)) > 0.05) break; // something in the way
-    to = c;
-  }
-  p.pos = to; p.vel = { x: 0, z: 0 }; p.facing = aim;
-  p.chargeCd = m.blinkCd; p.invuln = Math.max(p.invuln, MAGE.blink.invuln); p.blocking = false; p.queued = false;
-  p.action = { kind: 'recover', t: 0, dur: MAGE.blink.recover };
-  if (m.freeze) for (const e of s.enemies) if (targetable(e) && len(sub(e.pos, from)) < 3) { e.state = 'stunned'; e.t = m.freeze; e.token = false; }
-  ev.push({ type: 'blink', from, to: { ...to } }, { type: 'charge' });
 }
 
 /** Launch a projectile. */
@@ -304,9 +280,7 @@ function updateShots(s: State, ev: GameEvent[]) {
       for (const e of s.enemies) {
         if (gone || !targetable(e) || sh.hit.includes(e.id)) continue;
         if (len(sub(e.pos, sh.pos)) > ENEMIES[e.type].radius + SHOT.radius) continue;
-        const kind: HitKind = sh.kind === 'frost' ? 'frost' : 'reflect';
-        damageEnemy(s, e, sh.damage, norm(sh.vel), sh.kind === 'frost' ? 1.5 : 4, kind === 'reflect', kind, kind === 'reflect' ? 0.08 : 0.03, ev);
-        if (sh.kind === 'frost' && alive(e)) e.slow = MAGE.bolt.slow;
+        damageEnemy(s, e, sh.damage, norm(sh.vel), 4, true, 'reflect', 0.08, ev);
         sh.hit.push(e.id);
         ev.push({ type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
         if (sh.pierce-- <= 0) gone = true;
@@ -322,12 +296,13 @@ function updateShots(s: State, ev: GameEvent[]) {
         p.overpowerT = OVERPOWER.window;
         ev.push({ type: 'reflect', pos: { ...p.pos } }, { type: 'overpowerReady' });
       } else if (p.blocking) {
-        const dmg = Math.round(sh.damage * (1 - m.blockReduce));
+        const dmg = Math.round(sh.damage * (1 - m.blockReduce) * m.taken);
         p.hp -= dmg; p.calm = 0; p.facing = angleOf({ x: -sh.vel.x, z: -sh.vel.z });
         ev.push({ type: 'blocked', id: sh.owner, damage: dmg });
       } else {
-        p.hp -= sh.damage; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
-        ev.push({ type: 'hurt', damage: sh.damage }, { type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
+        const dmg = Math.round(sh.damage * m.taken);
+        p.hp -= dmg; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
+        ev.push({ type: 'hurt', damage: dmg }, { type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
       }
     }
     if (!gone) keep.push(sh);
@@ -425,6 +400,12 @@ function meleeHit(s: State, p: Player, range: number, arc: number, damage: numbe
 
 function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
   let first = true;
+  const shock = mods(s).shock;
+  // Shockwave: everything near where you land is stunned too.
+  if (shock) {
+    for (const e of s.enemies) if (targetable(e) && len(sub(e.pos, p.pos)) < shock.radius) { e.state = 'stunned'; e.t = shock.stun; e.token = false; }
+    ev.push({ type: 'shock', pos: { ...p.pos }, radius: shock.radius });
+  }
   for (const e of s.enemies) {
     if (!targetable(e)) continue;
     const d = sub(e.pos, p.pos);
@@ -441,7 +422,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
   const crit = kind !== 'thorns' && r < m.crit;
-  damage = Math.round(damage * (crit ? 2 : 1));
+  damage = Math.round(damage * m.out * (crit ? m.critMult : 1));
   if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   e.hp -= damage;
   const k = knock * d.knockScale;
@@ -453,10 +434,11 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     ev.push({ type: 'kill', id: e.id, pos: { ...e.pos } });
     s.kills++;
     s.killsBy[e.type] = (s.killsBy[e.type] ?? 0) + 1;
-    gainXp(s, XP[e.type], e.pos, ev);
+    gainXp(s, Math.round(XP[e.type] * runScale(s.runLevel).xp), e.pos, ev);
     // Killing the Chieftain completes the run.
     if (e.type === 'chieftain') {
       s.rift = { camps: 0, need: s.rift.need + RIFT.more, boss: null, round: s.rift.round + 1 };
+      for (let k = 0; k < LOOT.chieftain; k++) dropItem(s, e.pos, ev);
       s.phase = 'won';
       ev.push({ type: 'bossDown', pos: { ...e.pos } });
     }
@@ -478,8 +460,8 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
   const fade = Math.pow(0.0015, TICK);
   e.knock = { x: e.knock.x * fade, z: e.knock.z * fade };
   collide(s.worldSeed, e.pos, d.radius);
-  // Frost Bolt slows: everything it does runs at a little over half speed.
-  const pace = e.slow > 0 ? 1 - MAGE.bolt.slowBy : 1;
+  // Slowed: everything it does runs at a little over half speed.
+  const pace = e.slow > 0 ? SLOWED : 1;
   e.slow = Math.max(0, e.slow - TICK);
   e.t -= TICK * pace; e.cd -= TICK * pace;
   if (e.state === 'dead') { e.t += TICK * (2 + pace); return; }
@@ -552,13 +534,13 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
   ev.push({ type: 'enemySwing', id: e.id });
   if (d.ranged) {
     // Shoot where you are now (it's up to you to block, parry or step aside).
-    fire(s, { kind: d.ranged.shot, mine: false, owner: e.id, from: e.pos, dir: norm(sub(p.pos, e.pos)), speed: d.ranged.speed, damage: d.damage }, ev);
+    fire(s, { kind: d.ranged.shot, mine: false, owner: e.id, from: e.pos, dir: norm(sub(p.pos, e.pos)), speed: d.ranged.speed, damage: d.damage * runScale(s.runLevel).damage }, ev);
     return;
   }
   const to = sub(p.pos, e.pos), dist = len(to);
   if (dist > d.reach + PLAYER.radius || Math.abs(wrap(angleOf(to) - e.facing)) > d.arc / 2) return;
   if (p.action.kind === 'charge' || p.invuln > 0) return;
-  const m = mods(s);
+  const m = mods(s), hit = d.damage * runScale(s.runLevel).damage;
   if (p.blocking || p.sincePress <= m.parryWindow) {
     // Blocks from any side, turning to face the hit; a press just before it lands parries.
     p.facing = angleOf(sub(e.pos, p.pos));
@@ -570,7 +552,7 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
       ev.push({ type: 'parry', id: e.id, pos: { ...e.pos } }, { type: 'overpowerReady' });
       return;
     }
-    const dmg = Math.round(d.damage * (1 - m.blockReduce));
+    const dmg = Math.round(hit * (1 - m.blockReduce) * m.taken);
     p.hp -= dmg; p.calm = 0;
     // Spiked Shield: blocked hits hurt the attacker.
     if (m.thorns) damageEnemy(s, e, m.thorns, norm(sub(e.pos, p.pos)), 1, false, 'thorns', 0, ev);
@@ -579,10 +561,11 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
     ev.push({ type: 'blocked', id: e.id, damage: dmg });
     return;
   }
-  p.hp -= d.damage; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
+  const dmg = Math.round(hit * m.taken);
+  p.hp -= dmg; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
   const away = norm(sub(p.pos, e.pos)), push = d.poise ? 6 : 2;
   p.vel = { x: p.vel.x + away.x * push, z: p.vel.z + away.z * push };
-  ev.push({ type: 'hurt', damage: d.damage });
+  ev.push({ type: 'hurt', damage: dmg });
 }
 
 /** The nearest few enemies get to attack; the rest wait. Anyone mid-swing keeps their turn. */
@@ -630,9 +613,9 @@ function updateCamps(s: State, ev: GameEvent[]) {
         let r: number; [r, s.seed] = rand(s.seed);
         const ring = type === 'chieftain' ? 0 : 2.4 + r * 1.2;
         const home = { x: def.x + Math.sin(a) * ring, z: def.z + Math.cos(a) * ring };
-        const d = ENEMIES[type];
+        const d = ENEMIES[type], hp = Math.round(d.hp * runScale(s.runLevel).hp);
         s.enemies.push({ id: s.nextId++, type, camp: c.id, home: { ...home }, pos: { ...home }, knock: { x: 0, z: 0 }, facing: r * 6.28,
-          hp: d.hp, maxHp: d.hp, state: 'spawn', t: d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0 });
+          hp, maxHp: hp, state: 'spawn', t: d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0 });
         ev.push({ type: 'spawn', id: s.nextId - 1 });
       });
       c.status = 'awake';
@@ -640,6 +623,9 @@ function updateCamps(s: State, ev: GameEvent[]) {
     } else if (c.status === 'awake') {
       if (!mine.length) {
         c.status = 'cleared'; c.timer = CAMP.respawn; ev.push({ type: 'campCleared', id: c.id, boss: !!def.boss });
+        // Sometimes a green.
+        let r: number; [r, s.seed] = rand(s.seed);
+        if (r < LOOT.campChance) dropItem(s, def, ev);
         // The rift: every camp cleared fills the bar; the Chieftain rises once it's full.
         if (s.rift.boss === null && ++s.rift.camps >= s.rift.need) spawnBoss(s, ev);
       }

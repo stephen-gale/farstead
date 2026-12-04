@@ -12,20 +12,32 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
   ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
   draining ring. Default: Block left, Overpower upper-left, Charge upper-right, right slot empty.
 - **Pause** at the top right (Resume, Quit run); the game also pauses when the app goes to the background.
-- The start screen is just the title and **Start run** (no how-to-play screen).
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
   **NOW**, the "!" turns gold, with a tick and a buzz. Press then to parry.
 
-## The world, a run, combat and classes
-Every rule and number is in `docs/mechanics.md`. In short: one open zone (Gloomwood), laid out afresh each run and
-streamed in 16 m chunks; runs
-start at level 1 with an upgrade from three at each level (Archero-style) and a rift bar that summons the Chieftain;
-Warrior or Mage, with the Mage's spells in the Warrior's slots. Scenery: KayKit Forest Nature Pack (trees, bushes,
-rocks, grass), Medieval Hexagon (camps, the edge), Dungeon Remastered (the ruins).
+## Progression: early WoW
+Why progress feels worth it (from comparing WoW and Diablo 3 with Archero and Deep Rock Survivor): loot that changes
+how you play, a character that's yours and keeps growing, outgrowing content then choosing harder content, several
+overlapping goals, and big reward moments. Archero-style run upgrades were cut: three layers changing the same numbers
+made every choice mushy and stopped the fight with menus.
 
-- **Home:** Start run (with the Warrior / Mage choice under it) and a bar-chart button for Stats (time played in runs and enemies defeated;
-  more is tracked in `src/ui/stats.ts`).
+So it's early WoW: the character's level (to 30) and XP are kept between runs and never wasted; each level is a ding
+and a talent point, and **talents are what change the abilities** (Cleave, Shockwave, Sweeping Strikes). Gear is
+**greens only** for now, with WoW-style suffixes ("of the Bear"); rare, epic and legendary items and set bonuses come
+later. **Run levels** are the difficulty tiers: each much harder, with more XP and better greens, opening only after a
+good deal of progress. **Shrines** give a 30 s buff when you walk up to them (no button). A green flies out in an arc
+trailing green light across the sky and lands under a beam, as Diablo does for legendaries.
+
+## The world, a run and combat
+Every rule and number is in `docs/mechanics.md`. In short: one open zone (Gloomwood), laid out afresh each run and
+streamed in 16 m chunks; camps fill a rift bar that summons the Chieftain, whose death completes the run. Warrior
+only for now (the Mage is recorded in `docs/mage.md`). Scenery: KayKit Forest Nature Pack (trees, bushes, rocks,
+grass), Medieval Hexagon (camps, the edge), Dungeon Remastered (the ruins).
+
+- **Home:** the character's level, **Start run**, the **run level** (arrows), **Character** (gear and bag) and
+  **Talents** (with a badge for points to spend); a bar-chart button for Stats (time played in runs and enemies
+  defeated; more is tracked in `src/ui/stats.ts`).
 
 ## Feel
 - A swoosh trails every swing: a ribbon traced by the blade over the last 0.14 s, warm white with a faint ember-orange
@@ -49,12 +61,13 @@ through it for the next room and a quarter of your health back. Death restarts f
 | 5 | 2 brutes, 2 goblins, 1 minion |
 
 ## Not in the prototype yet
-Loot (the Chieftain drops XP only for now), saving a run, more zones, more enemy types (chargers), a rage resource.
+Rare, epic and legendary items and set bonuses; gear shown on the knight; collections; more zones, more enemy types (chargers), a rage resource.
 Charge and Overpower are WoW's ability names; rename them if this follows the healer game's own-names rule.
 
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-04 | Early-WoW progression instead of Archero-style run upgrades: a permanent character level (to 30, XP kept even on death or quitting), a talent point per level and a talent tree whose single-point talents change abilities; greens only for now (rare, epic, legendary and sets later). Run levels (1–5) on the home screen, each much harder with more XP and better greens, opening only after completing the one below and reaching character level 7 / 13 / 19 / 25. Shrines (Power, Frenzy, Warding, Storms) work when you walk up to them. A green arcs through the sky with a green trail and lands under a beam. The Mage is taken out for now, recorded in `docs/mage.md`. |
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
 | 2026-12-04 | Killing the Chieftain completes the run: a Run complete screen with the time, enemies defeated and a count of each enemy type. Stats shows the same breakdown over all runs. Charge's icon is two chevrons pointing up. |
 | 2026-12-04 | A new map every run (paths, camps and side trails from the run's seed). The rift bar counts camps cleared (4, then 2 more each time), not kills. A golden arrow at your feet points to the next camp. Stats is a bar-chart icon in the top right of the home screen. |

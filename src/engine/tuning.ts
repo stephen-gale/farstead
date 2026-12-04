@@ -97,18 +97,8 @@ export const CIRCLE_DIST = 2.8;
 /** What each enemy is called on screen and in docs/mechanics.md. */
 export const ENEMY_NAMES: Record<EnemyType, string> = { goblin: 'Goblin', minion: 'Skeleton', brute: 'Brute', chieftain: 'Chieftain', archer: 'Skeleton Archer', skelmage: 'Skeleton Mage' };
 
-export type ClassId = 'warrior' | 'mage';
-
-/** The Mage's spells, in the same four slots as the Warrior's abilities. */
-export const MAGE = {
-  // Frost Bolt (Strike): a quick cast, an icy bolt that slows what it hits. She can walk while casting (`walk` of her
-  // speed), so she keeps up with the Warrior's lunging combo.
-  bolt: { windup: 0.16, recover: 0.16, walk: 0.75, speed: 24, damage: 14, range: 13, slow: 2, slowBy: 0.45, clip: 'Spellcast_Shoot', clipFrom: 0.15, clipImpact: 0.45, clipTo: 0.9 },
-  // Fire Blast (Overpower, after a parry): an explosion round the target.
-  blast: { windup: 0.15, recover: 0.4, damage: 45, radius: 2.6, knock: 6, hitstop: 0.12, clip: 'Spellcast_Raise', clipFrom: 0.6, clipImpact: 1.0, clipTo: 1.6 },
-  // Blink (Charge): jump a short way in the direction you're dragging (or facing).
-  blink: { cooldown: 5, distance: 7, invuln: 0.25, recover: 0.12, freeze: 1 },
-};
+/** How much slower a slowed enemy does everything. */
+export const SLOWED = 0.55;
 
 /** Projectiles: how fast a reflected shot flies back, and how hard it hits. */
 export const SHOT = { reflectSpeed: 20, reflectDamage: 2.5, radius: 0.35, life: 3 };

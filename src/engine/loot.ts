@@ -1,0 +1,67 @@
+// Gear, early-WoW style: for now only green (uncommon) items, each with a level and a suffix that decides its stats
+// ("of the Bear": Strength and Stamina). Rare, epic and legendary items and set bonuses come later.
+import { rand } from './rng';
+import type { Effects } from './talents';
+
+export type GearSlot = 'weapon' | 'head' | 'chest' | 'legs' | 'hands' | 'feet';
+export const GEAR_SLOTS: GearSlot[] = ['weapon', 'head', 'chest', 'hands', 'legs', 'feet'];
+export const SLOT_NAMES: Record<GearSlot, string> = { weapon: 'Weapon', head: 'Head', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
+
+export type Stat = 'str' | 'sta' | 'agi' | 'spi';
+export const STAT_NAMES: Record<Stat, string> = { str: 'Strength', sta: 'Stamina', agi: 'Agility', spi: 'Spirit' };
+/** What one point of each stat gives. */
+export const STAT_FX: Record<Stat, Effects> = { str: { damage: 0.01 }, sta: { hp: 2 }, agi: { crit: 0.004 }, spi: { regen: 0.03 } };
+
+export interface Item { id: number; slot: GearSlot; name: string; level: number; stats: Partial<Record<Stat, number>> }
+
+/** The suffixes, and the stats they split their points between. */
+export const SUFFIXES: { name: string; stats: Stat[] }[] = [
+  { name: 'of Strength', stats: ['str'] }, { name: 'of Stamina', stats: ['sta'] }, { name: 'of Agility', stats: ['agi'] },
+  { name: 'of Spirit', stats: ['spi'] }, { name: 'of the Bear', stats: ['str', 'sta'] }, { name: 'of the Tiger', stats: ['str', 'agi'] },
+  { name: 'of the Monkey', stats: ['agi', 'sta'] }, { name: 'of the Boar', stats: ['str', 'spi'] }, { name: 'of the Whale', stats: ['sta', 'spi'] },
+  { name: 'of the Wolf', stats: ['agi', 'spi'] },
+];
+
+/** Base names by slot, for item levels 1–9, 10–19 and 20+. */
+const BASES: Record<GearSlot, string[]> = {
+  weapon: ['Chipped Sword', 'Soldier\'s Longsword', 'Runed Broadsword'],
+  head: ['Padded Cap', 'Chain Coif', 'Banded Helm'],
+  chest: ['Padded Vest', 'Chain Hauberk', 'Banded Breastplate'],
+  hands: ['Padded Gloves', 'Chain Gloves', 'Banded Gauntlets'],
+  legs: ['Padded Trousers', 'Chain Leggings', 'Banded Legplates'],
+  feet: ['Padded Boots', 'Chain Boots', 'Banded Sabatons'],
+};
+
+/** Loot: how often a cleared camp drops a green, how many the Chieftain drops, and an item's stat points by level
+ *  (weapons get more). */
+export const LOOT = { campChance: 0.4, chieftain: 2, reach: 1.4, budget: (level: number) => 1 + Math.round(level * 0.6), weapon: 1.6 };
+
+/** Roll a green item on run level `run`: item levels span the six character levels that run level is meant for
+ *  (run level 1: item levels 1–6, run level 2: 7–12…). Returns the item and the new seed. */
+export function rollItem(seed: number, run: number, id: number): [Item, number] {
+  let s = seed;
+  const r = () => { let v: number; [v, s] = rand(s); return v; };
+  const slot = GEAR_SLOTS[Math.floor(r() * GEAR_SLOTS.length)];
+  const lvl = Math.min(30, 1 + 6 * (run - 1) + Math.floor(r() * 6));
+  const suf = SUFFIXES[Math.floor(r() * SUFFIXES.length)];
+  const points = Math.max(1, Math.round(LOOT.budget(lvl) * (slot === 'weapon' ? LOOT.weapon : 1)));
+  const stats: Partial<Record<Stat, number>> = {};
+  if (suf.stats.length === 1) stats[suf.stats[0]] = points;
+  else { const a = Math.max(1, Math.round(points * (0.35 + r() * 0.3))); stats[suf.stats[0]] = a; if (points - a > 0) stats[suf.stats[1]] = points - a; }
+  const base = BASES[slot][lvl < 10 ? 0 : lvl < 20 ? 1 : 2];
+  return [{ id, slot, name: `${base} ${suf.name}`, level: lvl, stats }, s];
+}
+
+/** Gear's stats as effects. */
+export function gearFx(items: Item[]): Effects {
+  const out: Effects = {};
+  for (const it of items) for (const [k, v] of Object.entries(it.stats)) for (const [e, x] of Object.entries(STAT_FX[k as Stat])) {
+    const key = e as keyof Effects; out[key] = (out[key] ?? 0) + (x as number) * (v as number);
+  }
+  return out;
+}
+
+/** An item's stats, for showing: "+5 Strength, +3 Stamina". */
+export const statLine = (it: Item) => (Object.entries(it.stats) as [Stat, number][]).map(([k, v]) => `+${v} ${STAT_NAMES[k]}`).join(', ');
+/** A rough worth, for comparing items in the same slot. */
+export const score = (it: Item) => Object.values(it.stats).reduce((a, b) => a + b, 0);

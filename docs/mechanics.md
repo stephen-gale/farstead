@@ -1,24 +1,48 @@
 # Warrior: mechanics
 
-Every rule and number in the game. Numbers live in code (`src/engine/tuning.ts`, `src/engine/perks.ts`,
-`src/engine/world.ts`); keep this file in step with them. `src/engine/mechanics.test.ts` checks the upgrade and enemy
-tables against the code. Why things are the way they are: `docs/design.md`.
+Every rule and number in the game. Numbers live in code (`src/engine/tuning.ts`, `src/engine/talents.ts`,
+`src/engine/loot.ts`, `src/engine/world.ts`); keep this file in step with them. `src/engine/mechanics.test.ts` checks
+the talent, shrine, suffix and enemy tables against the code. (The Mage is out of the game for now: `docs/mage.md`.) Why things are the way they are: `docs/design.md`.
+
+## The character (kept between runs)
+Early-WoW style: the character levels up for good, talents change the abilities, and gear (greens only, for now) adds
+stats. Everything is saved in the browser (`warrior-character`).
+- **Levels 1–30.** Kills give XP, kept whatever happens to the run (finished, died or quit). A level takes
+  `200 + 100 × (level − 1)` XP (200 to reach level 2, 300 more to reach 3, …).
+- **The ding:** each level heals you fully and adds **+3% damage** and **+4 max health** (on top of 100 health), plus a
+  **talent point**. No menu: the fight carries on.
+- **Talents** (home screen, between runs): one point per level past the first (29 at level 30). The tree has five
+  tiers; a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
+  in tiers 1–2, …). The single-point talents in the middle of the tree change an ability. Reset is free.
+- **Gear** (Character, on the home screen): six slots (weapon, head, chest, hands, legs, feet) and a bag of **24**.
+  Items found go on by themselves into empty slots, otherwise into the bag; tap one in the bag to compare it with what
+  you're wearing and Equip or Discard it. Items that don't fit in a full bag are lost (the summary says how many).
+
+## Run levels
+Picked under Start run with the arrows. Each is much harder than the last: enemies have **×1.5 health** and hit
+**×1.35 harder** per run level (run level 3: ×2.25 health, ×1.8 damage), give **×1.6 XP** per run level and drop
+better greens. Run level N (up to **5**) opens once you've **completed a run on level N − 1** and reached character
+level **1 + 6 × (N − 1)** (7, 13, 19, 25), so you move up only after a good deal of progress. You can always go back
+down.
 
 ## A run
-- Choose **Warrior** or **Mage** under Start run (remembered between visits).
-- Every run starts at **level 1** at the south end of Gloomwood, at full health (100).
-- Kills give XP. A level takes `80 + 60 × (level − 1)` XP (80 to reach level 2, 140 more to reach 3, …).
-- Each level-up offers **three different upgrades** that aren't maxed out; pick one. They stack. The fight waits while
-  you choose; several level-ups at once offer their choices one after another.
+- You start at the south end of Gloomwood, at full health, with your level, talents and gear.
 - **The rift:** every camp you clear fills the bar at the top. After **4** camps the **Chieftain** rises about 9 m from
   you on open ground and comes straight for you; the bar shows his health and camps don't count while he's up. Killing
-  him gives 300 XP and **completes the run**: a summary shows the time, enemies defeated and a count of each type.
+  him gives 300 XP (× the run level's XP), drops **2 greens** (straight into your bag) and **completes the run**: a
+  summary shows the time, enemies defeated, a count of each type, XP gained and the greens found.
+- **Greens:** a cleared camp drops one **40%** of the time. It flies up out of the camp in an arc, trailing green light
+  across the sky, and lands up to 2.5 m away under a tall green beam; walk within **1.4 m** to pick it up.
+- **Shrines:** four per map, one of each kind, on the path (halfway along three of its legs and at the bend of a side
+  trail): an old pillar with a glowing crystal. **Walk up to one** (within 2.2 m; no button) and its buff lasts
+  **30 s**, shown under your health with the time left; a new shrine replaces the buff. Each shrine works once a run.
 - **The arrow** at your feet points to the nearest camp you haven't cleared (or the Chieftain while he's up), hidden
   once you're within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
-- **Dying ends the run** (summary: level, kills, time), back to the home screen.
+- **Dying ends the run** (summary: XP gained, kills, time, greens found), back to the home screen. You keep the XP and
+  the greens.
 - Stats (the bar-chart button on the home screen) shows time played in runs, enemies defeated and a count of each
-  enemy type over all runs.
+  enemy type over all runs (it also tracks greens found and shrines used).
 
 ## The world: Gloomwood
 - One zone, 200 × 200 m, **laid out afresh every run** from the run's seed. You can't go further south than the start.
@@ -32,27 +56,26 @@ tables against the code. Why things are the way they are: `docs/design.md`.
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
   camp comes back **60 s** later, once you're 42 m away.
 
-## Combat (both classes)
+## Combat
 - At most **three** melee enemies attack you at once; the rest circle at 2.8 m, waiting their turn. Ranged enemies
   don't wait.
 - Every enemy attack has a wind-up shown by a red wedge on the ground where it will land, filling as it winds up. An
   enemy tracks you for the first two thirds of its wind-up, then commits.
 - Light enemies (goblins, skeletons, archers, skeleton mages) flinch out of their wind-up when hit. Brutes and the
   Chieftain have **poise**: they finish their swing whatever you do.
-- **Block** (Arcane Shield for the Mage): hold to block **80%** of a hit **from any side**; you turn to face it and
-  move at 40% speed. Block can be pressed at any time except mid-charge, mid-overpower or mid-Fire Blast, cutting a
-  swing or cast short.
+- **Block:** hold to block **80%** of a hit **from any side**; you turn to face it and move at 40% speed. Block can be
+  pressed at any time except mid-charge or mid-overpower, cutting a swing short.
 - **Parry:** a hit landing within **0.3 s** of a press of Block is parried, whether you're still holding it or not, so
   tapping or spamming Block works: no damage, the attacker staggers for **1.4 s**
-  (knocked back), the game slows to 30% for 0.3 s, and **Overpower / Fire Blast** opens for **2.5 s**.
+  (knocked back), the game slows to 30% for 0.3 s, and **Overpower** opens for **2.5 s**.
 - **The cue:** when an attack (or a shot) is about to land on you, a red ring closes in on the Block button and a red
   "!" floats over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and
   reads **NOW**, with a tick and a buzz.
 - **Shots** (crossbow bolts, fireballs): holding Block stops 80%. A shot arriving within the parry window is **sent
-  back** at whoever fired it at 20 m/s for **2.5×** its damage, and opens Overpower / Fire Blast.
-- **Crits** (Keen Edge / Shatter) double a hit's damage.
+  back** at whoever fired it at 20 m/s for **2.5×** its damage, and opens Overpower.
+- **Crits** (from Cruelty and Agility) double a hit's damage (more with Impale).
 - Hits from the player have hit-stop: 50 ms (light), 90 ms (combo finisher), 80 ms (Charge), 140 ms (Overpower),
-  120 ms (Fire Blast), 70 ms on a crit.
+  70 ms on a crit.
 
 ## Warrior
 - **Strike:** tap for a swing, hold (or keep tapping) for the three-hit combo: **10, 10, 18** damage. Auto-aims at the
@@ -66,48 +89,63 @@ tables against the code. Why things are the way they are: `docs/design.md`.
 - **Overpower:** only in the 2.5 s after a parry. A 3 m lunge at the nearest enemy for **50**, hitting everything in
   a 2.4 m arc in front.
 
-## Mage
-The Mage's spells sit in the same four slots.
-- **Frost Bolt** (Strike): tap to cast, hold still to keep casting; dragging the button walks (no casting). 0.32 s per
-  cast; she can walk at 75% speed while a cast finishes. An icy bolt at the nearest enemy within 13 m (24 m/s): **14** damage,
-  and it **slows** them (everything they do at 55% speed) for **2 s**.
-- **Arcane Shield** (Block): works exactly like Block.
-- **Fire Blast** (Overpower): only in the 2.5 s after a parry. An explosion round the nearest enemy (or 4 m ahead):
-  **45** damage to everything within **2.6 m**.
-- **Blink** (Charge): **5 s** cooldown. Jump up to **7 m** the way you're dragging (or facing), stopping short of
-  trees and rocks; briefly invulnerable.
+## Talents
+| Talent | Tier | Effect per rank | Max |
+|---|---|---|---|
+| Cruelty | 1 | +2% chance to crit | 5 |
+| Toughness | 1 | +8 max health | 5 |
+| Improved Charge | 1 | Charge: 10% shorter cooldown, +25% damage | 2 |
+| Blood Craze | 2 | Heal 1 per hit | 3 |
+| Shield Mastery | 2 | Parry window +0.03 s, block 3% more | 5 |
+| Improved Overpower | 2 | Overpower: +20% damage | 3 |
+| Flurry | 3 | +4% attack speed | 5 |
+| Cleave | 3 | Strike swings much wider and further | 1 |
+| Spiked Shield | 3 | Blocked hits deal 10 back | 3 |
+| Impale | 4 | Crits deal +20% more | 3 |
+| Shockwave | 4 | Charge stuns everything near where you land | 1 |
+| Second Wind | 4 | Health comes back 20% faster and sooner | 3 |
+| Fleet Foot | 5 | +6% move speed | 2 |
+| Sweeping Strikes | 5 | Overpower hits everything around you | 1 |
 
-## Warrior upgrades
-| Upgrade | Effect | Max |
-|---|---|---|
-| Might | +20% damage | 5 |
-| Fury | +15% attack speed | 4 |
-| Vigour | +25 max health | 5 |
-| Bloodthirst | Heal 2 per hit | 3 |
-| Cleave | Swings 25% wider and 0.3 m longer | 3 |
-| Battering Ram | Charge: 20% shorter cooldown, +50% damage | 3 |
-| Bulwark | Parry window +0.08 s, block 5% more | 3 |
-| Executioner | Overpower: +50% damage | 3 |
-| Swiftness | +12% move speed | 3 |
-| Keen Edge | +12% chance to crit (double damage) | 4 |
-| Spiked Shield | Blocked hits deal 12 damage back | 3 |
-| Second Wind | Health comes back 1.2 s sooner and 50% faster | 3 |
+- **Cleave:** swings 75% wider and 0.9 m longer. **Shockwave:** stuns everything within 3.5 m of where you land for
+  1.5 s. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. **Second Wind:** each rank also brings
+  regeneration 0.48 s sooner (never sooner than 1.5 s). Block can't stop more than 95%; Charge's cooldown can't drop
+  more than 60%. All talent damage, like everything you deal, is then multiplied by your level and gear bonus.
 
-## Mage upgrades
-| Upgrade | Effect | Max |
-|---|---|---|
-| Arcane Power | +20% spell damage | 5 |
-| Quickening | +15% cast speed | 4 |
-| Fortitude | +25 max health | 5 |
-| Siphon | Heal 2 per hit | 3 |
-| Piercing Ice | Frost Bolt passes through one more enemy | 3 |
-| Shimmer | Blink: 20% shorter cooldown; freezes enemies where you left for 1 s | 3 |
-| Ward | Parry window +0.08 s, shield blocks 5% more | 3 |
-| Inferno | Fire Blast: +50% damage | 3 |
-| Swiftness | +12% move speed | 3 |
-| Shatter | +12% chance to crit (double damage) | 4 |
-| Arcane Backlash | Shielded hits deal 12 damage back | 3 |
-| Second Wind | Health comes back 1.2 s sooner and 50% faster | 3 |
+## Gear
+Only **green** items for now (rare, epic and legendary items and set bonuses later). A green has a slot, an item
+level, and a suffix that decides its stats. Item levels follow the run level: run level 1 drops item levels 1–6, run
+level 2 drops 7–12, and so on. An item has `1 + round(0.6 × item level)` stat points (weapons ×1.6), split between
+the suffix's stats (35–65% to the first). Names: Padded / Chain / Banded pieces (item levels 1–9 / 10–19 / 20+), and
+the Chipped Sword, Soldier's Longsword and Runed Broadsword.
+
+| Stat | One point gives |
+|---|---|
+| Strength | +1% damage |
+| Stamina | +2 max health |
+| Agility | +0.4% chance to crit |
+| Spirit | Health comes back 3% faster (and a little sooner) |
+
+| Suffix | Stats |
+|---|---|
+| of Strength | Strength |
+| of Stamina | Stamina |
+| of Agility | Agility |
+| of Spirit | Spirit |
+| of the Bear | Strength, Stamina |
+| of the Tiger | Strength, Agility |
+| of the Monkey | Agility, Stamina |
+| of the Boar | Strength, Spirit |
+| of the Whale | Stamina, Spirit |
+| of the Wolf | Agility, Spirit |
+
+## Shrines
+| Shrine | Buff for 30 s |
+|---|---|
+| Shrine of Power | Double damage |
+| Shrine of Frenzy | 40% faster attacks, 30% faster movement |
+| Shrine of Warding | Take half damage |
+| Shrine of Storms | Every 0.5 s, lightning strikes the 3 nearest enemies within 7 m for 12 |
 
 ## Enemies
 | Enemy | Health | Hit | Wind-up | XP | Notes |

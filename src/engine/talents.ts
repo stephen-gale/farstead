@@ -1,0 +1,151 @@
+// Progression that lasts, early-WoW style: the character's level and XP are kept between runs (XP is never wasted),
+// every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
+// loot.ts) adds stats. Each run also has the rift (camps cleared towards the Chieftain, whose death completes the run)
+// and shrines (walk up to one for a short buff). All numbers here; their effects are read through mods() below.
+import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, type EnemyType, type Swing } from './tuning';
+import type { State } from './types';
+
+/** Everything that can change how the character plays, in plain units. Talents set them, and so do gear's stats. */
+export interface Effects {
+  damage?: number; // +fraction to everything you deal
+  haste?: number; // +fraction attack speed
+  hp?: number; // +max health
+  crit?: number; // chance to crit (double damage)
+  critDamage?: number; // +fraction on top of a crit's double
+  leech?: number; // health back per hit
+  move?: number; // +fraction move speed
+  regen?: number; // health comes back this much faster (and a little sooner)
+  chargeCd?: number; // −fraction Charge cooldown
+  chargeDamage?: number; // +fraction Charge damage
+  parry?: number; // +seconds on the parry window
+  block?: number; // +fraction of a hit blocked (to 95%)
+  overpower?: number; // +fraction Overpower damage
+  thorns?: number; // damage back when you block a hit
+  cleave?: number; // 1: Strike swings much wider and further
+  shock?: number; // 1: Charge stuns everything near where you land
+  sweep?: number; // 1: Overpower hits everything around you
+}
+export type Effect = keyof Effects;
+
+export interface Talent {
+  id: string; name: string; text: string; max: number;
+  tier: number; col: number; // where it sits in the tree (tier 0 at the top)
+  fx: Effects; // per rank
+}
+
+/** The Warrior's talent tree. A tier opens once `TIER_POINTS` × its number of points are spent above it. The
+ *  single-point talents at the heart of the tree change an ability. */
+export const TALENTS: Talent[] = [
+  { id: 'cruelty', name: 'Cruelty', text: '+2% chance to crit', max: 5, tier: 0, col: 0, fx: { crit: 0.02 } },
+  { id: 'toughness', name: 'Toughness', text: '+8 max health', max: 5, tier: 0, col: 1, fx: { hp: 8 } },
+  { id: 'impCharge', name: 'Improved Charge', text: 'Charge: 10% shorter cooldown, +25% damage', max: 2, tier: 0, col: 2, fx: { chargeCd: 0.1, chargeDamage: 0.25 } },
+  { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 3, tier: 1, col: 0, fx: { leech: 1 } },
+  { id: 'shieldMastery', name: 'Shield Mastery', text: 'Parry window +0.03 s, block 3% more', max: 5, tier: 1, col: 1, fx: { parry: 0.03, block: 0.03 } },
+  { id: 'impOverpower', name: 'Improved Overpower', text: 'Overpower: +20% damage', max: 3, tier: 1, col: 2, fx: { overpower: 0.2 } },
+  { id: 'flurry', name: 'Flurry', text: '+4% attack speed', max: 5, tier: 2, col: 0, fx: { haste: 0.04 } },
+  { id: 'cleave', name: 'Cleave', text: 'Strike swings much wider and further', max: 1, tier: 2, col: 1, fx: { cleave: 1 } },
+  { id: 'spiked', name: 'Spiked Shield', text: 'Blocked hits deal 10 back', max: 3, tier: 2, col: 2, fx: { thorns: 10 } },
+  { id: 'impale', name: 'Impale', text: 'Crits deal +20% more', max: 3, tier: 3, col: 0, fx: { critDamage: 0.2 } },
+  { id: 'shockwave', name: 'Shockwave', text: 'Charge stuns everything near where you land', max: 1, tier: 3, col: 1, fx: { shock: 1 } },
+  { id: 'secondWind', name: 'Second Wind', text: 'Health comes back 20% faster and sooner', max: 3, tier: 3, col: 2, fx: { regen: 0.2 } },
+  { id: 'fleet', name: 'Fleet Foot', text: '+6% move speed', max: 2, tier: 4, col: 0, fx: { move: 0.06 } },
+  { id: 'sweep', name: 'Sweeping Strikes', text: 'Overpower hits everything around you', max: 1, tier: 4, col: 1, fx: { sweep: 1 } },
+];
+export const TIER_POINTS = 3;
+export type Talents = Record<string, number>;
+
+export const talent = (id: string) => TALENTS.find(t => t.id === id);
+export const pointsAt = (level: number) => Math.max(0, level - 1);
+export const spent = (t: Talents) => Object.values(t).reduce((a, b) => a + b, 0);
+const spentAbove = (t: Talents, tier: number) => TALENTS.filter(x => x.tier < tier).reduce((a, x) => a + (t[x.id] ?? 0), 0);
+/** Whether a talent's tier is open (enough points spent in the tiers above). */
+export const tierOpen = (t: Talents, tier: number) => spentAbove(t, tier) >= tier * TIER_POINTS;
+/** Whether one more point can go into a talent. */
+export const canLearn = (t: Talents, level: number, id: string) => {
+  const d = talent(id);
+  return !!d && (t[id] ?? 0) < d.max && spent(t) < pointsAt(level) && tierOpen(t, d.tier);
+};
+
+/** Keep only the ranks that are allowed, in tree order (a save from an older version, or too few points). */
+export function validTalents(t: Talents | undefined, level: number): Talents {
+  const out: Talents = {};
+  for (const d of [...TALENTS].sort((a, b) => a.tier - b.tier)) for (let r = 0; r < (t?.[d.id] ?? 0); r++) if (canLearn(out, level, d.id)) out[d.id] = (out[d.id] ?? 0) + 1;
+  return out;
+}
+
+/** Add effects together. */
+export function addFx(...all: Effects[]): Effects {
+  const out: Effects = {};
+  for (const fx of all) for (const [k, v] of Object.entries(fx)) out[k as Effect] = (out[k as Effect] ?? 0) + (v as number);
+  return out;
+}
+export const talentFx = (t: Talents): Effects =>
+  addFx(...Object.entries(t).map(([id, r]) => { const d = talent(id); return d ? Object.fromEntries(Object.entries(d.fx).map(([k, v]) => [k, v * r])) : {}; }));
+
+/** What the character brings into a run: level, XP, talents and gear's effects. */
+export interface Build { level: number; xp: number; runLevel?: number; talents?: Talents; gear?: Effects }
+
+/** XP for each kill, and how much each character level takes. */
+export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20 };
+export const MAX_LEVEL = 30;
+export const xpToNext = (level: number) => 200 + 100 * (level - 1);
+/** What each level past the first adds, besides a talent point. */
+export const LEVEL = { damage: 0.03, hp: 4 };
+
+/** Run levels: pick one on the home screen. Each is much harder than the last (enemies' health and damage), gives
+ *  more XP, and drops better greens. Level N opens once you've completed a run on level N − 1 and your character
+ *  has reached `RUN.level(N)`, so you move up only after a good deal of progress. */
+export const RUN = { max: 5, hp: 1.5, damage: 1.35, xp: 1.6, level: (n: number) => 1 + 6 * (n - 1) };
+export const runScale = (n: number) => ({ hp: Math.pow(RUN.hp, n - 1), damage: Math.pow(RUN.damage, n - 1), xp: Math.pow(RUN.xp, n - 1) });
+/** Whether run level `n` is open for a character of `level` whose best completed run level is `best`. */
+export const runOpen = (n: number, level: number, best: number) => n === 1 || (n <= RUN.max && best >= n - 1 && level >= RUN.level(n));
+
+/** The rift: camps to clear before the Chieftain rises. */
+export const RIFT = { first: 4, more: 2, bossScale: 0.3 };
+
+/** Shrines: walk up to one for a short buff. Each is used once. */
+export type ShrineKind = 'power' | 'frenzy' | 'warding' | 'storm';
+export const SHRINE = {
+  reach: 2.2, duration: 30,
+  power: { damage: 2 }, frenzy: { speed: 1.4, move: 1.3 }, warding: { taken: 0.5 },
+  storm: { every: 0.5, range: 7, targets: 3, damage: 12 },
+};
+export const SHRINE_NAMES: Record<ShrineKind, { name: string; text: string }> = {
+  power: { name: 'Shrine of Power', text: 'Double damage' },
+  frenzy: { name: 'Shrine of Frenzy', text: 'Faster attacks and movement' },
+  warding: { name: 'Shrine of Warding', text: 'Take half damage' },
+  storm: { name: 'Shrine of Storms', text: 'Lightning strikes nearby enemies' },
+};
+
+const f = (s: State, k: Effect) => s.fx[k] ?? 0;
+const buff = (s: State, kind: ShrineKind) => s.buff?.kind === kind;
+
+/** Every effect, in one place. */
+export const mods = (s: State) => {
+  const frenzy = buff(s, 'frenzy');
+  return {
+    /** Everything you deal is multiplied by `out` (gear and level, Shrine of Power); everything you take by `taken`. */
+    out: (1 + f(s, 'damage') + LEVEL.damage * (s.level - 1)) * (buff(s, 'power') ? SHRINE.power.damage : 1),
+    taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
+    speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),
+    move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
+    maxHp: Math.round(PLAYER.hp + f(s, 'hp') + LEVEL.hp * (s.level - 1)),
+    crit: f(s, 'crit'), critMult: 2 + f(s, 'critDamage'),
+    leech: f(s, 'leech'),
+    arc: f(s, 'cleave') ? 1.75 : 1, reach: f(s, 'cleave') ? 0.9 : 0,
+    chargeCd: CHARGE.cooldown * (1 - Math.min(0.6, f(s, 'chargeCd'))), chargeDamage: CHARGE.damage * (1 + f(s, 'chargeDamage')),
+    shock: f(s, 'shock') ? { radius: 3.5, stun: 1.5 } : null,
+    parryWindow: BLOCK.parryWindow + f(s, 'parry'), blockReduce: Math.min(0.95, BLOCK.reduce + f(s, 'block')),
+    overpower: OVERPOWER.damage * (1 + f(s, 'overpower')),
+    sweep: f(s, 'sweep') > 0,
+    thorns: f(s, 'thorns'),
+    regenAfter: Math.max(1.5, PLAYER.regenAfter - 2.4 * f(s, 'regen')), regen: PLAYER.regen * (1 + f(s, 'regen')),
+  };
+};
+
+/** One swing of the combo with attack speed and Cleave applied (the view uses the same numbers to time the animation). */
+export function swingFor(s: State, step: number): Swing {
+  const sw = COMBO[step], m = mods(s);
+  return { ...sw, windup: sw.windup / m.speed, active: sw.active / m.speed, recover: sw.recover / m.speed,
+    arc: sw.arc * m.arc, range: sw.range + m.reach };
+}

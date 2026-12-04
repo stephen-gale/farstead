@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { choose, newGame, step, threat } from './sim';
-import { PERKS, RIFT, XP, mods, xpToNext } from './perks';
+import { newGame, step, threat } from './sim';
+import { RIFT, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, talentFx, validTalents, xpToNext } from './talents';
+import { LOOT, gearFx, rollItem } from './loot';
 import { zone } from './world';
-import { BLOCK, CHARGE, COMBO, ENEMIES, MAGE, OVERPOWER, SHOT, TICK, type EnemyType } from './tuning';
+import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, SHOT, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false };
@@ -12,6 +13,7 @@ const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTa
 const C3 = zone(7).camps[2], O = { x: C3.x, z: C3.z };
 function arena(...placed: [EnemyType, number, number][]): State {
   const s = newGame(1);
+  s.shrines.forEach(sh => { sh.used = true; }); // no shrine buffs unless a test wants one
   for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
   s.player.pos = { ...O }; s.player.facing = Math.PI;
   s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }));
@@ -27,6 +29,7 @@ function run(s: State, ticks: number, input: Partial<Input> | ((k: number) => Pa
   return { s, events: all };
 }
 const secs = (t: number) => Math.ceil(t / TICK);
+const kill = (s: State) => { s.enemies[0].hp = 1; return run(s, secs(0.4), { strike: true }); };
 
 describe('combat', () => {
   it('left alone, the warrior neither moves nor attacks', () => {
@@ -232,7 +235,6 @@ describe('the world', () => {
 });
 
 describe('a run', () => {
-  const kill = (s: State) => { s.enemies[0].hp = 1; return run(s, secs(0.4), { strike: true }); };
 
   it('starts at level 1; kills give XP', () => {
     const s = arena(['goblin', 0, -1.2]);
@@ -242,46 +244,23 @@ describe('a run', () => {
     expect(r.s.kills).toBe(1);
   });
 
-  it('a level-up offers three different upgrades and the fight waits until you pick one', () => {
+  it('a level-up is the ding: it heals fully and makes the character stronger, and the fight carries on', () => {
     const s = arena(['goblin', 0, -1.2], ['goblin', 3, -3]);
-    s.xp = xpToNext(1) - 1;
+    s.xp = xpToNext(1) - 1; s.player.hp = 40;
     const r = kill(s);
     expect(r.events.some(e => e.type === 'levelUp' && e.level === 2)).toBe(true);
     expect(r.s.level).toBe(2);
-    expect(new Set(r.s.choices).size).toBe(3);
-    const frozen = run(r.s, 30, { move: { x: 1, z: 0 } }).s;
-    expect(frozen.player.pos).toEqual(r.s.player.pos);
-    const picked = choose(r.s, r.s.choices![0]);
-    expect(picked.choices).toBeNull();
-    expect(picked.perks[r.s.choices![0]]).toBe(1);
+    expect(r.s.player.maxHp).toBe(104);
+    expect(r.s.player.hp).toBe(104);
+    expect(mods(r.s).out).toBeCloseTo(1.03);
+    expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).not.toEqual(r.s.player.pos);
   });
 
-  it('several level-ups at once offer their choices one after another', () => {
-    const s = arena(['brute', 0, -1.5]);
-    s.xp = xpToNext(1) - XP.brute; s.level = 1;
-    s.enemies[0].hp = 1;
-    const r = run(s, secs(0.4), { strike: true }); // a brute's XP tips it over into level 2
-    expect(r.s.level).toBe(2);
-    const t = structuredClone(r.s); t.pending = 1;
-    const after = choose(t, t.choices![0]);
-    expect(after.choices).toHaveLength(3);
-    expect(after.pending).toBe(0);
+  it('level and XP carry over from the character into the run, and XP gained is counted', () => {
+    const s = newGame(1, 7, { level: 5, xp: 120 });
+    expect(s.level).toBe(5); expect(s.xp).toBe(120);
+    expect(s.player.maxHp).toBe(116);
   });
-
-  it('upgrades do what they say: Vigour adds health, Might adds damage, maxed ones stop being offered', () => {
-    let s = arena(); s.choices = ['vigour', 'might', 'fury'];
-    s = choose(s, 'vigour');
-    expect(s.player.maxHp).toBe(125);
-    expect(s.player.hp).toBe(125);
-    s.choices = ['might', 'fury', 'swift']; s = choose(s, 'might');
-    expect(mods(s).damage).toBeCloseTo(1.2);
-    s.perks.fury = PERKS.fury.max;
-    for (let seed = 1; seed < 30; seed++) {
-      const t = structuredClone(s); t.seed = seed; t.choices = ['swift', 'crit', 'leech']; t.pending = 1;
-      expect(choose(t, 'swift').choices).not.toContain('fury');
-    }
-  });
-
   it('the rift: clear enough camps and the Chieftain rises nearby; killing him gives a pile of XP and completes the run', () => {
     const s = arena(['goblin', 0, -1.2]);
     s.camps[2].status = 'awake'; s.rift.camps = RIFT.first - 1;
@@ -291,7 +270,6 @@ describe('a run', () => {
     const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
     expect(Math.hypot(boss.pos.x - r.s.player.pos.x, boss.pos.z - r.s.player.pos.z)).toBeLessThan(12);
     expect(r.s.rift.boss).toBe(boss.id);
-    r.s.choices = null;
     const t = r.s; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
     const xpBefore = t.xp, levelBefore = t.level;
     r = run(t, secs(0.4), { strike: true });
@@ -315,44 +293,133 @@ describe('a run', () => {
 });
 
 
-describe('the Mage', () => {
-  const mage = (...placed: [EnemyType, number, number][]) => { const s = arena(...placed); s.cls = 'mage'; return s; };
-
-  it('Frost Bolt: a cast sends an icy bolt at the nearest enemy, which hurts and slows it', () => {
-    const s = mage(['brute', 0, -6]);
-    s.enemies[0].hp = 999;
-    const r = run(s, secs(0.9), k => ({ strike: k === 0 }));
-    expect(r.events.some(e => e.type === 'shot' && e.kind === 'frost')).toBe(true);
-    expect(r.events.some(e => e.type === 'hit' && e.kind === 'frost')).toBe(true);
-    expect(r.s.enemies[0].slow).toBeGreaterThan(0);
+describe('talents', () => {
+  it('a point per level past the first; a tier opens after 3 points per tier above it; ranks stop at the max', () => {
+    expect(canLearn({}, 1, 'cruelty')).toBe(false); // no points at level 1
+    expect(canLearn({}, 2, 'cruelty')).toBe(true);
+    expect(canLearn({}, 10, 'cleave')).toBe(false); // tier 2 needs 6 points above
+    expect(canLearn({ cruelty: 5, toughness: 1 }, 10, 'cleave')).toBe(true);
+    expect(canLearn({ cruelty: 5 }, 10, 'cruelty')).toBe(false);
+    expect(validTalents({ cleave: 1, cruelty: 2 }, 10)).toEqual({ cruelty: 2 });
   });
 
-  it('she walks while casting, and keeps the Warrior\'s pace for damage', () => {
-    const s = mage(['brute', 0, -7]);
-    s.enemies[0].hp = 9999; s.enemies[0].state = 'stunned'; s.enemies[0].t = 99;
-    const r = run(s, secs(3), { strike: true, move: { x: 1, z: 0 } });
-    expect(r.s.player.pos.x - O.x).toBeGreaterThan(5);
-    const mageDamage = r.events.filter(e => e.type === 'hit').reduce((a, e) => a + (e as { damage: number }).damage, 0);
-    const w = arena(['brute', 0, -1.6]); w.enemies[0].hp = 9999; w.enemies[0].state = 'stunned'; w.enemies[0].t = 99;
-    const warriorDamage = run(w, secs(3), { strike: true }).events.filter(e => e.type === 'hit').reduce((a, e) => a + (e as { damage: number }).damage, 0);
-    expect(mageDamage / warriorDamage).toBeGreaterThan(0.8);
+  it('there are more ranks than points, so the tree is a choice', () => {
+    expect(TALENTS.reduce((a, t) => a + t.max, 0)).toBeGreaterThan(29);
   });
 
-  it('Blink jumps a short way the way you push, and goes on cooldown', () => {
-    const s = mage();
-    const r = run(s, 2, k => ({ move: { x: 1, z: 0 }, charge: k === 0 }));
-    // Up to 7 m, stopping short of anything solid (camps have crates and tents round the edge).
-    expect(r.s.player.pos.x - O.x).toBeGreaterThan(3);
-    expect(r.s.player.pos.x - O.x).toBeLessThanOrEqual(7.01);
-    expect(r.events.some(e => e.type === 'blink')).toBe(true);
-    expect(r.s.player.chargeCd).toBeGreaterThan(MAGE.blink.cooldown - 0.5);
+  it('talents do what they say', () => {
+    const fx = talentFx({ toughness: 5, cruelty: 3 });
+    expect(fx.hp).toBe(40); expect(fx.crit).toBeCloseTo(0.06);
+    const s = newGame(1, 7, { level: 6, xp: 0, talents: { toughness: 5 } });
+    expect(s.player.maxHp).toBe(100 + 40 + 20);
   });
 
-  it('Fire Blast, after a parry, blows up everything round the target', () => {
-    const s = mage(['minion', 0, -5], ['minion', 1, -5.5], ['minion', 6, 4]);
+  it('Cleave widens the swing to catch an enemy beside you', () => {
+    const make = () => { const s = arena(['brute', 0, -1.5], ['goblin', 2.2, -0.4]); s.enemies.forEach(e => { e.hp = 999; }); return s; };
+    const plain = make(), cleave = make(); cleave.fx = talentFx({ cleave: 1 });
+    const hits = (s: State) => run(s, secs(0.4), k => ({ strike: k === 0 })).events.filter(e => e.type === 'hit' && e.id === 2).length;
+    expect(hits(plain)).toBe(0);
+    expect(hits(cleave)).toBe(1);
+  });
+
+  it('Shockwave: Charge stuns everything near where you land', () => {
+    const s = arena(['brute', 0, -6], ['minion', 2.2, -6.5]); s.fx = talentFx({ shockwave: 1 });
+    s.enemies[1].cd = 99;
+    const r = run(s, secs(0.6), k => ({ charge: k === 0 }));
+    expect(r.events.some(e => e.type === 'shock')).toBe(true);
+    expect(r.s.enemies[1].state).toBe('stunned');
+  });
+
+  it('Sweeping Strikes: Overpower hits everything around you', () => {
+    const s = arena(['minion', 0, -1.6], ['minion', 0, 1.6]); s.fx = talentFx({ sweep: 1 });
+    s.enemies.forEach(e => { e.hp = 999; });
     s.player.overpowerT = 2;
-    const r = run(s, secs(0.4), k => ({ overpower: k === 0 }));
-    expect(r.events.filter(e => e.type === 'hit' && e.kind === 'blast')).toHaveLength(2);
+    const r = run(s, secs(0.5), k => ({ overpower: k === 0 }));
+    expect(r.events.filter(e => e.type === 'hit' && e.kind === 'overpower')).toHaveLength(2);
+  });
+});
+
+describe('gear', () => {
+  it('greens: within the run level\'s six item levels, stats from the suffix, weapons with more', () => {
+    let seed = 5;
+    for (let k = 0; k < 200; k++) {
+      const run = 1 + (k % 5);
+      let it; [it, seed] = rollItem(seed, run, k);
+      expect(it.level).toBeGreaterThanOrEqual(RUN.level(run));
+      expect(it.level).toBeLessThan(RUN.level(run) + 6);
+      expect(Object.keys(it.stats).length).toBeGreaterThan(0);
+      expect(it.name).toMatch(/ of /);
+    }
+  });
+
+  it('stats turn into effects', () => {
+    const fx = gearFx([{ id: 1, slot: 'head', name: 'Padded Cap of the Bear', level: 3, stats: { str: 2, sta: 3 } }]);
+    expect(fx.damage).toBeCloseTo(0.02); expect(fx.hp).toBe(6);
+  });
+
+  it('cleared camps sometimes drop a green; walking over it picks it up', () => {
+    let drops = 0;
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = arena(['goblin', 0, -1.2]); s.seed = seed;
+      s.camps[2].status = 'awake';
+      const r = kill(s);
+      const d = r.events.find(e => e.type === 'drop');
+      if (!d || d.type !== 'drop') continue;
+      drops++;
+      const t = r.s; t.player.pos = { ...d.pos };
+      const p = run(t, 2); // (it may already have been picked up: it lands right by the warrior)
+      expect([...r.events, ...p.events].filter(e => e.type === 'pickup')).toHaveLength(1);
+      expect(p.s.found).toHaveLength(1);
+    }
+    expect(drops).toBeGreaterThan(40 * LOOT.campChance * 0.5);
+    expect(drops).toBeLessThan(40 * LOOT.campChance * 1.6);
+  });
+});
+
+describe('shrines', () => {
+  it('walking up to one starts its buff (no button), once', () => {
+    const s = newGame(1), sh = zone(7).shrines.find(x => x.id === s.shrines[0].id)!;
+    s.player.pos = { x: sh.x + 1.5, z: sh.z };
+    let r = run(s, 2);
+    expect(r.events.some(e => e.type === 'shrine')).toBe(true);
+    expect(r.s.buff?.kind).toBe(s.shrines[0].kind);
+    r = run(r.s, secs(SHRINE.duration) + 2);
+    expect(r.s.buff).toBeNull();
+    expect(r.events.some(e => e.type === 'shrine')).toBe(false);
+  });
+
+  it('Power doubles damage, Warding halves damage taken, Storms zaps nearby enemies', () => {
+    const s = arena(['minion', 0, -1.4]); s.enemies[0].hp = 999;
+    const dmg = (t: State) => (run(t, secs(0.4), k => ({ strike: k === 0 })).events.find(e => e.type === 'hit') as { damage: number }).damage;
+    const base = dmg(structuredClone(s));
+    s.buff = { kind: 'power', t: 10 };
+    expect(dmg(s)).toBe(base * 2);
+    const w = arena(['brute', 0, -1.6]); w.enemies[0].cd = 0; w.enemies[0].token = true; w.buff = { kind: 'warding', t: 10 };
+    expect(100 - run(w, secs(2.5)).s.player.hp).toBe(ENEMIES.brute.damage / 2);
+    const z = arena(['goblin', 3, -3], ['goblin', -3, -3]); z.buff = { kind: 'storm', t: 10 };
+    const zr = run(z, secs(1));
+    expect(zr.events.filter(e => e.type === 'zap').length).toBeGreaterThan(0);
+    expect(zr.events.some(e => e.type === 'hit' && e.kind === 'zap')).toBe(true);
+  });
+
+  it('every map has four, one of each kind, on open ground', () => {
+    for (const seed of [7, 101, 202]) {
+      const z = zone(seed);
+      expect(new Set(z.shrines.map(s => s.kind)).size).toBe(4);
+    }
+  });
+});
+
+describe('run levels', () => {
+  it('each is much harder, gives more XP and opens only after real progress', () => {
+    const a = newGame(1, 7, { level: 1, xp: 0, runLevel: 1 }), b = newGame(1, 7, { level: 1, xp: 0, runLevel: 2 });
+    for (const c of [a, b]) { c.camps[0].status = 'dormant'; c.player.pos = { x: zone(7).camps[0].x, z: zone(7).camps[0].z + 10 }; }
+    const ea = run(a, 2).s.enemies[0], eb = run(b, 2).s.enemies[0];
+    expect(eb.maxHp).toBe(Math.round(ea.maxHp * RUN.hp));
+    expect(runOpen(2, 7, 1)).toBe(true);
+    expect(runOpen(2, 6, 1)).toBe(false); // character level too low
+    expect(runOpen(2, 20, 0)).toBe(false); // run level 1 not completed yet
+    expect(runOpen(1, 1, 0)).toBe(true);
   });
 });
 
@@ -375,15 +442,13 @@ describe('shots', () => {
     expect(r.s.player.hp).toBeGreaterThan(95);
   });
 
-  it('Block pressed just as it arrives sends it back at the archer, harder (for either class)', () => {
-    for (const cls of ['warrior', 'mage'] as const) {
-      const s = incoming(arena(['archer', 0, -9]), 2); s.cls = cls;
-      s.enemies[0].hp = 999;
-      const r = run(s, secs(1.2), k => ({ block: k >= 2 })); // it arrives about 0.1 s in
-      expect(r.events.some(e => e.type === 'reflect'), cls).toBe(true);
-      expect(r.events.some(e => e.type === 'hit' && e.kind === 'reflect' && e.damage === 8 * SHOT.reflectDamage), cls).toBe(true);
-      expect(r.s.player.hp).toBe(100);
-    }
+  it('Block pressed just as it arrives sends it back at the archer, harder', () => {
+    const s = incoming(arena(['archer', 0, -9]), 2);
+    s.enemies[0].hp = 999;
+    const r = run(s, secs(1.2), k => ({ block: k >= 2 })); // it arrives about 0.1 s in
+    expect(r.events.some(e => e.type === 'reflect')).toBe(true);
+    expect(r.events.some(e => e.type === 'hit' && e.kind === 'reflect' && e.damage === 8 * SHOT.reflectDamage)).toBe(true);
+    expect(r.s.player.hp).toBe(100);
   });
 
   it('archers keep their distance and shoot', () => {

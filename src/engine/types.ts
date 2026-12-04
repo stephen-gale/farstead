@@ -1,5 +1,6 @@
-import type { PerkId } from './perks';
-import type { ClassId, EnemyType } from './tuning';
+import type { Item } from './loot';
+import type { Effects, ShrineKind, Talents } from './talents';
+import type { EnemyType } from './tuning';
 
 export interface Vec { x: number; z: number }
 
@@ -8,14 +9,11 @@ export type PlayerAction =
   | { kind: 'swing'; step: number; t: number; target: number | null; hit: boolean }
   | { kind: 'charge'; t: number; target: number | null; dir: Vec; hit: boolean }
   | { kind: 'recover'; t: number; dur: number }
-  | { kind: 'overpower'; t: number; target: number | null; hit: boolean }
-  // The Mage: casting a Frost Bolt, or a Fire Blast.
-  | { kind: 'cast'; t: number; target: number | null; fired: boolean }
-  | { kind: 'blast'; t: number; target: number | null; hit: boolean };
+  | { kind: 'overpower'; t: number; target: number | null; hit: boolean };
 
-/** Anything flying: the Mage's Frost Bolts, archers' bolts, skeleton mages' fireballs, and shots parried back. */
+/** Anything flying: archers' bolts, skeleton mages' fireballs, and shots parried back. */
 export interface Shot {
-  id: number; kind: 'frost' | 'bolt' | 'fireball';
+  id: number; kind: 'bolt' | 'fireball';
   mine: boolean; // the player's (or reflected by the player)
   owner: number; // who fired it (an enemy id, or 0 for the player)
   pos: Vec; vel: Vec; damage: number; life: number;
@@ -48,15 +46,19 @@ export type Phase = 'fight' | 'dead' | 'won'; // won: the Chieftain is dead and 
 export interface CampState { id: number; status: 'dormant' | 'awake' | 'cleared'; timer: number }
 
 export interface State {
-  tick: number; seed: number; worldSeed: number; cls: ClassId;
+  tick: number; seed: number; worldSeed: number;
   shots: Shot[];
   phase: Phase; camps: CampState[];
-  /** This run's progress: level and XP, upgrades taken, kills, and the rift towards the next Chieftain. */
-  level: number; xp: number; perks: Partial<Record<PerkId, number>>; kills: number;
+  /** The character's level and XP (kept between runs), XP gained this run, its talents, and their effects added up
+   *  with gear's. Then this run's kills and the rift towards the Chieftain. */
+  level: number; xp: number; xpRun: number; runLevel: number; talents: Talents; gear: Effects; fx: Effects; kills: number;
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
   rift: { camps: number; need: number; boss: number | null; round: number }; // camps cleared towards the Chieftain
-  /** Upgrades on offer after a level-up; the fight waits while these are shown. `pending` = more level-ups to come. */
-  choices: PerkId[] | null; pending: number;
+  /** This run's shrines (where they are comes from the zone) and the buff from the last one used. */
+  shrines: { id: number; kind: ShrineKind; used: boolean }[];
+  buff: { kind: ShrineKind; t: number } | null; zapT: number;
+  /** Items lying on the ground (walk over one to pick it up), and those picked up this run. */
+  loot: { id: number; pos: Vec; item: Item }[]; found: Item[];
   player: Player; enemies: Enemy[]; nextId: number;
 }
 
@@ -75,8 +77,6 @@ export type GameEvent =
   | { type: 'shot'; id: number; kind: Shot['kind']; mine: boolean }
   | { type: 'shotHit'; kind: Shot['kind']; pos: Vec }
   | { type: 'reflect'; pos: Vec }
-  | { type: 'blink'; from: Vec; to: Vec }
-  | { type: 'blast'; pos: Vec }
   | { type: 'kill'; id: number; pos: Vec }
   | { type: 'charge' }
   | { type: 'windup'; id: number }
@@ -90,9 +90,15 @@ export type GameEvent =
   | { type: 'campCleared'; id: number; boss: boolean }
   | { type: 'xp'; amount: number; pos: Vec }
   | { type: 'levelUp'; level: number }
+  | { type: 'shrine'; id: number; kind: ShrineKind }
+  | { type: 'drop'; id: number; from: Vec; pos: Vec; item: Item } // flies from `from` (the camp or the Chieftain) to `pos`
+  | { type: 'pickup'; id: number; item: Item }
+  | { type: 'buffEnd'; kind: ShrineKind }
+  | { type: 'zap'; from: Vec; to: Vec[] }
+  | { type: 'shock'; pos: Vec; radius: number }
   | { type: 'bossRises'; id: number; pos: Vec }
   | { type: 'bossDown'; pos: Vec }
   | { type: 'campWoke'; id: number }
   | { type: 'die' };
 
-export type HitKind = 'strike' | 'charge' | 'overpower' | 'thorns' | 'frost' | 'blast' | 'reflect';
+export type HitKind = 'strike' | 'charge' | 'overpower' | 'thorns' | 'reflect' | 'zap';

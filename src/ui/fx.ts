@@ -64,13 +64,13 @@ export class Fx {
   }
 
   /** The level-up "ding": a golden pillar of light round the warrior, a burst ring and sparks drifting up. */
-  ding(pos: THREE.Vector3) {
+  ding(pos: THREE.Vector3, colour = 0xffd060) {
     const geo = new THREE.CylinderGeometry(1.1, 1.1, 7, 32, 1, true);
     geo.translate(0, 3.5, 0);
     const mat = new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 } },
+      uniforms: { t: { value: 0 }, c: { value: new THREE.Color(colour).lerp(new THREE.Color(0xffffff), 0.25) } },
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform float t; varying vec2 vUv; void main() { float a = (1.0 - vUv.y) * (1.0 - t) * (0.55 + 0.45 * sin(vUv.x * 40.0 + t * 20.0)); gl_FragColor = vec4(vec3(1.0, 0.85, 0.4) * a, a); }',
+      fragmentShader: 'uniform float t; uniform vec3 c; varying vec2 vUv; void main() { float a = (1.0 - vUv.y) * (1.0 - t) * (0.55 + 0.45 * sin(vUv.x * 40.0 + t * 20.0)); gl_FragColor = vec4(c * a, a); }',
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
     });
     const pillar = new THREE.Mesh(geo, mat);
@@ -84,10 +84,10 @@ export class Fx {
       if (t < 1) requestAnimationFrame(tick); else { this.scene.remove(pillar); geo.dispose(); mat.dispose(); }
     };
     requestAnimationFrame(tick);
-    this.ring(pos, 2.2, 0xffd060, 0.6, 0.25);
+    this.ring(pos, 2.2, colour, 0.6, 0.25);
     this.ring(pos, 1.2, 0xfff2b0, 0.45, 0.15);
     for (let k = 0; k < 24; k++) {
-      const m = new THREE.Mesh(this.sparkGeo, new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true }));
+      const m = new THREE.Mesh(this.sparkGeo, new THREE.MeshBasicMaterial({ color: colour, transparent: true }));
       const a = Math.random() * Math.PI * 2, r = 0.4 + Math.random() * 0.8;
       m.position.set(pos.x + Math.sin(a) * r, 0.2 + Math.random() * 1.5, pos.z + Math.cos(a) * r);
       const v = new THREE.Vector3(Math.sin(a) * 0.4, 3 + Math.random() * 3, Math.cos(a) * 0.4);
@@ -95,6 +95,21 @@ export class Fx {
       this.scene.add(m);
       this.sparks.push({ mesh: m, vel: v, life: 1 + Math.random() * 0.5, max: 1.5, float: true });
     }
+  }
+
+  /** A jagged bolt of lightning between two points, gone in a blink (Shrine of Storms). */
+  bolt(from: THREE.Vector3, to: THREE.Vector3) {
+    const pts: THREE.Vector3[] = [], n = 7;
+    for (let k = 0; k <= n; k++) {
+      const p = from.clone().lerp(to, k / n);
+      if (k > 0 && k < n) p.add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.6));
+      pts.push(p);
+    }
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), 16, 0.05, 4);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xd8c0ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.scene.add(mesh);
+    this.fades.push({ mesh, life: 0.14, max: 0.14, grow: 0, opacity: 1 });
+    this.sparksAt(to, new THREE.Vector3(0, 0.5, 0), 5, 0xd8c0ff);
   }
 
   /** Camera shake: trauma decays, and the shake is its square, so big hits jolt and small ones tick. */

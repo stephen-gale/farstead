@@ -21,7 +21,17 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     pg.goto(f'http://127.0.0.1:{port}/#autotest')
     pg.wait_for_selector('#go', timeout=60000)
+    pg.screenshot(path='shots/title-new.png')
+    # A character with some progress: level 9, a few greens, talent points to spend, run level 2 open.
+    pg.evaluate('''localStorage.setItem('warrior-character', JSON.stringify({ level: 9, xp: 300, talents: { cruelty: 3, toughness: 2 }, nextItem: 9, runLevel: 1, bestRun: 1,
+      worn: { weapon: { id: 1, slot: 'weapon', name: 'Chipped Sword of the Bear', level: 5, stats: { str: 3, sta: 2 } }, head: { id: 2, slot: 'head', name: 'Padded Cap of Stamina', level: 3, stats: { sta: 3 } } },
+      bag: [{ id: 3, slot: 'head', name: 'Chain Coif of the Tiger', level: 8, stats: { str: 3, agi: 3 } }, { id: 4, slot: 'feet', name: 'Padded Boots of the Monkey', level: 6, stats: { agi: 2, sta: 3 } }] }))''')
+    pg.reload(); pg.wait_for_selector('#go', timeout=60000)
     pg.screenshot(path='shots/title.png')
+    pg.click('#charbtn'); pg.wait_for_timeout(150); pg.screenshot(path='shots/character.png')
+    pg.click('[data-item="3"]'); pg.wait_for_timeout(150); pg.screenshot(path='shots/item.png'); pg.click('#back'); pg.click('#back')
+    pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="cruelty"]'); pg.wait_for_timeout(100); pg.screenshot(path='shots/talents.png'); pg.click('#back')
+    pg.click('#rlup'); pg.wait_for_timeout(100); pg.screenshot(path='shots/runlevel.png'); pg.click('#rldown')
     pg.click('#statsbtn'); pg.wait_for_timeout(150); pg.screenshot(path='shots/stats.png'); pg.click('#back')
     pg.click('#go')
     pg.wait_for_timeout(2500); pg.screenshot(path='shots/start.png')
@@ -42,12 +52,25 @@ with sync_playwright() as p:
     # Installable: a manifest with icons, and a service worker in control.
     installable = pg.evaluate('''async () => { const r = await navigator.serviceWorker.getRegistration(); const m = await (await fetch('manifest.webmanifest')).json(); return !!r && m.icons.length >= 2; }''')
     print('installable:', installable)
-    # A level-up: the ding, then three upgrades to pick from.
-    pg.evaluate("__set(s => { s.xp = 79; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.rift.camps = 1; })")
-    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1 }]; })")
+    # A level-up: the ding (no menu; the fight carries on).
+    pg.evaluate("__set(s => { s.xp = 1099; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.rift.camps = 1; })")
+    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }]; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding.png')
-    pg.wait_for_selector('.card', timeout=5000); pg.screenshot(path='shots/levelup.png')
-    pg.click('.card'); pg.wait_for_timeout(1800); pg.screenshot(path='shots/boss.png')
+    # A green on the ground: its beam.
+    pg.evaluate("__set(s => { s.loot.push({ id: 950, pos: { x: s.player.pos.x + 2.5, z: s.player.pos.z - 2 }, item: { id: 950, slot: 'hands', name: 'Padded Gloves of the Boar', level: 4, stats: { str: 2, spi: 2 } } }); })")
+    pg.evaluate("__set(() => {})")
+    pg.wait_for_timeout(800)
+    pg.screenshot(path='shots/loot.png')
+    # A green flying in: the arc and its trail in the sky, then landing.
+    pg.evaluate('__drop()'); pg.wait_for_timeout(450); pg.screenshot(path='shots/drop-fly.png')
+    pg.wait_for_timeout(450); pg.screenshot(path='shots/drop-fly2.png')
+    pg.wait_for_timeout(900); pg.screenshot(path='shots/drop-land.png')
+    # A shrine, then walking into it.
+    pg.evaluate("__set(s => { s.shrines.forEach(x => { x.used = false; }); })")
+    pos = pg.evaluate("(() => { const z = window.__zone(); return z.shrines[0]; })()")
+    pg.evaluate(f"__tp({pos['x']}, {pos['z'] + 5})"); pg.wait_for_timeout(1200); pg.screenshot(path='shots/shrine.png')
+    pg.evaluate(f"__tp({pos['x']}, {pos['z'] + 1})"); pg.wait_for_timeout(700); pg.screenshot(path='shots/shrine-used.png')
+    pg.wait_for_timeout(1000); pg.screenshot(path='shots/boss.png')
     pg.click('#pause'); pg.wait_for_timeout(200); pg.screenshot(path='shots/paused.png')
     pg.click('#resume'); pg.wait_for_timeout(300)
     if not installable: errors.append('not installable')

@@ -2,6 +2,7 @@
 // camps to old ruins; side trails lead to more camps for grinding. Scenery is worked out cell by cell
 // (a pure function of the seed and the cell), which is what lets the game load areas lazily as you move.
 import { rand } from './rng';
+import type { ShrineKind } from './talents';
 import type { EnemyType } from './tuning';
 import type { Vec } from './types';
 
@@ -24,6 +25,7 @@ export interface Zone {
   paths: Vec[][]; // the main path, then side trails
   camps: CampDef[];
   ruins: { x: number; z: number; r: number };
+  shrines: { id: number; x: number; z: number; kind: ShrineKind }[];
 }
 
 let cached: { seed: number; zone: Zone } | null = null;
@@ -71,7 +73,13 @@ export function zone(seed: number): Zone {
     sides.push([from, bend, to]);
     camps.push({ id: camps.length + 1, x: to.x, z: to.z, enemies: fill(to.z), side: true });
   }
-  const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 }, paths: [main, ...sides], camps, ruins };
+  // Shrines: halfway along three legs of the path and one side trail, each a different kind.
+  const kinds: ShrineKind[] = ['power', 'frenzy', 'warding', 'storm'];
+  for (let k = kinds.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [kinds[k], kinds[j]] = [kinds[j], kinds[k]]; }
+  const spots: Vec[] = [2, 4, 6].map(k => ({ x: (main[k].x + main[k + 1].x) / 2, z: (main[k].z + main[k + 1].z) / 2 }));
+  if (sides.length) spots.push(sides[Math.floor(r() * sides.length)][1]);
+  const shrines = spots.map((p, i) => ({ id: i + 1, x: p.x, z: p.z, kind: kinds[i] }));
+  const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 }, paths: [main, ...sides], camps, ruins, shrines };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;

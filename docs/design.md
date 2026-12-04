@@ -1,22 +1,23 @@
 # Warrior: design
 
 ## The pitch
-A satisfying fight you can play **one-handed in portrait**. Not twitchy like Hades: the warrior fights on his own,
-and your thumb handles the big moments (block or parry the hit that's coming, charge in, overpower). The grind is
+A satisfying fight you can play **one-handed in portrait**, with minimal moving. Not twitchy like Hades: Strike
+auto-aims, Charge finds its own target, Block covers every side, and a clear cue says when to parry. The grind is
 the game, as in WoW, so progression has to stay enticing; moment to moment it should feel good, not demanding.
 
 ## Controls (one thumb)
-- **No input:** the warrior walks to the nearest enemy and runs his three-hit combo on his own; once the room is clear
-  he walks to the door.
-- **Drag anywhere above the buttons** to move (optional, a stick appears under your thumb). Let go and he fights again.
-- **Buttons:** one row at the bottom centre, reachable with either thumb: Charge, Block (biggest, in the middle),
-  Overpower (dim until a parry opens it, with a draining ring).
+- The warrior only moves and attacks when you tell him to.
+- **Drag anywhere above the buttons** to move (a stick appears under your thumb).
+- **Buttons:** one row at the bottom centre, reachable with either thumb: Charge, Block, Strike (biggest), Overpower
+  (dim until a parry opens it, with a draining ring).
+- **Pause** at the top right (Resume or Quit run); the game also pauses when the app goes to the background.
+- The start screen is just the title and **Start run** (no how-to-play screen).
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
   **NOW**, the "!" turns gold, with a tick and a buzz. Press then to parry.
 
 ## Combat rules (numbers in `src/engine/tuning.ts`)
-- **Strike (automatic):** three-hit combo (10, 10, 18). Each swing lunges towards the target, stopping at arm's length.
+- **Strike:** hold for the three-hit combo (10, 10, 18), auto-aimed at the nearest enemy. Each swing lunges towards the target, stopping at arm's length.
 - **Charge:** 5 s cooldown. Rushes the nearest enemy within 9 m (invulnerable while charging), hits everything within
   1.6 m of the impact for 12 and stuns them for 1.1 s, ending in a shield bash.
 - **Block:** hold. Blocks 80% of hits **from any side**, turning to face the attacker, at 40% speed. It can cut a
@@ -55,4 +56,5 @@ game's own-names rule.
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | The warrior doesn't move or attack on his own: Strike is back as a held button (auto-aimed). Pause button; the start screen is just Start run, no how-to-play. Icon: the knight's sword with an extremely thick blade. |
 | 2026-12-04 | One-handed, portrait, not twitchy; the grind is the game (like WoW), kept enticing. The warrior auto-fights (no Strike button), moving is optional, Charge auto-targets, Block works from any side and turns you to face the hit, and a ring-and-NOW cue on Block (plus a "!" over the attacker) shows when to press it. |

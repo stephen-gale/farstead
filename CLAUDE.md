@@ -1,8 +1,8 @@
 # Working on warrior
 
 A mobile 3D hack-and-slash prototype, played **one-handed in portrait**: clear each room of enemies to open the door to
-the next (Archero-style). The warrior fights on his own; the player's thumb handles Block (parry on the NOW cue),
-Charge and Overpower. Not twitchy: the grind is the game, kept enticing. Uses the models from Dungeon Healer (`stephen-gale/healer`).
+the next (Archero-style). One thumb handles everything: Strike (auto-aimed), Block (parry on the NOW cue), Charge
+and Overpower, and dragging to move; the warrior never moves or attacks on his own. Not twitchy: the grind is the game, kept enticing. Uses the models from Dungeon Healer (`stephen-gale/healer`).
 Design and tuning notes: `docs/design.md`.
 
 - Merge changes to `main` straight away unless Steve says otherwise. Pushing to `main` deploys to GitHub Pages

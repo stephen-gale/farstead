@@ -113,13 +113,11 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     p.action = { kind: 'charge', t: 0, target: t?.id ?? null, dir, hit: false };
     p.chargeCd = CHARGE.cooldown; p.blocking = false; p.queued = false; p.facing = angleOf(dir);
     ev.push({ type: 'charge' });
-  } else if (!moving && !p.blocking && s.phase === 'fight') {
-    // Fighting on his own: swing at whoever is in reach, chaining the combo while they're still there.
-    const near = nearest(s);
-    const inReach = near && len(sub(near.pos, p.pos)) <= COMBO[0].range + ENEMIES[near.type].radius + 0.15;
+  } else if (input.strike && !p.blocking) {
+    // Strike: swing at the nearest enemy (auto-aimed); holding it chains the combo.
     const cur = p.action;
-    if (cur.kind === 'none' && inReach) startSwing(s, p, p.grace > 0 && p.lastStep < COMBO.length - 1 ? p.lastStep + 1 : 0, aim, ev);
-    else if (cur.kind === 'swing' && near && len(sub(near.pos, p.pos)) <= AIM_RANGE) p.queued = true;
+    if (cur.kind === 'none') startSwing(s, p, p.grace > 0 && p.lastStep < COMBO.length - 1 ? p.lastStep + 1 : 0, aim, ev);
+    else if (cur.kind === 'swing') p.queued = true;
   }
 
   // Run the current action.
@@ -164,19 +162,8 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     speed = PLAYER.speed * (p.blocking ? PLAYER.blockSpeed : 1);
   }
 
-  // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. With no drag, walk to the nearest
-  // enemy (or, once the room is clear, to the door).
-  let go = mv;
-  if (!moving && !p.blocking && p.action.kind === 'none') {
-    const near = nearest(s);
-    const goal = s.phase === 'clear' ? { x: DOOR.x, z: DOOR.z - 1 } : near?.pos;
-    const stop = near && s.phase === 'fight' ? COMBO[0].range + ENEMIES[near.type].radius - 0.1 : 0;
-    if (goal) {
-      const d = sub(goal, p.pos), dl = len(d);
-      if (dl > stop) go = { x: d.x / dl * PLAYER.autoSpeed, z: d.z / dl * PLAYER.autoSpeed };
-    }
-  }
-  const going = len(go) > 0;
+  // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. He only moves when you drag.
+  const go = mv, going = moving;
   if (p.action.kind === 'none') {
     const want = { x: go.x * speed, z: go.z * speed };
     const dv = sub(want, p.vel), dl = len(dv);
@@ -193,7 +180,8 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   clampArena(p.pos, PLAYER.radius, s.phase === 'clear');
 }
 
-function nearest(s: State): Enemy | null {
+/** The nearest enemy that can be hit. */
+export function nearest(s: State): Enemy | null {
   let best: Enemy | null = null, bd = Infinity;
   for (const e of s.enemies) {
     if (!targetable(e)) continue;

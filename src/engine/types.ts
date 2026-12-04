@@ -35,7 +35,8 @@ export interface State {
 }
 
 export interface Input {
-  move: Vec; // drag to move, length 0..1, screen up = -z; with no drag the warrior fights on his own
+  move: Vec; // drag to move, length 0..1, screen up = -z
+  strike: boolean; // held: swing, chaining the combo
   block: boolean; // held
   charge: boolean; // pressed this tick
   overpower: boolean; // pressed this tick

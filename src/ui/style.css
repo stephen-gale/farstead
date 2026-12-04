@@ -5,7 +5,12 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* HUD: health along the top, room number under it. */
-#hud { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; pointer-events: none; }
+#hud { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 70px; pointer-events: none; }
+/* Pause: top right, 44 px. */
+#pause { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: 12px; width: 46px; height: 46px; border-radius: 12px; border: 2px solid #ffffff30;
+  background: #0008; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; }
+#pause i { width: 6px; height: 18px; border-radius: 2px; background: #f4ecdc; }
+#pause.hidden { display: none; }
 .hp { position: relative; height: 18px; border-radius: 9px; background: #1d1018; border: 2px solid #3a2530; overflow: hidden; }
 .hp i { position: absolute; inset: 0; width: 100%; background: linear-gradient(#ff6a4a, #c22a1e); transition: width .15s; }
 .hp span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; text-shadow: 0 1px 2px #000; }
@@ -20,18 +25,20 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
 #stick.on { opacity: 1; }
 #knob { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: #ffffff40; border: 2px solid #ffffff70; }
 
-/* Buttons: one row at the bottom centre, Block biggest in the middle, for either thumb. */
+/* Buttons: one row at the bottom centre for either thumb: Charge, Block, Strike, Overpower. */
 #buttons { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 22px);
-  display: flex; align-items: flex-end; gap: 18px; pointer-events: none; }
+  display: flex; align-items: flex-end; gap: 10px; pointer-events: none; }
 .btn { position: relative; border-radius: 50%; border: 3px solid #0006; color: #fff; pointer-events: auto; padding: 0; flex: none;
   display: grid; place-items: center; align-content: center; gap: 1px; touch-action: none; box-shadow: 0 4px 0 #0007, inset 0 2px 0 #ffffff30; }
 .btn svg { width: 44%; height: 44%; fill: currentColor; }
 .btn span { font-size: 10px; letter-spacing: .02em; text-shadow: 0 1px 2px #0009; }
 .btn.down { transform: translateY(3px) scale(.96); box-shadow: 0 1px 0 #0007, inset 0 2px 0 #ffffff30; filter: brightness(1.2); }
-.block { width: 108px; height: 108px; background: radial-gradient(circle at 50% 35%, #5a7ad0, #2a3d80); margin-bottom: 10px; }
+.block { width: 88px; height: 88px; background: radial-gradient(circle at 50% 35%, #5a7ad0, #2a3d80); margin-bottom: 6px; }
+.strike { width: 96px; height: 96px; background: radial-gradient(circle at 50% 35%, #e0503a, #8f2016); margin-bottom: 10px; }
+.strike span { font-size: 12px; font-weight: 800; }
 .block span { font-size: 13px; font-weight: 800; }
-.charge { width: 72px; height: 72px; background: radial-gradient(circle at 50% 35%, #d8a440, #8a5a14); overflow: hidden; }
-.op { width: 76px; height: 76px; background: radial-gradient(circle at 50% 35%, #6a5a70, #3a3040); opacity: .45; filter: grayscale(.8); }
+.charge { width: 64px; height: 64px; background: radial-gradient(circle at 50% 35%, #d8a440, #8a5a14); overflow: hidden; }
+.op { width: 64px; height: 64px; background: radial-gradient(circle at 50% 35%, #6a5a70, #3a3040); opacity: .45; filter: grayscale(.8); }
 .op.ready { opacity: 1; filter: none; background: radial-gradient(circle at 50% 35%, #ffe070, #d08a10); color: #3a1c00; animation: pulse .5s infinite alternate; }
 .op.ready span { text-shadow: none; }
 @keyframes pulse { from { box-shadow: 0 4px 0 #0007, 0 0 0 0 #ffd04080; } to { box-shadow: 0 4px 0 #0007, 0 0 0 12px #ffd04000; } }
@@ -75,7 +82,8 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 #overlay.on { display: grid; }
 #overlay h1 { margin: 0; font-size: 34px; color: #ffe0a0; letter-spacing: .04em; }
 #overlay p { margin: 0; color: #cdbfa6; font-weight: 500; line-height: 1.5; }
-#overlay button { min-height: 52px; min-width: 180px; border-radius: 12px; border: 0; font: inherit; font-size: 18px; font-weight: 800;
+#overlay button.alt { background: #3a3040; color: #f4ecdc; box-shadow: 0 4px 0 #1a1420; }
+#overlay button { min-height: 52px; min-width: 200px; border-radius: 12px; border: 0; font: inherit; font-size: 18px; font-weight: 800;
   color: #2a1400; background: linear-gradient(#ffd870, #d8901c); box-shadow: 0 4px 0 #6a3c00; }
 #overlay .help { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; text-align: left; font-size: 13px; color: #cdbfa6; font-weight: 500; max-width: 300px; }
 #overlay .help b { color: #ffe0a0; }

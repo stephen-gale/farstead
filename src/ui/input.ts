@@ -1,5 +1,6 @@
-// One-thumb touch controls: drag anywhere above the buttons to move (a floating stick appears under your thumb); let go
-// and the warrior fights on his own. Keyboard for testing on a computer (WASD move, K block, L charge, Space overpower).
+// One-thumb touch controls: drag anywhere above the buttons to move (a floating stick appears under your thumb); the
+// buttons sit in one row at the bottom centre. Keyboard for testing on a computer (WASD move, J strike, K block,
+// L charge, Space overpower).
 import type { Input, Vec } from '../engine/types';
 
 const STICK_R = 56; // px the knob can travel
@@ -8,12 +9,12 @@ export class Controls {
   private move: Vec = { x: 0, z: 0 };
   private stickId: number | null = null;
   private origin = { x: 0, y: 0 };
-  private held = { block: false };
+  private held = { block: false, strike: false };
   private pressed = { charge: false, overpower: false };
   private keys = new Set<string>();
   onFirstTouch: () => void = () => {};
 
-  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'block' | 'charge' | 'overpower', HTMLElement>) {
+  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'block' | 'charge' | 'overpower', HTMLElement>) {
     zone.addEventListener('pointerdown', e => this.stickDown(e));
     window.addEventListener('pointermove', e => this.stickMove(e));
     window.addEventListener('pointerup', e => this.stickUp(e));
@@ -23,9 +24,9 @@ export class Controls {
         e.preventDefault(); this.onFirstTouch();
         el.setPointerCapture(e.pointerId);
         el.classList.add('down');
-        if (name === 'block') this.held.block = true; else this.pressed[name] = true;
+        if (name === 'block' || name === 'strike') this.held[name] = true; else this.pressed[name] = true;
       };
-      const up = () => { el.classList.remove('down'); if (name === 'block') this.held.block = false; };
+      const up = () => { el.classList.remove('down'); if (name === 'block' || name === 'strike') this.held[name] = false; };
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
@@ -39,7 +40,7 @@ export class Controls {
       if (e.code === 'Space' || e.code === 'KeyI') this.pressed.overpower = true;
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
-    window.addEventListener('blur', () => { this.keys.clear(); this.held.block = false; this.release(); });
+    window.addEventListener('blur', () => { this.keys.clear(); this.held.block = this.held.strike = false; this.release(); });
   }
 
   private stickDown(e: PointerEvent) {
@@ -93,6 +94,7 @@ export class Controls {
     }
     const input: Input = {
       move: { x, z },
+      strike: this.held.strike || k.has('KeyJ'),
       block: this.held.block || k.has('KeyK'),
       charge: this.pressed.charge,
       overpower: this.pressed.overpower,

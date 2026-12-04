@@ -3,7 +3,7 @@ import { enterRoom, newGame, step, threat } from './sim';
 import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
-const idle: Input = { move: { x: 0, z: 0 }, block: false, charge: false, overpower: false };
+const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, charge: false, overpower: false };
 
 /** A room with the given enemies placed exactly, already risen. */
 function arena(...placed: [EnemyType, number, number][]): State {
@@ -24,11 +24,18 @@ function run(s: State, ticks: number, input: Partial<Input> | ((k: number) => Pa
 const secs = (t: number) => Math.ceil(t / TICK);
 
 describe('combat', () => {
-  it('left alone, the warrior walks to the nearest enemy and runs his three-hit combo', () => {
-    const s = arena(['brute', 0, -5], ['goblin', 4, 6]);
+  it('left alone, the warrior neither moves nor attacks', () => {
+    const s = arena(['brute', 0, -5]);
+    s.enemies[0].cd = 99;
+    const { events, s: after } = run(s, secs(2));
+    expect(after.player.pos).toEqual({ x: 0, z: 0 });
+    expect(events.some(e => e.type === 'swing')).toBe(false);
+  });
+
+  it('holding Strike runs the three-hit combo, auto-aiming at the nearest enemy', () => {
+    const s = arena(['brute', 0, -1.6]);
     s.enemies[0].hp = 999;
-    const { events, s: after } = run(s, secs(3));
-    expect(after.player.pos.z).toBeLessThan(-2);
+    const { events } = run(s, secs(1.6), { strike: true });
     expect(events.filter(e => e.type === 'swing').map(e => (e as { step: number }).step).slice(0, 3)).toEqual([0, 1, 2]);
     expect(events.filter(e => e.type === 'hit').map(e => (e as { damage: number }).damage).slice(0, 3)).toEqual(COMBO.map(c => c.damage));
   });
@@ -36,11 +43,11 @@ describe('combat', () => {
   it('a strike interrupts a goblin\'s wind-up, but not a brute\'s', () => {
     let s = arena(['goblin', 0, -1.5]);
     s.enemies[0].state = 'windup'; s.enemies[0].t = 0.4;
-    s = run(s, secs(COMBO[0].windup + 0.02)).s;
+    s = run(s, secs(COMBO[0].windup + 0.02), { strike: true }).s;
     expect(s.enemies[0].state).toBe('hurt');
     s = arena(['brute', 0, -1.6]);
     s.enemies[0].state = 'windup'; s.enemies[0].t = 0.6;
-    s = run(s, secs(COMBO[0].windup + 0.02)).s;
+    s = run(s, secs(COMBO[0].windup + 0.02), { strike: true }).s;
     expect(s.enemies[0].state).toBe('windup');
   });
 
@@ -106,7 +113,7 @@ describe('combat', () => {
   it('Charge rushes the nearest enemy, stuns everyone near the impact and goes on cooldown', () => {
     const s = arena(['minion', 0, -6], ['minion', 1, -6.6], ['minion', 4, 6]);
     const { s: after, events } = run(s, secs(0.6), k => ({ charge: k === 0 }));
-    expect(events.filter(x => x.type === 'hit' && x.kind === 'charge')).toHaveLength(2);
+    expect(events.filter(x => x.type === 'hit')).toHaveLength(2);
     expect(after.enemies.filter(e => e.state === 'stunned')).toHaveLength(2);
     expect(after.player.pos.z).toBeLessThan(-4.5);
     expect(after.player.chargeCd).toBeGreaterThan(CHARGE.cooldown - 1);
@@ -115,16 +122,15 @@ describe('combat', () => {
 
   it('only three enemies attack at once; the rest wait their turn', () => {
     const s = arena(['goblin', 0, -3], ['goblin', 1, -3], ['goblin', -1, -3], ['goblin', 2, -3], ['goblin', -2, -3]);
-    expect(run(s, 30, { block: true }).s.enemies.filter(e => e.token)).toHaveLength(3); // blocking: no swings to interrupt them
+    expect(run(s, 30).s.enemies.filter(e => e.token)).toHaveLength(3);
   });
 
   it('clearing a room opens the door, and walking through it exits', () => {
     const s = arena(['goblin', 0, -1.2]);
     s.enemies[0].hp = 1;
-    const cleared = run(s, secs(0.4));
+    const cleared = run(s, secs(0.4), { strike: true });
     expect(cleared.events.some(x => x.type === 'clear')).toBe(true);
-    // Left alone, he walks to the door himself.
-    const out = run(cleared.s, secs(4));
+    const out = run(cleared.s, secs(3), { move: { x: 0, z: -1 } });
     expect(out.events.some(x => x.type === 'exit')).toBe(true);
   });
 

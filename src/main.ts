@@ -25,7 +25,7 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'));
-  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { block: bBlock, charge: bCharge, overpower: bOp });
+  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: bBlock, charge: bCharge, overpower: bOp });
   controls.onFirstTouch = unlockAudio;
   const resize = () => view.resize(innerWidth, innerHeight);
   addEventListener('resize', resize); resize();
@@ -39,15 +39,30 @@ async function start() {
 
   const showBanner = (text: string) => { banner.textContent = text; banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); };
 
-  const help = `<div class="help">
-      <b>Fight</b><span>Your warrior attacks on his own</span>
-      <b>Block</b><span>Press when it flashes <b>NOW</b> to parry. Hold to block from any side</span>
-      <b>Overpower</b><span>Lights up after a parry: a huge hit</span>
-      <b>Charge</b><span>Rush the nearest enemy and stun them</span>
-      <b>Move</b><span>Optional: drag above the buttons</span>
-    </div>`;
-  overlay.innerHTML = `<h1>Warrior</h1>${help}<button id="go">Fight</button>`;
-  $('go').addEventListener('click', () => { unlockAudio(); overlay.classList.remove('on'); paused = false; showBanner('Room 1'); });
+  const pauseBtn = $('pause');
+  // The start screen: just the title and Start run.
+  const title = () => {
+    paused = true;
+    pauseBtn.classList.add('hidden');
+    overlay.innerHTML = '<h1>Warrior</h1><button id="go">Start run</button>';
+    overlay.classList.add('on');
+    $('go').addEventListener('click', () => {
+      unlockAudio();
+      seed++; state = newGame(seed); prev = state; view.reset(state);
+      overlay.classList.remove('on'); pauseBtn.classList.remove('hidden'); paused = false; showBanner('Room 1');
+    });
+  };
+  title();
+  pauseBtn.addEventListener('click', () => {
+    if (paused || state.phase === 'dead') return;
+    paused = true;
+    overlay.innerHTML = '<h1>Paused</h1><button id="resume">Resume</button><button id="quit" class="alt">Quit run</button>';
+    overlay.classList.add('on');
+    $('resume').addEventListener('click', () => { overlay.classList.remove('on'); paused = false; last = performance.now(); });
+    $('quit').addEventListener('click', title);
+  });
+  // Pause by itself when the app goes to the background.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });
 
   const nextRoom = () => {
     transitioning = true;
@@ -65,11 +80,12 @@ async function start() {
   const died = () => {
     setTimeout(() => {
       paused = true;
-      overlay.innerHTML = `<h1>You fell</h1><p>You reached room ${state.room + 1}.</p><button id="again">Try again</button>`;
+      pauseBtn.classList.add('hidden');
+      overlay.innerHTML = `<h1>You fell</h1><p>You reached room ${state.room + 1}.</p><button id="go">Start run</button>`;
       overlay.classList.add('on');
-      $('again').addEventListener('click', () => {
+      $('go').addEventListener('click', () => {
         seed++; state = newGame(seed); prev = state; view.reset(state);
-        overlay.classList.remove('on'); paused = false; showBanner('Room 1');
+        overlay.classList.remove('on'); pauseBtn.classList.remove('hidden'); paused = false; showBanner('Room 1');
       });
     }, 1400);
   };

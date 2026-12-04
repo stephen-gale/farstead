@@ -2,7 +2,7 @@
 // Serves from cache straight away and refreshes it in the background, so a new version shows on the next launch.
 // The built scripts (hashed names) and models are cached the first time they load. Bump VERSION when files in
 // public/ are added or removed.
-const VERSION = 'warrior-v3';
+const VERSION = 'warrior-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',

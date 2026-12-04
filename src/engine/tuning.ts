@@ -13,7 +13,6 @@ export const PLAYER = {
   turn: 20, // radians per second towards where you're going
   blockSpeed: 0.4, // fraction of speed while blocking
   hurtInvuln: 0.35,
-  autoSpeed: 0.85, // fraction of speed when walking to the next enemy on his own
 };
 
 /** One swing of a combo: wind-up, the frames that hit, recovery. Input during recovery chains the next swing. */

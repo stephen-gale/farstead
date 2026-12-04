@@ -31,6 +31,28 @@ const long = Math.max(size.x, size.y, size.z);
 const axis = size.y === long ? 'y' : size.x === long ? 'x' : 'z';
 if (axis === 'x') sword.parent.rotation.z = Math.PI / 2;
 if (axis === 'z') sword.parent.rotation.x = Math.PI / 2;
+// An extremely thick blade: widen everything past the crossguard (found as the widest point along the sword).
+{
+  const ax = axis === 'x' ? 0 : axis === 'y' ? 1 : 2, p1 = (ax + 1) % 3, p2 = (ax + 2) % 3;
+  const meshes = []; sword.traverse(o => { if (o.isMesh) meshes.push(o); });
+  const pts = [];
+  for (const m of meshes) { const pos = m.geometry.attributes.position; for (let i = 0; i < pos.count; i++) pts.push([pos.getX(i), pos.getY(i), pos.getZ(i)]); }
+  const lo = Math.min(...pts.map(q => q[ax])), hi = Math.max(...pts.map(q => q[ax]));
+  const mid1 = pts.reduce((a, q) => a + q[p1], 0) / pts.length, mid2 = pts.reduce((a, q) => a + q[p2], 0) / pts.length;
+  const widest = pts.reduce((b, q) => Math.abs(q[p1] - mid1) > Math.abs(b[p1] - mid1) ? q : b);
+  const guard = widest[ax], bladeUp = hi - guard > guard - lo;
+  for (const m of meshes) {
+    m.geometry = m.geometry.clone();
+    const pos = m.geometry.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const v = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+      const past = bladeUp ? v[ax] - guard : guard - v[ax];
+      if (past <= (hi - lo) * 0.09) continue;
+      v[p1] = mid1 + (v[p1] - mid1) * 2.3; v[p2] = mid2 + (v[p2] - mid2) * 1.8;
+      pos.setXYZ(i, v[0], v[1], v[2]);
+    }
+  }
+}
 const outer = new THREE.Group(); scene.remove(pivot); outer.add(pivot); scene.add(outer);
 outer.rotation.z = -Math.PI / 4; outer.rotation.x = 0.25; outer.rotation.y = 0.35;
 // The outline and background are added afterwards (scripts/make-icon.py), around the transparent render.

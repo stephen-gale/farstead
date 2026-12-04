@@ -2,8 +2,9 @@
 
 A mobile 3D hack-and-slash prototype. Clear each room to open the door to the next.
 
-Played one-handed in portrait. Your warrior fights on his own; you handle the big moments.
+Played one-handed in portrait.
 
+- **Strike:** hold for a three-hit combo at the nearest enemy
 - **Block:** press when it flashes **NOW** to parry; hold to block from any side
 - **Overpower:** lights up after a parry, for a huge hit
 - **Charge:** rush the nearest enemy and stun everyone near the impact

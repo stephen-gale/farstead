@@ -4,8 +4,6 @@ import { mods, perkInfo, xpToNext, type PerkId } from './engine/perks';
 import { choose, newGame, step, threat } from './engine/sim';
 import { WORLD_SEED, ZONE } from './engine/world';
 import { BLOCK, OVERPOWER, TICK, type ClassId } from './engine/tuning';
-import guideText from '../docs/guide.md?raw';
-import { markdown } from './ui/markdown';
 import { perkIcon } from './ui/perkIcons';
 import { formatTime, getStats, saveStats, track, trackPerk, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { State } from './engine/types';
@@ -86,13 +84,13 @@ async function start() {
     trackRunStart();
     overlay.classList.remove('on'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false; showBanner(ZONE.name);
   };
-  // Home: Start run, Stats and Guide.
+  // Home: Start run (with the class choice) and Stats.
   const title = () => {
     paused = true;
     pauseBtn.classList.add('hidden');
     overlay.innerHTML = `<h1>Warrior</h1><button id="go">Start run</button>
       <div class="classes" role="radiogroup">${(['warrior', 'mage'] as ClassId[]).map(c => `<button role="radio" aria-checked="${c === cls}" class="cls${c === cls ? ' on' : ''}" data-cls="${c}">${c === 'mage' ? 'Mage' : 'Warrior'}</button>`).join('')}</div>
-      <button id="stats" class="alt">Stats</button><button id="guide" class="alt">Guide</button>`;
+      <button id="stats" class="alt">Stats</button>`;
     overlay.classList.add('on');
     overlay.querySelectorAll<HTMLElement>('[data-cls]').forEach(b => b.addEventListener('click', () => {
       cls = b.dataset.cls as ClassId;
@@ -102,17 +100,11 @@ async function start() {
     document.body.classList.add('menu');
     $('go').addEventListener('click', startRun);
     $('stats').addEventListener('click', statsScreen);
-    $('guide').addEventListener('click', guideScreen);
   };
   const statsScreen = () => {
     const st = getStats();
     overlay.innerHTML = `<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div><button id="back">Back</button>`;
     $('back').addEventListener('click', title);
-  };
-  const guideScreen = () => {
-    overlay.innerHTML = `<div class="guide">${markdown(guideText)}</div><button id="back" class="sticky">Back</button>`;
-    overlay.classList.add('scroll');
-    $('back').addEventListener('click', () => { overlay.classList.remove('scroll'); title(); });
   };
   // Level-up: pick one of three upgrades (the fight waits).
   const choicesScreen = () => {

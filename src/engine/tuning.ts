@@ -94,7 +94,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
 export const ATTACKERS = 3;
 export const CIRCLE_DIST = 2.8;
 
-/** What each enemy is called on screen and in the guide. */
+/** What each enemy is called on screen and in docs/mechanics.md. */
 export const ENEMY_NAMES: Record<EnemyType, string> = { goblin: 'Goblin', minion: 'Skeleton', brute: 'Brute', chieftain: 'Chieftain', archer: 'Skeleton Archer', skelmage: 'Skeleton Mage' };
 
 export type ClassId = 'warrior' | 'mage';

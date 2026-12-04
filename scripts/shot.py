@@ -23,7 +23,6 @@ with sync_playwright() as p:
     pg.wait_for_selector('#go', timeout=60000)
     pg.screenshot(path='shots/title.png')
     pg.click('#stats'); pg.wait_for_timeout(150); pg.screenshot(path='shots/stats.png'); pg.click('#back')
-    pg.click('#guide'); pg.wait_for_timeout(150); pg.screenshot(path='shots/guide.png'); pg.click('#back')
     pg.click('#go')
     pg.wait_for_timeout(2500)
     pg.screenshot(path='shots/room.png')

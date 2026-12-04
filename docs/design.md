@@ -19,45 +19,21 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
   **NOW**, the "!" turns gold, with a tick and a buzz. Press then to parry.
 
-## The world and a run
-- **Gloomwood:** one open zone (200 × 200 m) instead of rooms. A path winds north from the start past camps to old
-  ruins; side trails lead to more camps. Scenery (KayKit Forest Nature Pack for trees, bushes, rocks and grass;
-  Medieval Hexagon for camps and the edge; Dungeon Remastered for the ruins) is generated cell by
-  cell from a fixed seed and streamed in 16 m chunks around you (`src/engine/world.ts`, `src/ui/world.ts`).
-- **Camps** wake as you approach (their enemies rise), notice you within 8.5 m, give up and walk home beyond 22 m,
-  and come back a minute after being cleared once you're out of sight.
-- **A run** starts at level 1. Kills give XP; each level-up plays our own golden "ding" (pillar of light, fanfare)
-  and offers three upgrades, Archero-style (`src/engine/perks.ts`; they stack, each has a maximum). The fight waits
-  while you pick.
-- **The rift bar** at the top counts kills towards the Chieftain (40 for the first, 20 more each time). When it fills
-  he rises near you and the bar shows his health; killing him gives 300 XP (loot later). Dying ends the run.
-- Health comes back after 5 s out of the fight. Sun shadows from everything near you (one 1024 px map that follows you).
-- **Classes:** Warrior or Mage (`MAGE` in `src/engine/tuning.ts`, `MAGE_PERKS` in `src/engine/perks.ts`). The Mage's
-  spells use the Warrior's four slots and the same twelve upgrade effects under her own names.
-- **Shots** (`updateShots` in `src/engine/sim.ts`): Frost Bolts, crossbow bolts and fireballs. The Block cue counts
-  down a shot on its way; a timed Block reflects it at the shooter for 2.5× damage and opens Overpower/Fire Blast.
-- **Home:** Start run (with the class choice under it), Stats (time played in runs, enemies defeated; more is tracked in `src/ui/stats.ts`), Guide
-  (`docs/guide.md`, shown in the app; a test keeps it in step with the upgrades and enemies).
+## The world, a run, combat and classes
+Every rule and number is in `docs/mechanics.md`. In short: one open zone (Gloomwood) streamed in 16 m chunks; runs
+start at level 1 with an upgrade from three at each level (Archero-style) and a rift bar that summons the Chieftain;
+Warrior or Mage, with the Mage's spells in the Warrior's slots. Scenery: KayKit Forest Nature Pack (trees, bushes,
+rocks, grass), Medieval Hexagon (camps, the edge), Dungeon Remastered (the ruins).
 
-## Combat rules (numbers in `src/engine/tuning.ts`)
-- **Strike:** hold for the three-hit combo (10, 10, 18), auto-aimed at the nearest enemy. Each swing lunges towards the target, stopping at arm's length.
-- **Charge:** 5 s cooldown. Rushes the nearest enemy within 9 m (invulnerable while charging), hits everything within
-  1.6 m of the impact for 12 and stuns them for 1.1 s, ending in a shield bash.
-- **Block:** hold. Blocks 80% of hits **from any side**, turning to face the attacker, at 40% speed. It can cut a
-  swing short, so the cue can always be answered. A hit landing within **0.3 s** of starting to block is **parried**:
-  no damage, the attacker staggers for 1.4 s, the game slows to 30% for 0.3 s, and Overpower opens for 2.5 s.
-- **Overpower:** only after a parry. A long lunge at the nearest enemy for 50.
-- Wind-ups are long enough to read (goblin 0.85 s, minion 0.95 s, brute 1.3 s). Light enemies flinch out of their
-  wind-up when hit. Brutes have **poise**: they finish their swing whatever you do, so block, parry, or charge them.
-- At most three enemies attack at once; the rest circle at a distance waiting their turn.
-- Every enemy attack also shows a red wedge on the floor (where it will land) that fills as the wind-up runs.
+- **Home:** Start run (with the Warrior / Mage choice under it) and Stats (time played in runs and enemies defeated;
+  more is tracked in `src/ui/stats.ts`).
 
 ## Feel
 - A swoosh trails every swing: a ribbon traced by the blade over the last 0.14 s, warm white with a faint ember-orange
   edge (hotter on the combo finisher and Overpower). Kept subtle because it's the basic attack.
-- Camera far back and high, so characters are small on screen as in Diablo Immortal; the room is 13 × 20 m.
+- Camera far back and high, so characters are small on screen as in Diablo Immortal.
 - Hit-stop: 50 ms on light hits, 90 on the combo finisher, 80 on charge, 140 on Overpower.
-- Enemy flash, sparks, damage numbers, a slash arc on every swing, camera shake (trauma²), Android vibration.
+- Enemy flash, sparks, damage numbers, camera shake (trauma²), Android vibration.
 - Fixed 60 Hz simulation with interpolated rendering, so movement stays smooth on 90/120 Hz screens.
 - Synthesised sound effects (no files): swing whooshes, thumps, a metallic ring on a parry.
 
@@ -74,14 +50,14 @@ through it for the next room and a quarter of your health back. Death restarts f
 | 5 | 2 brutes, 2 goblins, 1 minion |
 
 ## Not in the prototype yet
-Progression (the grind: levels, loot, upgrades between rooms), a rage resource, more enemy types (ranged, chargers), bosses,
-loot, a home screen, saving. Charge and Overpower are WoW's ability names; rename them if this follows the healer
-game's own-names rule.
+Loot (the Chieftain drops XP only for now), saving a run, more zones, more enemy types (chargers), a rage resource.
+Charge and Overpower are WoW's ability names; rename them if this follows the healer game's own-names rule.
 
 ## Decisions
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | No guide in the game. Mechanics are documented in `docs/mechanics.md` (every rule and number, checked against the code by a test); `docs/design.md` keeps the pitch, controls, feel and decisions. |
 | 2026-12-04 | The Mage felt slow: Frost Bolt casts in 0.32 s (was 0.5), flies 40% faster, and she walks at 75% speed while casting; dragging the Frost Bolt button walks and keeps casting. A test keeps her damage within 20% of the Warrior's. |
 | 2026-12-04 | A Mage class, chosen under Start run (Warrior / Mage, remembered): Frost Bolt (Strike, slows), Arcane Shield (Block), Fire Blast (Overpower), Blink (Charge), with its own twelve upgrades. Ranged enemies (Skeleton Archers, Skeleton Mages): holding Block stops a shot, a timed Block sends it back at the shooter, for both classes. |
 | 2026-12-04 | One open world (Gloomwood) streamed in chunks instead of rooms. Runs start at level 1 with XP, a ding and three upgrades per level; a rift bar summons the Chieftain. Home screen with Start run, Stats and Guide. Strike doubles as a movement wheel. Shadows. |

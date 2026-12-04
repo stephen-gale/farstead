@@ -141,18 +141,9 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 /* Stats and the run summary. */
 .statlist { display: grid; grid-template-columns: auto auto; gap: 8px 24px; font-size: 16px; color: #cdbfa6; font-weight: 500; text-align: left; }
 .statlist b { color: #ffe0a0; text-align: right; }
-/* The guide: scrolls, with Back pinned at the bottom. */
-#overlay.scroll { place-items: start center; align-content: start; overflow-y: auto; touch-action: pan-y; padding-bottom: 90px; }
-.guide { max-width: 520px; text-align: left; color: #e4d8c2; font-weight: 500; font-size: 14px; line-height: 1.45; }
-.guide h2 { color: #ffe0a0; font-size: 26px; margin: 8px 0 4px; } .guide h3 { color: #ffd070; margin: 18px 0 6px; font-size: 17px; }
-.guide ul { margin: 0; padding-left: 18px; } .guide li { margin: 3px 0; } .guide b { color: #fff; }
-.guide table { border-collapse: collapse; width: 100%; font-size: 12px; } .guide th, .guide td { padding: 5px 6px; border-bottom: 1px solid #ffffff18; text-align: left; vertical-align: top; }
-.guide th { color: #ffd070; }
-#overlay button.sticky { position: fixed; bottom: calc(env(safe-area-inset-bottom) + 16px); left: 50%; transform: translateX(-50%); }
 
 /* On the home screens the fight's HUD and buttons step aside. */
 body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
-#overlay.scroll { background: #0b0910f2; }
 
 /* Class choice under Start run: two buttons that work as radio buttons. */
 .classes { display: flex; gap: 8px; }

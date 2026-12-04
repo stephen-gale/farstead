@@ -148,5 +148,9 @@ void start();
 
 // Installable and playable offline (production builds only).
 if ('serviceWorker' in navigator && location.protocol.startsWith('http') && import.meta.env.PROD) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Check for a new version on every launch; when one takes over, reload once so it shows straight away.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
 }

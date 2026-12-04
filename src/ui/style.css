@@ -1,0 +1,74 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; color: #f4ecdc;
+  font: 600 14px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* HUD: health along the top, room number under it. */
+#hud { position: fixed; top: calc(env(safe-area-inset-top) + 12px); left: 14px; right: 14px; pointer-events: none; }
+.hp { position: relative; height: 18px; border-radius: 9px; background: #1d1018; border: 2px solid #3a2530; overflow: hidden; }
+.hp i { position: absolute; inset: 0; width: 100%; background: linear-gradient(#ff6a4a, #c22a1e); transition: width .15s; }
+.hp span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; text-shadow: 0 1px 2px #000; }
+.hp.low i { animation: lowhp .6s infinite alternate; }
+@keyframes lowhp { to { filter: brightness(1.6); } }
+#room { margin-top: 6px; font-size: 13px; color: #d9c9a8; text-shadow: 0 1px 3px #000; }
+
+/* Joystick: appears where the left thumb lands. */
+#stickzone { position: fixed; left: 0; top: 70px; bottom: 0; width: 55%; }
+#stick { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  background: radial-gradient(#ffffff10, #ffffff06); border: 2px solid #ffffff30; pointer-events: none; opacity: 0; transition: opacity .12s; }
+#stick.on { opacity: 1; }
+#knob { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: #ffffff40; border: 2px solid #ffffff70; }
+
+/* Buttons: an arc round the right thumb. */
+#buttons { position: fixed; right: 0; bottom: 0; width: 230px; height: 250px; pointer-events: none; }
+.btn { position: absolute; border-radius: 50%; border: 3px solid #0006; color: #fff; pointer-events: auto; padding: 0;
+  display: grid; place-items: center; align-content: center; gap: 1px; touch-action: none; box-shadow: 0 4px 0 #0007, inset 0 2px 0 #ffffff30; }
+.btn svg { width: 46%; height: 46%; fill: currentColor; }
+.btn span { font-size: 10px; letter-spacing: .02em; text-shadow: 0 1px 2px #0009; }
+.btn.down { transform: translateY(3px) scale(.96); box-shadow: 0 1px 0 #0007, inset 0 2px 0 #ffffff30; filter: brightness(1.2); }
+.strike { width: 96px; height: 96px; right: 22px; bottom: calc(env(safe-area-inset-bottom) + 34px); background: radial-gradient(circle at 50% 35%, #e0503a, #8f2016); }
+.block { width: 70px; height: 70px; right: 128px; bottom: calc(env(safe-area-inset-bottom) + 26px); background: radial-gradient(circle at 50% 35%, #5a7ad0, #2a3d80); }
+.charge { width: 66px; height: 66px; right: 36px; bottom: calc(env(safe-area-inset-bottom) + 142px); background: radial-gradient(circle at 50% 35%, #d8a440, #8a5a14); overflow: hidden; }
+.op { width: 74px; height: 74px; right: 118px; bottom: calc(env(safe-area-inset-bottom) + 112px); background: radial-gradient(circle at 50% 35%, #6a5a70, #3a3040); opacity: .45; filter: grayscale(.8); }
+.op.ready { opacity: 1; filter: none; background: radial-gradient(circle at 50% 35%, #ffe070, #d08a10); color: #3a1c00; animation: pulse .5s infinite alternate; }
+.op.ready span { text-shadow: none; }
+@keyframes pulse { from { box-shadow: 0 4px 0 #0007, 0 0 0 0 #ffd04080; } to { box-shadow: 0 4px 0 #0007, 0 0 0 12px #ffd04000; } }
+.op .ring { position: absolute; inset: -6px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(#ffe070 calc(var(--left, 0) * 360deg), transparent 0); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+.charge .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000a calc(var(--cd, 0) * 360deg), transparent 0); }
+.charge.cooling { filter: grayscale(.6); }
+
+/* Floating numbers and words. */
+#pops { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.pop { position: absolute; transform: translate(-50%, -50%); font-weight: 900; font-size: 18px; color: #fff;
+  text-shadow: 0 2px 0 #000, 0 0 6px #000; animation: pop .8s ease-out forwards; white-space: nowrap; }
+.pop.big { font-size: 24px; color: #ffe9a0; }
+.pop.gold { font-size: 32px; color: #ffc030; }
+.pop.hurt { color: #ff5a4a; font-size: 20px; }
+.pop.parry { color: #fff2a0; font-size: 26px; letter-spacing: .04em; animation-duration: .9s; }
+@keyframes pop {
+  0% { transform: translate(-50%, -50%) scale(.6); opacity: 0; }
+  15% { transform: translate(calc(-50% + var(--dx) * .3), -70%) scale(1.25); opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), -190%) scale(1); opacity: 0; }
+}
+
+#banner { position: fixed; left: 0; right: 0; top: 30%; text-align: center; font-size: 34px; font-weight: 900; letter-spacing: .06em;
+  color: #ffe0a0; text-shadow: 0 3px 0 #000, 0 0 18px #000; pointer-events: none; opacity: 0; }
+#banner.show { animation: banner 1.4s ease-out forwards; }
+@keyframes banner { 0% { opacity: 0; transform: scale(1.4); } 15% { opacity: 1; transform: scale(1); } 75% { opacity: 1; } 100% { opacity: 0; } }
+#fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .3s; }
+#fade.on { opacity: 1; }
+body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px #ff000080; animation: hurt .35s ease-out forwards; }
+@keyframes hurt { to { box-shadow: inset 0 0 90px #ff000000; } }
+
+#overlay { position: fixed; inset: 0; display: none; place-items: center; align-content: center; gap: 14px; background: #000b; text-align: center; padding: 20px; }
+#overlay.on { display: grid; }
+#overlay h1 { margin: 0; font-size: 34px; color: #ffe0a0; letter-spacing: .04em; }
+#overlay p { margin: 0; color: #cdbfa6; font-weight: 500; line-height: 1.5; }
+#overlay button { min-height: 52px; min-width: 180px; border-radius: 12px; border: 0; font: inherit; font-size: 18px; font-weight: 800;
+  color: #2a1400; background: linear-gradient(#ffd870, #d8901c); box-shadow: 0 4px 0 #6a3c00; }
+#overlay .help { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; text-align: left; font-size: 13px; color: #cdbfa6; font-weight: 500; max-width: 300px; }
+#overlay .help b { color: #ffe0a0; }
+#overlay .bar { width: 200px; height: 8px; border-radius: 4px; background: #2a2030; overflow: hidden; }
+#overlay .bar i { display: block; height: 100%; width: 0; background: #ffd870; transition: width .2s; }

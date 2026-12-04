@@ -1,0 +1,90 @@
+// Screen effects: sparks, slash arcs, ground rings, floating damage numbers and camera shake.
+import * as THREE from 'three';
+
+interface Spark { mesh: THREE.Mesh; vel: THREE.Vector3; life: number; max: number }
+interface Fade { mesh: THREE.Mesh; life: number; max: number; grow: number; opacity: number; spin?: number }
+
+export class Fx {
+  private sparks: Spark[] = [];
+  private fades: Fade[] = [];
+  private sparkGeo = new THREE.BoxGeometry(0.06, 0.06, 0.22);
+  private trauma = 0;
+  shake = new THREE.Vector3();
+
+  constructor(private scene: THREE.Scene, private camera: THREE.Camera, private layer: HTMLElement) {}
+
+  /** A burst of sparks flying away from a hit. */
+  sparksAt(pos: THREE.Vector3, dir: THREE.Vector3, count: number, colour = 0xfff0b0) {
+    for (let k = 0; k < count; k++) {
+      const m = new THREE.Mesh(this.sparkGeo, new THREE.MeshBasicMaterial({ color: colour, transparent: true }));
+      m.position.copy(pos);
+      const v = new THREE.Vector3(dir.x + (Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 1.2, dir.z + (Math.random() - 0.5) * 1.6).normalize().multiplyScalar(4 + Math.random() * 5);
+      m.lookAt(pos.clone().add(v));
+      this.scene.add(m);
+      const life = 0.18 + Math.random() * 0.18;
+      this.sparks.push({ mesh: m, vel: v, life, max: life });
+    }
+  }
+
+  /** The sword's sweep: a bright crescent in front of the warrior. */
+  slash(pos: THREE.Vector3, facing: number, arc: number, radius: number, colour = 0xffffff, tilt = 0) {
+    const geo = new THREE.RingGeometry(radius * 0.55, radius, 24, 1, -arc / 2, arc);
+    // RingGeometry lies in XY with angle 0 along +X: lay it flat, point its middle along +Z, then turn it to `facing`.
+    geo.rotateX(-Math.PI / 2); geo.rotateY(-Math.PI / 2);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+    mesh.position.set(pos.x, 0.9, pos.z);
+    mesh.rotation.order = 'YXZ';
+    mesh.rotation.y = facing;
+    mesh.rotation.z = tilt;
+    this.scene.add(mesh);
+    this.fades.push({ mesh, life: 0.16, max: 0.16, grow: 0.15, opacity: 0.75 });
+  }
+
+  /** A flat ring that grows and fades (impacts, parries, charges). */
+  ring(pos: THREE.Vector3, radius: number, colour: number, life = 0.35, width = 0.12, opacity = 0.9) {
+    const mesh = new THREE.Mesh(new THREE.RingGeometry(radius - width, radius, 40), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(pos.x, 0.05, pos.z);
+    this.scene.add(mesh);
+    this.fades.push({ mesh, life, max: life, grow: 1.4, opacity });
+  }
+
+  /** A floating number (or word) over a point in the world. */
+  text(pos: THREE.Vector3, label: string, cls: string) {
+    const v = pos.clone(); v.y += 1.9;
+    v.project(this.camera);
+    const el = document.createElement('div');
+    el.className = `pop ${cls}`;
+    el.textContent = label;
+    el.style.left = `${(v.x * 0.5 + 0.5) * 100}%`;
+    el.style.top = `${(-v.y * 0.5 + 0.5) * 100}%`;
+    el.style.setProperty('--dx', `${(Math.random() - 0.5) * 40}px`);
+    this.layer.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  /** Camera shake: trauma decays, and the shake is its square, so big hits jolt and small ones tick. */
+  kick(amount: number) { this.trauma = Math.min(1, this.trauma + amount); }
+
+  update(dt: number) {
+    for (const s of this.sparks) {
+      s.life -= dt;
+      s.vel.y -= 14 * dt;
+      s.mesh.position.addScaledVector(s.vel, dt);
+      (s.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, s.life / s.max);
+      if (s.life <= 0) { this.scene.remove(s.mesh); (s.mesh.material as THREE.Material).dispose(); }
+    }
+    this.sparks = this.sparks.filter(s => s.life > 0);
+    for (const f of this.fades) {
+      f.life -= dt;
+      const k = 1 - f.life / f.max;
+      f.mesh.scale.setScalar(1 + k * f.grow);
+      (f.mesh.material as THREE.MeshBasicMaterial).opacity = f.opacity * Math.max(0, 1 - k * k);
+      if (f.life <= 0) { this.scene.remove(f.mesh); f.mesh.geometry.dispose(); (f.mesh.material as THREE.Material).dispose(); }
+    }
+    this.fades = this.fades.filter(f => f.life > 0);
+    this.trauma = Math.max(0, this.trauma - dt * 1.8);
+    const a = this.trauma * this.trauma * 0.35, t = performance.now() / 1000;
+    this.shake.set(Math.sin(t * 61) * a, Math.sin(t * 47 + 1) * a * 0.6, Math.sin(t * 53 + 2) * a);
+  }
+}

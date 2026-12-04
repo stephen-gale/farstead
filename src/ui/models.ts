@@ -1,0 +1,115 @@
+// Loads the GLB models once, then hands out animated copies: each with its own mixer, clip actions and materials
+// (so one enemy can flash white without the others).
+import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+export type ModelKey = 'knight' | 'goblin' | 'minion' | 'brute' | 'blade' | 'axe';
+const KEYS: ModelKey[] = ['knight', 'goblin', 'minion', 'brute', 'blade', 'axe'];
+/** Height in metres each model is scaled to. */
+const HEIGHT: Partial<Record<ModelKey, number>> = { knight: 1.9, goblin: 1.05, minion: 1.8, brute: 2.4 };
+
+const loaded = new Map<ModelKey, GLTF>();
+
+export async function loadModels(base: string, onProgress?: (done: number, total: number) => void) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  let done = 0;
+  await Promise.all(KEYS.map(async k => {
+    const g = await loader.loadAsync(`${base}models/${k}.glb`);
+    loaded.set(k, g);
+    onProgress?.(++done, KEYS.length);
+  }));
+}
+
+export interface Figure {
+  root: THREE.Group; // positioned and turned by the game
+  body: THREE.Object3D; // the model, scaled
+  mixer: THREE.AnimationMixer;
+  actions: Record<string, THREE.AnimationAction>;
+  current: THREE.AnimationAction | null;
+  materials: THREE.MeshStandardMaterial[];
+}
+
+export function makeFigure(key: ModelKey): Figure {
+  const g = loaded.get(key)!;
+  const body = cloneSkinned(g.scene);
+  const materials: THREE.MeshStandardMaterial[] = [];
+  body.traverse(o => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    m.frustumCulled = false;
+    const list = (Array.isArray(m.material) ? m.material : [m.material]).map(x => {
+      const c = (x as THREE.MeshStandardMaterial).clone();
+      c.emissive = new THREE.Color(0, 0, 0);
+      materials.push(c);
+      return c;
+    });
+    m.material = Array.isArray(m.material) ? list : list[0];
+  });
+  // Scale to height and stand on the floor (measured on this copy, the same way the healer game does).
+  const want = HEIGHT[key];
+  const root = new THREE.Group();
+  if (want) {
+    const box = new THREE.Box3().setFromObject(body), tall = box.getSize(new THREE.Vector3()).y || 1;
+    body.scale.multiplyScalar(want / tall);
+    body.position.y = -box.min.y * want / tall;
+  }
+  root.add(body);
+  const mixer = new THREE.AnimationMixer(body);
+  const actions: Record<string, THREE.AnimationAction> = {};
+  for (const clip of g.animations) actions[clip.name] = mixer.clipAction(clip);
+  return { root, body, mixer, actions, current: null, materials };
+}
+
+/** A plain prop (a weapon) to hang on a hand bone. */
+export function makeProp(key: ModelKey): THREE.Object3D {
+  return loaded.get(key)!.scene.clone(true);
+}
+
+export function attach(f: Figure, bone: string, prop: THREE.Object3D) {
+  const b = f.body.getObjectByName(bone);
+  if (b) b.add(prop);
+}
+
+/** Crossfade to a looping clip (does nothing if it's already playing). */
+export function loop(f: Figure, name: string, fade = 0.15, timeScale = 1) {
+  const a = f.actions[name];
+  if (!a) return;
+  a.timeScale = timeScale;
+  if (f.current === a) return;
+  a.reset().setLoop(THREE.LoopRepeat, Infinity).fadeIn(fade).play();
+  f.current?.fadeOut(fade);
+  f.current = a;
+}
+
+/** Play a clip once and hold its last frame. */
+export function once(f: Figure, name: string, fade = 0.08, timeScale = 1) {
+  const a = f.actions[name];
+  if (!a) return;
+  a.reset().setLoop(THREE.LoopOnce, 1);
+  a.clampWhenFinished = true;
+  a.timeScale = timeScale;
+  a.fadeIn(fade).play();
+  if (f.current && f.current !== a) f.current.fadeOut(fade);
+  f.current = a;
+}
+
+/** Drive a clip by hand: the game sets exactly which frame shows, so animation matches the combat timing. */
+export function scrub(f: Figure, name: string, time: number, fade = 0.06) {
+  const a = f.actions[name];
+  if (!a) return;
+  if (f.current !== a) {
+    a.reset().setLoop(THREE.LoopOnce, 1);
+    a.clampWhenFinished = true;
+    a.fadeIn(fade).play();
+    f.current?.fadeOut(fade);
+    f.current = a;
+  }
+  a.timeScale = 0;
+  a.time = Math.min(time, a.getClip().duration - 0.001);
+}
+
+export function flash(f: Figure, amount: number, colour = 0xffffff) {
+  for (const m of f.materials) { m.emissive.setHex(colour); m.emissiveIntensity = amount; }
+}

@@ -1,0 +1,121 @@
+// The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
+// plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
+import { enterRoom, newGame, step } from './engine/sim';
+import { BLOCK, CHARGE, OVERPOWER, PLAYER, TICK } from './engine/tuning';
+import type { State } from './engine/types';
+import { unlockAudio } from './ui/audio';
+import { Controls } from './ui/input';
+import { loadModels } from './ui/models';
+import { View } from './ui/view';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const canvas = $<HTMLCanvasElement>('game');
+const overlay = $('overlay'), fade = $('fade'), banner = $('banner');
+const hpFill = $('hpfill'), hpText = $('hptext'), roomLabel = $('room');
+const bOp = $('b-overpower'), bCharge = $('b-charge');
+
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+declare global { interface Window { __game?: () => State; __set?: (fn: (s: State) => void) => void; __room?: (n: number) => void } }
+
+async function start() {
+  overlay.classList.add('on');
+  overlay.innerHTML = '<h1>Warrior</h1><div class="bar"><i id="load"></i></div>';
+  await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
+
+  const view = new View(canvas, $('pops'));
+  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: $('b-block'), charge: bCharge, overpower: bOp });
+  controls.onFirstTouch = unlockAudio;
+  const resize = () => view.resize(innerWidth, innerHeight);
+  addEventListener('resize', resize); resize();
+
+  let seed = (Date.now() % 100000) + 1;
+  let state = newGame(seed), prev = state;
+  let acc = 0, hitstop = 0, slowmo = 0, paused = true, transitioning = false;
+  view.reset(state);
+  if (location.hash.includes('autotest')) { window.__game = () => state; window.__set = fn => { fn(state); prev = state; }; window.__room = n => { state = enterRoom(state, n).state; prev = state; view.reset(state); }; }
+
+  const showBanner = (text: string) => { banner.textContent = text; banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); };
+
+  const help = `<div class="help">
+      <b>Move</b><span>Drag anywhere on the left</span>
+      <b>Strike</b><span>Tap or hold for a three-hit combo</span>
+      <b>Charge</b><span>Rush the nearest enemy and stun them</span>
+      <b>Block</b><span>Hold to block. Press it just as a hit lands to <b>parry</b></span>
+      <b>Overpower</b><span>Lights up after a parry: a huge hit</span>
+    </div>`;
+  overlay.innerHTML = `<h1>Warrior</h1>${help}<button id="go">Fight</button>`;
+  $('go').addEventListener('click', () => { unlockAudio(); overlay.classList.remove('on'); paused = false; showBanner('Room 1'); });
+
+  const nextRoom = () => {
+    transitioning = true;
+    fade.classList.add('on');
+    setTimeout(() => {
+      // A breather between rooms: a quarter of your health back.
+      state = enterRoom(state, state.room + 1, Math.min(PLAYER.hp, state.player.hp + 25)).state; prev = state;
+      view.reset(state);
+      fade.classList.remove('on');
+      showBanner(`Room ${state.room + 1}`);
+      transitioning = false;
+    }, 320);
+  };
+
+  const died = () => {
+    setTimeout(() => {
+      paused = true;
+      overlay.innerHTML = `<h1>You fell</h1><p>You reached room ${state.room + 1}.</p><button id="again">Try again</button>`;
+      overlay.classList.add('on');
+      $('again').addEventListener('click', () => {
+        seed++; state = newGame(seed); prev = state; view.reset(state);
+        overlay.classList.remove('on'); paused = false; showBanner('Room 1');
+      });
+    }, 1400);
+  };
+
+  let last = performance.now();
+  const frame = (now: number) => {
+    const realDt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    let animDt = 0;
+    if (!paused && !transitioning) {
+      if (hitstop > 0) hitstop -= realDt;
+      else {
+        const scale = slowmo > 0 ? BLOCK.slowmoScale : 1;
+        slowmo = Math.max(0, slowmo - realDt);
+        acc += realDt * scale; animDt = realDt * scale;
+        while (acc >= TICK) {
+          prev = state;
+          const r = step(state, controls.read());
+          state = r.state;
+          acc -= TICK;
+          view.impacts(prev, state);
+          const fx = view.handle(r.events, state);
+          if (fx.slowmo) slowmo = BLOCK.slowmo;
+          for (const e of r.events) {
+            if (e.type === 'exit') nextRoom();
+            if (e.type === 'die') died();
+            if (e.type === 'hurt') { document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt'); }
+            if (e.type === 'clear') showBanner('Cleared!');
+          }
+          if (fx.hitstop > 0) { hitstop = fx.hitstop; acc = Math.min(acc, TICK * 0.5); break; }
+          if (transitioning) break;
+        }
+      }
+    }
+    view.render(prev, state, Math.min(1, acc / TICK), animDt, realDt);
+    // HUD.
+    const p = state.player, hp = Math.max(0, p.hp);
+    hpFill.style.width = `${hp}%`; hpText.textContent = String(Math.ceil(hp));
+    hpFill.parentElement!.classList.toggle('low', hp < 30);
+    roomLabel.textContent = `Room ${state.room + 1}`;
+    bCharge.style.setProperty('--cd', String(p.chargeCd / CHARGE.cooldown));
+    bCharge.classList.toggle('cooling', p.chargeCd > 0);
+    bOp.classList.toggle('ready', p.overpowerT > 0);
+    bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+void start();

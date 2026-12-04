@@ -1,0 +1,22 @@
+# Working on warrior
+
+A mobile 3D hack-and-slash prototype: clear each room of enemies to open the door to the next (Archero-style), as a
+warrior with Strike, Charge, Block (parry) and Overpower. Uses the models from Dungeon Healer (`stephen-gale/healer`).
+Design and tuning notes: `docs/design.md`.
+
+- Merge changes to `main` straight away unless Steve says otherwise. Pushing to `main` deploys to GitHub Pages
+  (`.github/workflows/deploy.yml`, tests must pass).
+- Keep the engine (`src/engine`) pure: no DOM, no timing, no `Math.random`. `step(state, input)` advances one fixed
+  60 Hz tick and returns the new state plus `GameEvent`s; the UI (`src/ui`, `src/main.ts`) turns events into
+  animation, sound, haptics and screen effects. New mechanics = new event types plus how the UI shows them.
+- All randomness goes through the seeded generator in `src/engine/rng.ts`, kept in the state.
+- Every number that shapes the feel lives in `src/engine/tuning.ts`. Attack animations are scrubbed to the combat
+  timings (`clipFrom` / `clipImpact` / `clipTo`), so changing a wind-up never desyncs the animation.
+- Feel first: hits need hit-stop, flash, sparks, sound, shake and a buzz; enemy attacks need a readable wind-up.
+- Steve plays on an Android phone in portrait: design for 393 × 744 first, tap targets at least 44 px, controls under
+  the thumbs (joystick left, buttons right).
+- Run `npm test` before shipping, and check visual changes with `npm run shot` (builds, plays a few seconds headlessly
+  at 393 × 744, screenshots into `shots/`). `#autotest` in the URL exposes `__game()`, `__set(fn)` and `__room(n)`.
+- 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (KayKit Adventurers and
+  Skeletons on GitHub, Quaternius raw files on the healer repo's `models` branch). Keep every pack collected.
+- Uses UK English.

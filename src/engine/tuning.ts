@@ -1,0 +1,87 @@
+// Every number that shapes how combat feels, in one place. Distances in metres, times in seconds.
+
+export const TICK = 1 / 60;
+
+export const ARENA = { halfW: 5, halfD: 8 };
+
+export const PLAYER = {
+  radius: 0.45,
+  hp: 100,
+  speed: 5.6,
+  accel: 45, // reach full speed in ~0.12 s
+  decel: 60,
+  turn: 20, // radians per second towards where you're going
+  blockSpeed: 0.4, // fraction of speed while blocking
+  hurtInvuln: 0.35,
+};
+
+/** One swing of a combo: wind-up, the frames that hit, recovery. Input during recovery chains the next swing. */
+export interface Swing { windup: number; active: number; recover: number; damage: number; range: number; arc: number; lunge: number; knock: number; hitstop: number; clip: string; clipFrom: number; clipImpact: number; clipTo: number }
+
+export const COMBO: Swing[] = [
+  { windup: 0.1, active: 0.06, recover: 0.2, damage: 10, range: 1.9, arc: 2.0, lunge: 1.1, knock: 2.5, hitstop: 0.05, clip: '1H_Melee_Attack_Slice_Diagonal', clipFrom: 0.2, clipImpact: 0.42, clipTo: 0.85 },
+  { windup: 0.1, active: 0.06, recover: 0.2, damage: 10, range: 1.9, arc: 2.2, lunge: 1.1, knock: 2.5, hitstop: 0.05, clip: '1H_Melee_Attack_Slice_Horizontal', clipFrom: 0.25, clipImpact: 0.45, clipTo: 0.9 },
+  { windup: 0.14, active: 0.08, recover: 0.32, damage: 18, range: 2.1, arc: 1.6, lunge: 1.5, knock: 6, hitstop: 0.09, clip: '1H_Melee_Attack_Chop', clipFrom: 0.2, clipImpact: 0.5, clipTo: 1.0 },
+];
+/** How long after a swing's recovery a tap still continues the combo. */
+export const COMBO_GRACE = 0.25;
+/** Auto-aim: the nearest enemy within this range, favouring the one you're pushing towards. */
+export const AIM_RANGE = 4.5;
+
+export const CHARGE = {
+  cooldown: 5,
+  range: 9, // finds a target this far away
+  speed: 24,
+  noTargetDist: 4,
+  maxTime: 0.5,
+  damage: 12,
+  stun: 1.1,
+  splash: 1.6, // radius around the impact
+  knock: 5,
+  hitstop: 0.08,
+  recover: 0.2,
+};
+
+export const BLOCK = {
+  arc: 2.6, // radians in front of you
+  reduce: 0.8, // damage blocked
+  parryWindow: 0.2, // a hit landing this soon after you start blocking is parried
+  parryStagger: 1.4,
+  slowmo: 0.3, // seconds of slow motion on a parry
+  slowmoScale: 0.3,
+};
+
+export const OVERPOWER = {
+  window: 2.5, // seconds after a parry
+  lunge: 3,
+  windup: 0.12, active: 0.08, recover: 0.35,
+  damage: 50,
+  range: 2.4, arc: 2.0,
+  knock: 9,
+  hitstop: 0.14,
+  clip: '1H_Melee_Attack_Stab', clipFrom: 0.35, clipImpact: 0.75, clipTo: 1.35,
+};
+
+export type EnemyType = 'goblin' | 'minion' | 'brute';
+
+export interface EnemyDef {
+  hp: number; radius: number; speed: number;
+  windup: number; active: number; recover: number; cooldown: number;
+  reach: number; damage: number; arc: number;
+  /** Heavy enemies shrug off normal hits mid-swing; only a parry or a charge stops them. */
+  poise: boolean;
+  knockScale: number;
+  spawn: number; // seconds to rise from the ground
+  hurt: number; // flinch time
+  clipAttack: string; clipFrom: number; clipImpact: number; clipTo: number;
+}
+
+export const ENEMIES: Record<EnemyType, EnemyDef> = {
+  goblin: { hp: 28, radius: 0.4, speed: 3.6, windup: 0.5, active: 0.08, recover: 0.5, cooldown: 1.0, reach: 1.25, damage: 6, arc: 1.6, poise: false, knockScale: 1.2, spawn: 0.5, hurt: 0.35, clipAttack: 'SwordSlash', clipFrom: 0.1, clipImpact: 0.5, clipTo: 1.0 },
+  minion: { hp: 40, radius: 0.42, speed: 2.7, windup: 0.6, active: 0.08, recover: 0.5, cooldown: 1.3, reach: 1.4, damage: 9, arc: 1.6, poise: false, knockScale: 1, spawn: 1.6, hurt: 0.4, clipAttack: '1H_Melee_Attack_Slice_Diagonal', clipFrom: 0.1, clipImpact: 0.45, clipTo: 1.0 },
+  brute: { hp: 130, radius: 0.6, speed: 2.1, windup: 0.95, active: 0.1, recover: 0.8, cooldown: 1.8, reach: 2.0, damage: 24, arc: 1.4, poise: true, knockScale: 0.3, spawn: 1.6, hurt: 0.25, clipAttack: '1H_Melee_Attack_Jump_Chop', clipFrom: 0.15, clipImpact: 0.8, clipTo: 1.33 },
+};
+
+/** At most this many enemies swing at you at once; the rest circle, waiting their turn. */
+export const ATTACKERS = 3;
+export const CIRCLE_DIST = 2.8;

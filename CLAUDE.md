@@ -15,8 +15,8 @@ Design and tuning notes: `docs/design.md`.
   timings (`clipFrom` / `clipImpact` / `clipTo`), so changing a wind-up never desyncs the animation.
 - Feel first: hits need hit-stop, flash, sparks, sound, shake and a buzz; enemy attacks need a readable wind-up.
 - Steve plays on an Android phone in portrait, one-handed: design for 393 × 744 first, tap targets at least 44 px,
-  every control reachable by one thumb: a Diablo Immortal-style cluster at the bottom centre (big Strike, ability slots
-  round it, positions in `src/ui/layout.ts`, chosen in Pause → Abilities); drag above it to move.
+  every control reachable by one thumb: a Diablo Immortal-style cluster in the bottom-right corner (big Strike, ability
+  slots round it, positions in `src/ui/layout.ts`, chosen in Pause → Abilities); drag above it to move.
 - Run `npm test` before shipping, and check visual changes with `npm run shot` (builds, plays a few seconds headlessly
   at 393 × 744, screenshots into `shots/`). `#autotest` in the URL exposes `__game()`, `__set(fn)` and `__room(n)`.
 - 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (KayKit Adventurers and

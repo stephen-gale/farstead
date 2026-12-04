@@ -1,5 +1,5 @@
-// The button cluster, Diablo Immortal style: a big Strike in the middle of the cluster, ability slots in an arc round
-// its top. Which ability sits in which slot is the player's choice (Pause → Abilities), saved in the browser.
+// The button cluster, Diablo Immortal style: a big Strike in the bottom-right corner, ability slots in an arc round
+// it. Which ability sits in which slot is the player's choice (Pause → Abilities), saved in the browser.
 
 export type Ability = 'block' | 'charge' | 'overpower';
 export const ICONS: Record<Ability | 'strike', string> = {
@@ -14,13 +14,14 @@ export const ABILITIES: { id: Ability; name: string; note: string }[] = [
   { id: 'overpower', name: 'Overpower', note: 'After a parry' },
 ];
 
-/** Slot centres in px from the cluster's bottom-left corner (the cluster is 300 × 214). Strike sits at (150, 70),
- *  104 px across; the four 70 px slots sit 104 px from its centre, at 180°, 128°, 52° and 0°. */
-export const CLUSTER = { w: 300, h: 214 };
-export const STRIKE = { x: 150, y: 70, size: 104 };
-export const SLOTS = [180, 128, 52, 0].map(deg => ({
-  x: Math.round(STRIKE.x + Math.cos(deg * Math.PI / 180) * 104),
-  y: Math.round(STRIKE.y + Math.sin(deg * Math.PI / 180) * 104),
+/** Diablo Immortal's corner: the cluster sits in the bottom-right corner (270 × 236), Strike big in the corner and the
+ *  four 70 px slots in an arc round its upper left, 118 px from its centre at 195°, 155°, 115° and 75° (40° apart, so
+ *  neighbouring slots clear each other). Positions are centres in px from the cluster's bottom-left corner. */
+export const CLUSTER = { w: 270, h: 236 };
+export const STRIKE = { x: 192, y: 80, size: 104 };
+export const SLOTS = [195, 155, 115, 75].map(deg => ({
+  x: Math.round(STRIKE.x + Math.cos(deg * Math.PI / 180) * 118),
+  y: Math.round(STRIKE.y + Math.sin(deg * Math.PI / 180) * 118),
 }));
 export const SLOT_SIZE = 70;
 

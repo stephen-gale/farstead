@@ -2,7 +2,7 @@
 
 export const TICK = 1 / 60;
 
-export const ARENA = { halfW: 5, halfD: 8 };
+export const ARENA = { halfW: 6.5, halfD: 10 };
 
 export const PLAYER = {
   radius: 0.45,

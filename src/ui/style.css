@@ -25,9 +25,9 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
 #stick.on { opacity: 1; }
 #knob { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: #ffffff40; border: 2px solid #ffffff70; }
 
-/* Buttons: one row at the bottom centre for either thumb: Charge, Block, Strike, Overpower. */
-#buttons { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 14px);
-  width: 300px; height: 214px; pointer-events: none; }
+/* Buttons: Diablo Immortal's bottom-right cluster (positions in src/ui/layout.ts). */
+#buttons { position: fixed; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 10px);
+  width: 270px; height: 236px; pointer-events: none; }
 /* Each button's left/bottom is its centre (src/ui/layout.ts). */
 #buttons .btn, .editor .slot, .empty-slot { position: absolute; transform: translate(-50%, 50%); }
 #buttons .btn.down { transform: translate(-50%, 50%) translateY(3px) scale(.96); }
@@ -95,7 +95,7 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 #overlay .bar i { display: block; height: 100%; width: 0; background: #ffd870; transition: width .2s; }
 
 /* Abilities (from Pause): the same cluster; tap a slot, then pick what goes in it. */
-.editor { position: relative; width: 300px; height: 214px; margin: 6px auto 0; }
+.editor { position: relative; width: 270px; height: 236px; margin: 6px auto 0; }
 .editor .slot { width: 70px; height: 70px; border-radius: 50%; cursor: pointer; border: 3px solid #0006; color: #fff; display: grid; place-items: center; align-content: center; gap: 1px; padding: 0;
   min-width: 0; min-height: 0; font: inherit; box-shadow: 0 4px 0 #0007; }
 .editor .slot svg { width: 44%; height: 44%; fill: currentColor; }

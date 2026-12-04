@@ -8,8 +8,8 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 ## Controls (one thumb)
 - The warrior only moves and attacks when you tell him to.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb).
-- **Buttons (Diablo Immortal style):** a cluster at the bottom centre: a big Strike in the middle and four ability
-  slots in an arc round its top (left, upper-left, upper-right, right). Overpower is dim until a parry opens it, with a
+- **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
+  ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
   draining ring. Default: Block left, Overpower upper-left, Charge upper-right, right slot empty.
 - **Abilities** (Pause → Abilities): the cluster as it appears in play; tap a slot, then pick Block, Charge, Overpower
   or Empty. Moving an ability into a taken slot swaps the two. Saved in the browser (`warrior-slots`).
@@ -33,6 +33,9 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 - Every enemy attack also shows a red wedge on the floor (where it will land) that fills as the wind-up runs.
 
 ## Feel
+- A swoosh trails every swing: a ribbon traced by the blade over the last 0.14 s, warm white with a faint ember-orange
+  edge (hotter on the combo finisher and Overpower). Kept subtle because it's the basic attack.
+- Camera far back and high, so characters are small on screen as in Diablo Immortal; the room is 13 × 20 m.
 - Hit-stop: 50 ms on light hits, 90 on the combo finisher, 80 on charge, 140 on Overpower.
 - Enemy flash, sparks, damage numbers, a slash arc on every swing, camera shake (trauma²), Android vibration.
 - Fixed 60 Hz simulation with interpolated rendering, so movement stays smooth on 90/120 Hz screens.
@@ -59,6 +62,7 @@ game's own-names rule.
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | Like Diablo Immortal: the cluster sits bottom right, characters are small on screen (camera pulled back, bigger room), and swings leave a subtle fiery swoosh. |
 | 2026-12-04 | Controls follow Diablo Immortal: a big Strike in the middle with ability slots round it; Pause → Abilities chooses which ability goes in which slot. |
 | 2026-12-04 | The warrior doesn't move or attack on his own: Strike is back as a held button (auto-aimed). Pause button; the start screen is just Start run, no how-to-play. Icon: the knight's sword with an extremely thick blade. |
 | 2026-12-04 | One-handed, portrait, not twitchy; the grind is the game (like WoW), kept enticing. The warrior auto-fights (no Strike button), moving is optional, Charge auto-targets, Block works from any side and turns you to face the hit, and a ring-and-NOW cue on Block (plus a "!" over the attacker) shows when to press it. |

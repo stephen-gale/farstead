@@ -6,6 +6,7 @@ import type { Enemy, GameEvent, State } from '../engine/types';
 import { buzz, sfx } from './audio';
 import { Fx } from './fx';
 import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure } from './models';
+import { SwordTrail } from './trail';
 import { buildWorld, type World } from './world';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -44,6 +45,7 @@ export class View {
   private cheer = false;
   private dead = false;
   private bang: THREE.Sprite;
+  private trail: SwordTrail;
   private time = 0;
 
   constructor(canvas: HTMLCanvasElement, popLayer: HTMLElement) {
@@ -53,7 +55,7 @@ export class View {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.3;
     this.scene.background = new THREE.Color(0x0b0910);
-    this.scene.fog = new THREE.Fog(0x0b0910, 18, 34);
+    this.scene.fog = new THREE.Fog(0x0b0910, 26, 48);
     this.scene.add(new THREE.HemisphereLight(0xc8c0e0, 0x302838, 2.3));
     const sun = new THREE.DirectionalLight(0xfff0e0, 1.6);
     sun.position.set(-4, 10, 6);
@@ -64,6 +66,8 @@ export class View {
     this.scene.add(this.player.root);
     this.playerShadow = this.blob(0.55);
     loop(this.player, 'Idle');
+    this.trail = new SwordTrail(this.player.body.getObjectByName('1H_Sword')!);
+    this.scene.add(this.trail.mesh);
     // The "!" over whoever is about to hit you (red while it winds up, gold inside the parry window).
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d')!;
@@ -104,7 +108,7 @@ export class View {
     this.enemies.clear();
     this.cheer = false; this.dead = false;
     loop(this.player, 'Idle', 0);
-    this.camPos.set(s.player.pos.x * 0.25, 0, Math.min(ARENA.halfD - 4.5, s.player.pos.z));
+    this.camPos.set(s.player.pos.x * 0.4, 0, Math.min(ARENA.halfD - 5.5, s.player.pos.z));
   }
 
   private removeEnemy(v: EnemyView) {
@@ -165,6 +169,12 @@ export class View {
     this.playerShadow.position.set(px, 0.015, pz);
     this.animatePlayer(cur);
     this.player.mixer.update(dt);
+    // The swoosh follows the blade from just before the hit through the follow-through.
+    const a = p1.action;
+    const sw = a.kind === 'swing' ? COMBO[a.step] : null;
+    const swinging = sw && a.kind === 'swing' ? a.t > sw.windup * 0.4 && a.t < sw.windup + sw.active + sw.recover * 0.45
+      : a.kind === 'overpower' ? a.t > OVERPOWER.windup * 0.4 && a.t < OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover * 0.4 : false;
+    this.trail.update(realDt, swinging, a.kind === 'overpower' ? 1 : a.kind === 'swing' && a.step === 2 ? 0.35 : 0);
     this.playerFlash = Math.max(0, this.playerFlash - realDt);
     flash(this.player, this.playerFlash > 0 ? 0.9 : 0, 0xff2020);
 
@@ -262,14 +272,14 @@ export class View {
 
   private updateCamera(px: number, pz: number, dt: number) {
     // Follow the warrior, eased, and stop at the walls so the room stays framed.
-    const tx = px * 0.25;
-    const tz = Math.max(-ARENA.halfD + 4.5, Math.min(ARENA.halfD - 4.5, pz));
+    const tx = px * 0.4;
+    const tz = Math.max(-ARENA.halfD + 5.5, Math.min(ARENA.halfD - 5.5, pz));
     const k = 1 - Math.exp(-dt * 7);
     this.camPos.x += (tx - this.camPos.x) * k;
     this.camPos.z += (tz - this.camPos.z) * k;
     const s = this.fx.shake;
-    // About 50° down and far enough back to see the room's width on a portrait phone.
-    this.camera.position.set(this.camPos.x + s.x, 16.5 + s.y, this.camPos.z + 14 + s.z);
+    // About 50° down and far back, so characters are small on screen as in Diablo Immortal.
+    this.camera.position.set(this.camPos.x + s.x, 22.5 + s.y, this.camPos.z + 19 + s.z);
     this.camera.lookAt(this.camPos.x + s.x * 0.5, 0, this.camPos.z - 0.8);
   }
 
@@ -320,16 +330,9 @@ export class View {
     return { hitstop, slowmo };
   }
 
-  /** The sword's sweep, drawn the moment a swing lands, whether or not it hits anything. */
+  /** Overpower's shockwave the moment it lands (the sword trail covers every swing). */
   impacts(prev: State, cur: State) {
     const a = cur.player.action, b = prev.player.action, pos = new THREE.Vector3(cur.player.pos.x, 0, cur.player.pos.z);
-    if (a.kind === 'swing' && a.hit && !(b.kind === 'swing' && b.step === a.step && b.hit)) {
-      const sw = COMBO[a.step];
-      this.fx.slash(pos, cur.player.facing, sw.arc, sw.range + 0.3, a.step === 2 ? 0xfff0b0 : 0xffffff, a.step === 1 ? 0.3 : a.step === 0 ? -0.3 : 0);
-    }
-    if (a.kind === 'overpower' && a.hit && !(b.kind === 'overpower' && b.hit)) {
-      this.fx.slash(pos, cur.player.facing, OVERPOWER.arc, OVERPOWER.range + 0.4, 0xffc040, 0);
-      this.fx.ring(pos, 1.5, 0xffc040, 0.35, 0.16);
-    }
+    if (a.kind === 'overpower' && a.hit && !(b.kind === 'overpower' && b.hit)) this.fx.ring(pos, 1.5, 0xffc040, 0.35, 0.16);
   }
 }

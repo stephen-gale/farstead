@@ -17,7 +17,7 @@ Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve'
 - Feel first: hits need hit-stop, flash, sparks, sound, shake and a buzz; enemy attacks need a readable wind-up.
 - Steve plays on an Android phone in portrait, one-handed: design for 393 × 744 first, tap targets at least 44 px,
   every control reachable by one thumb: a Diablo Immortal-style cluster in the bottom-right corner (big Strike, ability
-  slots round it, positions in `src/ui/layout.ts`, chosen in Pause → Abilities); drag above it to move.
+  slots round it, positions in `src/ui/layout.ts`); drag above it to move.
 - Run `npm test` before shipping, and check visual changes with `npm run shot` (builds, plays a few seconds headlessly
   at 393 × 744, screenshots into `shots/`). `#autotest` in the URL exposes `__game()`, `__set(fn)` and `__tp(x, z)`.
 - Keep `docs/mechanics.md` in step with the engine: every change to abilities, upgrades, enemies, camps, the rift or

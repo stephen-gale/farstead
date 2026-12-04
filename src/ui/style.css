@@ -41,7 +41,7 @@ html, body { margin: 0; height: 100%; background: #0b0910; overflow: hidden; col
 #buttons { position: fixed; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 10px);
   width: 270px; height: 236px; pointer-events: none; }
 /* Each button's left/bottom is its centre (src/ui/layout.ts). */
-#buttons .btn, .editor .slot, .empty-slot { position: absolute; transform: translate(-50%, 50%); }
+#buttons .btn, .empty-slot { position: absolute; transform: translate(-50%, 50%); }
 #buttons .btn.down { transform: translate(-50%, 50%) translateY(3px) scale(.96); }
 .empty-slot { position: absolute; width: 70px; height: 70px; transform: translate(-50%, 50%); border-radius: 50%; border: 2px dashed #ffffff25; pointer-events: none; }
 .btn { position: relative; border-radius: 50%; border: 3px solid #0006; color: #fff; pointer-events: auto; padding: 0; flex: none;
@@ -106,20 +106,6 @@ body.hurt::after { content: ""; position: fixed; inset: 0; pointer-events: none;
 #overlay .bar { width: 200px; height: 8px; border-radius: 4px; background: #2a2030; overflow: hidden; }
 #overlay .bar i { display: block; height: 100%; width: 0; background: #ffd870; transition: width .2s; }
 
-/* Abilities (from Pause): the same cluster; tap a slot, then pick what goes in it. */
-.editor { position: relative; width: 270px; height: 236px; margin: 6px auto 0; }
-.editor .slot { width: 70px; height: 70px; border-radius: 50%; cursor: pointer; border: 3px solid #0006; color: #fff; display: grid; place-items: center; align-content: center; gap: 1px; padding: 0;
-  min-width: 0; min-height: 0; font: inherit; box-shadow: 0 4px 0 #0007; }
-.editor .slot svg { width: 44%; height: 44%; fill: currentColor; }
-.editor .slot span { font-size: 10px; }
-.editor .slot.empty { background: #2a2230; border: 2px dashed #ffffff40; box-shadow: none; color: #ffffff60; }
-.editor .slot.sel { outline: 3px solid #ffe070; outline-offset: 3px; }
-.editor .slot.strike { width: 104px; height: 104px; opacity: .6; }
-.picks { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-#overlay .picks button { min-width: 0; min-height: 48px; padding: 0 12px; font-size: 14px; display: flex; align-items: center; gap: 6px; background: #3a3040; color: #f4ecdc; box-shadow: 0 3px 0 #1a1420; }
-#overlay .picks button svg { width: 20px; height: 20px; fill: currentColor; }
-#overlay .picks button.on { background: linear-gradient(#ffd870, #d8901c); color: #2a1400; box-shadow: 0 3px 0 #6a3c00; }
-.editor .op { animation: none; }
 
 /* Strike as the movement wheel: dragging it slides its face towards your thumb, with a ring round the edge. */
 #buttons .strike svg, #buttons .strike span { transform: translate(var(--wx, 0), var(--wy, 0)); transition: transform .06s; }

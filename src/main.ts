@@ -9,7 +9,7 @@ import { formatTime, getStats, saveStats, track, trackPerk, trackRunEnd, trackRu
 import type { State } from './engine/types';
 import { buzz, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ABILITIES, ICONS, MAGE_ICONS, NAMES, SLOTS, STRIKE, assign, loadLayout, saveLayout, type Ability } from './ui/layout';
+import { ABILITIES, DEFAULT_LAYOUT, ICONS, MAGE_ICONS, NAMES, SLOTS, STRIKE, type Ability } from './ui/layout';
 import { loadModels } from './ui/models';
 import { View } from './ui/view';
 
@@ -35,7 +35,7 @@ function dressButtons(c: ClassId) {
 dressButtons(cls);
 let blockLabel = $('blocklabel');
 const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`; el.style.bottom = `${y}px`; };
-let layout = loadLayout();
+const layout = DEFAULT_LAYOUT;
 function placeButtons() {
   at(bStrike, STRIKE.x, STRIKE.y);
   const cluster = $('buttons');
@@ -126,30 +126,10 @@ async function start() {
     pauseMenu();
   });
   function pauseMenu() {
-    overlay.innerHTML = '<h1>Paused</h1><button id="resume">Resume</button><button id="abilities" class="alt">Abilities</button><button id="quit" class="alt">Quit run</button>';
+    overlay.innerHTML = '<h1>Paused</h1><button id="resume">Resume</button><button id="quit" class="alt">Quit run</button>';
     overlay.classList.add('on');
     $('resume').addEventListener('click', () => { overlay.classList.remove('on'); paused = false; last = performance.now(); });
-    $('abilities').addEventListener('click', () => abilitiesScreen(0));
     $('quit').addEventListener('click', () => { trackRunEnd(state, runTime, false); title(); });
-  }
-  // Abilities: the cluster as it appears in play. Tap a slot, then pick what goes in it.
-  function abilitiesScreen(sel: number) {
-    const slotHtml = (a: Ability | null, i: number) => {
-      const p = SLOTS[i], style = `left:${p.x}px;bottom:${p.y}px`;
-      const klass = a ? `slot btn ${a === 'block' ? 'block' : a === 'charge' ? 'charge' : 'op ready'}` : 'slot empty';
-      return `<div role="button" tabindex="0" class="${klass}${i === sel ? ' sel' : ''}" data-slot="${i}" style="${style}">${a ? `${iconFor(state.cls, a)}<span>${NAMES[state.cls][a]}</span>` : '<span>Empty</span>'}</div>`;
-    };
-    const current = layout[sel];
-    overlay.innerHTML = `<h1>Abilities</h1>
-      <div class="editor"><div class="slot btn strike" style="left:${STRIKE.x}px;bottom:${STRIKE.y}px">${iconFor(state.cls, 'strike')}<span>${NAMES[state.cls].strike}</span></div>${layout.map(slotHtml).join('')}</div>
-      <div class="picks">${ABILITIES.map(a => `<button data-pick="${a.id}" class="${current === a.id ? 'on' : ''}">${iconFor(state.cls, a.id)}${NAMES[state.cls][a.id]}</button>`).join('')}<button data-pick="" class="${current ? '' : 'on'}">Empty</button></div>
-      <button id="back">Done</button>`;
-    overlay.querySelectorAll<HTMLElement>('[data-slot]').forEach(b => b.addEventListener('click', () => abilitiesScreen(Number(b.dataset.slot))));
-    overlay.querySelectorAll<HTMLElement>('[data-pick]').forEach(b => b.addEventListener('click', () => {
-      layout = assign(layout, sel, (b.dataset.pick || null) as Ability | null);
-      saveLayout(layout); placeButtons(); abilitiesScreen(sel);
-    }));
-    $('back').addEventListener('click', pauseMenu);
   }
   // Pause by itself when the app goes to the background.
   document.addEventListener('visibilitychange', () => { saveStats(); if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });

@@ -11,9 +11,7 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
   ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
   draining ring. Default: Block left, Overpower upper-left, Charge upper-right, right slot empty.
-- **Abilities** (Pause → Abilities): the cluster as it appears in play; tap a slot, then pick Block, Charge, Overpower
-  or Empty. Moving an ability into a taken slot swaps the two. Saved in the browser (`warrior-slots`).
-- **Pause** at the top right (Resume, Abilities, Quit run); the game also pauses when the app goes to the background.
+- **Pause** at the top right (Resume, Quit run); the game also pauses when the app goes to the background.
 - The start screen is just the title and **Start run** (no how-to-play screen).
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
@@ -57,6 +55,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 | Date | Decision |
 |---|---|
 | 2026-12-04 | Build a one-room-at-a-time prototype first to judge the feel on Steve's phone before designing the rest. |
+| 2026-12-04 | No Abilities menu: the buttons have fixed places (Block, Overpower and Charge round Strike, one slot free). |
 | 2026-12-04 | Dragging the Frost Bolt button only walks (it was casting non-stop while you moved). |
 | 2026-12-04 | Spamming Block (or Arcane Shield) parries and reflects: every press opens the parry window, held or not. |
 | 2026-12-04 | Levels take twice the XP (80 + 60 per level after). |

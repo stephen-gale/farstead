@@ -1,5 +1,5 @@
 // The button cluster, Diablo Immortal style: a big Strike in the bottom-right corner, ability slots in an arc round
-// it. Which ability sits in which slot is the player's choice (Pause → Abilities), saved in the browser.
+// it.
 
 export type Ability = 'block' | 'charge' | 'overpower';
 import type { ClassId } from '../engine/tuning';
@@ -37,33 +37,5 @@ export const SLOTS = [195, 155, 115, 75].map(deg => ({
 }));
 export const SLOT_SIZE = 70;
 
-export type Layout = (Ability | null)[];
-const KEY = 'warrior-slots';
-export const DEFAULT_LAYOUT: Layout = ['block', 'overpower', 'charge', null];
-
-export function loadLayout(): Layout {
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (Array.isArray(raw) && raw.length === SLOTS.length) {
-      const seen = new Set<string>();
-      const ok = raw.map((a: unknown) => (typeof a === 'string' && ABILITIES.some(x => x.id === a) && !seen.has(a) && seen.add(a) ? a as Ability : null));
-      // Any ability missing from the saved layout goes into the first empty slot.
-      for (const a of ABILITIES) if (!ok.includes(a.id)) { const i = ok.indexOf(null); if (i >= 0) ok[i] = a.id; }
-      return ok;
-    }
-  } catch { /* storage unavailable */ }
-  return [...DEFAULT_LAYOUT];
-}
-
-export function saveLayout(l: Layout) {
-  try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* storage unavailable */ }
-}
-
-/** Put an ability (or nothing) in a slot; if it was in another slot, whatever was here moves there. */
-export function assign(l: Layout, slot: number, ability: Ability | null): Layout {
-  const out = [...l];
-  const from = ability ? out.indexOf(ability) : -1;
-  if (from >= 0) out[from] = out[slot];
-  out[slot] = ability;
-  return out;
-}
+/** Which ability sits in which slot (the fourth is free for a future ability). */
+export const DEFAULT_LAYOUT: (Ability | null)[] = ['block', 'overpower', 'charge', null];

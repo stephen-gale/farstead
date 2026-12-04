@@ -1,16 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAYOUT, SLOTS, SLOT_SIZE, STRIKE, CLUSTER, assign, loadLayout } from './layout';
+import { DEFAULT_LAYOUT, SLOTS, SLOT_SIZE, STRIKE, CLUSTER } from './layout';
 
 describe('ability layout', () => {
-  it('starts with every ability in a slot and one slot free', () => {
-    expect(loadLayout()).toEqual(DEFAULT_LAYOUT);
+  it('every ability has a slot, with one slot free', () => {
     expect(DEFAULT_LAYOUT.filter(Boolean).sort()).toEqual(['block', 'charge', 'overpower']);
-  });
-
-  it('moving an ability into a taken slot swaps the two', () => {
-    expect(assign(['block', 'overpower', 'charge', null], 3, 'block')).toEqual([null, 'overpower', 'charge', 'block']);
-    expect(assign(['block', 'overpower', 'charge', null], 0, 'charge')).toEqual(['charge', 'overpower', 'block', null]);
-    expect(assign(['block', 'overpower', 'charge', null], 1, null)).toEqual(['block', null, 'charge', null]);
+    expect(DEFAULT_LAYOUT).toHaveLength(SLOTS.length);
   });
 
   it('every slot fits in the cluster and clears Strike and its neighbours', () => {

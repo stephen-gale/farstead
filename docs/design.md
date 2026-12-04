@@ -21,7 +21,8 @@ the game, as in WoW, so progression has to stay enticing; moment to moment it sh
 
 ## The world and a run
 - **Gloomwood:** one open zone (200 × 200 m) instead of rooms. A path winds north from the start past camps to old
-  ruins; side trails lead to more camps. Scenery (KayKit Medieval Hexagon and Dungeon Remastered) is generated cell by
+  ruins; side trails lead to more camps. Scenery (KayKit Forest Nature Pack for trees, bushes, rocks and grass;
+  Medieval Hexagon for camps and the edge; Dungeon Remastered for the ruins) is generated cell by
   cell from a fixed seed and streamed in 16 m chunks around you (`src/engine/world.ts`, `src/ui/world.ts`).
 - **Camps** wake as you approach (their enemies rise), notice you within 8.5 m, give up and walk home beyond 22 m,
   and come back a minute after being cleared once you're out of sight.

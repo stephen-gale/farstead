@@ -3,10 +3,11 @@
 // knight keeps his whole combo, block and dodge set.
 //
 //   node scripts/build-models.mjs <quaternius raw dir> <KayKit Adventurers dir> <KayKit Skeletons dir> \
-//     <KayKit Medieval Hexagon dir> <KayKit Dungeon Remastered dir> [keys...]
+//     <KayKit Medieval Hexagon dir> <KayKit Dungeon Remastered dir> <KayKit Forest Nature Pack dir> [keys...]
 //
 // Scenery (the PROPS list) goes to public/models/props/: trees, rocks and camp bits from Medieval Hexagon, ruins from
-// Dungeon Remastered.
+// Dungeon Remastered, and every tree, bush, rock and grass tuft from the Forest Nature Pack (as `f_<name>`; the raw zip
+// is on this repo's `models` branch).
 //
 // Raw Quaternius files live on the healer repo's `models` branch; the KayKit packs are on GitHub.
 import { NodeIO } from '@gltf-transform/core';
@@ -16,7 +17,7 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { statSync } from 'node:fs';
 
-const [RAW, ADV, SKEL, HEX, DUN] = process.argv.slice(2, 7);
+const [RAW, ADV, SKEL, HEX, DUN, FOREST] = process.argv.slice(2, 8);
 const raw = n => `${RAW}/${n}`;
 const adv = n => `${ADV}/addons/kaykit_character_pack_adventures/Characters/gltf/${n}.glb`;
 const skel = n => `${SKEL}/addons/kaykit_character_pack_skeletons/Characters/gltf/${n}.glb`;
@@ -39,6 +40,13 @@ const PROPS = {
   torch: dun('torch_lit'), floor_tile: dun('floor_tile_large'), barrier: dun('barrier'), chest: dun('chest').replace('.gltf.glb', '.glb'),
   bones_sword: dun('sword_shield_broken'),
 };
+// The Forest Nature Pack: every model except the bare grass meshes and single-sided duplicates.
+import { readdirSync } from 'node:fs';
+const forestDir = `${FOREST}/KayKit_Forest_Nature_Pack_1.0_FREE/Assets/gltf`;
+for (const f of readdirSync(forestDir)) {
+  if (!f.endsWith('.gltf') || /_Mesh|Singlesided/i.test(f)) continue;
+  PROPS[`f_${f.replace('_Color1.gltf', '').toLowerCase()}`] = `${forestDir}/${f}`;
+}
 
 const MODELS = {
   knight: {
@@ -71,7 +79,7 @@ const MODELS = {
 
 await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
-const only = process.argv.slice(7);
+const only = process.argv.slice(8);
 import { existsSync, mkdirSync } from 'node:fs';
 mkdirSync('public/models/props', { recursive: true });
 for (const [key, src] of Object.entries(PROPS)) {

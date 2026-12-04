@@ -23,8 +23,9 @@ Design and tuning notes: `docs/design.md`.
 - Keep the player's guide `docs/guide.md` up to date with every change to abilities, upgrades, enemies or how a run
   works (it's shown in the app under Guide; `src/engine/guide.test.ts` checks upgrades and enemies match the code).
 - 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (KayKit Adventurers and
-  Skeletons, Medieval Hexagon and Dungeon Remastered on GitHub, Quaternius raw files on the healer repo's `models`
-  branch); scenery goes to `public/models/props/`. Keep every pack collected.
+  Skeletons, Medieval Hexagon and Dungeon Remastered on GitHub; the Forest Nature Pack zip on this repo's `models`
+  branch; Quaternius raw files on the healer repo's `models` branch); scenery goes to `public/models/props/`
+  (forest models as `f_*`, scaled by `FOREST` in `src/engine/world.ts` to match the knight). Keep every pack collected.
 - Installable as an app: `public/manifest.webmanifest`, icons in `public/icons/` (rendered from the knight's own sword
   model by `python3 scripts/make-icon.py`, so they match the chunky low-poly style), and `public/sw.js` (offline, cache
   first then refresh). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`; `npm run shot`

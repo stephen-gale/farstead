@@ -82,7 +82,16 @@ function cellRng(seed: number, cx: number, cz: number) {
   return () => { let r: number; [r, s] = rand(s); return r; };
 }
 
-const NATURE_SCALE = 3.4, PROP_SCALE = 5, RUIN_SCALE = 0.75;
+const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73;
+// The Forest Nature Pack's models (public/models/props/f_*), made for KayKit's characters at their own size: our knight
+// is 0.73 of that, so everything here is scaled to match (FOREST).
+const letters = (base: string, n: number) => Array.from({ length: n }, (_, k) => `${base}_${String.fromCharCode(97 + k)}`);
+const TREES = [...letters('f_tree_1', 3), ...letters('f_tree_2', 5), ...letters('f_tree_3', 3), ...letters('f_tree_4', 3)];
+const BARE = [...letters('f_tree_bare_1', 3), ...letters('f_tree_bare_2', 3)];
+const BUSHES = [...letters('f_bush_1', 7), ...letters('f_bush_2', 6), ...letters('f_bush_3', 3), ...letters('f_bush_4', 6)];
+const ROCKS = [...letters('f_rock_1', 17), ...letters('f_rock_3', 18)];
+const PEBBLES = letters('f_rock_2', 8);
+const GRASS = [...letters('f_grass_1', 4), ...letters('f_grass_2', 4)];
 const pick = <T,>(r: number, list: T[]) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
 
 const propCache = new Map<string, Prop[]>();
@@ -121,21 +130,33 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     else if (ruin > 8 && k < 0.2) out.push({ kind: 'torch', x: p.x, z: p.z, rot, scale: 1, r: 0.3 });
     else if (ruin > 6 && k < 0.26) out.push({ kind: 'bones_sword', x: p.x, z: p.z, rot, scale: 0.6, r: 0 });
   } else if (open <= 0) {
-    // Open ground: now and then a pebble.
-    if (rnd() < 0.06) out.push({ kind: pick(rnd(), ['rock_a', 'rock_b']), x: p.x, z: p.z, rot, scale: NATURE_SCALE * 0.6, r: 0 });
+    // Open ground: now and then a pebble or a tuft at the edge of the path.
+    if (rnd() < 0.08) out.push({ kind: pick(rnd(), PEBBLES), x: p.x, z: p.z, rot, scale: FOREST * 1.4, r: 0 });
   } else {
-    // The forest: sparse near open ground, a wall of trees further in.
-    const density = Math.min(0.92, 0.12 + open * 0.07);
+    // The forest: sparse near open ground, thick further in (two trees to a cell deep in), with bushes, rocks and
+    // the odd dead tree between.
+    const density = Math.min(0.9, 0.14 + open * 0.07);
     const k = rnd();
     if (k < density) {
-      const big = open > 6 && rnd() < 0.5;
-      out.push(big
-        ? { kind: pick(rnd(), ['trees_a_large', 'trees_a_medium', 'trees_b_large', 'trees_b_medium']), x: p.x, z: p.z, rot, scale: NATURE_SCALE * (0.9 + rnd() * 0.3), r: 3 }
-        : { kind: pick(rnd(), ['tree_a', 'tree_b', 'tree_a', 'tree_b', 'trees_a_small', 'trees_b_small']), x: p.x, z: p.z, rot, scale: NATURE_SCALE * (0.85 + rnd() * 0.35), r: 0.7 });
-    } else if (k < density + 0.08) {
-      out.push({ kind: pick(rnd(), ['rock_c', 'rock_d', 'rock_e']), x: p.x, z: p.z, rot, scale: NATURE_SCALE * (0.8 + rnd() * 0.8), r: 0.8 });
-    } else if (k < density + 0.1) {
-      out.push({ kind: 'tree_cut', x: p.x, z: p.z, rot, scale: NATURE_SCALE, r: 0.4 });
+      const bare = rnd() < 0.07;
+      out.push({ kind: pick(rnd(), bare ? BARE : TREES), x: p.x, z: p.z, rot, scale: FOREST * ((bare ? 1.3 : 0.9) + rnd() * 0.35), r: 0.7 });
+      if (open > 9 && rnd() < 0.6) {
+        const q = { x: x0 + rnd() * CELL, z: z0 + rnd() * CELL };
+        out.push({ kind: pick(rnd(), TREES), x: q.x, z: q.z, rot: rnd() * 6.28, scale: FOREST * (0.85 + rnd() * 0.35), r: 0.7 });
+      }
+    } else if (k < density + 0.12) {
+      out.push({ kind: pick(rnd(), BUSHES), x: p.x, z: p.z, rot, scale: FOREST * (1.3 + rnd() * 0.8), r: 0 });
+    } else if (k < density + 0.18) {
+      out.push({ kind: pick(rnd(), ROCKS), x: p.x, z: p.z, rot, scale: FOREST * (0.8 + rnd() * 0.9), r: 0.6 });
+    }
+  }
+  // Grass tufts everywhere there's grass (not on the path or in the ruins): two or three to a cell.
+  if (edge >= 6 && ruin > z.ruins.r + 2) {
+    const tufts = open > 0 ? 3 : 1;
+    for (let t = 0; t < tufts; t++) {
+      const g = { x: x0 + rnd() * CELL, z: z0 + rnd() * CELL };
+      if (openness(z, g) < 0.6) continue;
+      out.push({ kind: pick(rnd(), GRASS), x: g.x, z: g.z, rot: rnd() * 6.28, scale: FOREST * (0.7 + rnd() * 0.4), r: 0 });
     }
   }
   // Camp dressing: tents, crates, barrels and a weapon rack round the edge of each camp.

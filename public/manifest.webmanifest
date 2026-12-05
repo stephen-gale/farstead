@@ -1,7 +1,7 @@
 {
-  "name": "Warrior",
-  "short_name": "Warrior",
-  "description": "Fight through rooms of goblins and skeletons with sword, shield and a well-timed parry.",
+  "name": "Riftborne",
+  "short_name": "Riftborne",
+  "description": "A one-thumb hack-and-slash: clear camps in Gloomwood, fill the rift and slay the Chieftain.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

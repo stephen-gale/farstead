@@ -1,4 +1,4 @@
-# Working on warrior
+# Working on warrior (the game is called Riftborne)
 
 A mobile 3D hack-and-slash prototype, played **one-handed in portrait**, in one open world (Gloomwood, laid out afresh each run and streamed in chunks).
 Progression is early-WoW: a character kept between runs (levels to 30, a talent point per level; talents change the abilities), green gear with suffix stats, and run levels (difficulty tiers) picked on the home screen. In a run, clearing camps (in the forest or the procedural cave, The Hollows) fills a rift bar that summons the boss; killing it completes the run. Shrines buff you when you walk up to them. Warrior only for now: the Mage is recorded in `docs/mage.md`.

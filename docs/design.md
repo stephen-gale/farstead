@@ -1,4 +1,4 @@
-# Warrior: design
+# Riftborne: design
 
 ## The pitch
 A satisfying fight you can play **one-handed in portrait**, with minimal moving. Not twitchy like Hades: Strike
@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | The game is called **Riftborne** (was Warrior). The repo, save keys and the warrior class keep their names. |
 | 2026-12-05 | Menus: a change within a page (picking a talent, the run level chevrons, selling trash) redraws in place and animates only the text that changed; only moving to another page eases the whole page in. |
 | 2026-12-05 | App icon: the Strike button's sword (game-icons broadsword) on the Strike button's red. |
 | 2026-12-05 | Whirlwind as a second rage ability, chosen on the Talents screen; the crypt's skeletons lie as bones and rise when you come close; the weapon he has on shows in his hand (Fantasy Weapons). |

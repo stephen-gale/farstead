@@ -81,7 +81,7 @@ declare global { interface Window { __game?: () => State; __set?: (fn: (s: State
 
 async function start() {
   overlay.classList.add('on');
-  overlay.innerHTML = '<h1>Warrior</h1><div class="bar"><i id="load"></i></div>';
+  overlay.innerHTML = '<h1>Riftborne</h1><div class="bar"><i id="load"></i></div>';
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
@@ -154,7 +154,7 @@ async function start() {
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level, profile.bestRun);
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
-    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><h1>Riftborne</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b>${rl === 1 ? '<small>Normal</small>' : `<small>× ${+(RUN.hp ** (rl - 1)).toFixed(1)} hp</small><small>× ${+(RUN.damage ** (rl - 1)).toFixed(1)} dmg</small>`}${outlevelled(rl, profile.level) ? `<small class="low">× ${RUN.outlevelled} xp</small>` : ''}</div>

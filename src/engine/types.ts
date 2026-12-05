@@ -45,7 +45,7 @@ export interface Enemy {
   slow: number; // seconds left of being slowed (Frost Bolt)
 }
 
-export type Phase = 'fight' | 'dead' | 'won'; // won: the Chieftain is dead and the run is complete
+export type Phase = 'fight' | 'dead'; // (a run goes on, quest after quest, until you fall or quit)
 
 /** A camp sleeps until you come near, wakes (its enemies rise), and once cleared comes back after a while. */
 export interface CampState { id: number; status: 'dormant' | 'awake' | 'cleared'; timer: number }
@@ -58,8 +58,10 @@ export interface State {
    *  with gear's. Then this run's kills, its quest and the Chieftain. */
   level: number; xp: number; xpRun: number; runLevel: number; rageAbility: RageAbility; talents: Talents; gear: Effects; fx: Effects; kills: number;
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
-  quest: { id: QuestId; have: number; done: boolean }; // the run's quest, and how many of its items you have
-  boss: number | null; // the Chieftain's id once he's risen (when the quest's done)
+  quest: { id: QuestId; have: number }; // the quest you're on, and how many of its items (or kills) you have
+  quests: number; // quests finished this run
+  cleared: boolean; // a Chieftain quest finished this run (the run level's beaten)
+  boss: number | null; // the Chieftain's id while he's up (a Chieftain quest's kills are done)
   guide: number; // seconds since you last hit one of the quest's mobs (the arrow shows the way after QUEST.guide)
   /** This run's shrines (where they are comes from the zone) and the buff from the last one used. */
   shrines: { id: number; kind: ShrineKind; used: boolean }[];
@@ -96,8 +98,9 @@ export type GameEvent =
   | { type: 'overpowerReady' }
   | { type: 'overpower' }
   | { type: 'thunderclap'; pos: Vec; radius: number }
-  | { type: 'questItem'; pos: Vec; have: number; need: number } // one of the quest's items from a kill
-  | { type: 'questDone'; xp: number } // the quest's finished (the Chieftain rises next)
+  | { type: 'questItem'; id: QuestId; pos: Vec; have: number; need: number } // one of a collect quest's items from a kill
+  | { type: 'questDone'; id: QuestId; xp: number } // a quest's finished (its reward drops)
+  | { type: 'questStart'; id: QuestId } // the next quest's been taken up
   | { type: 'awaken'; id: number } // a skeleton lying on the crypt floor starts to get up
   | { type: 'whirlwind'; pos: Vec; radius: number; hit: number } // one turn of the spin landing (hit 0, 1, 2)
   | { type: 'noRage' } // a rage ability pressed without enough rage

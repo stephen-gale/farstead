@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, OVERPOWER, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
 import { dungeonAt, inCave, zone, type Cave } from '../engine/world';
-import { questOf } from '../engine/sim';
+import { QUESTS } from '../engine/talents';
 import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State } from '../engine/types';
 import { buzz, sfx } from './audio';
@@ -536,7 +536,7 @@ export class View {
         }
         case 'questItem': {
           // One of the quest's items: its name floats up gold from the kill, with a soft chime.
-          const q = questOf(s);
+          const q = QUESTS.find(x => x.id === e.id)!;
           this.fx.text(at(e.pos.x, e.pos.z, 0.6), `${q.item} ${e.have}/${e.need}`, 'quest');
           sfx.questItem(e.have >= e.need);
           break;

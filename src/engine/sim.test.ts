@@ -261,19 +261,31 @@ describe('a run', () => {
     expect(s.level).toBe(5); expect(s.xp).toBe(120);
     expect(s.player.maxHp).toBe(116);
   });
-  it('the quest: its last item gives a chunk of XP and the Chieftain rises nearby; killing him completes the run', () => {
+  it('a collect quest: its last item gives its XP and a reward, and the next quest (a Chieftain quest) is taken up', () => {
     const q = QUESTS.find(x => x.id === 'ears')!;
     let r!: ReturnType<typeof run>;
     for (let seed = 1; seed < 60; seed++) {
       const s = arena(['goblin', 0, -1.2]); s.seed = seed;
-      s.quest = { id: 'ears', have: q.need - 1, done: false };
+      s.quest = { id: 'ears', have: q.need - 1 };
       r = kill(s);
       if (r.events.some(e => e.type === 'questDone')) break;
     }
-    expect(r.s.quest.done).toBe(true);
     const done = r.events.find(e => e.type === 'questDone');
-    expect(done && done.type === 'questDone' && done.xp).toBe(QUEST.xp);
+    expect(done && done.type === 'questDone' && done.xp).toBe(q.xp);
+    expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest);
+    expect(r.s.quests).toBe(1); expect(r.s.cleared).toBe(false);
+    expect(QUESTS.find(x => x.id === r.s.quest.id)!.kind).toBe('chieftain');
+    expect(r.s.quest.have).toBe(0);
+    expect(r.events.some(e => e.type === 'questStart')).toBe(true);
+    expect(r.events.some(e => e.type === 'bossRises')).toBe(false);
+  });
+
+  it('a Chieftain quest: slay its mobs and he rises nearby with two guards; defeating him finishes it (and beats the run level), and the run goes on', () => {
+    const q = QUESTS.find(x => x.id === 'chiefGoblins')!;
+    const s = arena(['goblin', 0, -1.2]); s.quest = { id: q.id, have: q.need - 1 };
+    let r = kill(s);
     expect(r.events.some(e => e.type === 'bossRises')).toBe(true);
+    expect(r.events.some(e => e.type === 'questDone')).toBe(false);
     const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
     expect(Math.hypot(boss.pos.x - r.s.player.pos.x, boss.pos.z - r.s.player.pos.z)).toBeLessThan(12);
     expect(r.s.boss).toBe(boss.id);
@@ -282,13 +294,15 @@ describe('a run', () => {
     expect(guards).toHaveLength(2);
     for (const g of guards) { expect(g.maxHp).toBeGreaterThan(ENEMIES.brute.hp); expect(g.maxHp).toBeLessThan(boss.maxHp / 2); }
     const t = r.s; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
-    const xpBefore = t.xp, levelBefore = t.level;
     r = run(t, secs(0.4), { strike: true });
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
-    expect(r.s.level > levelBefore || r.s.xp > xpBefore).toBe(true);
-    expect(r.s.phase).toBe('won');
-    expect(r.s.killsBy).toMatchObject({ goblin: 1, chieftain: 1 });
-    expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).toEqual(r.s.player.pos); // nothing moves once it's won
+    const done = r.events.find(e => e.type === 'questDone');
+    expect(done && done.type === 'questDone' && done.xp).toBe(q.xp);
+    expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest); // the quest's reward, nothing of his own
+    expect(r.s.cleared).toBe(true); expect(r.s.boss).toBeNull();
+    expect(r.s.phase).toBe('fight');
+    expect(QUESTS.find(x => x.id === r.s.quest.id)!.kind).toBe('collect');
+    expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).not.toEqual(r.s.player.pos); // the run carries on
   });
 
   it('every new game lays out a different map; the same seed gives the same one', () => {
@@ -465,18 +479,20 @@ describe('gear', () => {
     expect(names.size).toBe(6);
   });
 
-  it('the Chieftain drops one item, a blue about one time in ten', () => {
+  it('a quest\'s reward is a blue about one time in ten; the Chieftain drops nothing himself', () => {
     let blues = 0, n = 0;
     for (let seed = 1; seed <= 300; seed++) {
-      const s = arena(['chieftain', 0, -1.8]); s.seed = seed; s.enemies[0].hp = 1; s.boss = s.enemies[0].id;
+      const s = arena(['chieftain', 0, -1.8]); s.seed = seed; s.enemies[0].hp = 1; s.boss = s.enemies[0].id; s.quest = { id: 'chiefGoblins', have: 15 };
       const r = run(s, secs(0.5), { strike: true });
       const drops = r.events.filter(e => e.type === 'drop');
       if (!drops.length) continue;
-      n++; expect(drops).toHaveLength(LOOT.chieftain);
+      n++; expect(drops).toHaveLength(LOOT.quest);
       if (drops.some(e => e.type === 'drop' && e.item.rarity === 'blue')) blues++;
     }
     expect(n).toBeGreaterThan(250);
     expect(blues / n).toBeGreaterThan(0.05); expect(blues / n).toBeLessThan(0.16);
+    const s = arena(['chieftain', 0, -1.8]); s.enemies[0].hp = 1; // (not the quest's: just a strong mob)
+    expect(run(s, secs(0.5), { strike: true }).events.some(e => e.type === 'drop')).toBe(false);
   });
 
   it('stats turn into effects', () => {
@@ -614,18 +630,18 @@ describe('caves', () => {
     expect(c.open.has(`${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`)).toBe(true);
   });
 
-  it('the Chieftain rises underground if that\'s where you finish the quest; nothing follows you through', () => {
+  it('the Chieftain rises underground if that\'s where you finish his quest\'s kills; nothing follows you through', () => {
     const z = zone(7), camp = z.camps.find(k => k.cave)!;
     let r!: ReturnType<typeof run>;
     for (let seed = 1; seed < 60; seed++) {
     const s = newGame(1); s.shrines.forEach(sh => { sh.used = true; }); s.seed = seed;
-    s.quest = { id: 'bones', have: QUESTS[0].need - 1, done: false };
+    s.quest = { id: 'chiefDead', have: QUESTS.find(q => q.id === 'chiefDead')!.need - 1 };
     s.player.pos = { x: camp.x, z: camp.z + 1.2 };
     s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
     const st = s.camps.find(c => c.id === camp.id)!; st.status = 'awake';
     s.enemies = [{ id: 900, type: 'minion', camp: camp.id, home: { x: camp.x, z: camp.z }, pos: { x: camp.x, z: camp.z }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 40, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }];
     r = run(s, secs(0.5), { strike: true });
-    if (r.s.quest.done) break;
+    if (r.s.boss !== null) break;
     }
     const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
     expect(inCave(boss.pos)).toBe(true);
@@ -638,15 +654,16 @@ describe('caves', () => {
 });
 
 describe('levelling pace', () => {
-  it('a grind: about two runs a level up to level 11, more after', () => {
-    // A run at the run level meant for you: the quest, the Chieftain and the kills it takes (about need / chance of the
-    // quest's mobs, plus as many others on the way), at that run level's XP.
-    const runXp = (level: number) => {
-      const n = Math.min(RUN.max, Math.floor((level - 1) / 6) + 1), kills = 2 * QUESTS[1].need / QUESTS[1].chance;
-      return (QUEST.xp + XP.chieftain + kills * XP.goblin) * runScale(n).xp;
+  it('a grind: about a pair and a half of quests a level up to level 11, more after', () => {
+    // A pair of quests at the run level meant for you (one of each kind): their XP, the Chieftain and the kills they take
+    // (about need / chance of each quest's mobs, plus as many others on the way), at that run level's XP.
+    const collect = QUESTS[1], chief = QUESTS.find(q => q.id === 'chiefGoblins')!;
+    const pairXp = (level: number) => {
+      const n = Math.min(RUN.max, Math.floor((level - 1) / 6) + 1), kills = 2 * (collect.need / collect.chance + chief.need);
+      return (collect.xp + chief.xp + XP.chieftain + kills * XP.goblin) * runScale(n).xp;
     };
-    const runs = (level: number) => xpToNext(level) / runXp(level);
-    for (let l = 1; l <= 11; l++) { expect(runs(l), `level ${l}`).toBeGreaterThan(1.5); expect(runs(l), `level ${l}`).toBeLessThan(3.2); }
+    const runs = (level: number) => xpToNext(level) / pairXp(level);
+    for (let l = 1; l <= 11; l++) { expect(runs(l), `level ${l}`).toBeGreaterThan(1.1); expect(runs(l), `level ${l}`).toBeLessThan(2.4); }
     expect(runs(12)).toBeGreaterThan(runs(11) * 0.95);
     expect(runs(20)).toBeGreaterThan(runs(11) * 1.4);
     expect(runs(28)).toBeGreaterThan(runs(20));
@@ -654,16 +671,16 @@ describe('levelling pace', () => {
 
   it('kills give little XP: the quest is most of a run', () => {
     const q = QUESTS[1], kills = 2 * q.need / q.chance;
-    expect(kills * XP.goblin).toBeLessThan(QUEST.xp / 2);
+    expect(kills * XP.goblin).toBeLessThan(q.xp / 2);
   });
 
-  it('every map has a quest it has the mobs for, and the guide arrow only shows once you\'ve gone a while without hitting one', () => {
+  it('every map\'s first quest is one it has the mobs for, and the guide arrow only shows once you\'ve gone a while without hitting one', () => {
     for (const seed of [7, 101, 202, 303]) {
       const s = newGame(seed, seed), z = zone(seed), q = QUESTS.find(x => x.id === s.quest.id)!;
       expect(z.camps.flatMap(c => c.enemies).filter(e => q.from.includes(e)).length).toBeGreaterThanOrEqual(q.need / q.chance * QUEST.supply);
       expect(objective(s)).not.toBeNull(); // (shown from the start, to find them)
     }
-    const s = arena(['goblin', 0, -1.4]); s.quest = { id: 'ears', have: 0, done: false };
+    const s = arena(['goblin', 0, -1.4]); s.quest = { id: 'ears', have: 0 };
     s.enemies[0].hp = 999; s.enemies[0].maxHp = 999; s.enemies[0].cd = 99;
     let r = run(s, secs(0.3), { strike: true });
     expect(r.s.guide).toBeLessThan(1); expect(objective(r.s)).toBeNull(); // on their trail: no arrow

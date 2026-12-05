@@ -98,10 +98,10 @@ export const talentFx = (t: Talents): Effects =>
 export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; gear?: Effects }
 
 /** XP for each kill, and how much each character level takes. */
-export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 120, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5 }; // (little: the quest gives most of a run's XP)
+export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 60, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5 }; // (little: the quest gives most of a run's XP)
 export const MAX_LEVEL = 30;
-/** A grind between levels: a run at the run level meant for you gives about 430 XP on Run I (the quest 260, the
- *  Chieftain 120, the kills the rest), so a level takes about two runs up to level 11 (the amount needed grows at the
+/** A grind between levels: a pair of quests (one of each) at the run level meant for you gives about 580 XP on Run I
+ *  (260 + 200, the Chieftain 60, the kills the rest), so a level takes about one and a half pairs up to level 11 (the amount needed grows at the
  *  same pace as the run levels' XP bonus, ×1.6 every 6 levels), and steadily more after (+12% more a level). */
 export const xpToNext = (level: number) => Math.round(860 * Math.pow(RUN.xp, (level - 1) / 6) * (1 + 0.12 * Math.max(0, level - 11)) / 10) * 10;
 /** Each level past the first also raises the character's attributes (BASE_STATS in loot.ts: +3 Strength, +2 Stamina,
@@ -122,18 +122,33 @@ export const runOpen = (n: number, level: number, best: number) => n === 1 || (n
 /** Quests: each run starts with one, to collect so many of something from one kind of mob (each kill of that kind has
  *  `chance` to give one). Finishing it gives a chunk of XP (`QUEST.xp`, × the run level's XP) and the Chieftain rises
  *  where you are; killing him completes the run. A run's quest is picked from those the map has enough mobs for. */
-export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks';
-export interface QuestDef { id: QuestId; name: string; item: string; items: string; need: number; chance: number; from: EnemyType[] }
+/** Quests, one after another for as long as the run goes on (a new one is taken up as soon as one's done). They take
+ *  turns: a **collect** quest (so many of something from one kind of mob, each kill having `chance` to give one), then
+ *  a **Chieftain** quest (slay so many of one kind of mob and he rises; defeat him to finish it), then collect again.
+ *  Each finished quest gives its XP (× the run level's XP) and a reward item (a blue `LOOT.blueChance` of the time).
+ *  Finishing a Chieftain quest beats the run level (what opens the next). Quests are picked from those the map has
+ *  enough of the right mobs for. */
+export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs';
+export interface QuestDef {
+  id: QuestId; kind: 'collect' | 'chieftain'; name: string;
+  item: string; items: string; // what's collected (collect) or what the count says (Chieftain: "Goblins slain")
+  need: number; chance: number; from: EnemyType[]; xp: number;
+}
+const SKELETONS: EnemyType[] = ['minion', 'archer', 'skelmage', 'brute'];
 export const QUESTS: QuestDef[] = [
-  { id: 'bones', name: 'Rattling Bones', item: 'Skeleton bone', items: 'Skeleton bones', need: 10, chance: 0.65, from: ['minion', 'archer', 'skelmage', 'brute'] },
-  { id: 'ears', name: 'Goblin Trophies', item: 'Goblin ear', items: 'Goblin ears', need: 12, chance: 0.45, from: ['goblin'] },
-  { id: 'pelts', name: 'Grey Pelts', item: 'Wolf pelt', items: 'Wolf pelts', need: 8, chance: 0.5, from: ['wolf'] },
-  { id: 'tusks', name: 'Hobgoblin Tusks', item: 'Hobgoblin tusk', items: 'Hobgoblin tusks', need: 6, chance: 0.6, from: ['hobgoblin'] },
+  { id: 'bones', kind: 'collect', name: 'Rattling Bones', item: 'Skeleton bone', items: 'Skeleton bones', need: 10, chance: 0.65, from: SKELETONS, xp: 260 },
+  { id: 'ears', kind: 'collect', name: 'Goblin Trophies', item: 'Goblin ear', items: 'Goblin ears', need: 12, chance: 0.45, from: ['goblin'], xp: 260 },
+  { id: 'pelts', kind: 'collect', name: 'Grey Pelts', item: 'Wolf pelt', items: 'Wolf pelts', need: 8, chance: 0.5, from: ['wolf'], xp: 260 },
+  { id: 'tusks', kind: 'collect', name: 'Hobgoblin Tusks', item: 'Hobgoblin tusk', items: 'Hobgoblin tusks', need: 6, chance: 0.6, from: ['hobgoblin'], xp: 260 },
+  { id: 'chiefGoblins', kind: 'chieftain', name: 'The Chieftain\'s Rabble', item: 'Goblin slain', items: 'Goblins slain', need: 15, chance: 1, from: ['goblin'], xp: 200 },
+  { id: 'chiefWolves', kind: 'chieftain', name: 'The Chieftain\'s Hounds', item: 'Wolf slain', items: 'Wolves slain', need: 10, chance: 1, from: ['wolf'], xp: 200 },
+  { id: 'chiefDead', kind: 'chieftain', name: 'The Chieftain\'s Dead', item: 'Skeleton slain', items: 'Skeletons slain', need: 12, chance: 1, from: SKELETONS, xp: 200 },
+  { id: 'chiefHobs', kind: 'chieftain', name: 'The Chieftain\'s Brutes', item: 'Hobgoblin slain', items: 'Hobgoblins slain', need: 6, chance: 1, from: ['hobgoblin'], xp: 200 },
 ];
-/** The quest's XP (× the run level's XP, like kills), how many of its mobs a map needs before it can be the run's
- *  quest (× need / chance), and the guide: after `guide` seconds without hitting one of the quest's mobs, the arrow at
- *  your feet points to the nearest (as Diablo III does when you're stuck). */
-export const QUEST = { xp: 260, supply: 0.9, guide: 20 }; // (supply under 1: camps you've cleared come back once you're well away)
+/** How many of a quest's mobs a map needs before it can be given (× need / chance; under 1 as cleared camps come
+ *  back), and the guide: after `guide` seconds without hitting one of the quest's mobs, the arrow at your feet points
+ *  to the nearest (as Diablo III does when you're stuck). */
+export const QUEST = { supply: 0.9, guide: 20 };
 
 /** Shrines: walk up to one for a buff that lasts `kills` kills (no timer: time limits add stress). Each is used once. */
 export type ShrineKind = 'power' | 'frenzy' | 'warding' | 'storm';

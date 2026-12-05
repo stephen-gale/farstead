@@ -6,7 +6,7 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/alegreya-sans/latin-800.css';
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
-import { MAX_LEVEL, RUN, SHRINE, outlevelled, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
+import { MAX_LEVEL, QUESTS, RUN, SHRINE, outlevelled, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, questOf, step, threat } from './engine/sim';
 import { WORLD_SEED, zone } from './engine/world';
@@ -136,9 +136,13 @@ async function start() {
     seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1; state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); view.setWeapon(profile.worn.weapon); runTime = 0; cued = -1;
     trackRunStart();
     overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false;
-    // The run's quest, and where (Run II and up).
+    // The first quest, and where (Run II and up).
+    questBanner(state.runLevel > 1 ? ` · Run ${roman(state.runLevel)}` : '');
+  };
+  /** The quest you're on, in a banner: its name and what it asks. */
+  const questBanner = (extra = '') => {
     const q = questOf(state);
-    showBanner(q.name, `Collect ${q.need} ${q.items.toLowerCase()}${state.runLevel > 1 ? ` · Run ${roman(state.runLevel)}` : ''}`);
+    showBanner(q.name, `${q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()} to draw out the Chieftain`}${extra}`);
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
@@ -339,13 +343,13 @@ async function start() {
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1><button id="resume">Resume</button>
       <button id="charbtn" class="alt${profile.upgrade ? ' dot' : ''}">Character</button>
       <button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>
-      <button id="quit" class="alt">Quit run</button>`);
+      <button id="quit" class="alt">Exit run</button>`);
     $('mute').addEventListener('click', toggleMute);
     $('pstats').addEventListener('click', () => settingsScreen('pause'));
     $('charbtn').addEventListener('click', () => characterScreen('pause'));
     $('talbtn').addEventListener('click', () => talentScreen('pause'));
     $('resume').addEventListener('click', () => { overlay.classList.remove('on', 'page'); inRun = false; charFrom = 'home'; paused = false; last = performance.now(); });
-    $('quit').addEventListener('click', () => { inRun = false; charFrom = 'home'; trackRunEnd(state, runTime, false); endRun(false); title(); });
+    $('quit').addEventListener('click', () => { inRun = false; charFrom = 'home'; runOver(); });
   }
   // Pause by itself when the app goes to the background.
   document.addEventListener('visibilitychange', () => { saveStats(); if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });
@@ -355,30 +359,26 @@ async function start() {
   const haul = () => `${state.found.length ? `<div class="loot">${state.found.map(green).join('')}</div>` : ''}
     ${runLost ? `<small class="hint">Bag full: ${runLost} left behind</small>` : ''}`;
   const died = () => {
-    trackRunEnd(state, runTime, true);
-    endRun(false);
+    trackRunEnd(state, runTime, true, state.cleared);
+    endRun(state.cleared);
     setTimeout(() => {
       paused = true;
       pauseBtn.classList.add('hidden');
       document.body.classList.add('menu');
-      show(`<h1>You fell</h1><div class="statlist"><span>XP gained</span><b>${state.xpRun}</b><span>Enemies defeated</span><b>${state.kills}</b><span>Time</span><b>${formatTime(runTime)}</b></div>${haul()}<button id="go">Home</button>`);
+      show(`<h1>You fell</h1><div class="statlist"><span>Quests completed</span><b>${state.quests}</b><span>XP gained</span><b>${state.xpRun}</b><span>Enemies defeated</span><b>${state.kills}</b><span>Time</span><b>${formatTime(runTime)}</b></div>${haul()}<button id="go">Home</button>`);
       $('go').addEventListener('click', () => title());
     }, 1400);
   };
 
-  // The Chieftain is dead: the run is complete.
-  const runComplete = () => {
-    trackRunEnd(state, runTime, false, true);
-    setTimeout(() => {
-      paused = true;
-      pauseBtn.classList.add('hidden');
-      endRun(true); const by = breakdown(state.killsBy);
-      const opened = nextRun(profile), newly = !!opened && runOpen(opened.n, profile.level, profile.bestRun);
-      show(`<h1>Run complete</h1><div class="statlist"><span>Time</span><b>${formatTime(runTime)}</b><span>Enemies defeated</span><b>${state.kills}</b><span>XP gained</span><b>${state.xpRun}</b></div>
-        ${by ? `<div class="statlist sub">${by}</div>` : ''}${haul()}${newly ? `<small class="hint gold">Run ${roman(opened!.n)} unlocked</small>` : ''}<button id="go">Home</button>`);
-      document.body.classList.add('menu');
-      $('go').addEventListener('click', () => title());
-    }, 1800);
+  // Quitting: the run's over (it goes on quest after quest until you fall or quit); a summary, then home.
+  const runOver = () => {
+    trackRunEnd(state, runTime, false, state.cleared);
+    endRun(state.cleared);
+    paused = true; pauseBtn.classList.add('hidden'); document.body.classList.add('menu');
+    const by = breakdown(state.killsBy);
+    show(`<h1>Run over</h1><div class="statlist"><span>Quests completed</span><b>${state.quests}</b><span>Time</span><b>${formatTime(runTime)}</b><span>Enemies defeated</span><b>${state.kills}</b><span>XP gained</span><b>${state.xpRun}</b></div>
+      ${by ? `<div class="statlist sub">${by}</div>` : ''}${haul()}<button id="go">Home</button>`);
+    $('go').addEventListener('click', () => title());
   };
 
   let last = performance.now();
@@ -411,7 +411,14 @@ async function start() {
               document.body.classList.remove('ding'); void document.body.offsetWidth; document.body.classList.add('ding');
               slowmo = Math.max(slowmo, 0.5); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
-            if (e.type === 'questDone') showBanner('Quest complete', 'The Chieftain rises!');
+            if (e.type === 'questDone') {
+              // A quest done: a banner (and Run N unlocked, if beating the Chieftain opened it), then the next quest's.
+              const before = nextRun(profile), was = !!before && runOpen(before.n, profile.level, profile.bestRun);
+              if (state.cleared && profile.bestRun < state.runLevel) { profile.bestRun = state.runLevel; saveProfile(profile); }
+              const opened = nextRun(profile), now = !!opened && runOpen(opened.n, state.level, profile.bestRun);
+              showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'chieftain' ? 'Chieftain slain!' : 'Quest complete', !was && now ? `Run ${roman(opened!.n)} unlocked` : `+${e.xp} XP`);
+              setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(); }, 2600);
+            }
             if (e.type === 'cave') {
               // Through a cave mouth: a quick fade to black and back, and the place's name.
               fadeEl.classList.add('on'); setTimeout(() => fadeEl.classList.remove('on'), 120);
@@ -423,8 +430,7 @@ async function start() {
               if (where === 'lost') { runLost++; showBanner('Bag full'); }
               if (where === 'worn') applyGear(true); // an empty slot: on it goes, working at once
             }
-            if (e.type === 'bossRises' && !r.events.some(x => x.type === 'questDone')) showBanner('The Chieftain rises!'); // (the quest's banner says so)
-            if (e.type === 'bossDown') { showBanner('Chieftain slain!'); runComplete(); }
+            if (e.type === 'bossRises') showBanner('The Chieftain rises!');
           }
           if (fx.hitstop > 0) { hitstop = fx.hitstop; acc = Math.min(acc, TICK * 0.5); break; }
         }

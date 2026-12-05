@@ -7,11 +7,12 @@ the talent, shrine, suffix and enemy tables against the code. (The Mage is out o
 ## The character (kept between runs)
 Early-WoW style: the character levels up for good, talents change the abilities, and gear (greens only, for now) adds
 stats. Everything is saved in the browser (`warrior-character`).
-- **Levels 1–30.** The run's **quest** gives most of the XP, kills a little; it's kept whatever happens to the run
-  (finished, died or quit). A level takes `860 × 1.6^((level − 1) / 6)` XP, × (1 + 0.12 per level past 11), rounded to
-  10 (860 to reach level 2, 1,380 at level 7, 1,640 at 11, 2,740 at 15, 4,610 at 20). A run at the run level meant for
-  you gives about 430 × that run level's XP (quest 260, Chieftain 120, kills the rest), so a level is a grind of about
-  **two runs up to level 11**, and more and more after.
+- **Levels 1–30.** **Quests** give most of the XP, kills a little; it's kept whatever happens to the run (died or
+  quit). A level takes `860 × 1.6^((level − 1) / 6)` XP, × (1 + 0.12 per level past 11), rounded to
+  10 (860 to reach level 2, 1,380 at level 7, 1,640 at 11, 2,740 at 15, 4,610 at 20). A pair of quests (one of each
+  kind) at the run level meant for you gives about 580 × that run level's XP (260 + 200, the Chieftain 60, kills the
+  rest), so a level is a grind of about **a pair and a half of quests up to level 11** (roughly two of the old runs),
+  and more and more after.
 - **The ding:** each level heals you fully and raises your attributes: **+3 Strength, +2 Stamina, +1 Agility, +1
   Spirit** (from 20 / 20 / 15 / 15 at level 1; only what's above the level-1 values counts, the same as gear's
   points). That's +3% damage, +4 max health, +0.4% crit and 3% faster health back per level, plus a **talent point**. No menu: the fight carries on.
@@ -35,31 +36,41 @@ stats. Everything is saved in the browser (`warrior-character`).
 
 ## Run levels
 Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under Start run
-with the arrows (shown once more than one is open); completing the one that opens the next shows "Run II unlocked". Each is much harder than the last: enemies have **×1.5 health** and hit
+with the arrows (shown once more than one is open); finishing a Chieftain quest on the one that opens the next shows "Run II unlocked". Each is much harder than the last: enemies have **×1.5 health** and hit
 **×1.35 harder** per run level (run level 3: ×2.25 health, ×1.8 damage), give **×1.6 XP** per run level and drop
 better greens. Once your character is the level for the next run level, kills on the current one give only **a fifth
-of the XP** (×0.2, shown in red under the run level; greens drop as usual), so moving up is the way to keep levelling. Run level N (up to **5**) opens once you've **completed a run on level N − 1** and reached character
+of the XP** (×0.2, shown in red under the run level; greens drop as usual), so moving up is the way to keep levelling. Run level N (up to **5**) opens once you've **finished a Chieftain quest on level N − 1** and reached character
 level **1 + 6 × (N − 1)** (7, 13, 19, 25), so you move up only after a good deal of progress. You can always go back
 down.
 
 ## A run
 - You start at the south end of Gloomwood, at full health, with your level, talents and gear.
-- **The quest:** each run starts with one (its name and what to collect show as you set off), picked from those the
-  map has enough of the right mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back):
+- **Quests**, one after another for as long as the run goes on: a new one is taken up as soon as one's done (its name
+  and what it asks show in a banner). They take turns, a **collect** quest then a **Chieftain** quest, each picked from
+  those the map has enough of the right mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come
+  back), never the same one twice running:
 
-  | Quest | Collect | From | Chance a kill |
-  |---|---|---|---|
-  | Rattling Bones | 10 skeleton bones | the crypt's skeletons (any kind) | 65% |
-  | Goblin Trophies | 12 goblin ears | goblins | 45% |
-  | Grey Pelts | 8 wolf pelts | wolves | 50% |
-  | Hobgoblin Tusks | 6 hobgoblin tusks | hobgoblins | 60% |
+  | Quest | Kind | Asks | From | Chance a kill | XP |
+  |---|---|---|---|---|---|
+  | Rattling Bones | collect | 10 skeleton bones | the crypt's skeletons (any kind) | 65% | 260 |
+  | Goblin Trophies | collect | 12 goblin ears | goblins | 45% | 260 |
+  | Grey Pelts | collect | 8 wolf pelts | wolves | 50% | 260 |
+  | Hobgoblin Tusks | collect | 6 hobgoblin tusks | hobgoblins | 60% | 260 |
+  | The Chieftain's Rabble | Chieftain | slay 15 goblins, then him | goblins | every kill | 200 |
+  | The Chieftain's Hounds | Chieftain | slay 10 wolves, then him | wolves | every kill | 200 |
+  | The Chieftain's Dead | Chieftain | slay 12 skeletons, then him | the crypt's skeletons | every kill | 200 |
+  | The Chieftain's Brutes | Chieftain | slay 6 hobgoblins, then him | hobgoblins | every kill | 200 |
 
-  Each item floats up in quest yellow from the kill with a chime, and the bar at the top counts them (Skeleton bones
-  3 / 10). The last one gives **260 XP** (× the run level's XP) and the **Chieftain** rises about 9 m from you on open
-  ground with **two bodyguards** either side of him (in a narrow tunnel or room, in front of and behind him; always on
-  open ground, never in a wall; 480 health each, × the run level's health), and they come straight for you; the bar
-  shows his health. Killing him gives 120 XP (× the run level's XP), drops **1 green** (straight into your bag) and
-  **completes the run**: a summary shows the time, enemies defeated, a count of each type, XP gained and the greens found.
+  A collect quest's items float up in quest yellow from the kill with a chime; the bar at the top counts them
+  (Skeleton bones 3 / 10), or a Chieftain quest's kills (Goblins slain 4 / 15). With a Chieftain quest's kills done the
+  **Chieftain** rises about 9 m from you on open ground with **two bodyguards** either side of him (in a narrow tunnel
+  or room, in front of and behind him; always on open ground, never in a wall; 480 health each, × the run level's
+  health), and they come straight for you; the bar shows his health. He's a strong mob like any other (60 XP, no drop
+  of his own); defeating him finishes the quest.
+- **A finished quest** gives its XP (× the run level's XP) and a **reward**: an item at your feet, a **blue 10%** of
+  the time, else a green. Finishing a **Chieftain quest** beats the run level (what opens the next: "Run II unlocked").
+- **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
+  enemies defeated (and of each type), XP gained and the greens found.
 - **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light
   across the sky, and lands up to 2.5 m away under a tall green beam; walk within **2.6 m** to pick it up.
 - **Shrines:** four per map, one of each kind, on the path (halfway along three of its legs and at the bend of a side
@@ -85,7 +96,7 @@ down.
 - **Camps:** a camp wakes when you come within **26 m** (its enemies rise from the ground and wait). They notice you
   within **8.5 m**, and once one notices you (or is hit) the whole camp comes. Chase them more than **22 m** from their
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
-  camp comes back **60 s** later, once you're 42 m away.
+  camp comes back **45 s** later, once you're 30 m away (out of sight).
 
 ## Underground: the cave (The Hollows) and the crypt (The Ashen Crypt)
 - Every map has both. The **cave**'s entrance is a dark opening in a heap of rocks, with a torch either side, at the end
@@ -108,7 +119,7 @@ down.
   skeleton mages, skeleton brutes). The forest keeps woodland things (goblins, wolves, hobgoblins).
 - **The crypt's skeletons lie on the floor** as heaps of bones until you come within **9.5 m** of one, then the whole
   camp gets up (**1.5 s**, up to 0.45 s apart) before fighting. Lying or getting up, they can't be hit.
-- **The Chieftain** rises where you are when the quest's done, underground too.
+- **The Chieftain** rises where you are when his quest's kills are done, underground too.
 
 ## Combat
 - At most **three** melee enemies attack you at once; the rest circle at 2.8 m, waiting their turn. Ranged enemies
@@ -191,7 +202,7 @@ down.
   more than 60%. All talent damage, like everything you deal, is then multiplied by your level and gear bonus.
 
 ## Gear
-**Green** items, and the Chieftain's occasional **blues** (below); epic and legendary items and set bonuses later. A green has a slot, an item
+**Green** items, and quests' occasional **blues** (below); epic and legendary items and set bonuses later. A green has a slot, an item
 level, and a suffix that decides its stats. Item levels follow the run level: run level 1 drops item levels 1–6, run
 level 2 drops 7–12, and so on. An item has `1 + round(0.6 × item level)` stat points (weapons ×1.6), split between
 the suffix's stats (35–65% to the first). Names: Padded / Chain / Banded pieces (item levels 1–9 / 10–19 / 20+), and
@@ -223,7 +234,7 @@ Longsword, Runed Broadsword: three different swords), blues each their own (Gloo
 Ruinbringer a hammer, Stormcleaver a cleaver, Warlord's Edge a greatsword). In the run and on the paper doll.
 
 ## Blues
-The Chieftain's one item is a **blue** (rare) **10%** of the time instead of a green. There are six blues per run level,
+A quest's reward is a **blue** (rare) **10%** of the time instead of a green. There are six blues per run level,
 one per slot, each with its own name and stats; which six depends on the run level, and the item level follows it
 like a green's, and it has **1.5×** a green's stat
 points (weapons ×1.6 on top), split by the weights below. Blues show in blue (names, icon frames, beam, sky trail)
@@ -278,7 +289,7 @@ and Sell trash never sells them.
 | Hobgoblin | 360 | 22 | 1.25 s | 5 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
 | Skeleton | 120 | 9 | 0.95 s | 2 | Rises from the ground. Hitting it interrupts its swing |
 | Brute | 390 | 24 | 1.3 s | 5 | Can't be interrupted: block, parry or charge it |
-| Chieftain | 1300 | 30 | 1.4 s | 120 | Rises when the quest's done. Can't be interrupted |
+| Chieftain | 1300 | 30 | 1.4 s | 60 | Rises when a Chieftain quest's kills are done. Can't be interrupted |
 | Chieftain's Guard | 480 | 18 | 1.2 s | 10 | Two rise with the Chieftain, either side of him. Can't be interrupted |
 | Skeleton Archer | 102 | 8 | 0.9 s | 2 | Keeps about 8 m away and fires crossbow bolts |
 | Skeleton Mage | 135 | 16 | 1.1 s | 3 | Keeps about 9 m away and throws slow, heavy fireballs |

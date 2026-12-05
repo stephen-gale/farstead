@@ -118,6 +118,9 @@ with sync_playwright() as p:
     pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, hp) => ({ id, type, camp: 0, home: { x: p.x + dx, z: p.z - 6 }, pos: { x: p.x + dx, z: p.z - 6 }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });
       s.enemies = [mk(801, 'chieftain', 0, 1300), mk(802, 'guard', -2.6, 480), mk(803, 'guard', 2.6, 480)]; s.boss = 801; })""")
     pg.wait_for_timeout(1000); pg.screenshot(path='shots/boss.png')
+    # Defeating him finishes his quest: the banner, the reward at your feet, then the next quest.
+    pg.evaluate("__set(s => { s.quest = { id: 'chiefGoblins', have: 15 }; s.enemies = s.enemies.filter(e => e.id === 801); const b = s.enemies[0]; b.hp = 1; b.state = 'chase'; b.pos = { x: s.player.pos.x, z: s.player.pos.z - 1.6 }; })")
+    pg.keyboard.press('KeyJ'); pg.wait_for_timeout(900); pg.screenshot(path='shots/quest-done.png'); pg.wait_for_timeout(2600); pg.screenshot(path='shots/quest-next.png')
     pg.click('#pause'); pg.wait_for_timeout(200); pg.screenshot(path='shots/paused.png')
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/pause-character.png'); pg.click('#back'); pg.wait_for_timeout(100)
     pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="toughness"]'); pg.click('#learn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/pause-talents.png')

@@ -44,6 +44,16 @@ grass), Medieval Hexagon (camps, the edge), Dungeon Remastered (the ruins).
   **Talents** (with a badge for points to spend); a bar-chart button for Stats (time played in runs and enemies
   defeated; more is tracked in `src/ui/stats.ts`).
 
+## Look
+Polished and dark, not a mobile ad. The scene is a forest at dusk: dim cool sky light, a low amber sun from the west
+throwing long shadows, blue-grey fog, filmic tone mapping, then bloom (half resolution) so beams, slams, shrines,
+lightning and sparks glow, and a grade (a little less saturation, cool shadows, warm highlights, a vignette). The UI
+is dark iron and stone with thin bronze edges and parchment text: no candy colours, no pulsing. Ability buttons are
+dark enamel discs in bronze-rimmed iron rings. Fonts (bundled): **Cinzel** for titles, banners and buttons (carved
+capitals), **Alegreya Sans** for everything else; damage numbers are smaller and crisper. Screens ease in (their
+parts rise one after another), banners ease in between two fine rules, and enemy health bars are thin. The home and
+end-of-run screens have an opaque backdrop. All in `src/ui/style.css` and the renderer setup in `src/ui/view.ts`.
+
 ## Feel
 - A swoosh trails every swing: a ribbon traced by the blade over the last 0.14 s, warm white with a faint ember-orange
   edge (hotter on the combo finisher and Overpower). Kept subtle because it's the basic attack.
@@ -72,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | A polish pass to look less like a mobile game: darker dusk lighting with bloom and a colour grade, a dark iron-and-bronze UI, Cinzel and Alegreya Sans, smaller damage numbers, screens and banners that ease in, thinner enemy health bars (see Look). Recorded sound is next, once CC0 packs are sorted. |
 | 2026-12-04 | No time pressure, as a standing rule (in the pitch above): rage never drains, and nothing earned runs out with time. |
 | 2026-12-04 | The home screen (and Stats and the end-of-run screens) have an opaque backdrop instead of the game behind; the game isn't drawn while they're up. |
 | 2026-12-04 | Rage: a red bar under health (health is now green), built by dealing and taking damage. The existing moves cost none. Thunderclap is the rage ability (40 rage, AoE damage and stun; the Chieftain only takes damage), in the fourth slot; later players will choose one rage ability. A rage column in the talent tree whose talents work for any rage ability (more rage, lower cost, damage at half rage, a heal, a refund on big hits). The knight gains KayKit's two-handed chop for the slam. |

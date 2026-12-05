@@ -1,6 +1,11 @@
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { ENEMIES, OVERPOWER, THUNDERCLAP, type EnemyType } from '../engine/tuning';
 import { zone } from '../engine/world';
@@ -41,6 +46,8 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
 
 export class View {
   readonly renderer: THREE.WebGLRenderer;
+  private composer: EffectComposer;
+  private bloom: UnrealBloomPass;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(44, 1, 0.5, 90);
   readonly fx: Fx;
@@ -78,22 +85,46 @@ export class View {
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.3;
+    this.renderer.toneMappingExposure = 1.15;
     // Shadows: one 1024 px map from the sun, following the warrior, so everything near you casts one.
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    // A misty forest evening: soft sky light, a low warm sun, and fog that hides where the world stops loading.
-    const mist = 0x8aa39c;
+    // A dark forest at dusk: cool dim sky light, a low amber sun throwing long shadows, and blue-grey fog closing in
+    // (it also hides where the world stops loading). Effects glow against it (bloom, below).
+    const mist = 0x27323a;
     this.scene.background = new THREE.Color(mist);
-    this.scene.fog = new THREE.Fog(mist, 30, 56);
-    this.scene.add(new THREE.HemisphereLight(0xe8f0ff, 0x4a5638, 1.45));
-    const sun = new THREE.DirectionalLight(0xffe2b8, 2.9);
+    this.scene.fog = new THREE.Fog(mist, 24, 50);
+    this.scene.add(new THREE.HemisphereLight(0x9fb4d0, 0x2a2216, 1.0));
+    const sun = new THREE.DirectionalLight(0xffc48a, 2.7);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 26, bottom: -14, near: 1, far: 70 });
     sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
     this.scene.add(sun, sun.target);
     this.sun = sun;
+    // Post: the scene in HDR (4× MSAA), bloom on what's brighter than lit ground (beams, slams, shrines, lightning,
+    // sparks) at half resolution, tone mapping, then a grade: a touch less saturated, cool shadows, warm highlights,
+    // and a vignette.
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.45, 0.95);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+    this.composer.addPass(new ShaderPass({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+        void main() {
+          vec3 c = texture2D(tDiffuse, vUv).rgb;
+          float l = dot(c, vec3(0.299, 0.587, 0.114));
+          c = mix(vec3(l), c, 0.82);                                   // less saturated
+          c += mix(vec3(-0.01, 0.0, 0.025), vec3(0.03, 0.012, -0.02), smoothstep(0.15, 0.8, l)); // cool shadows, warm highlights
+          vec2 d = vUv - 0.5; d.x *= 0.8;
+          c *= 1.0 - smoothstep(0.32, 0.78, length(d)) * 0.55;          // vignette
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+    }));
     this.world = new WorldView(this.scene, seed);
     this.worldSeed = seed;
     // The arrow at your feet pointing to the next camp (or the Chieftain): a golden chevron that bobs outwards.
@@ -156,6 +187,8 @@ export class View {
 
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.bloom.resolution.set(w / 2, h / 2);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -222,10 +255,11 @@ export class View {
     stars.position.y = e.type === 'chieftain' ? 3.7 : e.type === 'brute' ? 2.4 : 1.9;
     // A health bar, shown once it's been hit.
     const bar = new THREE.Group();
-    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.1), new THREE.MeshBasicMaterial({ color: 0x1a0d10, depthTest: false }));
-    const fillGeo = new THREE.PlaneGeometry(0.86, 0.06); fillGeo.translate(0.43, 0, 0);
-    const barFill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0xe0402a, depthTest: false }));
-    barFill.position.set(-0.43, 0, 0.001);
+    // Thin and dark-framed, in a deep red.
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.07), new THREE.MeshBasicMaterial({ color: 0x080506, depthTest: false }));
+    const fillGeo = new THREE.PlaneGeometry(0.76, 0.04); fillGeo.translate(0.38, 0, 0);
+    const barFill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0xb02a1c, depthTest: false }));
+    barFill.position.set(-0.38, 0, 0.001);
     bg.renderOrder = 10; barFill.renderOrder = 11;
     bar.add(bg, barFill);
     bar.position.y = stars.position.y + 0.25;
@@ -282,11 +316,11 @@ export class View {
     this.world.update(px, pz);
     // The sun (and its shadow map) follows the warrior; snapped to texels so shadows don't shimmer as you move.
     const snap = 40 / 1024, sx = Math.round(px / snap) * snap, sz = Math.round(pz / snap) * snap;
-    this.sun.position.set(sx - 12, 22, sz + 8);
+    this.sun.position.set(sx - 18, 15, sz + 6); // low, from the west: long evening shadows
     this.sun.target.position.set(sx, 0, sz - 4);
     this.fx.update(realDt);
     this.updateCamera(px, pz, realDt);
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render();
   }
 
   private animatePlayer(s: State) {
@@ -499,7 +533,7 @@ export class View {
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 9, 16, 1, true), new THREE.ShaderMaterial({
       uniforms: { c: { value: new THREE.Color(0x30ff50) }, t: { value: 0 } },
       vertexShader: 'varying float vY; void main() { vY = position.y / 9.0 + 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform vec3 c; uniform float t; varying float vY; void main() { float a = pow(1.0 - vY, 1.6) * (0.75 + 0.25 * sin(t * 4.0)); gl_FragColor = vec4(c * a, a); }',
+      fragmentShader: 'uniform vec3 c; uniform float t; varying float vY; void main() { float a = pow(clamp(1.0 - vY, 0.0, 1.0), 1.6) * (0.75 + 0.25 * sin(t * 4.0)); gl_FragColor = vec4(c * a, a); }',
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     }));
     beam.position.y = 4.5; beam.name = 'beam';

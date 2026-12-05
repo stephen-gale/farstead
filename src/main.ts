@@ -1,3 +1,9 @@
+// Fonts (bundled, so it works offline): Cinzel for titles, banners and buttons; Alegreya Sans for the rest.
+import '@fontsource/cinzel/latin-600.css';
+import '@fontsource/cinzel/latin-700.css';
+import '@fontsource/alegreya-sans/latin-500.css';
+import '@fontsource/alegreya-sans/latin-700.css';
+import '@fontsource/alegreya-sans/latin-800.css';
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, RUN, SHRINE, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
@@ -23,8 +29,8 @@ const rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl 
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
 /** The paper doll's warrior: a chunky knight in silhouette, sword and shield. */
-const KNIGHT = `<svg class="knight" viewBox="0 0 100 150"><defs><linearGradient id="kn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a5a80"/><stop offset="1" stop-color="#2a2236"/></linearGradient></defs>
-  <g fill="url(#kn)" stroke="#8a78a4" stroke-width="1.5" stroke-linejoin="round">
+const KNIGHT = `<svg class="knight" viewBox="0 0 100 150"><defs><linearGradient id="kn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4446"/><stop offset="1" stop-color="#1a1617"/></linearGradient></defs>
+  <g fill="url(#kn)" stroke="#8a6c3e" stroke-width="1.5" stroke-linejoin="round">
   <path d="M50 8c-14 0-22 9-22 22v10h44V30c0-13-8-22-22-22z"/><path d="M30 40h40l4 8H26z"/>
   <path d="M28 50h44l6 46H22z"/><path d="M22 54l-12 6 4 34 10-4zM78 54l12 6-4 34-10-4z"/>
   <path d="M26 96h20l-2 46H28zM54 96h20l-2 46H56z"/><path d="M86 30l6-20 4 2-6 20 3 3-5 3-2-4z"/>
@@ -95,6 +101,7 @@ async function start() {
   /** Show a screen in the overlay; `page` screens scroll from the top (Character, Talents). */
   const show = (html: string, page = false) => {
     overlay.innerHTML = html; overlay.classList.add('on'); overlay.classList.toggle('page', page); overlay.scrollTop = 0;
+    overlay.classList.remove('enter'); void overlay.offsetWidth; overlay.classList.add('enter'); // ease in
   };
   const startRun = () => {
     unlockAudio();
@@ -167,7 +174,7 @@ async function start() {
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
         : '<p>Greens you pick up go here.</p>'}
-      <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` (${trash})` : ''}</button><button id="back" class="half">Back</button></div>`, true);
+      <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true);
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemScreen(Number(el.dataset.item))));
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornScreen(el.dataset.worn as GearSlot)));
     $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.pickup(); characterScreen(); });
@@ -235,9 +242,8 @@ async function start() {
   const statsScreen = () => {
     statsBtn.classList.add('hidden');
     const st = getStats(), by = breakdown(st.kills);
-    overlay.classList.remove('page');
-    overlay.innerHTML = `<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div>
-      ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="back">Back</button>`;
+    show(`<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div>
+      ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="back">Back</button>`);
     $('back').addEventListener('click', title);
   };
   title();

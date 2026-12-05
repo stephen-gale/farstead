@@ -41,7 +41,7 @@ export class SwordTrail {
       // u = age along the ribbon (0 newest), v = across the blade (1 at the tip).
       fragmentShader: `uniform float heat; varying vec2 vUv;
         void main() {
-          float fade = pow(1.0 - vUv.x, 1.6);
+          float fade = pow(clamp(1.0 - vUv.x, 0.0, 1.0), 1.6);
           float edge = smoothstep(0.0, 1.0, vUv.y);
           vec3 core = vec3(1.0, 0.96, 0.82);
           vec3 ember = mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.35, 0.05), heat);

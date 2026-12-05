@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#0b0910">
+  <meta name="theme-color" content="#0c0b0e">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -11,14 +11,14 @@
   <title>Warrior</title>
   <link rel="stylesheet" href="./src/ui/style.css">
 </head>
-<body>
+<body class="menu">
   <canvas id="game"></canvas>
   <div id="pops"></div>
   <div id="hud">
     <!-- The rift: kills towards the Chieftain, then his health. -->
     <div id="rift"><i id="riftfill"></i><span id="rifttext"></span></div>
     <div class="me"><b id="lvl">1</b><div class="bars"><div class="hp"><i id="hpfill"></i><span id="hptext">100</span></div><div class="rage"><i id="ragefill"></i></div><div class="xp"><i id="xpfill"></i></div></div></div>
-    <!-- The shrine buff, with a bar for the time left. -->
+    <!-- The shrine buff, with a bar for the kills left. -->
     <div id="buff"></div>
   </div>
   <button id="pause" aria-label="Pause"><i></i><i></i></button>

@@ -15,7 +15,7 @@ export const CELL = 4;
  *  out of sight. */
 export const SOUTH = 84;
 
-export interface CampDef { id: number; x: number; z: number; enemies: EnemyType[]; boss?: boolean; side?: boolean }
+export interface CampDef { id: number; x: number; z: number; enemies: EnemyType[]; boss?: boolean; side?: boolean; cave?: boolean }
 
 /** A piece of scenery. `r` is its collision radius (0 = walk through). `kind` names a model in public/models/props. */
 export interface Prop { kind: string; x: number; z: number; rot: number; scale: number; r: number }
@@ -26,17 +26,98 @@ export interface Zone {
   camps: CampDef[];
   ruins: { x: number; z: number; r: number };
   shrines: { id: number; x: number; z: number; kind: ShrineKind }[];
+  cave: Cave;
 }
+
+/** The cave: its two mouths in the forest (`entrance` by the start of the path, `exit` further north), and inside,
+ *  far off to the east of the forest, rooms joined by tunnels on the scenery grid. You arrive in the first room from
+ *  the entrance and in the last from the exit; walking into a mouth (or the cave end of it) takes you through. */
+export interface Cave {
+  entrance: Vec; exit: Vec; // the mouths in the forest
+  start: Vec; end: Vec; // where those lead inside: the first room's south end and the last room's north end
+  rooms: { x: number; z: number; w: number; h: number }[]; // in cells (x, z the top-left cell)
+  open: Set<string>; // open cells, as "cx,cz"
+  torches: Vec[];
+}
+/** The cave lies east of the forest, past its edge: anything at x > CAVE_X is underground. */
+export const CAVE_X = 300, CAVE_CELL0 = { cx: 100, cz: -12 }; // the cave grid's origin: x = 400, z = -48
+export const inCave = (p: Vec) => p.x > CAVE_X;
+/** How close you walk to a mouth to go through. */
+export const MOUTH = 1.6;
 
 let cached: { seed: number; zone: Zone } | null = null;
 
-/** What camps hold, by how far along the zone they are (0 near the start, 1 by the ruins). */
+/** What camps hold, by how far along the zone they are (0 near the start, 1 by the ruins). The forest has woodland
+ *  things (goblins, wolves, hobgoblins); the cave has the dead (skeletons of every kind). */
 const TIERS: EnemyType[][][] = [
-  [['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'minion']],
-  [['minion', 'minion', 'goblin', 'archer'], ['goblin', 'goblin', 'goblin', 'archer'], ['minion', 'minion', 'minion'], ['goblin', 'goblin', 'skelmage']],
-  [['brute', 'minion', 'minion'], ['goblin', 'goblin', 'goblin', 'goblin', 'archer', 'archer'], ['minion', 'minion', 'skelmage', 'skelmage'], ['brute', 'goblin', 'archer']],
-  [['brute', 'brute', 'goblin', 'skelmage'], ['minion', 'minion', 'archer', 'skelmage', 'brute'], ['brute', 'brute', 'archer'], ['brute', 'minion', 'minion', 'minion']],
+  [['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'goblin']],
+  [['wolf', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'wolf', 'wolf']],
+  [['hobgoblin', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin'], ['wolf', 'wolf', 'wolf', 'wolf']],
+  [['hobgoblin', 'hobgoblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'wolf', 'goblin', 'hobgoblin'], ['hobgoblin', 'hobgoblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
 ];
+const CAVE_TIERS: EnemyType[][][] = [
+  [['minion', 'minion', 'minion'], ['minion', 'minion', 'archer'], ['minion', 'archer', 'archer']],
+  [['minion', 'minion', 'archer', 'skelmage'], ['minion', 'minion', 'minion', 'archer'], ['brute', 'minion', 'minion'], ['minion', 'minion', 'skelmage']],
+  [['brute', 'minion', 'minion', 'archer'], ['minion', 'minion', 'skelmage', 'skelmage'], ['brute', 'archer', 'archer'], ['minion', 'minion', 'minion', 'archer', 'skelmage']],
+  [['brute', 'brute', 'skelmage'], ['minion', 'minion', 'archer', 'skelmage', 'brute'], ['brute', 'brute', 'archer'], ['brute', 'minion', 'minion', 'skelmage']],
+];
+
+/** Lay out the cave from the zone's random stream: five rooms going north (the first and last empty, the middle
+ *  three each holding a camp), each joined to the next by a winding tunnel, plus a side room off one of them with
+ *  another camp. Torches along the walls. */
+function layCave(r: () => number, entrance: Vec, exit: Vec): { cave: Cave; camps: Omit<CampDef, 'id' | 'enemies'>[] } {
+  const open = new Set<string>(), key = (cx: number, cz: number) => `${cx},${cz}`;
+  const { cx: X0, cz: Z0 } = CAVE_CELL0;
+  const rooms: Cave['rooms'] = [];
+  let x = X0 + 6;
+  for (let k = 0; k < 5; k++) {
+    const w = k === 0 || k === 4 ? 3 : 4 + Math.floor(r() * 2), h = k === 0 || k === 4 ? 3 : 4 + Math.floor(r() * 2);
+    x = Math.max(X0 + 1, Math.min(X0 + 14 - w, x + Math.round((r() - 0.5) * 8)));
+    rooms.push({ x, z: Z0 + 40 - k * 9 - h, w, h });
+  }
+  const carve = (cx: number, cz: number) => open.add(key(cx, cz));
+  for (const rm of rooms) for (let i = 0; i < rm.w; i++) for (let j = 0; j < rm.h; j++) carve(rm.x + i, rm.z + j);
+  // Tunnels: from the middle of each room's north wall to the next room's south wall, east-west then north-south.
+  const tunnel = (ax: number, az: number, bx: number, bz: number) => {
+    const midz = Math.round((az + bz) / 2);
+    for (let z = az; z !== midz; z += Math.sign(midz - az) || 1) carve(ax, z);
+    for (let xx = ax; xx !== bx; xx += Math.sign(bx - ax)) carve(xx, midz);
+    for (let z = midz; z !== bz; z += Math.sign(bz - midz) || 1) carve(bx, z);
+    carve(bx, bz);
+  };
+  for (let k = 0; k < rooms.length - 1; k++) {
+    const a = rooms[k], b = rooms[k + 1];
+    tunnel(a.x + Math.floor(a.w / 2), a.z - 1, b.x + Math.floor(b.w / 2), b.z + b.h);
+  }
+  // A side room off one of the middle rooms, east or west.
+  const host = rooms[1 + Math.floor(r() * 3)], east = host.x + host.w + 5 <= X0 + 18 || host.x - 5 < X0;
+  const side = { x: east ? host.x + host.w + 2 : host.x - 5, z: host.z, w: 3, h: 3 };
+  for (let i = 0; i < side.w; i++) for (let j = 0; j < side.h; j++) carve(side.x + i, side.z + j);
+  const sz = host.z + 1;
+  if (east) for (let xx = host.x + host.w; xx < side.x; xx++) carve(xx, sz); else for (let xx = side.x + side.w; xx < host.x; xx++) carve(xx, sz);
+  rooms.push(side);
+  const centre = (rm: Cave['rooms'][number]) => ({ x: (rm.x + rm.w / 2) * CELL, z: (rm.z + rm.h / 2) * CELL });
+  const first = rooms[0], last = rooms[4];
+  const start = { x: (first.x + first.w / 2) * CELL, z: (first.z + first.h) * CELL - 3 };
+  const end = { x: (last.x + last.w / 2) * CELL, z: last.z * CELL + 3 };
+  // Torches: on open cells against a wall, now and then.
+  const torches: Vec[] = [];
+  for (const k of [...open].sort()) {
+    const [cx, cz] = k.split(',').map(Number);
+    const walls = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => !open.has(key(cx + dx, cz + dz)));
+    if (walls.length && r() < 0.22) {
+      const [dx, dz] = walls[0];
+      torches.push({ x: (cx + 0.5 + dx * 0.38) * CELL, z: (cz + 0.5 + dz * 0.38) * CELL });
+    }
+  }
+  const camps = [1, 2, 3, 5].map(k => ({ ...centre(rooms[k]), cave: true, side: k === 5 }));
+  return { cave: { entrance, exit, start, end, rooms, open, torches }, camps };
+}
+
+/** Whether a point is open ground in the cave (on an open cell). */
+export const caveOpenAt = (z: Zone, p: Vec) => z.cave.open.has(`${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`);
+/** Whether a body could stand here: open ground in the forest, or an open cell in the cave. */
+export const standable = (z: Zone, p: Vec) => (inCave(p) ? caveOpenAt(z, p) : openness(z, p) <= 0);
 
 /** The zone's layout, laid out afresh from the seed: a path winding north from the start through seven camps to the
  *  ruins, with side trails to more camps. Camps get harder the further along they are. */
@@ -79,7 +160,23 @@ export function zone(seed: number): Zone {
   const spots: Vec[] = [2, 4, 6].map(k => ({ x: (main[k].x + main[k + 1].x) / 2, z: (main[k].z + main[k + 1].z) / 2 }));
   if (sides.length) spots.push(sides[Math.floor(r() * sides.length)][1]);
   const shrines = spots.map((p, i) => ({ id: i + 1, x: p.x, z: p.z, kind: kinds[i] }));
-  const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 }, paths: [main, ...sides], camps, ruins, shrines };
+  // The cave: its entrance a short trail off the path's third leg, its exit off the seventh, on the side away from
+  // that leg's camp; then the cave itself.
+  const mouthBy = (k: number) => {
+    const a = main[k], b = main[k + 1], m = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
+    const camp = camps[k - 1] ?? camps[0], sideOf = Math.sign((camp.x - a.x) * (-dz / l) + (camp.z - a.z) * (dx / l)) || 1;
+    const out = { x: m.x - (-dz / l) * 11 * sideOf, z: m.z - (dx / l) * 11 * sideOf };
+    out.x = Math.max(-lim, Math.min(lim, out.x));
+    return { mouth: out, from: m };
+  };
+  const ent = mouthBy(2), ext = mouthBy(6);
+  const laid = layCave(r, ent.mouth, ext.mouth);
+  for (const c of laid.camps) {
+    const tier = Math.min(CAVE_TIERS.length - 1, tierAt(ent.mouth.z) + (c.z < laid.cave.rooms[2].z * CELL ? 1 : 0));
+    const t2 = CAVE_TIERS[tier];
+    camps.push({ id: camps.length + 1, ...c, enemies: [...t2[Math.floor(r() * t2.length)]] });
+  }
+  const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 }, paths: [main, ...sides, [ent.from, ent.mouth], [ext.from, ext.mouth]], camps, ruins, shrines, cave: laid.cave };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;
@@ -95,7 +192,8 @@ function segDist(p: Vec, a: Vec, b: Vec): number {
 export function openness(z: Zone, p: Vec): number {
   let d = Infinity;
   for (const path of z.paths) for (let i = 0; i < path.length - 1; i++) d = Math.min(d, segDist(p, path[i], path[i + 1]) - 2.5);
-  for (const c of z.camps) d = Math.min(d, Math.hypot(p.x - c.x, p.z - c.z) - (c.boss ? 10 : 7));
+  for (const c of z.camps) if (!c.cave) d = Math.min(d, Math.hypot(p.x - c.x, p.z - c.z) - (c.boss ? 10 : 7));
+  if (z.cave) for (const m of [z.cave.entrance, z.cave.exit]) d = Math.min(d, Math.hypot(p.x - m.x, p.z - m.z) - 6.5);
   d = Math.min(d, Math.hypot(p.x - z.ruins.x, p.z - z.ruins.z) - z.ruins.r);
   d = Math.min(d, Math.hypot(p.x - z.start.x, p.z - z.start.z) - 5); // a clearing round the start
   return Math.max(0, d);
@@ -107,7 +205,7 @@ function cellRng(seed: number, cx: number, cz: number) {
   return () => { let r: number; [r, s] = rand(s); return r; };
 }
 
-const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73;
+const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73, RB = 0.9, HW = 0.9; // RB: Resource Bits (the cave's ore, stone and timber)
 // The Forest Nature Pack's models (public/models/props/f_*), made for KayKit's characters at their own size: our knight
 // is 0.73 of that, so everything here is scaled to match (FOREST).
 const letters = (base: string, n: number) => Array.from({ length: n }, (_, k) => `${base}_${String.fromCharCode(97 + k)}`);
@@ -129,6 +227,7 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
   if (hit) return hit;
   const z = zone(seed), rnd = cellRng(seed, cx, cz), out: Prop[] = [];
   const x0 = cx * CELL, z0 = cz * CELL;
+  if (x0 > CAVE_X) { const c = caveProps(z, cx, cz, rnd); propCache.set(key, c); return c; }
   const p = { x: x0 + CELL / 2 + (rnd() - 0.5) * CELL * 0.7, z: z0 + CELL / 2 + (rnd() - 0.5) * CELL * 0.7 };
   const rot = rnd() * Math.PI * 2;
   const edge = ZONE.half - Math.max(Math.abs(p.x), Math.abs(p.z));
@@ -185,8 +284,9 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     }
   }
   // Camp dressing: tents, crates, barrels and a weapon rack round the edge of each camp.
+  const byMouth = [z.cave.entrance, z.cave.exit].some(m => Math.hypot(p.x - m.x, p.z - m.z) < 7);
   for (const c of z.camps) {
-    if (c.boss) continue;
+    if (c.boss || c.cave || byMouth) continue;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
     if (d > 4.5 && d < 7.5 && rnd() < 0.45) {
       const kind = pick(rnd(), ['tent', 'tent', 'crate', 'barrel', 'sack', 'weaponrack', 'lumber']); // no flags: they looked like objectives
@@ -197,6 +297,44 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
   return out;
 }
 
+/** The cave's scenery for one cell: solid cells beside open ground are heaped with big dark rocks (the cave walls;
+ *  the rock itself is solid from the cave grid, so these don't collide); open cells get the odd pebble, bones or rubble;
+ *  and torches stand against the walls. Solid cells further from open ground are left empty: just darkness. */
+function caveProps(z: Zone, cx: number, cz: number, rnd: () => number): Prop[] {
+  const out: Prop[] = [], open = z.cave.open, has = (i: number, j: number) => open.has(`${i},${j}`);
+  const x0 = cx * CELL, z0 = cz * CELL;
+  if (!has(cx, cz)) {
+    let near = false;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (has(cx + i, cz + j)) near = true;
+    if (!near) return out;
+    // Walls south of open ground stand between it and the camera, so they're kept low; the rest are taller.
+    const camSide = has(cx, cz - 1) || has(cx - 1, cz - 1) || has(cx + 1, cz - 1);
+    for (let k = 0; k < 3; k++) {
+      out.push({ kind: pick(rnd(), ['rock_a', 'rock_b', 'rock_c', 'rock_d', 'rock_e']), x: x0 + 0.5 + rnd() * (CELL - 1), z: z0 + 0.5 + rnd() * (CELL - 1),
+        rot: rnd() * 6.28, scale: PROP_SCALE * (camSide ? 0.55 + rnd() * 0.35 : 1.0 + rnd() * 0.6), r: 0 });
+    }
+    return out;
+  }
+  // Against a wall: ore glinting in the rock, a heap of stone chunks, or old mine timber.
+  const wall = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dz]) => !has(cx + dx, cz + dz));
+  if (wall && rnd() < 0.3) {
+    const [dx, dz] = wall, w = rnd();
+    const kind = w < 0.45 ? pick(rnd(), ['rb_gold', 'rb_silver', 'rb_iron', 'rb_copper', 'rb_gold_l', 'rb_iron_l']) : w < 0.8 ? pick(rnd(), ['rb_stone_l', 'rb_stone_s']) : pick(rnd(), ['rb_logs', 'rb_planks', 'rb_pallet']);
+    out.push({ kind, x: x0 + CELL / 2 + dx * 1.3 + (rnd() - 0.5) * 1.5, z: z0 + CELL / 2 + dz * 1.3 + (rnd() - 0.5) * 1.5, rot: rnd() * 6.28, scale: RB * (0.8 + rnd() * 0.5), r: 0 });
+  }
+  // The floor: pebbles, bones and skulls (the dead live here), candles, rubble, the odd coffin.
+  const k = rnd(), at = () => ({ x: x0 + 0.6 + rnd() * (CELL - 1.2), z: z0 + 0.6 + rnd() * (CELL - 1.2) });
+  const put = (kind: string, scale: number) => out.push({ kind, ...at(), rot: rnd() * 6.28, scale, r: 0 });
+  if (k < 0.1) put(pick(rnd(), PEBBLES), FOREST * 1.6);
+  else if (k < 0.24) put(pick(rnd(), ['hw_bone_a', 'hw_bone_b', 'hw_bone_c', 'hw_ribcage', 'hw_skull']), HW);
+  else if (k < 0.29) put(pick(rnd(), ['hw_skull_candle', 'hw_candles', 'hw_candle_melted']), HW);
+  else if (k < 0.33) put('bones_sword', 0.6);
+  else if (k < 0.37) put('rubble_half', RUIN_SCALE * 0.5);
+  else if (k < 0.39) put('hw_coffin', HW);
+  for (const t of z.cave.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
+  return out;
+}
+
 /** Everything solid near a point (3 × 3 cells), for collisions. */
 export function obstaclesNear(seed: number, x: number, z: number): Prop[] {
   const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), out: Prop[] = [];
@@ -204,8 +342,26 @@ export function obstaclesNear(seed: number, x: number, z: number): Prop[] {
   return out;
 }
 
-/** Push a body of radius r out of any scenery it overlaps, and keep it inside the zone. */
+/** Push a body of radius r out of any scenery it overlaps, and keep it inside the zone (or, underground, out of the
+ *  cave's rock). */
 export function collide(seed: number, v: Vec, r: number) {
+  if (inCave(v)) {
+    const open = zone(seed).cave.open, cx = Math.floor(v.x / CELL), cz = Math.floor(v.z / CELL);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      if (open.has(`${cx + i},${cz + j}`)) continue;
+      // Push out of this solid cell (a square).
+      const x0 = (cx + i) * CELL, z0 = (cz + j) * CELL;
+      const nx = Math.max(x0, Math.min(x0 + CELL, v.x)), nz = Math.max(z0, Math.min(z0 + CELL, v.z));
+      const dx = v.x - nx, dz = v.z - nz, d = Math.hypot(dx, dz);
+      if (d < r) {
+        if (d > 1e-6) { v.x = nx + dx / d * r; v.z = nz + dz / d * r; }
+        else { // inside the rock: back out to the middle of this open cell
+          v.x = (cx + 0.5) * CELL; v.z = (cz + 0.5) * CELL;
+        }
+      }
+    }
+    return;
+  }
   for (const o of obstaclesNear(seed, v.x, v.z)) {
     const dx = v.x - o.x, dz = v.z - o.z, d = Math.hypot(dx, dz), min = o.r + r;
     if (d < min && d > 1e-6) { v.x = o.x + dx / d * min; v.z = o.z + dz / d * min; }

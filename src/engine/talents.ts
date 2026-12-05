@@ -98,7 +98,7 @@ export const talentFx = (t: Talents): Effects =>
 export interface Build { level: number; xp: number; runLevel?: number; talents?: Talents; gear?: Effects }
 
 /** XP for each kill, and how much each character level takes. */
-export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20, guard: 80 };
+export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20, guard: 80, wolf: 12, hobgoblin: 40 };
 export const MAX_LEVEL = 30;
 /** About one level per 10 minutes' play at the run level meant for you: a run on Run I gives roughly 750 XP, and the
  *  amount needed grows at the same pace as the run levels' XP bonus (×1.6 every 6 levels). */

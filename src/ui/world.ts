@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { CELL, ZONE, cellProps, openness, zone, type Prop } from '../engine/world';
+import { CAVE_CELL0, CELL, ZONE, cellProps, openness, zone, type Prop } from '../engine/world';
 
 const CHUNK = 16; // metres; 4 × 4 scenery cells
 const LOAD = 44; // build chunks whose centre is this close
@@ -101,6 +101,21 @@ export class WorldView {
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.group.add(ground);
+    // The cave's floor: rough dark stone where it's open, black rock elsewhere, with soft edges.
+    const W = 20, H = 48, PX = 24, c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX;
+    const g = c.getContext('2d')!, open = zone(seed).cave.open, { cx: X0, cz: Z0 } = CAVE_CELL0;
+    g.fillStyle = '#050404'; g.fillRect(0, 0, c.width, c.height);
+    g.filter = 'blur(6px)'; g.fillStyle = '#4a433d';
+    for (const k of open) { const [cx, cz] = k.split(',').map(Number); g.fillRect((cx - X0 + 1) * PX - 3, (cz - Z0 + 1) * PX - 3, PX + 6, PX + 6); }
+    g.filter = 'none';
+    let s2 = 5; const rr = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
+    for (let k = 0; k < 5000; k++) { const v = rr() < 0.5 ? '#00000022' : '#ffffff10'; g.fillStyle = v; g.fillRect(rr() * c.width, rr() * c.height, 1 + rr() * 4, 1 + rr() * 4); }
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set((X0 - 1 + W / 2) * CELL, 0, (Z0 - 1 + H / 2) * CELL);
+    floor.receiveShadow = true;
+    this.group.add(floor);
   }
 
   /** Call every frame with the warrior's position: builds chunks coming into range and drops ones left behind. */

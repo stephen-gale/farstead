@@ -25,7 +25,7 @@ import { View } from './ui/view';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
-const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
+const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff'), fadeEl = $('fade');
 const rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
@@ -263,7 +263,7 @@ async function start() {
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
   /** Kills by enemy type, in the game's order, leaving out types with none. */
-  const ORDER: EnemyType[] = ['goblin', 'minion', 'archer', 'skelmage', 'brute', 'guard', 'chieftain'];
+  const ORDER: EnemyType[] = ['goblin', 'wolf', 'hobgoblin', 'minion', 'archer', 'skelmage', 'brute', 'guard', 'chieftain'];
   const breakdown = (by: Partial<Record<string, number>>) => ORDER.filter(t => by[t])
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const statsScreen = (from: 'home' | 'pause' = 'home') => {
@@ -357,6 +357,11 @@ async function start() {
               document.body.classList.remove('ding'); void document.body.offsetWidth; document.body.classList.add('ding');
               slowmo = Math.max(slowmo, 0.5); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
+            if (e.type === 'cave') {
+              // Through a cave mouth: a quick fade to black and back, and the place's name.
+              fadeEl.classList.add('on'); setTimeout(() => fadeEl.classList.remove('on'), 120);
+              showBanner(e.enter ? 'The Hollows' : ZONE.name);
+            }
             if (e.type === 'noRage') { bClap.classList.remove('nope'); void bClap.offsetWidth; bClap.classList.add('nope'); }
             if (e.type === 'pickup') {
               const where = addItem(profile, e.item);

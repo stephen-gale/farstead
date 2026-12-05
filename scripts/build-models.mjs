@@ -9,7 +9,9 @@
 // Dungeon Remastered, and every tree, bush, rock and grass tuft from the Forest Nature Pack (as `f_<name>`; the raw zip
 // is on this repo's `models` branch).
 //
-// Raw Quaternius files live on the healer repo's `models` branch; the KayKit packs are on GitHub.
+// Raw Quaternius files live on the healer repo's `models` branch; the KayKit packs are on GitHub. The wolf comes from
+// Quaternius's Ultimate Animated Animals (CC0; the glTF folder is on this repo's `models` branch under
+// animals/): point the ANIMALS environment variable at it.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { dedup, meshopt, prune, resample, textureCompress, weld } from '@gltf-transform/functions';
@@ -19,6 +21,11 @@ import { statSync } from 'node:fs';
 
 const [RAW, ADV, SKEL, HEX, DUN, FOREST] = process.argv.slice(2, 8);
 const raw = n => `${RAW}/${n}`;
+const animal = n => `${process.env.ANIMALS ?? 'animals'}/glTF/${n}.gltf`;
+// KayKit Resource Bits (the zip is on this repo's `models` branch): point RESOURCE at the unzipped folder.
+// KayKit Halloween Bits and Fantasy Weapons Bits (zips on the `models` branch): HALLOWEEN and WEAPONS point at them.
+const hw = n => `${process.env.HALLOWEEN ?? 'halloween'}/KayKit_HalloweenBits_1.0_FREE/Assets/gltf/${n}.gltf`;
+const res = n => `${process.env.RESOURCE ?? 'resource'}/KayKit_ResourceBits_1.0_FREE/Assets/gltf/${n}.gltf`;
 const adv = n => `${ADV}/addons/kaykit_character_pack_adventures/Characters/gltf/${n}.glb`;
 const skel = n => `${SKEL}/addons/kaykit_character_pack_skeletons/Characters/gltf/${n}.glb`;
 const skelAsset = n => `${SKEL}/addons/kaykit_character_pack_skeletons/Assets/gltf/${n}.gltf`;
@@ -39,6 +46,15 @@ const PROPS = {
   rubble: dun('rubble_large'), rubble_half: dun('rubble_half'), column: dun('column'), banner: dun('banner_patternA_red'),
   torch: dun('torch_lit'), floor_tile: dun('floor_tile_large'), barrier: dun('barrier'), chest: dun('chest').replace('.gltf.glb', '.glb'),
   bones_sword: dun('sword_shield_broken'),
+  // Cave dressing from Resource Bits: ore glinting in the rock, rubble and old timber.
+  rb_stone_l: res('Stone_Chunks_Large'), rb_stone_s: res('Stone_Chunks_Small'),
+  rb_gold: res('Gold_Nuggets'), rb_silver: res('Silver_Nuggets'), rb_iron: res('Iron_Nuggets'), rb_copper: res('Copper_Nuggets'),
+  rb_gold_l: res('Gold_Nugget_Large'), rb_iron_l: res('Iron_Nugget_Large'),
+  rb_logs: res('Wood_Log_Stack'), rb_planks: res('Wood_Planks_Stack_Small'), rb_pallet: res('Pallet_Wood'),
+  // Bones, skulls, candles and coffins from Halloween Bits, for the skeletons' caves.
+  hw_bone_a: hw('bone_A'), hw_bone_b: hw('bone_B'), hw_bone_c: hw('bone_C'), hw_ribcage: hw('ribcage'), hw_skull: hw('skull'),
+  hw_skull_candle: hw('skull_candle'), hw_candles: hw('candle_triple'), hw_candle_melted: hw('candle_melted'), hw_coffin: hw('coffin'),
+  hw_lantern: hw('lantern_standing'),
 };
 // The Forest Nature Pack: every model except the bare grass meshes and single-sided duplicates.
 import { readdirSync } from 'node:fs';
@@ -62,6 +78,7 @@ const MODELS = {
     src: skel('Skeleton_Warrior'),
     clips: ['Idle_Combat', 'Walking_D_Skeletons', '1H_Melee_Attack_Jump_Chop', 'Hit_A', 'Block_Hit', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons', 'Taunt'],
   },
+  wolf: { src: animal('Wolf'), clips: ['Idle', 'Walk', 'Gallop', 'Attack', 'Idle_HitReact_Left', 'Death'] },
   goblin: { src: raw('char__Goblin_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   mage: {
     src: adv('Mage'), drop: ['Spellbook', 'Spellbook_open', '1H_Wand'],

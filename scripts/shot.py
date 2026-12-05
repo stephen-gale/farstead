@@ -81,6 +81,18 @@ with sync_playwright() as p:
     pos = pg.evaluate("(() => { const z = window.__zone(); return z.shrines[0]; })()")
     pg.evaluate(f"__tp({pos['x']}, {pos['z'] + 5})"); pg.wait_for_timeout(1200); pg.screenshot(path='shots/shrine.png')
     pg.evaluate(f"__tp({pos['x']}, {pos['z'] + 1})"); pg.wait_for_timeout(700); pg.screenshot(path='shots/shrine-used.png')
+    # The cave: its mouth in the forest, then inside (the first room, a camp room, a tunnel).
+    cv = pg.evaluate("(() => { const c = window.__zone().cave; return { e: c.entrance, s: c.start, rooms: c.rooms, open: [...c.open].slice(0, 3) }; })()")
+    pg.evaluate(f"__tp({cv['e']['x']}, {cv['e']['z'] + 6})"); pg.wait_for_timeout(1500); pg.screenshot(path='shots/cave-mouth.png')
+    pg.evaluate(f"__tp({cv['e']['x']}, {cv['e']['z'] + 3.2})"); pg.keyboard.down('KeyW'); pg.wait_for_timeout(700); pg.keyboard.up('KeyW'); pg.wait_for_timeout(1200); pg.screenshot(path='shots/cave-in.png')
+    r1 = cv['rooms'][1]
+    pg.evaluate(f"__tp({(r1['x'] + r1['w'] / 2) * 4}, {(r1['z'] + r1['h']) * 4 + 3})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/cave-room.png')
+    pg.evaluate("__tp(0, 60)"); pg.wait_for_timeout(600)
+    # Woodland mobs: wolves and a hobgoblin.
+    pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, dz, hp) => ({ id, type, camp: 0, home: { x: p.x + dx, z: p.z + dz }, pos: { x: p.x + dx, z: p.z + dz }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });
+      s.enemies = [mk(701, 'wolf', -2, -4, 22), mk(702, 'wolf', 0, -4.5, 22), mk(703, 'hobgoblin', 2.4, -4, 120)]; })""")
+    pg.wait_for_timeout(1500); pg.screenshot(path='shots/woodland.png')
+    pg.evaluate("__set(s => { s.enemies = []; })")
     # The Chieftain and his two guards.
     pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, hp) => ({ id, type, camp: 0, home: { x: p.x + dx, z: p.z - 6 }, pos: { x: p.x + dx, z: p.z - 6 }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });
       s.enemies = [mk(801, 'chieftain', 0, 650), mk(802, 'guard', -2.6, 240), mk(803, 'guard', 2.6, 240)]; s.rift.boss = 801; })""")

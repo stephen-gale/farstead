@@ -68,6 +68,25 @@ down.
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
   camp comes back **60 s** later, once you're 42 m away.
 
+## The cave (The Hollows)
+- Every map has one. Its **entrance** is a dark opening in a heap of rocks, with a torch either side, at the end of a
+  short trail off the path's third leg; its **exit** is another off the seventh leg, further north, so the cave is a way
+  through. Both are on the side away from that leg's camp.
+- **Walk into a mouth** (within 1.6 m) and you go through, with a quick fade: the entrance leads to the cave's first
+  room, the exit to its last; walking back into the cave end of either brings you out by that mouth. Projectiles stay
+  behind, and nothing follows you: whatever was chasing you (the Chieftain too) goes home.
+- Inside, laid out afresh each run: **five rooms** going north, joined by winding tunnels (one 4 m cell wide), plus a
+  **side room** off one of the middle three. The first and last rooms are empty; the middle three and the side room each
+  hold a **camp**, and each counts towards the rift like a forest camp. The cave's camps are a tier harder past its
+  second room.
+- The rock is solid (the walls come from the cave's grid). It's lit by **torches** along the walls (a flickering flame
+  and a warm pool of light) and a soft lantern glow round you; daylight spills in at the two ways out. Ore, stone and
+  old timber lie against the walls; bones, skulls, candles and the odd coffin on the floor.
+- **Mobs:** the forest has woodland things (goblins, wolves, hobgoblins), the cave the dead (skeletons, skeleton
+  archers, skeleton mages, skeleton brutes).
+- **The Chieftain** rises where you are when the rift fills: underground if you're in the cave. The arrow points to the
+  nearest camp on your side of the mouths (in the cave with every room cleared: the way out).
+
 ## Combat
 - At most **three** melee enemies attack you at once; the rest circle at 2.8 m, waiting their turn. Ranged enemies
   don't wait.
@@ -223,6 +242,8 @@ and Sell trash never sells them.
 | Enemy | Health | Hit | Wind-up | XP | Notes |
 |---|---|---|---|---|---|
 | Goblin | 28 | 6 | 0.85 s | 10 | Fast, in packs. Hitting it interrupts its swing |
+| Wolf | 22 | 5 | 0.7 s | 12 | The forest's: very fast, in packs, a short bite. Hitting it interrupts it |
+| Hobgoblin | 120 | 22 | 1.25 s | 40 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
 | Skeleton | 40 | 9 | 0.95 s | 15 | Rises from the ground. Hitting it interrupts its swing |
 | Brute | 130 | 24 | 1.3 s | 40 | Can't be interrupted: block, parry or charge it |
 | Chieftain | 650 | 30 | 1.4 s | 300 | The rift boss. Can't be interrupted. +30% health each time |

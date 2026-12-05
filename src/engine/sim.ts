@@ -7,7 +7,7 @@ import {
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, RIFT, SHRINE, XP, addFx, runScale, xpScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
-import { WORLD_SEED, collide, openness, zone } from './world';
+import { MOUTH, WORLD_SEED, collide, inCave, standable, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, z: a.z - b.z });
@@ -49,6 +49,27 @@ function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[]) {
     ev.push({ type: 'levelUp', level: s.level });
   }
   if (s.level >= MAX_LEVEL) s.xp = 0;
+}
+
+/** The cave's mouths: walk into one and you go through, the entrance to the cave's first room and the exit to its
+ *  last (and back the same ways), arriving a few steps clear so you don't go straight back. Projectiles stay behind. */
+function updateCave(s: State, ev: GameEvent[]) {
+  const p = s.player, c = zone(s.worldSeed).cave;
+  const near = (m: Vec) => Math.hypot(p.pos.x - m.x, p.pos.z - m.z) < MOUTH;
+  const go = (to: Vec, enter: boolean) => {
+    p.pos = { ...to }; p.vel = { x: 0, z: 0 };
+    if (p.action.kind === 'charge') p.action = { kind: 'none' };
+    s.shots = [];
+    ev.push({ type: 'cave', enter, at: { ...to } });
+  };
+  if (!inCave(p.pos)) {
+    if (near(c.entrance)) go(c.start, true);
+    else if (near(c.exit)) go(c.end, true);
+  } else {
+    // The tunnel mouths inside are a step beyond where you arrive: the first room's south wall, the last room's north.
+    if (near({ x: c.start.x, z: c.start.z + 2.6 })) go({ x: c.entrance.x, z: c.entrance.z + 3.2 }, false);
+    else if (near({ x: c.end.x, z: c.end.z - 2.6 })) go({ x: c.exit.x, z: c.exit.z + 3.2 }, false);
+  }
 }
 
 /** Drop an item on the ground near `at`: a green, or (the Chieftain's, sometimes) a blue. */
@@ -106,7 +127,7 @@ function spawnBoss(s: State, ev: GameEvent[]) {
   let at = { x: p.pos.x, z: p.pos.z - 8 };
   for (let k = 0; k < 16; k++) {
     const a = Math.PI + (k % 2 ? 1 : -1) * Math.floor((k + 1) / 2) * 0.4, c = { x: p.pos.x + Math.sin(a) * 9, z: p.pos.z + Math.cos(a) * 9 };
-    if (openness(z, c) <= 0) { at = c; break; }
+    if (standable(z, c)) { at = c; break; }
   }
   const d = ENEMIES.chieftain, hp = Math.round(d.hp * runScale(s.runLevel).hp * (1 + RIFT.bossScale * s.rift.round));
   const id = s.nextId++;
@@ -140,7 +161,7 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   separate(s);
   s.enemies = s.enemies.filter(e => !(e.state === 'dead' && e.t > 4));
   updateCamps(s, ev);
-  if (s.phase === 'fight') { updateShrines(s, ev); updateLoot(s, ev); }
+  if (s.phase === 'fight') { updateShrines(s, ev); updateLoot(s, ev); updateCave(s, ev); }
   else if (s.phase === 'won') updateLoot(s, ev, true); // the Chieftain's loot goes straight in the bag
   if (p.hp <= 0) { s.phase = 'dead'; ev.push({ type: 'die' }); }
   return { state: s, events: ev };
@@ -353,13 +374,17 @@ function updateShots(s: State, ev: GameEvent[]) {
 export function objective(s: State): Vec | null {
   const boss = s.rift.boss === null ? undefined : s.enemies.find(e => e.id === s.rift.boss && alive(e));
   if (boss) return { ...boss.pos };
-  const z = zone(s.worldSeed), p = s.player.pos;
+  const z = zone(s.worldSeed), p = s.player.pos, under = inCave(p);
   let best: Vec | null = null, bd = Infinity;
   for (const c of s.camps) {
     if (c.status === 'cleared') continue;
-    const d = z.camps.find(x => x.id === c.id)!, dist = Math.hypot(d.x - p.x, d.z - p.z);
+    const d = z.camps.find(x => x.id === c.id)!;
+    if (!!d.cave !== under) continue; // only camps on this side of the cave mouths
+    const dist = Math.hypot(d.x - p.x, d.z - p.z);
     if (dist < bd) { bd = dist; best = { x: d.x, z: d.z }; }
   }
+  // Underground with every room cleared: the way out, north.
+  if (!best && under) return { ...z.cave.end };
   return best;
 }
 
@@ -515,6 +540,8 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
   e.slow = Math.max(0, e.slow - TICK);
   e.t -= TICK * pace; e.cd -= TICK * pace;
   if (e.state === 'dead') { e.t += TICK * (2 + pace); return; }
+  // You've gone through a cave mouth: nothing follows you; whatever was after you goes home.
+  if (inCave(e.pos) !== inCave(p.pos) && e.state !== 'idle' && e.state !== 'home' && e.state !== 'spawn') { e.state = 'home'; e.token = false; }
   const to = sub(p.pos, e.pos), dist = len(to), face = angleOf(to);
   const touch = d.radius + PLAYER.radius;
   switch (e.state) {

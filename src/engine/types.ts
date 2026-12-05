@@ -97,6 +97,7 @@ export type GameEvent =
   | { type: 'xp'; amount: number; pos: Vec }
   | { type: 'levelUp'; level: number }
   | { type: 'shrine'; id: number; kind: ShrineKind }
+  | { type: 'cave'; enter: boolean; at: Vec } // went through a cave mouth (in or out), arriving at `at`
   | { type: 'drop'; id: number; from: Vec; pos: Vec; item: Item } // flies from `from` (the camp or the Chieftain) to `pos`
   | { type: 'pickup'; id: number; item: Item }
   | { type: 'buffEnd'; kind: ShrineKind }

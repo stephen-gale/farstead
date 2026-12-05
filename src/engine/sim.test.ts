@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, step, threat } from './sim';
 import { RIFT, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
-import { zone } from './world';
+import { inCave, zone } from './world';
 import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
@@ -290,7 +290,7 @@ describe('a run', () => {
     expect(a2.camps).toEqual(a.camps);
     for (const z of [a, b]) {
       expect(z.camps.length).toBeGreaterThanOrEqual(10);
-      for (const c of z.camps) expect(Math.max(Math.abs(c.x), Math.abs(c.z))).toBeLessThan(92);
+      for (const c of z.camps) if (!c.cave) expect(Math.max(Math.abs(c.x), Math.abs(c.z))).toBeLessThan(92);
       expect(z.start.z).toBeGreaterThan(70);
     }
   });
@@ -510,6 +510,70 @@ describe('shrines', () => {
       const z = zone(seed);
       expect(new Set(z.shrines.map(s => s.kind)).size).toBe(4);
     }
+  });
+});
+
+describe('caves', () => {
+  it('every map has a cave: two mouths in the forest, rooms joined by tunnels, four camps inside', () => {
+    for (const seed of [7, 101, 202, 303]) {
+      const z = zone(seed), c = z.cave;
+      expect(inCave(c.entrance)).toBe(false); expect(inCave(c.exit)).toBe(false);
+      expect(c.exit.z).toBeLessThan(c.entrance.z); // the exit is further north: a way through
+      const caveCamps = z.camps.filter(k => k.cave);
+      expect(caveCamps).toHaveLength(4);
+      // Everything inside is reachable from where you arrive.
+      const key = (p: { x: number; z: number }) => `${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`;
+      const seen = new Set([key(c.start)]), todo = [key(c.start)];
+      while (todo.length) {
+        const [x, y] = todo.pop()!.split(',').map(Number);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (c.open.has(k) && !seen.has(k)) { seen.add(k); todo.push(k); } }
+      }
+      expect(seen.has(key(c.end))).toBe(true);
+      for (const k of caveCamps) expect(seen.has(key(k))).toBe(true);
+      expect(c.torches.length).toBeGreaterThan(5);
+      expect(caveCamps.flatMap(k => k.enemies).every(e => ['minion', 'archer', 'skelmage', 'brute'].includes(e))).toBe(true);
+      expect(z.camps.filter(k => !k.cave).flatMap(k => k.enemies).every(e => ['goblin', 'wolf', 'hobgoblin'].includes(e))).toBe(true);
+    }
+  });
+
+  it('walking into the entrance takes you to the first room; its mouth inside brings you back out', () => {
+    const s = newGame(1); s.shrines.forEach(sh => { sh.used = true; });
+    const c = zone(7).cave;
+    s.player.pos = { x: c.entrance.x, z: c.entrance.z + 1 };
+    let r = run(s, 2);
+    expect(r.events.some(e => e.type === 'cave' && e.enter)).toBe(true);
+    expect(inCave(r.s.player.pos)).toBe(true);
+    r.s.player.pos = { x: c.start.x, z: c.start.z + 2 };
+    r = run(r.s, 2);
+    expect(r.events.some(e => e.type === 'cave' && !e.enter)).toBe(true);
+    expect(inCave(r.s.player.pos)).toBe(false);
+  });
+
+  it('the rock is solid: you can\'t walk out of the cave\'s open cells', () => {
+    const s = newGame(1), c = zone(7).cave;
+    s.player.pos = { ...c.start };
+    const r = run(s, secs(4), { move: { x: 1, z: 0 } });
+    const p = r.s.player.pos;
+    expect(c.open.has(`${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`)).toBe(true);
+  });
+
+  it('a cave room counts as a camp, and the Chieftain rises underground if that\'s where you are; nothing follows you through', () => {
+    const z = zone(7), camp = z.camps.find(k => k.cave)!;
+    const s = newGame(1); s.shrines.forEach(sh => { sh.used = true; });
+    s.player.pos = { x: camp.x, z: camp.z + 1.2 };
+    s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
+    const st = s.camps.find(c => c.id === camp.id)!; st.status = 'awake';
+    s.enemies = [{ id: 900, type: 'minion', camp: camp.id, home: { x: camp.x, z: camp.z }, pos: { x: camp.x, z: camp.z }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 40, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }];
+    s.rift.camps = RIFT.first - 1;
+    const r = run(s, secs(0.5), { strike: true });
+    expect(r.events.some(e => e.type === 'campCleared')).toBe(true);
+    const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
+    expect(inCave(boss.pos)).toBe(true);
+    // Back out through the mouth: the Chieftain and his guards don't follow.
+    r.s.player.pos = { x: z.cave.entrance.x, z: z.cave.entrance.z + 4 }; // (as if just come out of the mouth)
+    const out = run(r.s, secs(2));
+    expect(inCave(out.s.player.pos)).toBe(false);
+    for (const e of out.s.enemies) expect(inCave(e.pos)).toBe(true);
   });
 });
 

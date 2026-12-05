@@ -76,10 +76,11 @@ down.
 - **Shrines:** four per map, one of each kind, on the path (halfway along three of its legs and at the bend of a side
   trail): an old pillar with a glowing crystal. **Walk up to one** (within 2.2 m; no button) and its buff lasts
   **15 kills** (no timer), shown under your health with the kills left; a new shrine replaces the buff. Each shrine works once a run.
-- **The arrow** at your feet is a guide, as in Diablo III: it shows at the start, and again once you've gone **20 s**
+- **The arrow** is a guide, as in Diablo III, sitting at the edge of the screen on the side the target is (clear of the
+  bars at the top and the buttons at the bottom): it shows at the start, and again once you've gone **20 s**
   without hitting one of the quest's mobs, pointing to the nearest of them (one already up, or the nearest camp of
   them, by way of the cave or crypt mouths if they're above ground and you're below or the other way round). Hitting
-  one hides it. While the Chieftain is up it always points to him. Hidden within 12 m of where it points.
+  one hides it. While the Chieftain is up it always points to him. Hidden once the target's on screen, or within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
 - **Dying ends the run** (summary: XP gained, kills, time, greens found), back to the home screen. You keep the XP and
   the greens.

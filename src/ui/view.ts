@@ -36,6 +36,9 @@ interface EnemyView {
 type LootColours = { beam: number; gem: number; head: number; trail: number };
 /** Adaptive resolution: pixel ratio bounds, how often to check (s), the frame rates (fps) below which it drops and
  *  above which it may rise, and how many good checks in a row before it rises. */
+/** Where the guide arrow may sit: px in from the sides, below the top of the screen (the bars) and above its bottom
+ *  (the buttons). */
+const GUIDE = { side: 26, top: 150, bottom: 300 };
 const RES = { max: 1.75, min: 1, every: 1, slow: 50, fast: 58, calm: 4 };
 const LOOT_COLOURS: Record<Rarity, LootColours> = {
   green: { beam: 0x30ff50, gem: 0x8aff9a, head: 0xb0ffb8, trail: 0x40ff60 },
@@ -88,7 +91,7 @@ export class View {
   readonly fx: Fx;
   world: WorldView;
   private worldSeed: number;
-  private arrow: THREE.Mesh;
+  private arrow: HTMLElement;
   private player: Figure;
   private playerShadow: THREE.Mesh;
   private enemies = new Map<number, EnemyView>();
@@ -146,15 +149,8 @@ export class View {
     this.sun = sun;
     this.world = new WorldView(this.scene, seed);
     this.worldSeed = seed;
-    // The arrow at your feet pointing to the next camp (or the Chieftain): a golden chevron that bobs outwards.
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0.55); shape.lineTo(0.42, -0.1); shape.lineTo(0.16, -0.1); shape.lineTo(0.16, -0.45); shape.lineTo(-0.16, -0.45); shape.lineTo(-0.16, -0.1); shape.lineTo(-0.42, -0.1); shape.closePath();
-    const ag = new THREE.ShapeGeometry(shape); ag.rotateX(-Math.PI / 2); ag.rotateY(Math.PI);
-    this.arrow = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }));
-    this.arrow.renderOrder = 5; // drawn over the ground (no depth test), so it never flickers against floor tiles
-    this.arrow.scale.setScalar(1.7);
-    this.arrow.visible = false;
-    this.scene.add(this.arrow);
+    // The guide arrow: a golden chevron at the edge of the screen, on the side where the target is.
+    this.arrow = document.getElementById('guide')!;
     this.fx = new Fx(this.scene, this.camera, popLayer);
     this.fx.warm(this.renderer);
     this.player = makeFigure('knight');
@@ -177,15 +173,28 @@ export class View {
     this.scene.add(this.aura);
   }
 
-  /** Point the arrow at the objective; hidden once you're close. */
+  /** Point the guide arrow at the objective, from the edge of the screen on its side (clear of the bars at the top and
+   *  the buttons at the bottom); hidden when the target's in view or you're close. */
   pointTo(at: { x: number; z: number } | null, dead: boolean) {
-    const p = this.player.root.position;
+    const p = this.player.root.position, el = this.arrow;
     const d = at ? Math.hypot(at.x - p.x, at.z - p.z) : 0;
-    this.arrow.visible = !!at && !dead && d > 12;
-    if (!this.arrow.visible || !at) return;
-    const a = Math.atan2(at.x - p.x, at.z - p.z), r = 2.1 + Math.sin(this.time * 5) * 0.2;
-    this.arrow.position.set(p.x + Math.sin(a) * r, 0.06, p.z + Math.cos(a) * r);
-    this.arrow.rotation.y = a;
+    const hide = () => { if (!el.hidden) el.hidden = true; };
+    if (!at || dead || d < 12) return hide();
+    const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
+    const screen = (x: number, z: number) => { const v = new THREE.Vector3(x, 1, z).project(this.camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, behind: v.z > 1 }; };
+    const me = screen(p.x, p.z), there = screen(at.x, at.z);
+    const box = { l: GUIDE.side, r: w - GUIDE.side, t: GUIDE.top, b: h - GUIDE.bottom };
+    if (!there.behind && there.x > box.l && there.x < box.r && there.y > box.t && there.y < box.b) return hide();
+    // From you towards it, out to the edge of that box.
+    let dx = there.x - me.x, dy = there.y - me.y;
+    if (there.behind) { dx = -dx; dy = -dy; }
+    const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+    const ox = Math.min(box.r, Math.max(box.l, me.x)), oy = Math.min(box.b, Math.max(box.t, me.y));
+    const tx = dx > 0 ? (box.r - ox) / dx : dx < 0 ? (box.l - ox) / dx : Infinity;
+    const ty = dy > 0 ? (box.b - oy) / dy : dy < 0 ? (box.t - oy) / dy : Infinity;
+    const k = Math.min(tx, ty), bob = Math.sin(this.time * 5) * 4;
+    el.hidden = false;
+    el.style.transform = `translate(${ox + dx * (k + bob)}px, ${oy + dy * (k + bob)}px) rotate(${Math.atan2(dy, dx)}rad)`;
   }
 
   marker(id: number | null, now: boolean) {

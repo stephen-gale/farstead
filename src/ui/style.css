@@ -333,3 +333,10 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 /* A dot on the Character button: an upgrade is waiting in the bag. */
 #overlay button.dot { position: relative; }
 #overlay button.dot::after { content: ''; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #0a0809, 0 0 8px #e3c07a88; }
+
+/* The guide arrow at the edge of the screen, pointing the way (positioned and turned by the view each frame). */
+#guide { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 3; }
+#guide[hidden] { display: none; }
+#guide svg { position: absolute; width: 44px; height: 44px; left: -22px; top: -22px; fill: #ffd040; stroke: #3a2606; stroke-width: 2.5; stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px #ffb02088) drop-shadow(0 2px 2px #000a); }
+body.menu #guide { display: none; }

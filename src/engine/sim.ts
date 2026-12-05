@@ -426,7 +426,7 @@ function updateShots(s: State, ev: GameEvent[]) {
 }
 
 /** Where the arrow points: the Chieftain while he's up, otherwise the nearest camp you haven't cleared. */
-/** Where the arrow at your feet points: always to the Chieftain once he's up; otherwise only once you've gone a while
+/** Where the guide arrow (at the edge of the screen) points: always to the Chieftain once he's up; otherwise only once you've gone a while
  *  without hitting one of the quest's mobs (or at the start), to the nearest of them: one up and about, else the
  *  nearest camp holding some, by way of the mouths if it's above ground and you're below or the other way round. */
 export function objective(s: State): Vec | null {

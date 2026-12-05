@@ -234,7 +234,7 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 .cell i.up { color: #3ee03a; } .cell i.down { color: #e04a3a; }
 
 /* Talents: a tree of icons, four across (the fourth is rage), tiers opening downwards. */
-.tree { display: grid; gap: 10px; }
+.tree { display: grid; gap: 5px; }
 .tier { display: grid; grid-template-columns: repeat(4, 64px); gap: 14px; justify-content: center; }
 .tier > :nth-child(4) { margin-left: 8px; } /* the rage column, set a little apart */
 .tier.locked { opacity: .35; }
@@ -309,3 +309,11 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 /* Credits */
 .credit { display: grid; gap: 4px; width: min(340px, 92vw); }
 .credit p { font-size: 14px; color: var(--text); }
+
+/* The rage ability choice above the talent tree: two buttons, the chosen one lit red like the rage bar. */
+.rages { display: flex; gap: 10px; width: 100%; max-width: 300px; margin: -6px auto 0; }
+#overlay button.rage { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px; display: flex; align-items: center; gap: 8px;
+  background: #121014; border: 1px solid var(--edge); color: #8a8088; font: 600 15px var(--body); letter-spacing: 0; text-transform: none; filter: grayscale(0.6); }
+#overlay button.rage .gi { width: 30px; height: 30px; flex: none; fill: currentColor; }
+#overlay button.rage.on { color: #ffd2c4; border-color: #c8322a; background: linear-gradient(#3a1414, #1a0a0b); box-shadow: 0 0 10px #c8322a55; filter: none; }
+#overlay button.rage.sel { outline: 2px solid var(--text); outline-offset: 2px; }

@@ -1,8 +1,10 @@
+import { wield } from './weapons';
+import type { Item } from '../engine/loot';
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
-import { ENEMIES, OVERPOWER, THUNDERCLAP, type EnemyType } from '../engine/tuning';
+import { AWAKEN, ENEMIES, OVERPOWER, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
 import { dungeonAt, inCave, zone, type Cave } from '../engine/world';
 import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State } from '../engine/types';
@@ -25,7 +27,7 @@ interface EnemyView {
   fig: Figure; type: EnemyType; shadow: THREE.Mesh;
   zone: THREE.Group; zoneFill: THREE.Mesh;
   stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh;
-  flashT: number; last: string; lastPos: THREE.Vector2; deadT: number; spawnT: number;
+  flashT: number; last: string; lastPos: THREE.Vector2; deadT: number; spawnT: number; lain: boolean; // lain: was lying on the crypt floor (so it gets up rather than climbing out)
 }
 
 /** Loot's colours by rarity: the beam, the gem, the comet's head and its trail in the sky. */
@@ -152,7 +154,7 @@ export class View {
     this.scene.add(this.player.root);
     this.playerShadow = this.blob(0.55);
     loop(this.player, 'Idle');
-    this.trail = new SwordTrail(this.player.body.getObjectByName('1H_Sword')!);
+    this.trail = new SwordTrail(this.player.body.getObjectByName('1H_Sword')!); // (still tracks the hand when another weapon is shown)
     this.scene.add(this.trail.mesh);
     // The "!" over whoever is about to hit you (red while it winds up, gold inside the parry window).
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -276,7 +278,7 @@ export class View {
     bar.position.y = stars.position.y + 0.25;
     bar.visible = false;
     fig.root.add(bar);
-    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0 };
+    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false };
     this.enemies.set(e.id, v);
     return v;
   }
@@ -310,8 +312,8 @@ export class View {
     const sw = a.kind === 'swing' ? swingFor(cur, a.step) : null;
     const swinging = sw && a.kind === 'swing' ? a.t > sw.windup * 0.4 && a.t < sw.windup + sw.active + sw.recover * 0.45
       : a.kind === 'overpower' ? a.t > OVERPOWER.windup * 0.4 && a.t < OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover * 0.4
-      : a.kind === 'clap' ? a.t > THUNDERCLAP.windup * 0.4 && a.t < THUNDERCLAP.windup + 0.08 : false;
-    this.trail.update(realDt, swinging, a.kind === 'overpower' || a.kind === 'clap' ? 1 : a.kind === 'swing' && a.step === 2 ? 0.35 : 0);
+      : a.kind === 'clap' ? a.t > THUNDERCLAP.windup * 0.4 && a.t < THUNDERCLAP.windup + 0.08 : a.kind === 'spin' ? a.t > 0.1 && a.t < WHIRLWIND.dur - 0.12 : false;
+    this.trail.update(realDt, swinging, a.kind === 'overpower' || a.kind === 'clap' || a.kind === 'spin' ? 1 : a.kind === 'swing' && a.step === 2 ? 0.35 : 0);
     this.drawLoot(cur, realDt);
     this.drawShrines(cur, px, pz, realDt);
     this.drawShots(prev, cur, alpha, realDt);
@@ -365,6 +367,11 @@ export class View {
       scrub(f, c.clip, clipTime(a.t, c.windup, c.recover, c.clipFrom, c.clipImpact, c.clipTo), 0.04);
       return;
     }
+    if (a.kind === 'spin') {
+      const w = WHIRLWIND, dur = f.actions[w.clip]?.getClip().duration ?? 1;
+      scrub(f, w.clip, Math.min(dur * w.clipTo, dur * (w.clipFrom + (a.t / w.dur) * (w.clipTo - w.clipFrom))), 0.05);
+      return;
+    }
     if (a.kind === 'charge') { scrub(f, 'Blocking', 0.4, 0.05); return; }
     if (a.kind === 'recover') { scrub(f, 'Block_Attack', 0.35 + a.t * 2, 0.04); return; }
     if (p.blocking) { loop(f, 'Blocking', 0.08); return; }
@@ -386,8 +393,20 @@ export class View {
     const changed = v.last !== e.state;
     v.last = e.state;
     switch (e.state) {
+      case 'lying':
+        // Lying among the bones, still as the rest of them.
+        v.lain = true; f.root.scale.setScalar(1);
+        scrub(f, 'Skeletons_Inactive_Floor_Pose', 0, 0);
+        break;
       case 'spawn': {
         v.spawnT += dt;
+        if (v.lain && f.actions.Skeletons_Awaken_Floor) {
+          // Getting up off the floor: the whole clip over the time the engine gives it.
+          const dur = f.actions.Skeletons_Awaken_Floor.getClip().duration;
+          scrub(f, 'Skeletons_Awaken_Floor', Math.min(dur - 0.01, v.spawnT / AWAKEN.time * dur), 0.1);
+          f.root.scale.setScalar(1);
+          break;
+        }
         if (c.spawn) scrub(f, c.spawn, Math.min(3.5, v.spawnT / d.spawn * 2.2), 0);
         else loop(f, c.idle, 0);
         f.root.scale.setScalar(c.spawn ? 1 : Math.min(1, 0.3 + v.spawnT / d.spawn));
@@ -430,6 +449,9 @@ export class View {
   }
 
   /** Turn events into feel: sound, buzz, sparks, flashes, shake, numbers. Returns hit-stop seconds wanted. */
+  /** Show the weapon he has on in his hand. */
+  setWeapon(item?: Item | null) { wield(this.player, item); }
+
   handle(events: GameEvent[], s: State): { hitstop: number; slowmo: boolean } {
     let hitstop = 0, slowmo = false;
     const at = (x: number, z: number, y = 1) => new THREE.Vector3(x, y, z);
@@ -480,6 +502,20 @@ export class View {
           const g = this.beams.get(e.id);
           if (g && s.phase === 'fight') { this.fx.sparksAt(g.position.clone().setY(0.6), new THREE.Vector3(0, 1, 0), 12, LOOT_COLOURS[e.item.rarity ?? 'green'].trail); this.scene.remove(g); this.beams.delete(e.id); }
           this.fx.text(at(p.pos.x, p.pos.z, 1.6), e.item.name, e.item.rarity === 'blue' ? 'loot rare' : 'loot');
+          break;
+        }
+        case 'whirlwind': {
+          // A turn of the spin: a whoosh, a blade-arc all the way round, a light shake.
+          sfx.whirlwind(e.hit); buzz(18); this.fx.kick(0.25);
+          const c = at(e.pos.x, e.pos.z, 0);
+          this.fx.ring(c, e.radius, 0xffe0b0, 0.25, 0.3, 0.7);
+          this.fx.slash(at(e.pos.x, e.pos.z, 1.0), e.hit * 2.1, Math.PI * 2, e.radius * 0.85, 0xffffff);
+          break;
+        }
+        case 'awaken': {
+          // A skeleton stirs: a rattle and a puff of dust off the floor.
+          const v = this.enemies.get(e.id);
+          if (v) { sfx.awaken(); this.fx.sparksAt(v.fig.root.position.clone().setY(0.2), new THREE.Vector3(0, 0.5, 0), 8, 0xb8b0a0); }
           break;
         }
         case 'thunderclap': {

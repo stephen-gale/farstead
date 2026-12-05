@@ -1,3 +1,4 @@
+import type { RageAbility } from './tuning';
 import type { Item } from './loot';
 import type { Effects, ShrineKind, Talents } from './talents';
 import type { EnemyType } from './tuning';
@@ -10,7 +11,8 @@ export type PlayerAction =
   | { kind: 'charge'; t: number; target: number | null; dir: Vec; hit: boolean }
   | { kind: 'recover'; t: number; dur: number }
   | { kind: 'overpower'; t: number; target: number | null; hit: boolean }
-  | { kind: 'clap'; t: number; hit: boolean };
+  | { kind: 'clap'; t: number; hit: boolean }
+  | { kind: 'spin'; t: number; hits: number };
 
 /** Anything flying: archers' bolts, skeleton mages' fireballs, and shots parried back. */
 export interface Shot {
@@ -32,7 +34,7 @@ export interface Player {
   rage: number; // kept for the whole run: it never drains
 }
 
-export type EnemyState = 'spawn' | 'idle' | 'home' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';
+export type EnemyState = 'lying' | 'spawn' | 'idle' | 'home' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';
 
 export interface Enemy {
   id: number; type: EnemyType; camp: number; home: Vec;
@@ -53,7 +55,7 @@ export interface State {
   phase: Phase; camps: CampState[];
   /** The character's level and XP (kept between runs), XP gained this run, its talents, and their effects added up
    *  with gear's. Then this run's kills and the rift towards the Chieftain. */
-  level: number; xp: number; xpRun: number; runLevel: number; talents: Talents; gear: Effects; fx: Effects; kills: number;
+  level: number; xp: number; xpRun: number; runLevel: number; rageAbility: RageAbility; talents: Talents; gear: Effects; fx: Effects; kills: number;
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
   rift: { camps: number; need: number; boss: number | null; round: number }; // camps cleared towards the Chieftain
   /** This run's shrines (where they are comes from the zone) and the buff from the last one used. */
@@ -72,7 +74,7 @@ export interface Input {
   blockTap: boolean; // pressed this tick (so quick taps and spamming count)
   charge: boolean; // pressed this tick
   overpower: boolean; // pressed this tick
-  thunderclap: boolean; // pressed this tick
+  rageAbility: boolean; // the rage ability (Thunderclap or Whirlwind, whichever is chosen) pressed this tick
 }
 
 export type GameEvent =
@@ -91,6 +93,8 @@ export type GameEvent =
   | { type: 'overpowerReady' }
   | { type: 'overpower' }
   | { type: 'thunderclap'; pos: Vec; radius: number }
+  | { type: 'awaken'; id: number } // a skeleton lying on the crypt floor starts to get up
+  | { type: 'whirlwind'; pos: Vec; radius: number; hit: number } // one turn of the spin landing (hit 0, 1, 2)
   | { type: 'noRage' } // a rage ability pressed without enough rage
   | { type: 'spawn'; id: number }
   | { type: 'campCleared'; id: number; boss: boolean }
@@ -108,4 +112,4 @@ export type GameEvent =
   | { type: 'campWoke'; id: number }
   | { type: 'die' };
 
-export type HitKind = 'strike' | 'charge' | 'overpower' | 'thorns' | 'reflect' | 'zap' | 'clap';
+export type HitKind = 'strike' | 'charge' | 'overpower' | 'thorns' | 'reflect' | 'zap' | 'clap' | 'spin';

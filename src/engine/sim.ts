@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, SHOT, SLOWED, THUNDERCLAP, TICK, type EnemyType,
+  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, RIFT, SHRINE, XP, addFx, runScale, xpScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -16,7 +16,7 @@ const angleOf = (v: Vec) => Math.atan2(v.x, v.z);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const turnTo = (from: number, to: number, max: number) => { const d = wrap(to - from); return from + Math.max(-max, Math.min(max, d)); };
 const alive = (e: Enemy) => e.state !== 'dead';
-const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn';
+const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn' && e.state !== 'lying';
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
@@ -30,7 +30,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level);
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
-    level, xp: build.xp, xpRun: 0, runLevel, talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
+    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: build.rageAbility ?? 'thunderclap', talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
     kills: 0, killsBy: {}, rift: { camps: 0, need: RIFT.first, boss: null, round: 0 },
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0 };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
@@ -201,7 +201,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const a = p.action;
   // Block works any time except mid-charge, mid-overpower or mid-Thunderclap, cutting a swing short, so the cue can
   // always be answered.
-  const busy = a.kind === 'charge' || a.kind === 'overpower' || a.kind === 'clap';
+  const busy = a.kind === 'charge' || a.kind === 'overpower' || a.kind === 'clap' || a.kind === 'spin';
 
   // Block: hold to block.
   const wasBlocking = p.blocking;
@@ -213,15 +213,15 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   if ((p.blocking || p.sincePress === 0) && (a.kind === 'swing' || a.kind === 'recover')) p.action = { kind: 'none' };
 
   // Start actions.
-  const free = p.action.kind !== 'charge' && p.action.kind !== 'overpower' && p.action.kind !== 'clap';
-  if (input.thunderclap && free && p.rage < m.clapCost) ev.push({ type: 'noRage' });
-  if (input.thunderclap && free && p.rage >= m.clapCost) {
-    // Thunderclap (the rage ability): spend the rage, slam the ground.
+  const free = p.action.kind !== 'charge' && p.action.kind !== 'overpower' && p.action.kind !== 'clap' && p.action.kind !== 'spin';
+  if (input.rageAbility && free && p.rage < m.clapCost) ev.push({ type: 'noRage' });
+  if (input.rageAbility && free && p.rage >= m.clapCost) {
+    // The rage ability: spend the rage, then slam the ground (Thunderclap) or spin (Whirlwind).
     p.rage -= m.clapCost;
-    p.action = { kind: 'clap', t: 0, hit: false };
+    p.action = s.rageAbility === 'whirlwind' ? { kind: 'spin', t: 0, hits: 0 } : { kind: 'clap', t: 0, hit: false };
     p.blocking = false; p.queued = false;
     if (m.rageHeal) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * m.rageHeal); // Fervour
-  } else if (input.overpower && p.overpowerT > 0 && !(p.action.kind === 'charge') && p.action.kind !== 'clap') {
+  } else if (input.overpower && p.overpowerT > 0 && !(p.action.kind === 'charge') && p.action.kind !== 'clap' && p.action.kind !== 'spin') {
     const t = pickTarget(s, AIM_RANGE + 1, aim);
     p.action = { kind: 'overpower', t: 0, target: t?.id ?? null, hit: false };
     p.overpowerT = 0; p.blocking = false; p.queued = false;
@@ -297,6 +297,24 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
       if (m.rampage && hits >= 3) p.rage = Math.min(RAGE.max, p.rage + 15);
     }
     if (act.t >= c.windup + c.recover) p.action = { kind: 'none' };
+  } else if (act.kind === 'spin') {
+    // Whirlwind: three turns of the blade, each hitting everything in reach; you can steer as you spin.
+    const w = WHIRLWIND;
+    act.t += TICK;
+    const want = { x: mv.x * PLAYER.speed * m.move * w.move, z: mv.z * PLAYER.speed * m.move * w.move };
+    p.vel = { x: p.vel.x + (want.x - p.vel.x) * 0.25, z: p.vel.z + (want.z - p.vel.z) * 0.25 };
+    if (act.hits < w.hits && act.t >= w.first + act.hits * w.every) {
+      ev.push({ type: 'whirlwind', pos: { ...p.pos }, radius: w.radius, hit: act.hits });
+      let n = 0;
+      for (const e of s.enemies) {
+        if (!targetable(e) || len(sub(e.pos, p.pos)) > w.radius + ENEMIES[e.type].radius) continue;
+        damageEnemy(s, e, w.damage, norm(sub(e.pos, p.pos)), w.knock, true, 'spin', n ? 0 : w.hitstop, ev);
+        n++;
+      }
+      act.hits++;
+      if (m.rampage && n >= 3 && act.hits === 1) p.rage = Math.min(RAGE.max, p.rage + 15);
+    }
+    if (act.t >= w.dur) p.action = { kind: 'none' };
   } else if (act.kind === 'recover') {
     act.t += TICK; damp(p, 0.8);
     if (act.t >= act.dur) p.action = { kind: 'none' };
@@ -498,7 +516,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   damage = Math.round(damage * m.out * (crit ? m.critMult : 1));
   if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   // Rage from what you deal, by how much of the enemy's health it took (Thunderclap and shrine lightning don't build it).
-  if (kind !== 'clap' && kind !== 'zap') {
+  if (kind !== 'clap' && kind !== 'spin' && kind !== 'zap') {
     const weight = e.type === 'chieftain' ? RAGE.boss : d.poise ? RAGE.heavy : 1;
     addRage(s, Math.min(damage, Math.max(0, e.hp)) / e.maxHp * RAGE.perEnemy * weight);
   }
@@ -545,10 +563,18 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
   e.t -= TICK * pace; e.cd -= TICK * pace;
   if (e.state === 'dead') { e.t += TICK * (2 + pace); return; }
   // You've gone through a cave mouth: nothing follows you; whatever was after you goes home.
-  if (inCave(e.pos) !== inCave(p.pos) && e.state !== 'idle' && e.state !== 'home' && e.state !== 'spawn') { e.state = 'home'; e.token = false; }
+  if (inCave(e.pos) !== inCave(p.pos) && e.state !== 'idle' && e.state !== 'home' && e.state !== 'spawn' && e.state !== 'lying') { e.state = 'home'; e.token = false; }
   const to = sub(p.pos, e.pos), dist = len(to), face = angleOf(to);
   const touch = d.radius + PLAYER.radius;
   switch (e.state) {
+    case 'lying':
+      // On the crypt floor among the bones: you come close and the whole camp gets up.
+      if (s.phase === 'fight' && dist < AWAKEN.range) for (const o of s.enemies) if (o.camp === e.camp && o.state === 'lying') {
+        let r: number; [r, s.seed] = rand(s.seed);
+        o.state = 'spawn'; o.t = AWAKEN.time + r * AWAKEN.stagger;
+        ev.push({ type: 'awaken', id: o.id });
+      }
+      break;
     case 'spawn': if (e.t <= 0) { e.state = e.camp === 0 ? 'chase' : 'idle'; e.facing = face; } break; // the boss comes straight for you
     case 'idle':
       // Waiting at camp until you come close.
@@ -655,7 +681,7 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
 /** The nearest few enemies get to attack; the rest wait. Anyone mid-swing keeps their turn. */
 function assignTokens(s: State) {
   const p = s.player;
-  const ready = s.enemies.filter(e => alive(e) && e.state !== 'spawn');
+  const ready = s.enemies.filter(e => alive(e) && e.state !== 'spawn' && e.state !== 'lying');
   const keep = ready.filter(e => e.token && (e.state === 'windup' || e.state === 'strike' || e.state === 'recover'));
   const rest = ready.filter(e => !keep.includes(e) && e.state === 'chase' && !ENEMIES[e.type].ranged)
     .sort((a, b) => len(sub(a.pos, p.pos)) - len(sub(b.pos, p.pos)));
@@ -665,7 +691,7 @@ function assignTokens(s: State) {
 
 /** Nobody overlaps: enemies push each other apart, and the player shoves them. */
 function separate(s: State) {
-  const bodies = s.enemies.filter(e => alive(e) && e.state !== 'spawn');
+  const bodies = s.enemies.filter(e => alive(e) && e.state !== 'spawn' && e.state !== 'lying');
   for (let i = 0; i < bodies.length; i++) {
     const a = bodies[i], ra = ENEMIES[a.type].radius;
     for (let j = i + 1; j < bodies.length; j++) {
@@ -692,6 +718,7 @@ function updateCamps(s: State, ev: GameEvent[]) {
     const dist = Math.hypot(p.pos.x - def.x, p.pos.z - def.z);
     const mine = s.enemies.filter(e => e.camp === c.id && alive(e));
     if (c.status === 'dormant' && dist < CAMP.wake && s.phase === 'fight') {
+      const lying = def.cave && dungeonAt(z, def)?.kind === 'crypt'; // the crypt's dead lie on the floor till you come close
       def.enemies.forEach((type, k) => {
         const a = (k / def.enemies.length) * Math.PI * 2 + 0.4;
         let r: number; [r, s.seed] = rand(s.seed);
@@ -699,8 +726,8 @@ function updateCamps(s: State, ev: GameEvent[]) {
         const home = { x: def.x + Math.sin(a) * ring, z: def.z + Math.cos(a) * ring };
         const d = ENEMIES[type], hp = Math.round(d.hp * runScale(s.runLevel).hp);
         s.enemies.push({ id: s.nextId++, type, camp: c.id, home: { ...home }, pos: { ...home }, knock: { x: 0, z: 0 }, facing: r * 6.28,
-          hp, maxHp: hp, state: 'spawn', t: d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0 });
-        ev.push({ type: 'spawn', id: s.nextId - 1 });
+          hp, maxHp: hp, state: lying ? 'lying' : 'spawn', t: lying ? 0 : d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0 });
+        if (!lying) ev.push({ type: 'spawn', id: s.nextId - 1 });
       });
       c.status = 'awake';
       ev.push({ type: 'campWoke', id: c.id });
@@ -713,7 +740,7 @@ function updateCamps(s: State, ev: GameEvent[]) {
         // The rift: every camp cleared fills the bar; the Chieftain rises once it's full.
         if (s.rift.boss === null && ++s.rift.camps >= s.rift.need) spawnBoss(s, ev);
       }
-      else if (dist > CAMP.sleep && mine.every(e => e.state === 'idle' || e.state === 'spawn' || e.state === 'home')) {
+      else if (dist > CAMP.sleep && mine.every(e => e.state === 'idle' || e.state === 'spawn' || e.state === 'home' || e.state === 'lying')) {
         s.enemies = s.enemies.filter(e => e.camp !== c.id);
         c.status = 'dormant';
       }

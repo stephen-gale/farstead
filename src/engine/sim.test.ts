@@ -3,10 +3,10 @@ import { newGame, step, threat } from './sim';
 import { RIFT, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
 import { dungeonAt, inCave, zone } from './world';
-import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, type EnemyType } from './tuning';
+import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
-const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, thunderclap: false };
+const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, rageAbility: false };
 
 /** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
  *  to the warrior, already risen and chasing. Every camp is cleared, so nothing else wakes. */
@@ -325,7 +325,7 @@ describe('rage and Thunderclap', () => {
 
   it('Thunderclap needs rage: without enough nothing happens', () => {
     const s = arena(['goblin', 0, -2]); s.player.rage = THUNDERCLAP.cost - 1;
-    const r = run(s, secs(1), k => ({ thunderclap: k === 0 }));
+    const r = run(s, secs(1), k => ({ rageAbility: k === 0 }));
     expect(r.events.some(e => e.type === 'noRage')).toBe(true);
     expect(r.events.some(e => e.type === 'thunderclap')).toBe(false);
   });
@@ -334,7 +334,7 @@ describe('rage and Thunderclap', () => {
     const s = arena(['goblin', 0, -2], ['brute', 3, 1], ['chieftain', -2.5, 1], ['goblin', 0, 7]);
     s.enemies.forEach(e => { e.hp = 999; e.maxHp = 999; });
     s.player.rage = 60;
-    const r = run(s, secs(THUNDERCLAP.windup + 0.1), k => ({ thunderclap: k === 0 }));
+    const r = run(s, secs(THUNDERCLAP.windup + 0.1), k => ({ rageAbility: k === 0 }));
     expect(r.s.player.rage).toBeCloseTo(60 - THUNDERCLAP.cost);
     expect(r.events.filter(e => e.type === 'hit' && e.kind === 'clap')).toHaveLength(3);
     const [g, b, c, far] = r.s.enemies;
@@ -343,16 +343,39 @@ describe('rage and Thunderclap', () => {
     expect(far.hp).toBe(999);
   });
 
+  it('Whirlwind (if chosen) spends rage and hits everything near you three times as you spin; nothing is stunned', () => {
+    const s = arena(['goblin', 0, -2], ['brute', 2.5, 1], ['chieftain', -2.5, 1], ['goblin', 0, 7]);
+    s.rageAbility = 'whirlwind';
+    s.enemies.forEach(e => { e.hp = 999; e.maxHp = 999; e.cd = 99; });
+    s.player.rage = 60;
+    const r = run(s, secs(WHIRLWIND.dur + 0.1), k => ({ rageAbility: k === 0 }));
+    expect(r.s.player.rage).toBeCloseTo(60 - WHIRLWIND.cost);
+    expect(r.events.filter(e => e.type === 'whirlwind')).toHaveLength(WHIRLWIND.hits);
+    expect(r.events.some(e => e.type === 'thunderclap')).toBe(false);
+    const [g, b, c, far] = r.s.enemies;
+    for (const e of [g, b, c]) { expect(e.hp).toBeLessThan(999); expect(e.state).not.toBe('stunned'); }
+    expect(c.hp).toBe(999 - WHIRLWIND.damage * WHIRLWIND.hits); // the Chieftain takes all of it
+    expect(far.hp).toBe(999);
+  });
+
+  it('you can steer while you spin', () => {
+    const s = arena(); s.rageAbility = 'whirlwind'; s.player.rage = 60;
+    const from = { ...s.player.pos };
+    const r = run(s, secs(WHIRLWIND.dur - 0.05), k => ({ rageAbility: k === 0, move: { x: 1, z: 0 } }));
+    expect(r.s.player.action.kind).toBe('spin');
+    expect(r.s.player.pos.x - from.x).toBeGreaterThan(1.5);
+  });
+
   it('rage talents: Unbridled Wrath gives more, Focused Rage cuts the cost, Fervour heals, Rampage refunds', () => {
     const s = arena(['minion', 0, -1.4]); s.fx = talentFx({ wrath: 5 });
     expect(run(s, secs(0.4), k => ({ strike: k === 0 })).s.player.rage).toBeCloseTo(COMBO[0].damage / ENEMIES.minion.hp * RAGE.perEnemy * 1.5);
     const f = arena(); f.fx = talentFx({ focus: 3 });
     expect(mods(f).clapCost).toBe(THUNDERCLAP.cost - 12);
     const h = arena(['goblin', 0, -2]); h.fx = talentFx({ fervour: 2 }); h.player.rage = 60; h.player.hp = 50;
-    expect(run(h, 2, k => ({ thunderclap: k === 0 })).s.player.hp).toBeCloseTo(50 + 100 * 0.12, 0);
+    expect(run(h, 2, k => ({ rageAbility: k === 0 })).s.player.hp).toBeCloseTo(50 + 100 * 0.12, 0);
     const p = arena(['goblin', 0, -2], ['goblin', 2, 0], ['goblin', -2, 0]); p.fx = talentFx({ rampage: 1 }); p.player.rage = THUNDERCLAP.cost;
     p.enemies.forEach(e => { e.hp = 999; });
-    expect(run(p, secs(THUNDERCLAP.windup + 0.1), k => ({ thunderclap: k === 0 })).s.player.rage).toBeCloseTo(15, 0);
+    expect(run(p, secs(THUNDERCLAP.windup + 0.1), k => ({ rageAbility: k === 0 })).s.player.rage).toBeCloseTo(15, 0);
   });
 
   it('Battle Fury adds damage only at half rage or more', () => {
@@ -514,6 +537,26 @@ describe('shrines', () => {
 });
 
 describe('caves', () => {
+  it("the crypt's skeletons lie on the floor (out of reach) until you come close, then all get up", () => {
+    const seed = 7, z = zone(seed), crypt = z.dungeons[1];
+    const camp = z.camps.find(k => k.cave && dungeonAt(z, k) === crypt)!;
+    const s = newGame(seed, seed);
+    s.player.pos = { x: camp.x, z: camp.z + CAMP.wake - 2 };
+    s.enemies = [];
+    let r = run(s, 2);
+    const mine = r.s.enemies.filter(e => e.camp === camp.id);
+    expect(mine.length).toBe(camp.enemies.length);
+    expect(mine.every(e => e.state === 'lying')).toBe(true);
+    expect(r.events.some(e => e.type === 'awaken')).toBe(false);
+    // Walk up: they all start to get up, and stand ready once the awakening is done.
+    r.s.player.pos = { x: camp.x, z: camp.z + AWAKEN.range - 1 };
+    r = run(r.s, 2);
+    expect(r.events.filter(e => e.type === 'awaken')).toHaveLength(camp.enemies.length);
+    expect(r.s.enemies.filter(e => e.camp === camp.id).every(e => e.state === 'spawn')).toBe(true);
+    r = run(r.s, secs(AWAKEN.time + AWAKEN.stagger + 0.2));
+    expect(r.s.enemies.filter(e => e.camp === camp.id).every(e => e.state !== 'lying' && e.state !== 'spawn')).toBe(true);
+  });
+
   it('every map has a cave (a goblin mine) and a crypt: two mouths each in the forest, rooms joined by tunnels, four camps inside', () => {
     for (const seed of [7, 101, 202, 303]) {
       const z = zone(seed);

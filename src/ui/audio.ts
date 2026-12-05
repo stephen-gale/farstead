@@ -177,6 +177,10 @@ export const sfx = {
     play('stone', 1.4, { rate: 0.7, wet: 0.4 }); play('wood', 1.1, { rate: 0.6, wet: 0.3 }); play('punchHeavy', 1.1, { rate: 0.6 });
     burst('lowpass', 900, 50, 1.0, 0.45); // the rumble after
   },
+  /** Whirlwind: a whoosh for each turn of the blade, rising a little each time. */
+  whirlwind(hit: number) { burst('bandpass', 420 + hit * 90, 1500 + hit * 200, 0.28, 0.3, 1.2); play('draw', 0.9, { rate: 1 + hit * 0.08 }); },
+  /** A skeleton getting up off the crypt floor: a dry rattle of bones. */
+  awaken() { play('wood', 0.45, { rate: 1.9, vary: 0.15 }); play('stone', 0.3, { rate: 1.6, delay: 0.12, vary: 0.2 }); },
   noRage() { tone('square', 180, 140, 0.08, 0.05); },
   zap() { burst('highpass', 3000, 6000, 0.12, 0.35, 2); tone('square', 1200, 300, 0.08, 0.05); },
   shrine() { [523, 659, 784, 1047].forEach((f, k) => tone('sine', f, f, 0.6, 0.12, k * 0.07)); burst('bandpass', 800, 3000, 0.6, 0.2, 2); },

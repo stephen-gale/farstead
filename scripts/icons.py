@@ -5,7 +5,7 @@ import re, subprocess, sys, json
 REPO = sys.argv[1]
 ICONS = {
   # Abilities
-  'strike': 'lorc/broadsword', 'block': 'lorc/checked-shield', 'overpower': 'lorc/sword-clash', 'thunderclap': 'lorc/earth-crack',
+  'strike': 'lorc/broadsword', 'block': 'lorc/checked-shield', 'overpower': 'lorc/sword-clash', 'thunderclap': 'lorc/earth-crack', 'whirlwind': 'lorc/spinning-sword',
   # Talents
   'cruelty': 'lorc/ragged-wound', 'toughness': 'zeromancer/heart-plus', 'impCharge': 'delapouite/charging-bull', 'bloodCraze': 'lorc/dripping-sword',
   'shieldMastery': 'delapouite/armor-upgrade', 'impOverpower': 'lorc/sword-slice', 'flurry': 'lorc/sword-spin', 'cleave': 'lorc/axe-swing',

@@ -4,6 +4,8 @@ export const TICK = 1 / 60;
 
 /** Camps wake when you come within `wake` m, fall back asleep beyond `sleep` m if untouched, chase you up to `leash` m
  *  from home, notice you within `aggro` m, and come back `respawn` s after being cleared (once you're out of sight). */
+/** The crypt's skeletons lie among the bones until you come close, then get up (a beat apart) before they fight. */
+export const AWAKEN = { range: 9.5, time: 1.5, stagger: 0.45 };
 export const CAMP = { wake: 26, sleep: 42, aggro: 8.5, leash: 22, respawn: 60 };
 
 export const PLAYER = {
@@ -79,6 +81,17 @@ export const THUNDERCLAP = {
   windup: 0.32, recover: 0.38,
   clip: '2H_Melee_Attack_Chop', clipFrom: 0.3, clipImpact: 0.78, clipTo: 1.4,
 };
+
+/** Whirlwind, the other rage ability: spin with the sword out, hitting everything around you three times. You can
+ *  steer while you spin; nothing is stunned, but the Chieftain takes it all. */
+export const WHIRLWIND = {
+  cost: 40, radius: 3.4, damage: 14, hits: 3, knock: 1.5, hitstop: 0.05, move: 0.55,
+  dur: 1.0, first: 0.22, every: 0.26, // the hits land at 0.22, 0.48 and 0.74 s
+  clip: '2H_Melee_Attack_Spin', clipFrom: 0.05, clipTo: 1.0,
+};
+
+export type RageAbility = 'thunderclap' | 'whirlwind';
+export const RAGE_ABILITIES: RageAbility[] = ['thunderclap', 'whirlwind'];
 
 export type EnemyType = 'goblin' | 'minion' | 'brute' | 'chieftain' | 'archer' | 'skelmage' | 'guard' | 'wolf' | 'hobgoblin';
 

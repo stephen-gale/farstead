@@ -10,7 +10,7 @@ import { MAX_LEVEL, RUN, SHRINE, outlevelled, SHRINE_NAMES, TALENTS, addFx, canL
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, step, threat } from './engine/sim';
 import { WORLD_SEED, ZONE, zone } from './engine/world';
-import { BLOCK, ENEMY_NAMES, OVERPOWER, TICK, type EnemyType } from './engine/tuning';
+import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellTrash, worn } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
@@ -20,7 +20,7 @@ import { formatTime, getStats, saveStats, track, trackRunEnd, trackRunStart, tra
 import type { State } from './engine/types';
 import { buzz, isMuted, setMuted, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ABILITIES, DEFAULT_LAYOUT, ICONS, NAMES, SLOTS, STRIKE, type Ability } from './ui/layout';
+import { ABILITIES, DEFAULT_LAYOUT, ICONS, NAMES, RAGE_INFO, SLOTS, STRIKE, type Ability } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
 import { View } from './ui/view';
 
@@ -42,15 +42,17 @@ const SWORDS = gameIcon('start', 'swords');
 
 
 // Fill the buttons with their icons.
-function dressButtons() {
+function dressButtons(rage: RageAbility = 'thunderclap') {
   bStrike.innerHTML = `<b class="tilt"></b>${ICONS.strike}`;
   bStrike.setAttribute('aria-label', NAMES.strike);
   for (const a of ABILITIES) {
     const el = abilityBtn[a.id];
     el.querySelectorAll(':scope > svg, :scope > span').forEach(n => n.remove());
     // Big icons, no labels; Block keeps a hidden label that shows NOW in the parry window.
-    el.insertAdjacentHTML('beforeend', `${ICONS[a.id]}${a.id === 'block' ? '<span id="blocklabel"></span>' : ''}`);
-    el.setAttribute('aria-label', NAMES[a.id]);
+    // The fourth slot shows whichever rage ability is chosen.
+    const rageSlot = a.id === 'thunderclap';
+    el.insertAdjacentHTML('beforeend', `${rageSlot ? RAGE_INFO[rage].icon : ICONS[a.id]}${a.id === 'block' ? '<span id="blocklabel"></span>' : ''}`);
+    el.setAttribute('aria-label', rageSlot ? RAGE_INFO[rage].name : NAMES[a.id]);
   }
 }
 dressButtons();
@@ -111,6 +113,7 @@ async function start() {
   statsBtn.addEventListener('click', () => settingsScreen());
   let runTime = 0;
   const profile = loadProfile();
+  dressButtons(profile.rageAbility);
   /** Show a screen in the overlay; `page` screens scroll from the top (Character, Talents). */
   /** Mute or unmute, swapping just the button's icon. */
   const toggleMute = () => { setMuted(!isMuted()); const b = $('mute'); b.innerHTML = SPEAKER(isMuted()); b.setAttribute('aria-label', isMuted() ? 'Unmute' : 'Mute'); };
@@ -130,7 +133,7 @@ async function start() {
     statsBtn.classList.add('hidden');
     // A new map every run: the world's seed is the run's seed.
     ended = false; runLost = 0;
-    seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1; state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); runTime = 0; cued = -1;
+    seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1; state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); view.setWeapon(profile.worn.weapon); runTime = 0; cued = -1;
     trackRunStart();
     overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false;
     showBanner(state.runLevel > 1 ? `${ZONE.name} · Run ${roman(state.runLevel)}` : ZONE.name);
@@ -175,6 +178,7 @@ async function start() {
   const applyGear = (live = charFrom === 'pause') => {
     if (!live) return;
     state.gear = gearFx(worn(profile));
+    view.setWeapon(profile.worn.weapon);
     state.fx = addFx(talentFx(state.talents), state.gear);
     const max = mods(state).maxHp;
     state.player.hp = Math.min(max, Math.max(1, state.player.hp + max - state.player.maxHp)); state.player.maxHp = max;
@@ -201,7 +205,7 @@ async function start() {
         : ''}
       <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true, refresh);
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemScreen(Number(el.dataset.item))));
-    portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey);
+    portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey, profile.worn.weapon);
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornScreen(el.dataset.worn as GearSlot)));
     $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.sell(); characterScreen(charFrom, true); });
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
@@ -241,19 +245,30 @@ async function start() {
   const talentScreen = (from: 'home' | 'pause' = 'home', refresh = false) => {
     inRun = from === 'pause';
     statsBtn.classList.add('hidden');
-    const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = talent(picked)!;
+    const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = talent(picked) ?? talent(TALENTS[0].id)!;
     const tiers = [...new Set(TALENTS.map(x => x.tier))].sort((a, b) => a - b);
-    show(`<h1>Talents</h1><small class="hint">${free} point${free === 1 ? '' : 's'} to spend</small>
+    const rage = profile.rageAbility ?? 'thunderclap', info = picked.startsWith('rage:') ? RAGE_INFO[picked.slice(5) as RageAbility] : null;
+    show(`<h1>Talents</h1>
+      <div class="rages">${RAGE_ABILITIES.map(r => `<button class="rage${r === rage ? ' on' : ''}${picked === `rage:${r}` ? ' sel' : ''}" data-rage="${r}" aria-label="${RAGE_INFO[r].name}">${RAGE_INFO[r].icon}<span>${RAGE_INFO[r].name}</span></button>`).join('')}</div>
+      <small class="hint">${free} point${free === 1 ? '' : 's'} to spend</small>
       <div class="tree">${tiers.map(tier => `<div class="tier${tierOpen(t, tier) ? '' : ' locked'}">${[0, 1, 2, 3].map(col => {
         const x = TALENTS.find(y => y.tier === tier && y.col === col);
         if (!x) return '<span></span>';
         const r = t[x.id] ?? 0;
         return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id) ? ' can' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 52)}<i>${r}/${x.max}</i></button>`;
       }).join('')}</div>`).join('')}</div>
-      <div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}${tierOpen(t, d.tier) ? '' : ` · needs ${d.tier * 3} points above`}</small></div>
-      <button id="learn" ${canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
+      ${info ? `<div class="talinfo${refresh ? ' swap' : ''}"><b>${info.name}</b><span>${info.text}</span><small>Rage ability · costs ${mods(newGame(1, 1, buildOf({ ...profile, rageAbility: picked.slice(5) as RageAbility }))).clapCost} rage</small></div>`
+        : `<div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}${tierOpen(t, d.tier) ? '' : ` · needs ${d.tier * 3} points above`}</small></div>`}
+      <button id="learn" ${!info && canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
       <div class="row"><button id="reset" class="alt half" ${spent(t) ? '' : 'disabled'}>Reset</button><button id="back" class="alt half">Back</button></div>`, true, refresh);
     overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(from, true); }));
+    // Choosing the rage ability: tap one to put it in the fourth slot.
+    overlay.querySelectorAll<HTMLElement>('[data-rage]').forEach(b => b.addEventListener('click', () => {
+      const r = b.dataset.rage as RageAbility;
+      picked = `rage:${r}`;
+      if (r !== rage) { profile.rageAbility = r; saveProfile(profile); dressButtons(r); if (inRun) { state.rageAbility = r; prev = state; } sfx.learn(); }
+      talentScreen(from, true);
+    }));
     $('learn').addEventListener('click', () => {
       if (!canLearn(profile.talents, profile.level, picked)) return;
       profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.learn(); talentScreen(from, true);

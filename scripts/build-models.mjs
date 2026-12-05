@@ -25,6 +25,7 @@ const animal = n => `${process.env.ANIMALS ?? 'animals'}/glTF/${n}.gltf`;
 // KayKit Resource Bits (the zip is on this repo's `models` branch): point RESOURCE at the unzipped folder.
 // KayKit Halloween Bits and Fantasy Weapons Bits (zips on the `models` branch): HALLOWEEN and WEAPONS point at them.
 const hw = n => `${process.env.HALLOWEEN ?? 'halloween'}/KayKit_HalloweenBits_1.0_FREE/Assets/gltf/${n}.gltf`;
+const fw = n => `${process.env.WEAPONS ?? 'weapons'}/KayKit_FantasyWeaponsBits_1.0_FREE/Assets/gltf/${n}.gltf`;
 const res = n => `${process.env.RESOURCE ?? 'resource'}/KayKit_ResourceBits_1.0_FREE/Assets/gltf/${n}.gltf`;
 const adv = n => `${ADV}/addons/kaykit_character_pack_adventures/Characters/gltf/${n}.glb`;
 const skel = n => `${SKEL}/addons/kaykit_character_pack_skeletons/Characters/gltf/${n}.glb`;
@@ -59,6 +60,9 @@ const PROPS = {
   hw_crypt: hw('crypt'), hw_grave_a: hw('grave_A'), hw_grave_b: hw('grave_B'), hw_grave_broken: hw('grave_A_destroyed'), hw_gravestone: hw('gravestone'),
   hw_marker_a: hw('gravemarker_A'), hw_marker_b: hw('gravemarker_B'), hw_fence: hw('fence'), hw_fence_broken: hw('fence_broken'), hw_fence_pillar: hw('fence_pillar'),
   hw_dead_l: hw('tree_dead_large'), hw_dead_m: hw('tree_dead_medium'), hw_dead_s: hw('tree_dead_small'), hw_post_lantern: hw('post_lantern'), hw_post_skull: hw('post_skull'),
+  // Weapons the warrior can wield (shown in his hand by the weapon he has on).
+  fw_sword_a: fw('sword_A'), fw_sword_b: fw('sword_B'), fw_sword_c: fw('sword_C'), fw_sword_d: fw('sword_D'), fw_sword_e: fw('sword_E'),
+  fw_axe_a: fw('axe_A'), fw_axe_b: fw('axe_B'), fw_axe_c: fw('axe_C'), fw_hammer_a: fw('hammer_A'), fw_hammer_b: fw('hammer_B'), fw_hammer_c: fw('hammer_C'),
   hw_dirt_grave: hw('floor_dirt_grave'), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
 };
 // The Forest Nature Pack: every model except the bare grass meshes and single-sided duplicates.
@@ -73,15 +77,15 @@ const MODELS = {
   knight: {
     src: adv('Knight'), drop: ['1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield', 'Spike_Shield', '2H_Sword'],
     clips: ['Idle', 'Running_A', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop',
-      '1H_Melee_Attack_Stab', '2H_Melee_Attack_Chop', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer'],
+      '1H_Melee_Attack_Stab', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer'],
   },
   minion: {
     src: skel('Skeleton_Minion'),
-    clips: ['Idle_Combat', 'Running_C', '1H_Melee_Attack_Slice_Diagonal', 'Hit_A', 'Hit_B', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons'],
+    clips: ['Idle_Combat', 'Running_C', '1H_Melee_Attack_Slice_Diagonal', 'Hit_A', 'Hit_B', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons', 'Skeletons_Inactive_Floor_Pose', 'Skeletons_Awaken_Floor'],
   },
   brute: {
     src: skel('Skeleton_Warrior'),
-    clips: ['Idle_Combat', 'Walking_D_Skeletons', '1H_Melee_Attack_Jump_Chop', 'Hit_A', 'Block_Hit', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons', 'Taunt'],
+    clips: ['Idle_Combat', 'Walking_D_Skeletons', '1H_Melee_Attack_Jump_Chop', 'Hit_A', 'Block_Hit', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons', 'Skeletons_Inactive_Floor_Pose', 'Skeletons_Awaken_Floor', 'Taunt'],
   },
   wolf: { src: animal('Wolf'), clips: ['Idle', 'Walk', 'Gallop', 'Attack', 'Idle_HitReact_Left', 'Death'] },
   goblin: { src: raw('char__Goblin_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
@@ -89,8 +93,8 @@ const MODELS = {
     src: adv('Mage'), drop: ['Spellbook', 'Spellbook_open', '1H_Wand'],
     clips: ['Idle', 'Running_A', 'Spellcast_Shoot', 'Spellcast_Raise', 'Spellcast_Long', 'Blocking', 'Block_Hit', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer'],
   },
-  archer: { src: skel('Skeleton_Rogue'), clips: ['Idle_Combat', 'Running_C', '1H_Ranged_Shoot', 'Hit_A', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons'] },
-  skelmage: { src: skel('Skeleton_Mage'), clips: ['Idle_Combat', 'Running_C', 'Spellcast_Shoot', 'Hit_A', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons'] },
+  archer: { src: skel('Skeleton_Rogue'), clips: ['Idle_Combat', 'Running_C', '1H_Ranged_Shoot', 'Hit_A', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons', 'Skeletons_Inactive_Floor_Pose', 'Skeletons_Awaken_Floor'] },
+  skelmage: { src: skel('Skeleton_Mage'), clips: ['Idle_Combat', 'Running_C', 'Spellcast_Shoot', 'Hit_A', 'Death_C_Skeletons', 'Spawn_Ground_Skeletons', 'Skeletons_Inactive_Floor_Pose', 'Skeletons_Awaken_Floor'] },
   crossbow: { src: skelAsset('Skeleton_Crossbow'), clips: [] },
   staff: { src: skelAsset('Skeleton_Staff'), clips: [] },
   arrow: { src: skelAsset('Skeleton_Arrow'), clips: [] },

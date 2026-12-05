@@ -140,7 +140,7 @@ export class Controls {
       blockTap: this.pressed.block,
       charge: this.pressed.charge,
       overpower: this.pressed.overpower,
-      thunderclap: this.pressed.thunderclap,
+      rageAbility: this.pressed.thunderclap,
     };
     this.pressed.charge = this.pressed.overpower = this.pressed.strike = this.pressed.block = this.pressed.thunderclap = false;
     return input;

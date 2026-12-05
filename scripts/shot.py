@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(450); pg.screenshot(path='shots/title-new.png')
     # A character with some progress: level 9, a few greens, talent points to spend, run level 2 open.
     pg.evaluate('''localStorage.setItem('warrior-character', JSON.stringify({ level: 9, xp: 300, talents: { cruelty: 3, toughness: 2 }, nextItem: 20, runLevel: 1, bestRun: 1,
-      worn: { weapon: { id: 1, slot: 'weapon', name: 'Chipped Sword of the Bear', level: 5, stats: { str: 3, sta: 2 } }, head: { id: 2, slot: 'head', name: 'Padded Cap of Stamina', level: 3, stats: { sta: 3 } } },
+      worn: { weapon: { id: 1, slot: 'weapon', name: 'Bonesplitter', rarity: 'blue', level: 7, stats: { str: 3, sta: 2 } }, head: { id: 2, slot: 'head', name: 'Padded Cap of Stamina', level: 3, stats: { sta: 3 } } },
       bag: [{ id: 3, slot: 'head', name: 'Chain Coif of the Tiger', level: 8, stats: { str: 3, agi: 3 } }, { id: 4, slot: 'feet', name: 'Padded Boots of the Monkey', level: 6, stats: { agi: 2, sta: 3 } },
       { id: 5, slot: 'weapon', name: 'Chipped Sword of Strength', level: 2, stats: { str: 3 } }, { id: 6, slot: 'chest', name: 'Padded Vest of the Whale', level: 4, stats: { sta: 2, spi: 1 } },
       { id: 7, slot: 'head', name: 'Padded Cap of the Wolf', level: 1, stats: { agi: 1, spi: 1 } }, { id: 8, slot: 'weapon', name: "Soldier's Longsword of the Tiger", level: 11, stats: { str: 6, agi: 5 } },
@@ -36,7 +36,8 @@ with sync_playwright() as p:
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/character.png')
     pg.evaluate('document.getElementById("overlay").scrollTop = 400'); pg.wait_for_timeout(100); pg.screenshot(path='shots/character2.png')
     pg.click('[data-item="3"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/item.png'); pg.click('#back'); pg.click('#back')
-    pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="cruelty"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents.png'); pg.click('#back')
+    pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="cruelty"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents.png')
+    pg.click('[data-rage="whirlwind"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents-rage.png'); pg.click('#back')
     pg.click('#rlup'); pg.wait_for_timeout(450); pg.screenshot(path='shots/runlevel.png'); pg.click('#rldown')
     pg.click('#statsbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/settings.png')
     pg.click('#sstats'); pg.wait_for_timeout(450); pg.screenshot(path='shots/stats.png'); pg.click('#back')
@@ -94,6 +95,15 @@ with sync_playwright() as p:
     pg.evaluate(f"__tp({cr['e']['x']}, {cr['e']['z'] + 7})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/graveyard.png')
     q = cr['rooms'][1]
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h']) * 4 + 3})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/crypt.png')
+    # A crypt camp: the skeletons lying among the bones, then getting up as you walk in.
+    cc = pg.evaluate("(() => { const z = window.__zone(); return z.camps.filter(k => k.cave && k.x > 590)[0]; })()")
+    pg.evaluate("__set(s => { s.enemies = []; for (const c of s.camps) c.status = 'dormant'; })")
+    pg.evaluate(f"__tp({cc['x']}, {cc['z'] + 12})"); pg.wait_for_timeout(1500); pg.screenshot(path='shots/crypt-lying.png')
+    pg.evaluate(f"__tp({cc['x']}, {cc['z'] + 8})"); pg.wait_for_timeout(1100); pg.screenshot(path='shots/crypt-awaken.png')
+    # Whirlwind (chosen on the Talents screen above) in the middle of them.
+    pg.evaluate("__set(s => { s.player.rage = 100; s.enemies.forEach(e => { e.cd = 99; }); })")
+    pg.wait_for_timeout(1500)
+    pg.keyboard.press('KeyU'); pg.wait_for_timeout(450); pg.screenshot(path='shots/whirlwind.png')
     pg.evaluate("__tp(0, 60)"); pg.wait_for_timeout(600)
     # Woodland mobs: wolves and a hobgoblin.
     pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, dz, hp) => ({ id, type, camp: 0, home: { x: p.x + dx, z: p.z + dz }, pos: { x: p.x + dx, z: p.z + dz }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });

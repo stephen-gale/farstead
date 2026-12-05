@@ -87,6 +87,8 @@ down.
 - **The cave is a goblin mine:** rock walls, ore, stone and old timber; goblins and hobgoblins. **The crypt** is dressed
   stone: tiled floor, stone walls, pillars, coffins, bones, skulls and candles; the dead (skeletons, skeleton archers,
   skeleton mages, skeleton brutes). The forest keeps woodland things (goblins, wolves, hobgoblins).
+- **The crypt's skeletons lie on the floor** as heaps of bones until you come within **9.5 m** of one, then the whole
+  camp gets up (**1.5 s**, up to 0.45 s apart) before fighting. Lying or getting up, they can't be hit.
 - **The Chieftain** rises where you are when the rift fills, underground too. The arrow points to the nearest camp in the
   same place as you (underground with every room cleared: the way out).
 
@@ -128,13 +130,17 @@ down.
 - Built by **dealing damage**: **14** rage for taking an enemy from full health to nothing (brutes and guards count
   double, the Chieftain six times), so it's the same whatever your damage or the run level, and a camp gives about one
   Thunderclap. Also by **taking damage** (**0.8** per point taken), blocking a hit or shot (**4**, plus 0.8 per point that gets through), a parry
-  (**6**) and Charge (**10**). Thunderclap and shrine lightning don't build it.
+  (**6**) and Charge (**10**). The rage abilities and shrine lightning don't build it.
 - It **never drains**: what you build stays for the rest of the run (no time pressure).
-- None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. Thunderclap is the only one so
-  far (later you'll choose one), in the fourth slot of the cluster.
+- None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. There are two, and you choose
+  one at the top of the Talents screen (any time, the pause menu too); it sits in the fourth slot of the cluster.
+  Thunderclap until you choose. Rage talents (cost, heal, Rampage) work for either.
 - **Thunderclap:** costs **40** rage. A two-handed slam (0.32 s wind-up, 0.38 s recovery): **24** damage to everything
   within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
   and glows when it's ready; pressed without enough rage it shakes and nothing happens.
+- **Whirlwind:** costs **40** rage. A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
+  **14** damage to everything within **3.4 m**. No stun, but the Chieftain takes all of it. You can steer while you spin
+  (at 55% speed). Rampage refunds if the first hit catches 3+ enemies.
 
 ## Talents
 | Talent | Tier | Effect per rank | Max |
@@ -192,6 +198,11 @@ the Chipped Sword, Soldier's Longsword and Runed Broadsword.
 | of the Boar | Strength, Spirit |
 | of the Whale | Stamina, Spirit |
 | of the Wolf | Agility, Spirit |
+
+## Weapons you can see
+The warrior holds the weapon he has on (his own sword when he has none): greens by base name (Chipped Sword, Soldier's
+Longsword, Runed Broadsword: three different swords), blues each their own (Gloomreaver a rapier, Bonesplitter an axe,
+Ruinbringer a hammer, Stormcleaver a cleaver, Warlord's Edge a greatsword). In the run and on the paper doll.
 
 ## Blues
 The Chieftain's one item is a **blue** (rare) **10%** of the time instead of a green. There are six blues per run level,

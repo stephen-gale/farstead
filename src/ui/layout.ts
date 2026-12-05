@@ -1,4 +1,5 @@
 import { gameIcon } from './gameIcons';
+import { THUNDERCLAP, WHIRLWIND, type RageAbility } from '../engine/tuning';
 // The button cluster, Diablo Immortal style: a big Strike in the bottom-right corner, ability slots in an arc round
 // it.
 
@@ -13,6 +14,11 @@ export const ICONS: Record<Ability | 'strike', string> = {
   charge: '<svg viewBox="0 0 24 24"><path d="M2 11L12 2l10 9v4.5l-10-9-10 9z"/><path d="M2 19l10-9 10 9v4.5l-10-9-10 9z"/></svg>',
   overpower: gameIcon('overpower'),
   thunderclap: gameIcon('thunderclap'),
+};
+/** The rage abilities you can put in the fourth slot (chosen on the Talents screen): name, icon and what it does. */
+export const RAGE_INFO: Record<RageAbility, { name: string; icon: string; text: string }> = {
+  thunderclap: { name: 'Thunderclap', icon: gameIcon('thunderclap'), text: `Slam the ground: ${THUNDERCLAP.damage} damage to everything within ${THUNDERCLAP.radius} m, stunning them` },
+  whirlwind: { name: 'Whirlwind', icon: gameIcon('whirlwind'), text: `Spin with your blade out: ${WHIRLWIND.hits} hits of ${WHIRLWIND.damage} to everything within ${WHIRLWIND.radius} m; steer as you spin` },
 };
 export const ABILITIES: { id: Ability; name: string; note: string }[] = [
   { id: 'block', name: 'Block', note: 'Parry on NOW' },

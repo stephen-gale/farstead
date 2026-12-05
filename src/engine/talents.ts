@@ -2,7 +2,7 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has the rift (camps cleared towards the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, type EnemyType, type Swing } from './tuning';
+import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, WHIRLWIND, type EnemyType, type RageAbility, type Swing } from './tuning';
 import type { State } from './types';
 import { levelFx } from './loot';
 
@@ -95,7 +95,7 @@ export const talentFx = (t: Talents): Effects =>
   addFx(...Object.entries(t).map(([id, r]) => { const d = talent(id); return d ? Object.fromEntries(Object.entries(d.fx).map(([k, v]) => [k, v * r])) : {}; }));
 
 /** What the character brings into a run: level, XP, talents and gear's effects. */
-export interface Build { level: number; xp: number; runLevel?: number; talents?: Talents; gear?: Effects }
+export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; gear?: Effects }
 
 /** XP for each kill, and how much each character level takes. */
 export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20, guard: 80, wolf: 12, hobgoblin: 40 };
@@ -162,7 +162,7 @@ export const mods = (s: State) => {
     sweep: f(s, 'sweep') > 0,
     thorns: f(s, 'thorns'),
     rageGain: 1 + f(s, 'rageGain'),
-    clapCost: Math.max(10, THUNDERCLAP.cost - f(s, 'rageCost')),
+    clapCost: Math.max(10, (s.rageAbility === 'whirlwind' ? WHIRLWIND.cost : THUNDERCLAP.cost) - f(s, 'rageCost')), // (whichever rage ability is chosen)
     rageHeal: f(s, 'rageHeal'), rampage: f(s, 'rampage') > 0,
     regenAfter: Math.max(1.5, PLAYER.regenAfter - 2.4 * (f(s, 'regen') + lv(s, 'regen'))), regen: PLAYER.regen * (1 + f(s, 'regen') + lv(s, 'regen')),
   };

@@ -1,3 +1,4 @@
+import type { RageAbility } from '../engine/tuning';
 // The character, kept between runs in the browser: level and XP, talents, gear worn and the bag (items go in as
 // they're picked up), the run level picked and the best run level completed.
 import { GEAR_SLOTS, gearFx, type GearSlot, type Item } from '../engine/loot';
@@ -11,6 +12,7 @@ export interface Profile {
   level: number; xp: number; talents: Talents;
   worn: Partial<Record<GearSlot, Item>>; bag: Item[]; nextItem: number;
   runLevel: number; bestRun: number; // best run level completed (0: none yet)
+  rageAbility?: RageAbility; // which rage ability sits in the fourth slot (Thunderclap unless chosen)
 }
 
 const fresh = (): Profile => ({ level: 1, xp: 0, talents: {}, worn: {}, bag: [], nextItem: 1, runLevel: 1, bestRun: 0 });
@@ -32,7 +34,7 @@ export function saveProfile(p: Profile) {
 export const worn = (p: Profile) => GEAR_SLOTS.map(s => p.worn[s]).filter((x): x is Item => !!x);
 
 /** What the character takes into a run. */
-export const buildOf = (p: Profile): Build => ({ level: p.level, xp: p.xp, runLevel: p.runLevel, talents: p.talents, gear: gearFx(worn(p)) });
+export const buildOf = (p: Profile): Build => ({ level: p.level, xp: p.xp, runLevel: p.runLevel, rageAbility: p.rageAbility ?? 'thunderclap', talents: p.talents, gear: gearFx(worn(p)) });
 
 /** An item picked up (straight away, mid-run): it goes on if its slot is empty, otherwise into the bag; with the
  *  bag full it's lost. */

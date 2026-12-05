@@ -96,15 +96,17 @@ export class Fx {
     };
     column(1.3, 16, 2.2, 0xffc850, 30);
     column(0.6, 18, 1.8, 0xfff4d0, 18);
-    // A flash of warm light round the warrior.
-    const light = new THREE.PointLight(0xffc860, 0, 14, 1.6);
-    light.position.set(pos.x, 2.2, pos.z);
-    this.scene.add(light);
+    // A warm glow on the ground round the warrior (a lit disc, not a real light: adding a light makes every material
+    // recompile, which stalls the game).
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(4.5, 40), glowMat);
+    disc.rotation.x = -Math.PI / 2; disc.position.set(pos.x, 0.04, pos.z);
+    this.scene.add(disc);
     const t0 = performance.now();
     const glow = () => {
       const t = (performance.now() - t0) / 1600;
-      light.intensity = 40 * Math.max(0, t < 0.08 ? t / 0.08 : 1 - (t - 0.08) / 0.92);
-      if (t < 1) requestAnimationFrame(glow); else this.scene.remove(light);
+      glowMat.opacity = 0.55 * Math.max(0, t < 0.08 ? t / 0.08 : 1 - (t - 0.08) / 0.92);
+      if (t < 1) requestAnimationFrame(glow); else { this.scene.remove(disc); disc.geometry.dispose(); glowMat.dispose(); }
     };
     requestAnimationFrame(glow);
     // Three shockwave rings, one after another.

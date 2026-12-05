@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Attributes come from your level too (WoW-style), so the Character screen shows each one's level value with what gear adds under it in green ("47 / +10"). Stats is in the pause menu (top right), as on the home screen. The knight and skeletons keep their body size when their heads shrink (no tubby middle), stretched 6% taller and 10% slimmer: athletic. The level-up glow is a lit disc (a real light stalled the game) and the reverb is a cheap echo (the convolution was heavy on phones); at most 16 recordings play at once. |
 | 2026-12-05 | Screens only ease in when you arrive at them. Updating the same screen (picking or learning a talent, Sell trash, mute) changes in place without the whole screen animating; a picked talent's description slides in quickly (0.14 s). |
 | 2026-12-05 | Mute / unmute: a speaker button top left on the home screen and the pause menu; mutes all the game's sound and is remembered. |
 | 2026-12-05 | Overpower moves to the leftmost slot and Block to the one beside it: the end slot is easier to hit with a quick tap than one between two others. Run levels read "Run II / × 1.5 hp / × 1.4 dmg", centred. |

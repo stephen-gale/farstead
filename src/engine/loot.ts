@@ -12,6 +12,19 @@ export const STAT_NAMES: Record<Stat, string> = { str: 'Strength', sta: 'Stamina
 /** What one point of each stat gives. */
 export const STAT_FX: Record<Stat, Effects> = { str: { damage: 0.01 }, sta: { hp: 2 }, agi: { crit: 0.004 }, spi: { regen: 0.03 } };
 
+/** The character's own attributes from its level (gear adds to them): a value at level 1 and a gain per level. Only
+ *  what's above the level-1 value has an effect, so a new character is as before. */
+export const BASE_STATS: Record<Stat, { at1: number; per: number }> = { str: { at1: 20, per: 3 }, sta: { at1: 20, per: 2 }, agi: { at1: 15, per: 1 }, spi: { at1: 15, per: 1 } };
+export const baseStat = (stat: Stat, level: number) => BASE_STATS[stat].at1 + BASE_STATS[stat].per * (level - 1);
+/** What the character's level adds through its attributes (the part above level 1). */
+export function levelFx(level: number): Effects {
+  const out: Effects = {};
+  for (const k of Object.keys(BASE_STATS) as Stat[]) for (const [e, x] of Object.entries(STAT_FX[k])) {
+    const key = e as keyof Effects; out[key] = (out[key] ?? 0) + (x as number) * BASE_STATS[k].per * (level - 1);
+  }
+  return out;
+}
+
 export interface Item { id: number; slot: GearSlot; name: string; level: number; stats: Partial<Record<Stat, number>> }
 
 /** The suffixes, and the stats they split their points between. */

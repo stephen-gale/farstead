@@ -7,7 +7,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, RUN, SHRINE, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
-import { SLOT_NAMES, STAT_NAMES, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
+import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, step, threat } from './engine/sim';
 import { WORLD_SEED, ZONE, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, OVERPOWER, TICK, type EnemyType } from './engine/tuning';
@@ -31,6 +31,9 @@ const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bS
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
+
+/** Stats' icon: a little bar chart (as on the home screen's button). */
+const STATS_ICON = '<svg viewBox="0 0 24 24"><path d="M4 20V11h3.5v9zm6.25 0V4h3.5v16zM16.5 20v-6H20v6z"/></svg>';
 
 /** The sound toggle's icons: a speaker with waves, or crossed out. */
 const SPEAKER = (off: boolean) => `<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/>${off
@@ -190,8 +193,8 @@ async function start() {
       <div class="doll"><div class="col">${LEFT.map(slot).join('')}</div>
         <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
         <div class="col">${RIGHT.map(slot).join('')}</div></div>
-      <div class="statlist two"><span>Health</span><b>${m.maxHp}</b><span>Damage</span><b>+${Math.round((m.out - 1) * 100)}%</b>
-        <span>Crit</span><b>${Math.round(m.crit * 100)}%</b>${(Object.keys(tot) as Stat[]).map(k => `<span>${STAT_NAMES[k]}</span><b>${tot[k]}</b>`).join('')}</div>
+      <div class="derived"><span>Health <b>${m.maxHp}</b></span><span>Damage <b>+${Math.round((m.out - 1) * 100)}%</b></span><span>Crit <b>${Math.round(m.crit * 100)}%</b></span></div>
+      <div class="attrs">${(Object.keys(tot) as Stat[]).map(k => `<div><small>${STAT_NAMES[k]}</small><b>${baseStat(k, s.level)}</b>${tot[k] ? `<i>+${tot[k]}</i>` : '<i></i>'}</div>`).join('')}</div>
       <h2>Inventory <small>${profile.bag.length} / ${BAG_SIZE}</small></h2>
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
@@ -262,12 +265,12 @@ async function start() {
   const ORDER: EnemyType[] = ['goblin', 'minion', 'archer', 'skelmage', 'brute', 'guard', 'chieftain'];
   const breakdown = (by: Partial<Record<string, number>>) => ORDER.filter(t => by[t])
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
-  const statsScreen = () => {
+  const statsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
     const st = getStats(), by = breakdown(st.kills);
     show(`<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div>
       ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="back">Back</button>`);
-    $('back').addEventListener('click', title);
+    $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
   title();
   pauseBtn.addEventListener('click', () => {
@@ -277,11 +280,12 @@ async function start() {
   });
   function pauseMenu() {
     const free = pointsAt(profile.level) - spent(profile.talents);
-    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><h1>Paused</h1><button id="resume">Resume</button>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Stats">${STATS_ICON}</button><h1>Paused</h1><button id="resume">Resume</button>
       <button id="charbtn" class="alt">Character</button>
       <button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>
       <button id="quit" class="alt">Quit run</button>`);
     $('mute').addEventListener('click', toggleMute);
+    $('pstats').addEventListener('click', () => statsScreen('pause'));
     $('charbtn').addEventListener('click', () => characterScreen('pause'));
     $('talbtn').addEventListener('click', () => talentScreen('pause'));
     $('resume').addEventListener('click', () => { overlay.classList.remove('on', 'page'); inRun = false; charFrom = 'home'; paused = false; last = performance.now(); });

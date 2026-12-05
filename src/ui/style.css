@@ -283,3 +283,14 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 /* Picking a talent: only its description changes, sliding in quickly. */
 .talinfo.swap > * { animation: swap .14s ease-out both; }
 @keyframes swap { from { opacity: 0; transform: translateX(-8px); } }
+#overlay button.corner.right { left: auto; right: 12px; }
+#overlay button.corner.right svg { width: 24px; height: 24px; }
+/* Character: health, damage and crit in a line, then the four attributes, each its level value with what gear adds
+   under it in green. */
+.derived { display: flex; gap: 18px; justify-content: center; font-size: 14px; color: var(--muted); }
+.derived b { color: var(--text); }
+.attrs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(340px, 92vw); }
+.attrs div { display: grid; justify-items: center; gap: 1px; padding: 8px 4px; background: var(--panel); border: 1px solid var(--edge); border-radius: 3px; box-shadow: 0 0 0 1px #000; }
+.attrs small { font: 700 10px var(--title); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.attrs b { font-size: 20px; color: var(--text); }
+.attrs i { font-style: normal; font-size: 13px; font-weight: 700; color: #3ee03a; min-height: 16px; }

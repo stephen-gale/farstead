@@ -39,6 +39,7 @@ const SAMPLES: Record<string, string[]> = {
   chop: ['chop'],
 };
 const buffers: Record<string, AudioBuffer[]> = {};
+let voices = 0;
 
 /** Load the recordings (in the background; until they arrive, only the synthesised layers play). */
 function loadSamples(c: AudioContext) {
@@ -54,13 +55,14 @@ function loadSamples(c: AudioContext) {
 /** Play one of a sound's recordings: `vol`, slightly varied pitch, `wet` of it to the reverb. */
 function play(key: string, vol: number, { rate = 1, vary = 0.06, wet = 0.15, delay = 0 } = {}) {
   const list = buffers[key];
-  if (!ctx || !list?.length) return;
+  if (!ctx || !list?.length || muted || voices >= 16) return; // (at most 16 recordings at once)
   const src = ctx.createBufferSource();
   src.buffer = list[Math.floor(Math.random() * list.length)];
   src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary);
   const g = ctx.createGain(); g.gain.value = vol;
   src.connect(g); g.connect(master);
   if (wet > 0) { const w = ctx.createGain(); w.gain.value = wet; g.connect(w).connect(reverb); }
+  voices++; src.onended = () => { voices--; };
   src.start(ctx.currentTime + delay);
 }
 
@@ -74,13 +76,14 @@ export function unlockAudio() {
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  // A short, dark reverb (a forest clearing): decaying noise as the impulse response.
-  const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
-  const conv = ctx.createConvolver(); conv.buffer = ir;
-  const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 3200;
-  reverb = ctx.createGain(); reverb.gain.value = 0.6;
-  reverb.connect(conv).connect(tone).connect(master);
+  // A little space round the hits: a short, dark echo (a delay feeding back through a low-pass), far cheaper on a
+  // phone than a convolution reverb.
+  reverb = ctx.createGain(); reverb.gain.value = 0.5;
+  const delay = ctx.createDelay(0.5); delay.delayTime.value = 0.09;
+  const fb = ctx.createGain(); fb.gain.value = 0.35;
+  const dark = ctx.createBiquadFilter(); dark.type = 'lowpass'; dark.frequency.value = 2200;
+  reverb.connect(delay).connect(dark).connect(fb).connect(delay);
+  dark.connect(master);
   loadSamples(ctx);
 }
 

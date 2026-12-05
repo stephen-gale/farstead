@@ -9,8 +9,9 @@ Early-WoW style: the character levels up for good, talents change the abilities,
 stats. Everything is saved in the browser (`warrior-character`).
 - **Levels 1–30.** Kills give XP, kept whatever happens to the run (finished, died or quit). A level takes
   `200 + 100 × (level − 1)` XP (200 to reach level 2, 300 more to reach 3, …).
-- **The ding:** each level heals you fully and adds **+3% damage** and **+4 max health** (on top of 100 health), plus a
-  **talent point**. No menu: the fight carries on.
+- **The ding:** each level heals you fully and raises your attributes: **+3 Strength, +2 Stamina, +1 Agility, +1
+  Spirit** (from 20 / 20 / 15 / 15 at level 1; only what's above the level-1 values counts, the same as gear's
+  points). That's +3% damage, +4 max health, +0.4% crit and 3% faster health back per level, plus a **talent point**. No menu: the fight carries on.
 - **Talents** (home screen, between runs): one point per level past the first (29 at level 30). The tree has five
   tiers in four columns (the fourth for rage); a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
   in tiers 1–2, …). The single-point talents in the middle of the tree change an ability. Reset is free.

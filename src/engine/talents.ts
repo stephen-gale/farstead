@@ -4,6 +4,7 @@
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
 import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, type EnemyType, type Swing } from './tuning';
 import type { State } from './types';
+import { levelFx } from './loot';
 
 /** Everything that can change how the character plays, in plain units. Talents set them, and so do gear's stats. */
 export interface Effects {
@@ -100,8 +101,8 @@ export interface Build { level: number; xp: number; runLevel?: number; talents?:
 export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20, guard: 80 };
 export const MAX_LEVEL = 30;
 export const xpToNext = (level: number) => 200 + 100 * (level - 1);
-/** What each level past the first adds, besides a talent point. */
-export const LEVEL = { damage: 0.03, hp: 4 };
+/** Each level past the first also raises the character's attributes (BASE_STATS in loot.ts: +3 Strength, +2 Stamina,
+ *  +1 Agility, +1 Spirit), which is +3% damage, +4 health, +0.4% crit and 3% faster health back. */
 
 /** Run levels: pick one on the home screen. Each is much harder than the last (enemies' health and damage), gives
  *  more XP, and drops better greens. Level N opens once you've completed a run on level N − 1 and your character
@@ -129,6 +130,9 @@ export const SHRINE_NAMES: Record<ShrineKind, { name: string; text: string }> = 
 };
 
 const f = (s: State, k: Effect) => s.fx[k] ?? 0;
+// The level's attributes, cached per level (mods() runs often).
+const lvCache = new Map<number, Effects>();
+const lv = (s: State, k: Effect) => { let e = lvCache.get(s.level); if (!e) lvCache.set(s.level, e = levelFx(s.level)); return e[k] ?? 0; };
 const buff = (s: State, kind: ShrineKind) => s.buff?.kind === kind;
 
 /** Every effect, in one place. */
@@ -136,13 +140,13 @@ export const mods = (s: State) => {
   const frenzy = buff(s, 'frenzy');
   return {
     /** Everything you deal is multiplied by `out` (gear and level, Shrine of Power); everything you take by `taken`. */
-    out: (1 + f(s, 'damage') + LEVEL.damage * (s.level - 1)) * (buff(s, 'power') ? SHRINE.power.damage : 1)
+    out: (1 + f(s, 'damage') + lv(s, 'damage')) * (buff(s, 'power') ? SHRINE.power.damage : 1)
       * ((s.player?.rage ?? 0) >= RAGE.max / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
     speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),
     move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
-    maxHp: Math.round(PLAYER.hp + f(s, 'hp') + LEVEL.hp * (s.level - 1)),
-    crit: f(s, 'crit'), critMult: 2 + f(s, 'critDamage'),
+    maxHp: Math.round(PLAYER.hp + f(s, 'hp') + lv(s, 'hp')),
+    crit: f(s, 'crit') + lv(s, 'crit'), critMult: 2 + f(s, 'critDamage'),
     leech: f(s, 'leech'),
     arc: f(s, 'cleave') ? 1.75 : 1, reach: f(s, 'cleave') ? 0.9 : 0,
     chargeCd: CHARGE.cooldown * (1 - Math.min(0.6, f(s, 'chargeCd'))), chargeDamage: CHARGE.damage * (1 + f(s, 'chargeDamage')),
@@ -154,7 +158,7 @@ export const mods = (s: State) => {
     rageGain: 1 + f(s, 'rageGain'),
     clapCost: Math.max(10, THUNDERCLAP.cost - f(s, 'rageCost')),
     rageHeal: f(s, 'rageHeal'), rampage: f(s, 'rampage') > 0,
-    regenAfter: Math.max(1.5, PLAYER.regenAfter - 2.4 * f(s, 'regen')), regen: PLAYER.regen * (1 + f(s, 'regen')),
+    regenAfter: Math.max(1.5, PLAYER.regenAfter - 2.4 * (f(s, 'regen') + lv(s, 'regen'))), regen: PLAYER.regen * (1 + f(s, 'regen') + lv(s, 'regen')),
   };
 };
 

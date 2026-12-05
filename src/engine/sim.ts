@@ -7,7 +7,7 @@ import {
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, RIFT, SHRINE, XP, addFx, runScale, xpScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
-import { MOUTH, WORLD_SEED, collide, inCave, standable, zone } from './world';
+import { MOUTH, WORLD_SEED, ZONE, collide, dungeonAt, inCave, standable, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, z: a.z - b.z });
@@ -54,21 +54,25 @@ function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[]) {
 /** The cave's mouths: walk into one and you go through, the entrance to the cave's first room and the exit to its
  *  last (and back the same ways), arriving a few steps clear so you don't go straight back. Projectiles stay behind. */
 function updateCave(s: State, ev: GameEvent[]) {
-  const p = s.player, c = zone(s.worldSeed).cave;
+  const p = s.player, z = zone(s.worldSeed);
   const near = (m: Vec) => Math.hypot(p.pos.x - m.x, p.pos.z - m.z) < MOUTH;
-  const go = (to: Vec, enter: boolean) => {
+  const go = (to: Vec, enter: boolean, name: string) => {
     p.pos = { ...to }; p.vel = { x: 0, z: 0 };
     if (p.action.kind === 'charge') p.action = { kind: 'none' };
     s.shots = [];
-    ev.push({ type: 'cave', enter, at: { ...to } });
+    ev.push({ type: 'cave', enter, at: { ...to }, name });
   };
   if (!inCave(p.pos)) {
-    if (near(c.entrance)) go(c.start, true);
-    else if (near(c.exit)) go(c.end, true);
+    for (const c of z.dungeons) {
+      if (near(c.entrance)) return go(c.start, true, c.name);
+      if (near(c.exit)) return go(c.end, true, c.name);
+    }
   } else {
-    // The tunnel mouths inside are a step beyond where you arrive: the first room's south wall, the last room's north.
-    if (near({ x: c.start.x, z: c.start.z + 2.6 })) go({ x: c.entrance.x, z: c.entrance.z + 3.2 }, false);
-    else if (near({ x: c.end.x, z: c.end.z - 2.6 })) go({ x: c.exit.x, z: c.exit.z + 3.2 }, false);
+    // The mouths inside are a step beyond where you arrive: the first room's south wall, the last room's north.
+    const c = dungeonAt(z, p.pos);
+    if (!c) return;
+    if (near({ x: c.start.x, z: c.start.z + 2.6 })) go({ x: c.entrance.x, z: c.entrance.z + 3.2 }, false, ZONE.name);
+    else if (near({ x: c.end.x, z: c.end.z - 2.6 })) go({ x: c.exit.x, z: c.exit.z + 3.2 }, false, ZONE.name);
   }
 }
 
@@ -374,17 +378,17 @@ function updateShots(s: State, ev: GameEvent[]) {
 export function objective(s: State): Vec | null {
   const boss = s.rift.boss === null ? undefined : s.enemies.find(e => e.id === s.rift.boss && alive(e));
   if (boss) return { ...boss.pos };
-  const z = zone(s.worldSeed), p = s.player.pos, under = inCave(p);
+  const z = zone(s.worldSeed), p = s.player.pos, under = inCave(p), here = under ? dungeonAt(z, p) : undefined;
   let best: Vec | null = null, bd = Infinity;
   for (const c of s.camps) {
     if (c.status === 'cleared') continue;
     const d = z.camps.find(x => x.id === c.id)!;
-    if (!!d.cave !== under) continue; // only camps on this side of the cave mouths
+    if ((under ? dungeonAt(z, d) : undefined) !== here) continue; // only camps in the same place as you
     const dist = Math.hypot(d.x - p.x, d.z - p.z);
     if (dist < bd) { bd = dist; best = { x: d.x, z: d.z }; }
   }
   // Underground with every room cleared: the way out, north.
-  if (!best && under) return { ...z.cave.end };
+  if (!best && here) return { ...here.end };
   return best;
 }
 

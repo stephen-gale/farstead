@@ -377,7 +377,7 @@ async function start() {
             if (e.type === 'cave') {
               // Through a cave mouth: a quick fade to black and back, and the place's name.
               fadeEl.classList.add('on'); setTimeout(() => fadeEl.classList.remove('on'), 120);
-              showBanner(e.enter ? 'The Hollows' : ZONE.name);
+              showBanner(e.name);
             }
             if (e.type === 'noRage') { bClap.classList.remove('nope'); void bClap.offsetWidth; bClap.classList.add('nope'); }
             if (e.type === 'pickup') {

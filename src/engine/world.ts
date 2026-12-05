@@ -18,7 +18,7 @@ export const SOUTH = 84;
 export interface CampDef { id: number; x: number; z: number; enemies: EnemyType[]; boss?: boolean; side?: boolean; cave?: boolean }
 
 /** A piece of scenery. `r` is its collision radius (0 = walk through). `kind` names a model in public/models/props. */
-export interface Prop { kind: string; x: number; z: number; rot: number; scale: number; r: number }
+export interface Prop { kind: string; x: number; z: number; rot: number; scale: number; r: number; sy?: number } // sy: squash the height (low walls)
 
 export interface Zone {
   start: Vec;
@@ -26,36 +26,50 @@ export interface Zone {
   camps: CampDef[];
   ruins: { x: number; z: number; r: number };
   shrines: { id: number; x: number; z: number; kind: ShrineKind }[];
-  cave: Cave;
+  dungeons: Cave[]; // the cave (a goblin mine) and the crypt
+  cave: Cave; // (the first of them)
 }
 
 /** The cave: its two mouths in the forest (`entrance` by the start of the path, `exit` further north), and inside,
  *  far off to the east of the forest, rooms joined by tunnels on the scenery grid. You arrive in the first room from
  *  the entrance and in the last from the exit; walking into a mouth (or the cave end of it) takes you through. */
+export type DungeonKind = 'cave' | 'crypt';
 export interface Cave {
+  kind: DungeonKind; name: string;
+  cell0: { cx: number; cz: number }; // its grid's origin (each has its own patch of the world, far east of the forest)
   entrance: Vec; exit: Vec; // the mouths in the forest
   start: Vec; end: Vec; // where those lead inside: the first room's south end and the last room's north end
   rooms: { x: number; z: number; w: number; h: number }[]; // in cells (x, z the top-left cell)
   open: Set<string>; // open cells, as "cx,cz"
   torches: Vec[];
 }
-/** The cave lies east of the forest, past its edge: anything at x > CAVE_X is underground. */
-export const CAVE_X = 300, CAVE_CELL0 = { cx: 100, cz: -12 }; // the cave grid's origin: x = 400, z = -48
+/** The underground lies east of the forest, past its edge: anything at x > CAVE_X is underground. The cave's grid
+ *  starts at x = 400, the crypt's at x = 600. */
+export const CAVE_X = 300, CAVE_CELL0 = { cx: 100, cz: -12 }, CRYPT_CELL0 = { cx: 150, cz: -12 };
 export const inCave = (p: Vec) => p.x > CAVE_X;
+/** Which underground place a point is in (if any). */
+export const dungeonAt = (z: Zone, p: Vec) => (p.x > CAVE_X ? z.dungeons.find(d => p.x >= (d.cell0.cx - 2) * CELL && p.x < (d.cell0.cx + 22) * CELL) : undefined);
 /** How close you walk to a mouth to go through. */
 export const MOUTH = 1.6;
 
 let cached: { seed: number; zone: Zone } | null = null;
 
 /** What camps hold, by how far along the zone they are (0 near the start, 1 by the ruins). The forest has woodland
- *  things (goblins, wolves, hobgoblins); the cave has the dead (skeletons of every kind). */
+ *  things (goblins, wolves, hobgoblins); the cave is the goblins' mine (goblins and their hobgoblin bosses); the crypt
+ *  has the dead (skeletons of every kind). */
 const TIERS: EnemyType[][][] = [
   [['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'goblin']],
   [['wolf', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'wolf', 'wolf']],
   [['hobgoblin', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin'], ['wolf', 'wolf', 'wolf', 'wolf']],
   [['hobgoblin', 'hobgoblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'wolf', 'goblin', 'hobgoblin'], ['hobgoblin', 'hobgoblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
 ];
-const CAVE_TIERS: EnemyType[][][] = [
+const MINE_TIERS: EnemyType[][][] = [
+  [['goblin', 'goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'goblin', 'goblin', 'goblin']],
+  [['hobgoblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'goblin', 'goblin'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
+  [['hobgoblin', 'goblin', 'goblin', 'goblin'], ['hobgoblin', 'hobgoblin', 'goblin'], ['goblin', 'goblin', 'goblin', 'goblin', 'goblin', 'goblin']],
+  [['hobgoblin', 'hobgoblin', 'goblin', 'goblin'], ['hobgoblin', 'hobgoblin', 'hobgoblin'], ['hobgoblin', 'goblin', 'goblin', 'goblin', 'goblin']],
+];
+const CRYPT_TIERS: EnemyType[][][] = [
   [['minion', 'minion', 'minion'], ['minion', 'minion', 'archer'], ['minion', 'archer', 'archer']],
   [['minion', 'minion', 'archer', 'skelmage'], ['minion', 'minion', 'minion', 'archer'], ['brute', 'minion', 'minion'], ['minion', 'minion', 'skelmage']],
   [['brute', 'minion', 'minion', 'archer'], ['minion', 'minion', 'skelmage', 'skelmage'], ['brute', 'archer', 'archer'], ['minion', 'minion', 'minion', 'archer', 'skelmage']],
@@ -65,9 +79,9 @@ const CAVE_TIERS: EnemyType[][][] = [
 /** Lay out the cave from the zone's random stream: five rooms going north (the first and last empty, the middle
  *  three each holding a camp), each joined to the next by a winding tunnel, plus a side room off one of them with
  *  another camp. Torches along the walls. */
-function layCave(r: () => number, entrance: Vec, exit: Vec): { cave: Cave; camps: Omit<CampDef, 'id' | 'enemies'>[] } {
+function layCave(r: () => number, entrance: Vec, exit: Vec, kind: DungeonKind, cell0: { cx: number; cz: number }): { cave: Cave; camps: Omit<CampDef, 'id' | 'enemies'>[] } {
   const open = new Set<string>(), key = (cx: number, cz: number) => `${cx},${cz}`;
-  const { cx: X0, cz: Z0 } = CAVE_CELL0;
+  const { cx: X0, cz: Z0 } = cell0;
   const rooms: Cave['rooms'] = [];
   let x = X0 + 6;
   for (let k = 0; k < 5; k++) {
@@ -111,11 +125,11 @@ function layCave(r: () => number, entrance: Vec, exit: Vec): { cave: Cave; camps
     }
   }
   const camps = [1, 2, 3, 5].map(k => ({ ...centre(rooms[k]), cave: true, side: k === 5 }));
-  return { cave: { entrance, exit, start, end, rooms, open, torches }, camps };
+  return { cave: { kind, name: kind === 'cave' ? 'The Hollows' : 'The Ashen Crypt', cell0, entrance, exit, start, end, rooms, open, torches }, camps };
 }
 
-/** Whether a point is open ground in the cave (on an open cell). */
-export const caveOpenAt = (z: Zone, p: Vec) => z.cave.open.has(`${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`);
+/** Whether a point is open ground underground (on an open cell). */
+export const caveOpenAt = (z: Zone, p: Vec) => !!dungeonAt(z, p)?.open.has(`${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`);
 /** Whether a body could stand here: open ground in the forest, or an open cell in the cave. */
 export const standable = (z: Zone, p: Vec) => (inCave(p) ? caveOpenAt(z, p) : openness(z, p) <= 0);
 
@@ -170,13 +184,19 @@ export function zone(seed: number): Zone {
     return { mouth: out, from: m };
   };
   const ent = mouthBy(2), ext = mouthBy(6);
-  const laid = layCave(r, ent.mouth, ext.mouth);
-  for (const c of laid.camps) {
-    const tier = Math.min(CAVE_TIERS.length - 1, tierAt(ent.mouth.z) + (c.z < laid.cave.rooms[2].z * CELL ? 1 : 0));
-    const t2 = CAVE_TIERS[tier];
+  const laid = layCave(r, ent.mouth, ext.mouth, 'cave', CAVE_CELL0);
+  // The crypt: a mausoleum in a graveyard off the path's fifth leg, its way out a second one off the eighth (by the
+  // ruins).
+  const cent = mouthBy(4), cext = mouthBy(7);
+  const crypt = layCave(r, cent.mouth, cext.mouth, 'crypt', CRYPT_CELL0);
+  for (const [d, list] of [[laid, MINE_TIERS], [crypt, CRYPT_TIERS]] as const) for (const c of d.camps) {
+    const tier = Math.min(list.length - 1, tierAt(d.cave.entrance.z) + (c.z < d.cave.rooms[2].z * CELL ? 1 : 0));
+    const t2 = list[tier];
     camps.push({ id: camps.length + 1, ...c, enemies: [...t2[Math.floor(r() * t2.length)]] });
   }
-  const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 }, paths: [main, ...sides, [ent.from, ent.mouth], [ext.from, ext.mouth]], camps, ruins, shrines, cave: laid.cave };
+  const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 },
+    paths: [main, ...sides, [ent.from, ent.mouth], [ext.from, ext.mouth], [cent.from, cent.mouth], [cext.from, cext.mouth]], camps, ruins, shrines,
+    dungeons: [laid.cave, crypt.cave], cave: laid.cave };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;
@@ -193,7 +213,7 @@ export function openness(z: Zone, p: Vec): number {
   let d = Infinity;
   for (const path of z.paths) for (let i = 0; i < path.length - 1; i++) d = Math.min(d, segDist(p, path[i], path[i + 1]) - 2.5);
   for (const c of z.camps) if (!c.cave) d = Math.min(d, Math.hypot(p.x - c.x, p.z - c.z) - (c.boss ? 10 : 7));
-  if (z.cave) for (const m of [z.cave.entrance, z.cave.exit]) d = Math.min(d, Math.hypot(p.x - m.x, p.z - m.z) - 6.5);
+  if (z.dungeons) for (const g of z.dungeons) for (const m of [g.entrance, g.exit]) d = Math.min(d, Math.hypot(p.x - m.x, p.z - m.z) - (g.kind === 'crypt' && m === g.entrance ? GRAVEYARD : 6.5));
   d = Math.min(d, Math.hypot(p.x - z.ruins.x, p.z - z.ruins.z) - z.ruins.r);
   d = Math.min(d, Math.hypot(p.x - z.start.x, p.z - z.start.z) - 5); // a clearing round the start
   return Math.max(0, d);
@@ -205,7 +225,9 @@ function cellRng(seed: number, cx: number, cz: number) {
   return () => { let r: number; [r, s] = rand(s); return r; };
 }
 
-const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73, RB = 0.9, HW = 0.9; // RB: Resource Bits (the cave's ore, stone and timber)
+/** How far the graveyard round the crypt's mausoleum reaches. */
+export const GRAVEYARD = 12;
+const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73, RB = 0.9, HW = 0.9, CRYPT_WALL = 1; // RB: Resource Bits (the cave's ore, stone and timber)
 // The Forest Nature Pack's models (public/models/props/f_*), made for KayKit's characters at their own size: our knight
 // is 0.73 of that, so everything here is scaled to match (FOREST).
 const letters = (base: string, n: number) => Array.from({ length: n }, (_, k) => `${base}_${String.fromCharCode(97 + k)}`);
@@ -253,6 +275,9 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     if (ruin > 6 && k < 0.12) out.push({ kind: 'column', x: p.x, z: p.z, rot, scale: RUIN_SCALE, r: 0.5 });
     else if (ruin > 8 && k < 0.2) out.push({ kind: 'torch', x: p.x, z: p.z, rot, scale: 1, r: 0.3 });
     else if (ruin > 6 && k < 0.26) out.push({ kind: 'bones_sword', x: p.x, z: p.z, rot, scale: 0.6, r: 0 });
+  } else if (Math.hypot(p.x - z.dungeons[1].entrance.x, p.z - z.dungeons[1].entrance.z) < GRAVEYARD + 1.5) {
+    // The graveyard round the crypt.
+    out.push(...graveyardProps(z, p, rnd));
   } else if (open <= 0) {
     // Open ground: now and then a pebble or a tuft at the edge of the path.
     if (rnd() < 0.08) out.push({ kind: pick(rnd(), PEBBLES), x: p.x, z: p.z, rot, scale: FOREST * 1.4, r: 0 });
@@ -284,7 +309,7 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     }
   }
   // Camp dressing: tents, crates, barrels and a weapon rack round the edge of each camp.
-  const byMouth = [z.cave.entrance, z.cave.exit].some(m => Math.hypot(p.x - m.x, p.z - m.z) < 7);
+  const byMouth = z.dungeons.some(g => [g.entrance, g.exit].some(m => Math.hypot(p.x - m.x, p.z - m.z) < (g.kind === 'crypt' ? GRAVEYARD + 1 : 7)));
   for (const c of z.camps) {
     if (c.boss || c.cave || byMouth) continue;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
@@ -301,17 +326,20 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
  *  the rock itself is solid from the cave grid, so these don't collide); open cells get the odd pebble, bones or rubble;
  *  and torches stand against the walls. Solid cells further from open ground are left empty: just darkness. */
 function caveProps(z: Zone, cx: number, cz: number, rnd: () => number): Prop[] {
-  const out: Prop[] = [], open = z.cave.open, has = (i: number, j: number) => open.has(`${i},${j}`);
-  const x0 = cx * CELL, z0 = cz * CELL;
+  const x0 = cx * CELL, z0 = cz * CELL, dg = dungeonAt(z, { x: x0 + 2, z: z0 + 2 });
+  if (!dg) return [];
+  if (dg.kind === 'crypt') return cryptProps(dg, cx, cz, rnd);
+  const out: Prop[] = [], open = dg.open, has = (i: number, j: number) => open.has(`${i},${j}`);
   if (!has(cx, cz)) {
     let near = false;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (has(cx + i, cz + j)) near = true;
     if (!near) return out;
-    // Walls south of open ground stand between it and the camera, so they're kept low; the rest are taller.
-    const camSide = has(cx, cz - 1) || has(cx - 1, cz - 1) || has(cx + 1, cz - 1);
+    // Walls south of open ground stand between it and the camera, so they're kept low; those beside it (east or west)
+    // are middling, so a tunnel never hides you; only walls to the north stand tall.
+    const camSide = has(cx, cz - 1) || has(cx - 1, cz - 1) || has(cx + 1, cz - 1), beside = has(cx - 1, cz) || has(cx + 1, cz);
     for (let k = 0; k < 3; k++) {
       out.push({ kind: pick(rnd(), ['rock_a', 'rock_b', 'rock_c', 'rock_d', 'rock_e']), x: x0 + 0.5 + rnd() * (CELL - 1), z: z0 + 0.5 + rnd() * (CELL - 1),
-        rot: rnd() * 6.28, scale: PROP_SCALE * (camSide ? 0.55 + rnd() * 0.35 : 1.0 + rnd() * 0.6), r: 0 });
+        rot: rnd() * 6.28, scale: PROP_SCALE * (camSide ? 0.55 + rnd() * 0.35 : beside ? 0.6 + rnd() * 0.3 : 1.0 + rnd() * 0.6), r: 0 });
     }
     return out;
   }
@@ -322,16 +350,65 @@ function caveProps(z: Zone, cx: number, cz: number, rnd: () => number): Prop[] {
     const kind = w < 0.45 ? pick(rnd(), ['rb_gold', 'rb_silver', 'rb_iron', 'rb_copper', 'rb_gold_l', 'rb_iron_l']) : w < 0.8 ? pick(rnd(), ['rb_stone_l', 'rb_stone_s']) : pick(rnd(), ['rb_logs', 'rb_planks', 'rb_pallet']);
     out.push({ kind, x: x0 + CELL / 2 + dx * 1.3 + (rnd() - 0.5) * 1.5, z: z0 + CELL / 2 + dz * 1.3 + (rnd() - 0.5) * 1.5, rot: rnd() * 6.28, scale: RB * (0.8 + rnd() * 0.5), r: 0 });
   }
-  // The floor: pebbles, bones and skulls (the dead live here), candles, rubble, the odd coffin.
+  // The floor: pebbles, loose stone and ore, spilt timber, rubble (the dead are in the crypt now).
   const k = rnd(), at = () => ({ x: x0 + 0.6 + rnd() * (CELL - 1.2), z: z0 + 0.6 + rnd() * (CELL - 1.2) });
   const put = (kind: string, scale: number) => out.push({ kind, ...at(), rot: rnd() * 6.28, scale, r: 0 });
-  if (k < 0.1) put(pick(rnd(), PEBBLES), FOREST * 1.6);
-  else if (k < 0.24) put(pick(rnd(), ['hw_bone_a', 'hw_bone_b', 'hw_bone_c', 'hw_ribcage', 'hw_skull']), HW);
-  else if (k < 0.29) put(pick(rnd(), ['hw_skull_candle', 'hw_candles', 'hw_candle_melted']), HW);
-  else if (k < 0.33) put('bones_sword', 0.6);
-  else if (k < 0.37) put('rubble_half', RUIN_SCALE * 0.5);
-  else if (k < 0.39) put('hw_coffin', HW);
-  for (const t of z.cave.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
+  if (k < 0.14) put(pick(rnd(), PEBBLES), FOREST * 1.6);
+  else if (k < 0.22) put('rb_stone_s', RB * 0.7);
+  else if (k < 0.26) put(pick(rnd(), ['rb_iron', 'rb_copper', 'rb_silver']), RB * 0.6);
+  else if (k < 0.29) put('rb_planks', RB * 0.8);
+  else if (k < 0.33) put('rubble_half', RUIN_SCALE * 0.5);
+  for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
+  return out;
+}
+
+/** The crypt's scenery for one cell: dressed stone walls along the edges of open ground (low on the side facing the
+ *  camera), a tiled floor, pillars, coffins, bones, candles and skulls. */
+function cryptProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[] {
+  const out: Prop[] = [], has = (i: number, j: number) => dg.open.has(`${i},${j}`);
+  const x0 = cx * CELL, z0 = cz * CELL;
+  if (!has(cx, cz)) return out;
+  out.push({ kind: 'floor_tile', x: x0 + CELL / 2, z: z0 + CELL / 2, rot: 0, scale: 1, r: 0 });
+  // Walls on each side that borders rock: full walls north, east and west; broken (low) ones south, towards the camera.
+  for (const [dx, dz, rot] of [[0, -1, 0], [1, 0, Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, 0]] as const) {
+    if (has(cx + dx, cz + dz)) continue;
+    // Walls lower towards the camera: full height to the north, lower at the sides, broken stubs to the south.
+    const south = dz === 1, side = dx !== 0;
+    out.push({ kind: south ? 'wall_broken' : rnd() < 0.15 ? 'wall_broken' : 'wall', x: x0 + CELL / 2 + dx * CELL / 2, z: z0 + CELL / 2 + dz * CELL / 2, rot, scale: CRYPT_WALL, r: 0, sy: south ? 0.35 : side ? 0.5 : 0.8 });
+  }
+  const at = () => ({ x: x0 + 0.7 + rnd() * (CELL - 1.4), z: z0 + 0.7 + rnd() * (CELL - 1.4) });
+  const put = (kind: string, scale: number) => out.push({ kind, ...at(), rot: rnd() * 6.28, scale, r: 0 });
+  const k = rnd();
+  if (k < 0.16) put(pick(rnd(), ['hw_bone_a', 'hw_bone_b', 'hw_bone_c', 'hw_ribcage', 'hw_skull']), HW);
+  else if (k < 0.26) put(pick(rnd(), ['hw_skull_candle', 'hw_candles', 'hw_candle_melted']), HW);
+  else if (k < 0.31) put('hw_coffin', HW * 0.45);
+  else if (k < 0.35) put('bones_sword', 0.6);
+  else if (k < 0.39) put('rubble_half', RUIN_SCALE * 0.4);
+  // A pillar in a room corner now and then (corners: two walls meet).
+  if (!has(cx - 1, cz) && !has(cx, cz - 1) && rnd() < 0.5) out.push({ kind: 'pillar', x: x0 + 0.6, z: z0 + 0.6, rot: 0, scale: CRYPT_WALL, r: 0 });
+  for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
+  return out;
+}
+
+/** The graveyard round the crypt's mausoleum: rows of graves and gravestones, a broken fence round the edge, dead trees,
+ *  lantern posts and the odd jack-o'-lantern, leaving a clear way to the door from the path. */
+function graveyardProps(z: Zone, p: Vec, rnd: () => number): Prop[] {
+  const c = z.dungeons.find(g => g.kind === 'crypt')!, m = c.entrance, dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz);
+  if (d > GRAVEYARD + 1.5 || d < 3.5) return [];
+  if (Math.abs(dx) < 2.2 && dz > 0) return []; // the way in, from the south
+  const out: Prop[] = [], rot = (rnd() - 0.5) * 0.4;
+  if (d > GRAVEYARD - 1) {
+    // The fence round the edge (with gaps), and dead trees outside it.
+    if (rnd() < 0.7) out.push({ kind: pick(rnd(), ['hw_fence', 'hw_fence', 'hw_fence_broken', 'hw_fence_pillar']), x: p.x, z: p.z, rot: Math.atan2(dx, dz) + Math.PI / 2, scale: HW * 1.2, r: 0.4 });
+    else if (rnd() < 0.5) out.push({ kind: pick(rnd(), ['hw_dead_l', 'hw_dead_m', 'hw_dead_s']), x: p.x, z: p.z, rot: rnd() * 6.28, scale: HW * 1.3, r: 0.5 });
+    return out;
+  }
+  const k = rnd();
+  if (k < 0.55) out.push({ kind: pick(rnd(), ['hw_grave_a', 'hw_grave_b', 'hw_grave_broken', 'hw_gravestone', 'hw_marker_a', 'hw_marker_b']), x: p.x, z: p.z, rot, scale: HW * 1.2, r: 0.4 });
+  else if (k < 0.65) out.push({ kind: 'hw_dirt_grave', x: p.x, z: p.z, rot, scale: HW * 1.2, r: 0 });
+  else if (k < 0.72) out.push({ kind: pick(rnd(), ['hw_post_lantern', 'hw_post_skull']), x: p.x, z: p.z, rot: rnd() * 6.28, scale: HW * 1.2, r: 0.25 });
+  else if (k < 0.76) out.push({ kind: 'hw_pumpkin', x: p.x, z: p.z, rot: rnd() * 6.28, scale: HW, r: 0 });
+  else if (k < 0.8) out.push({ kind: pick(rnd(), ['hw_dead_m', 'hw_dead_s']), x: p.x, z: p.z, rot: rnd() * 6.28, scale: HW * 1.2, r: 0.4 });
   return out;
 }
 
@@ -346,7 +423,7 @@ export function obstaclesNear(seed: number, x: number, z: number): Prop[] {
  *  cave's rock). */
 export function collide(seed: number, v: Vec, r: number) {
   if (inCave(v)) {
-    const open = zone(seed).cave.open, cx = Math.floor(v.x / CELL), cz = Math.floor(v.z / CELL);
+    const open = dungeonAt(zone(seed), v)?.open ?? new Set<string>(), cx = Math.floor(v.x / CELL), cz = Math.floor(v.z / CELL);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       if (open.has(`${cx + i},${cz + j}`)) continue;
       // Push out of this solid cell (a square).

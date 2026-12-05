@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { ENEMIES, OVERPOWER, THUNDERCLAP, type EnemyType } from '../engine/tuning';
-import { inCave, zone } from '../engine/world';
+import { dungeonAt, inCave, zone, type Cave } from '../engine/world';
 import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State } from '../engine/types';
 import { buzz, sfx } from './audio';
@@ -104,7 +104,7 @@ export class View {
   private shrineViews = new Map<number, { g: THREE.Group; gem: THREE.Group; glow: THREE.Sprite; light: THREE.Mesh; motes: THREE.Sprite[]; gemMat: THREE.MeshStandardMaterial }>();
   private aura: THREE.Mesh;
   private hemi: THREE.HemisphereLight;
-  private under = false; // in the cave (darker light, black fog)
+  private under: 'cave' | 'crypt' | null = null; // underground (darker light, black fog), and where
   private caveBits = new THREE.Group(); // torch flames and their glow, the cave mouths, the lantern
   private flames: { s: THREE.Sprite; pool: THREE.Mesh; k: number }[] = [];
   private lantern!: THREE.Mesh;
@@ -289,7 +289,7 @@ export class View {
     const jump = Math.hypot(p1.pos.x - p0.pos.x, p1.pos.z - p0.pos.z) > 8;
     const px = jump ? p1.pos.x : lerp(p0.pos.x, p1.pos.x, alpha), pz = jump ? p1.pos.z : lerp(p0.pos.z, p1.pos.z, alpha);
     if (jump || Math.hypot(this.camPos.x - px, this.camPos.z - pz) > 30) this.camPos.set(px, 0, pz);
-    this.caveMode(inCave(p1.pos));
+    this.caveMode(inCave(p1.pos) ? dungeonAt(zone(cur.worldSeed), p1.pos)?.kind ?? 'cave' : null);
     this.drawCave(px, pz, realDt);
     this.player.root.position.set(px, 0, pz);
     this.player.root.rotation.y = lerpAngle(p0.facing, p1.facing, alpha);
@@ -553,13 +553,16 @@ export class View {
   }
 
   /** Underground or not: the cave is lit only by torches (dim cool light, black fog close in); the forest by its dusk. */
-  private caveMode(under: boolean) {
+  private caveMode(under: 'cave' | 'crypt' | null) {
     if (under === this.under) return;
     this.under = under;
     const fog = this.scene.fog as THREE.Fog, bg = this.scene.background as THREE.Color;
-    if (under) { fog.color.setHex(0x050404); bg.setHex(0x050404); fog.near = 27; fog.far = 46; this.hemi.intensity = 0.8; this.hemi.color.setHex(0x8a96b4); this.sun.intensity = 1.1; this.sun.color.setHex(0xa8b4d0); } // (the camera sits about 29 m from the warrior)
+    // Lit like WoW's caves and dungeons rather than Diablo's: bright, coloured ambient light so every room reads, a
+    // tinted haze at the edges instead of black, the torches as warm accents. (The camera sits about 29 m away.)
+    if (under === 'crypt') { fog.color.setHex(0x1c2830); bg.setHex(0x1c2830); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.9; this.hemi.color.setHex(0x9cc4d4); this.sun.intensity = 2.0; this.sun.color.setHex(0xc8e4f0); }
+    else if (under) { fog.color.setHex(0x2a2018); bg.setHex(0x2a2018); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.8; this.hemi.color.setHex(0xe0c49c); this.sun.intensity = 2.2; this.sun.color.setHex(0xffd8a8); }
     else { fog.color.setHex(0x27323a); bg.setHex(0x27323a); fog.near = 24; fog.far = 50; this.hemi.intensity = 1.0; this.hemi.color.setHex(0x9fb4d0); this.sun.intensity = 2.7; this.sun.color.setHex(0xffc48a); }
-    this.lantern.visible = under;
+    this.lantern.visible = !!under;
   }
 
   /** The cave's lights and mouths: every torch gets a flickering flame and a warm pool of light on the floor round it
@@ -569,21 +572,42 @@ export class View {
     this.scene.remove(this.caveBits);
     this.caveBits = new THREE.Group(); this.flames = [];
     this.scene.add(this.caveBits);
-    const c = zone(s.worldSeed).cave;
-    const pool = (r: number, colour: number, opacity: number) => {
-      const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ map: this.glowTex, color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
-      m.rotation.x = -Math.PI / 2; return m;
-    };
+    for (const c of zone(s.worldSeed).dungeons) this.buildDungeonBits(c);
+    this.lantern = this.pool(5.5, 0xffc890, 0.18); this.lantern.visible = !!this.under; this.caveBits.add(this.lantern);
+  }
+
+  private pool(r: number, colour: number, opacity: number) {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ map: this.glowTex, color: colour, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; return m;
+  }
+
+  private buildDungeonBits(c: Cave) {
+    const pool = (r: number, colour: number, opacity: number) => this.pool(r, colour, opacity);
+    const flame = c.kind === 'crypt' ? 0x9fe0c8 : 0xffa040, glow = c.kind === 'crypt' ? 0x6ad0b0 : 0xff9a40; // the crypt's torches burn a ghostly green
     const torch = (x: number, z: number) => {
-      const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xffa040, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: flame, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       f.position.set(x, 1.55, z); f.scale.setScalar(0.9);
-      const p = pool(4.2, 0xff9a40, 0.55); p.position.set(x, 0.05, z);
+      const p = pool(4.2, glow, 0.4); p.position.set(x, 0.05, z);
       this.caveBits.add(f, p); this.flames.push({ s: f, pool: p, k: Math.random() * 10 });
     };
     for (const t of c.torches) torch(t.x, t.z);
     // Daylight spilling in at the two ways out.
     for (const at of [{ x: c.start.x, z: c.start.z + 3 }, { x: c.end.x, z: c.end.z - 3 }]) { const d = pool(3.2, 0xbcd4ff, 0.5); d.position.set(at.x, 0.05, at.z); this.caveBits.add(d); }
-    // The mouths in the forest.
+    // The mouths in the forest: the crypt's are mausoleums, the cave's dark openings in heaps of rock.
+    if (c.kind === 'crypt') {
+      for (const m of [c.entrance, c.exit]) {
+        const g = new THREE.Group(); g.position.set(m.x, 0, m.z - 2.2);
+        void propGroup('hw_crypt').then(model => {
+          const box = new THREE.Box3().setFromObject(model), sz = box.getSize(new THREE.Vector3()), k = 4.4 / Math.max(sz.x, sz.z);
+          model.scale.setScalar(k); model.position.set(-(box.min.x + sz.x / 2) * k, -box.min.y * k, -(box.min.z + sz.z / 2) * k);
+          g.add(model);
+        }).catch(() => {});
+        const dark = pool(1.6, 0x000000, 0.8); (dark.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; dark.position.set(0, 0.03, 2.3); g.add(dark);
+        this.caveBits.add(g);
+        torch(m.x - 2.6, m.z + 0.4); torch(m.x + 2.6, m.z + 0.4);
+      }
+      return;
+    }
     for (const m of [c.entrance, c.exit]) {
       // A dark arch of an opening with rocks heaped round and behind it (kept low so the opening shows).
       const g = new THREE.Group(); g.position.set(m.x, 0, m.z - 0.6);
@@ -602,7 +626,6 @@ export class View {
       this.caveBits.add(g);
       torch(m.x - 2.2, m.z + 0.6); torch(m.x + 2.2, m.z + 0.6);
     }
-    this.lantern = pool(5.5, 0xffc890, 0.32); this.lantern.visible = this.under; this.caveBits.add(this.lantern);
   }
 
   private drawCave(px: number, pz: number, dt: number) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, step, threat } from './sim';
 import { RIFT, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
-import { inCave, zone } from './world';
+import { dungeonAt, inCave, zone } from './world';
 import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
@@ -514,25 +514,32 @@ describe('shrines', () => {
 });
 
 describe('caves', () => {
-  it('every map has a cave: two mouths in the forest, rooms joined by tunnels, four camps inside', () => {
+  it('every map has a cave (a goblin mine) and a crypt: two mouths each in the forest, rooms joined by tunnels, four camps inside', () => {
     for (const seed of [7, 101, 202, 303]) {
-      const z = zone(seed), c = z.cave;
-      expect(inCave(c.entrance)).toBe(false); expect(inCave(c.exit)).toBe(false);
-      expect(c.exit.z).toBeLessThan(c.entrance.z); // the exit is further north: a way through
-      const caveCamps = z.camps.filter(k => k.cave);
-      expect(caveCamps).toHaveLength(4);
-      // Everything inside is reachable from where you arrive.
-      const key = (p: { x: number; z: number }) => `${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`;
-      const seen = new Set([key(c.start)]), todo = [key(c.start)];
-      while (todo.length) {
-        const [x, y] = todo.pop()!.split(',').map(Number);
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (c.open.has(k) && !seen.has(k)) { seen.add(k); todo.push(k); } }
+      const z = zone(seed);
+      expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt']);
+      for (const c of z.dungeons) {
+        expect(inCave(c.entrance)).toBe(false); expect(inCave(c.exit)).toBe(false);
+        expect(c.exit.z).toBeLessThan(c.entrance.z); // the exit is further north: a way through
+        const inside = z.camps.filter(k => k.cave && dungeonAt(z, k) === c);
+        expect(inside).toHaveLength(4);
+        // Everything inside is reachable from where you arrive.
+        const key = (p: { x: number; z: number }) => `${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`;
+        const seen = new Set([key(c.start)]), todo = [key(c.start)];
+        while (todo.length) {
+          const [x, y] = todo.pop()!.split(',').map(Number);
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (c.open.has(k) && !seen.has(k)) { seen.add(k); todo.push(k); } }
+        }
+        expect(seen.has(key(c.end))).toBe(true);
+        for (const k of inside) expect(seen.has(key(k))).toBe(true);
+        expect(c.torches.length).toBeGreaterThan(5);
+        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin'] : ['minion', 'archer', 'skelmage', 'brute'];
+        expect(inside.flatMap(k => k.enemies).every(e => mobs.includes(e)), c.kind).toBe(true);
       }
-      expect(seen.has(key(c.end))).toBe(true);
-      for (const k of caveCamps) expect(seen.has(key(k))).toBe(true);
-      expect(c.torches.length).toBeGreaterThan(5);
-      expect(caveCamps.flatMap(k => k.enemies).every(e => ['minion', 'archer', 'skelmage', 'brute'].includes(e))).toBe(true);
       expect(z.camps.filter(k => !k.cave).flatMap(k => k.enemies).every(e => ['goblin', 'wolf', 'hobgoblin'].includes(e))).toBe(true);
+      // The four mouths are apart from each other.
+      const mouths = z.dungeons.flatMap(d => [d.entrance, d.exit]);
+      for (let i = 0; i < mouths.length; i++) for (let j = i + 1; j < mouths.length; j++) expect(Math.hypot(mouths[i].x - mouths[j].x, mouths[i].z - mouths[j].z)).toBeGreaterThan(15);
     }
   });
 

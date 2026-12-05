@@ -55,6 +55,11 @@ const PROPS = {
   hw_bone_a: hw('bone_A'), hw_bone_b: hw('bone_B'), hw_bone_c: hw('bone_C'), hw_ribcage: hw('ribcage'), hw_skull: hw('skull'),
   hw_skull_candle: hw('skull_candle'), hw_candles: hw('candle_triple'), hw_candle_melted: hw('candle_melted'), hw_coffin: hw('coffin'),
   hw_lantern: hw('lantern_standing'),
+  // The graveyard round the crypt's mausoleum.
+  hw_crypt: hw('crypt'), hw_grave_a: hw('grave_A'), hw_grave_b: hw('grave_B'), hw_grave_broken: hw('grave_A_destroyed'), hw_gravestone: hw('gravestone'),
+  hw_marker_a: hw('gravemarker_A'), hw_marker_b: hw('gravemarker_B'), hw_fence: hw('fence'), hw_fence_broken: hw('fence_broken'), hw_fence_pillar: hw('fence_pillar'),
+  hw_dead_l: hw('tree_dead_large'), hw_dead_m: hw('tree_dead_medium'), hw_dead_s: hw('tree_dead_small'), hw_post_lantern: hw('post_lantern'), hw_post_skull: hw('post_skull'),
+  hw_dirt_grave: hw('floor_dirt_grave'), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
 };
 // The Forest Nature Pack: every model except the bare grass meshes and single-sided duplicates.
 import { readdirSync } from 'node:fs';

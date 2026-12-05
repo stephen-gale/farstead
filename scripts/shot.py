@@ -89,6 +89,11 @@ with sync_playwright() as p:
     pg.evaluate(f"__tp({cv['e']['x']}, {cv['e']['z'] + 3.2})"); pg.keyboard.down('KeyW'); pg.wait_for_timeout(700); pg.keyboard.up('KeyW'); pg.wait_for_timeout(1200); pg.screenshot(path='shots/cave-in.png')
     r1 = cv['rooms'][1]
     pg.evaluate(f"__tp({(r1['x'] + r1['w'] / 2) * 4}, {(r1['z'] + r1['h']) * 4 + 3})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/cave-room.png')
+    # The graveyard and its mausoleum, then inside the crypt.
+    cr = pg.evaluate("(() => { const c = window.__zone().dungeons[1]; return { e: c.entrance, rooms: c.rooms, start: c.start }; })()")
+    pg.evaluate(f"__tp({cr['e']['x']}, {cr['e']['z'] + 7})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/graveyard.png')
+    q = cr['rooms'][1]
+    pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h']) * 4 + 3})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/crypt.png')
     pg.evaluate("__tp(0, 60)"); pg.wait_for_timeout(600)
     # Woodland mobs: wolves and a hobgoblin.
     pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, dz, hp) => ({ id, type, camp: 0, home: { x: p.x + dx, z: p.z + dz }, pos: { x: p.x + dx, z: p.z + dz }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });

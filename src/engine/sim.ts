@@ -51,10 +51,11 @@ function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[]) {
   if (s.level >= MAX_LEVEL) s.xp = 0;
 }
 
-/** Drop a green item on the ground near `at`. */
-function dropItem(s: State, at: Vec, ev: GameEvent[]) {
-  let item, a: number;
-  [item, s.seed] = rollItem(s.seed, s.runLevel, s.nextId++);
+/** Drop an item on the ground near `at`: a green, or (the Chieftain's, sometimes) a blue. */
+function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0) {
+  let item, a: number, b: number;
+  [b, s.seed] = rand(s.seed);
+  [item, s.seed] = rollItem(s.seed, s.runLevel, s.nextId++, b < blueChance ? 'blue' : 'green');
   [a, s.seed] = rand(s.seed);
   const pos = { x: at.x + Math.sin(a * 6.283) * 2.5, z: at.z + Math.cos(a * 6.283) * 2.5 };
   collide(s.worldSeed, pos, 0.3);
@@ -487,7 +488,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     // Killing the Chieftain completes the run.
     if (e.type === 'chieftain') {
       s.rift = { camps: 0, need: s.rift.need + RIFT.more, boss: null, round: s.rift.round + 1 };
-      for (let k = 0; k < LOOT.chieftain; k++) dropItem(s, e.pos, ev);
+      for (let k = 0; k < LOOT.chieftain; k++) dropItem(s, e.pos, ev, LOOT.blueChance);
       s.phase = 'won';
       ev.push({ type: 'bossDown', pos: { ...e.pos } });
     }

@@ -30,7 +30,7 @@ with sync_playwright() as p:
       bag: [{ id: 3, slot: 'head', name: 'Chain Coif of the Tiger', level: 8, stats: { str: 3, agi: 3 } }, { id: 4, slot: 'feet', name: 'Padded Boots of the Monkey', level: 6, stats: { agi: 2, sta: 3 } },
       { id: 5, slot: 'weapon', name: 'Chipped Sword of Strength', level: 2, stats: { str: 3 } }, { id: 6, slot: 'chest', name: 'Padded Vest of the Whale', level: 4, stats: { sta: 2, spi: 1 } },
       { id: 7, slot: 'head', name: 'Padded Cap of the Wolf', level: 1, stats: { agi: 1, spi: 1 } }, { id: 8, slot: 'weapon', name: "Soldier's Longsword of the Tiger", level: 11, stats: { str: 6, agi: 5 } },
-      { id: 9, slot: 'hands', name: 'Banded Gauntlets of the Bear', level: 22, stats: { str: 7, sta: 7 } }] }))''')
+      { id: 9, slot: 'hands', name: 'Banded Gauntlets of the Bear', level: 22, stats: { str: 7, sta: 7 } }, { id: 10, slot: 'weapon', name: 'Gloomreaver', level: 6, stats: { str: 7, agi: 5 }, rarity: 'blue' }] }))''')
     pg.reload(); pg.wait_for_selector('#go', timeout=60000)
     pg.wait_for_timeout(450); pg.screenshot(path='shots/title.png')
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/character.png')

@@ -141,7 +141,8 @@ async function start() {
   const endRun = (completed: boolean) => { if (ended) return; ended = true; absorb(profile, state, completed); };
   let runLost = 0; // greens left behind this run because the bag was full
   const xpBar = () => profile.level >= MAX_LEVEL ? '' : `<div class="bar lvlbar"><i style="width:${profile.xp / xpToNext(profile.level) * 100}%"></i></div>`;
-  const green = (it: Item) => `<b class="green">${it.name}</b>`;
+  /** An item's name in its rarity's colour (green, or blue for the Chieftain's rares). */
+  const green = (it: Item) => `<b class="${it.rarity ?? 'green'}">${it.name}</b>`;
   // Home: the character's level, Start run, the run level, Character and Talents; Stats top right.
   const title = () => {
     paused = true;
@@ -188,7 +189,7 @@ async function start() {
     for (const it of worn(profile)) for (const [k, v] of Object.entries(it.stats)) tot[k as Stat] += v as number;
     const b = buildOf(profile), s = { fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}), b.gear ?? {}), level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
     const slot = (sl: GearSlot) => { const it = profile.worn[sl]; return `<button class="slot" ${it ? `data-worn="${sl}"` : 'disabled'} aria-label="${SLOT_NAMES[sl]}">${it ? itemIcon(it, 60) : slotIcon(sl, 60)}</button>`; };
-    const trash = profile.bag.filter(it => compare(profile, it) === 'down').length;
+    const trash = profile.bag.filter(it => it.rarity !== 'blue' && compare(profile, it) === 'down').length;
     show(`<h1>Character</h1>
       <div class="doll"><div class="col">${LEFT.map(slot).join('')}</div>
         <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
@@ -206,7 +207,7 @@ async function start() {
     $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.sell(); characterScreen(charFrom, true); });
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
-  const itemCard = (it: Item) => `<div class="itemcard">${itemIcon(it, 56)}<div>${green(it)}<span>${SLOT_NAMES[it.slot]} · item level ${it.level}</span><span>${statLine(it)}</span></div></div>`;
+  const itemCard = (it: Item) => `<div class="itemcard ${it.rarity ?? 'green'}">${itemIcon(it, 56)}<div>${green(it)}<span>${SLOT_NAMES[it.slot]} · item level ${it.level}</span><span>${statLine(it)}</span></div></div>`;
   const wornScreen = (sl: GearSlot) => {
     const it = profile.worn[sl];
     if (!it) return characterScreen();

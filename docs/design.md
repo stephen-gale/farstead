@@ -29,8 +29,8 @@ made every choice mushy and stopped the fight with menus.
 
 So it's early WoW: the character's level (to 30) and XP are kept between runs and never wasted; each level is a ding
 and a talent point, and **talents are what change the abilities** (Cleave, Shockwave, Sweeping Strikes). Gear is
-**greens only** for now, with WoW-style suffixes ("of the Bear"); rare, epic and legendary items and set bonuses come
-later. **Run levels** are the difficulty tiers: each much harder, with more XP and better greens, opening only after a
+greens with WoW-style suffixes ("of the Bear") and the Chieftain's occasional named blues; epic and legendary items and
+set bonuses come later. **Run levels** are the difficulty tiers: each much harder, with more XP and better greens, opening only after a
 good deal of progress. **Shrines** give a buff for 15 kills when you walk up to them (no button, no timer). A green flies out in an arc
 trailing green light across the sky and lands under a beam, as Diablo does for legendaries.
 
@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Blues (rare): the Chieftain's item is a blue 10% of the time. One named blue per slot to collect (Gloomreaver, Thornwarden Helm, Oakheart Cuirass, Ironbark Grips, Rootbound Greaves, Mossrunner Boots), with their own stats and 1.5× a green's points. Shown in blue everywhere, including a blue beam and sky trail; Sell trash keeps them. |
 | 2026-12-05 | Fewer drops: camps drop a green 10% of the time (was 20%), and the Chieftain drops 1 (was 2). |
 | 2026-12-05 | Block back in the leftmost slot, Overpower beside it (the swap was undone). Levels take about 10 minutes each at the run level meant for you (750 XP to level 2, growing ×1.6 every 6 levels like the run levels' XP); once you're the level for the next run level, kills on the current one give a fifth of the XP, shown in red on the home screen. |
 | 2026-12-05 | Attributes come from your level too (WoW-style), so the Character screen shows each one's level value with what gear adds under it in green ("47 / +10"). Stats is in the pause menu (top right), as on the home screen. The knight and skeletons keep their body size when their heads shrink (no tubby middle), stretched 6% taller and 10% slimmer: athletic. The level-up glow is a lit disc (a real light stalled the game) and the reverb is a cheap echo (the convolution was heavy on phones); at most 16 recordings play at once. |

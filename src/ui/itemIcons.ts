@@ -1,5 +1,5 @@
 // Our own item icons: the piece's shape on a dark square, tinted by what it's made of (padded cloth, chain, banded
-// steel), framed in the item's rarity colour (green for now). Empty slots show the shape faintly.
+// steel), framed in the item's rarity colour (green or blue). Empty slots show the shape faintly.
 import type { GearSlot, Item } from '../engine/loot';
 
 const SHAPE: Record<GearSlot, string> = {
@@ -18,7 +18,7 @@ const tier = (level: number) => (level < 10 ? 0 : level < 20 ? 1 : 2);
 /** An item's icon, `size` px square. */
 export function itemIcon(it: Item, size = 56): string {
   const [a, b] = TINT[tier(it.level)];
-  return `<span class="iicon green" style="width:${size}px;height:${size}px">
+  return `<span class="iicon ${it.rarity ?? 'green'}" style="width:${size}px;height:${size}px">
     <svg viewBox="0 0 24 24" style="fill:url(#g${tier(it.level)})"><defs><linearGradient id="g${tier(it.level)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>${SHAPE[it.slot]}</svg></span>`;
 }
 

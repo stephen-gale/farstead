@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, step, threat } from './sim';
 import { RIFT, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
-import { LOOT, gearFx, rollItem } from './loot';
+import { BLUES, LOOT, gearFx, rollItem } from './loot';
 import { zone } from './world';
 import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
@@ -419,6 +419,32 @@ describe('gear', () => {
       expect(Object.keys(it.stats).length).toBeGreaterThan(0);
       expect(it.name).toMatch(/ of /);
     }
+  });
+
+  it('blues: named (no suffix), one per slot, more points than a green of the same level', () => {
+    let seed = 9; const names = new Set<string>();
+    for (let k = 0; k < 120; k++) {
+      let b, g; [b, seed] = rollItem(seed, 2, k, 'blue'); const s2 = seed; [g] = rollItem(s2, 2, k);
+      expect(b.rarity).toBe('blue'); expect(b.name).not.toMatch(/ of /); expect(b.name).toBe(BLUES[b.slot].name);
+      names.add(b.name);
+      const pts = (it: typeof b) => Object.values(it.stats).reduce((a, x) => a + x, 0);
+      if (g.slot === b.slot && g.level === b.level) expect(pts(b)).toBeGreaterThan(pts(g));
+    }
+    expect(names.size).toBe(6);
+  });
+
+  it('the Chieftain drops one item, a blue about one time in ten', () => {
+    let blues = 0, n = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const s = arena(['chieftain', 0, -1.8]); s.seed = seed; s.enemies[0].hp = 1; s.rift.boss = s.enemies[0].id;
+      const r = run(s, secs(0.5), { strike: true });
+      const drops = r.events.filter(e => e.type === 'drop');
+      if (!drops.length) continue;
+      n++; expect(drops).toHaveLength(LOOT.chieftain);
+      if (drops.some(e => e.type === 'drop' && e.item.rarity === 'blue')) blues++;
+    }
+    expect(n).toBeGreaterThan(250);
+    expect(blues / n).toBeGreaterThan(0.05); expect(blues / n).toBeLessThan(0.16);
   });
 
   it('stats turn into effects', () => {

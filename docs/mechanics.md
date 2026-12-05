@@ -145,7 +145,7 @@ down.
   more than 60%. All talent damage, like everything you deal, is then multiplied by your level and gear bonus.
 
 ## Gear
-Only **green** items for now (rare, epic and legendary items and set bonuses later). A green has a slot, an item
+**Green** items, and the Chieftain's occasional **blues** (below); epic and legendary items and set bonuses later. A green has a slot, an item
 level, and a suffix that decides its stats. Item levels follow the run level: run level 1 drops item levels 1–6, run
 level 2 drops 7–12, and so on. An item has `1 + round(0.6 × item level)` stat points (weapons ×1.6), split between
 the suffix's stats (35–65% to the first). Names: Padded / Chain / Banded pieces (item levels 1–9 / 10–19 / 20+), and
@@ -170,6 +170,21 @@ the Chipped Sword, Soldier's Longsword and Runed Broadsword.
 | of the Boar | Strength, Spirit |
 | of the Whale | Stamina, Spirit |
 | of the Wolf | Agility, Spirit |
+
+## Blues
+The Chieftain's one item is a **blue** (rare) **10%** of the time instead of a green. There's one blue per slot, each
+with its own name and stats; its item level follows the run level like a green's, and it has **1.5×** a green's stat
+points (weapons ×1.6 on top), split by the weights below. Blues show in blue (names, icon frames, beam, sky trail)
+and Sell trash never sells them.
+
+| Blue | Slot | Stats (weights) |
+|---|---|---|
+| Gloomreaver | Weapon | Strength 3, Agility 2 |
+| Thornwarden Helm | Head | Stamina 2, Strength 1, Spirit 1 |
+| Oakheart Cuirass | Chest | Stamina 3, Strength 2 |
+| Ironbark Grips | Hands | Strength 2, Agility 2 |
+| Rootbound Greaves | Legs | Stamina 2, Agility 1, Spirit 1 |
+| Mossrunner Boots | Feet | Agility 2, Spirit 1, Stamina 1 |
 
 ## Shrines
 | Shrine | Buff for 15 kills |

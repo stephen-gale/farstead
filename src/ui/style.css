@@ -295,3 +295,8 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 .attrs b { font-size: 20px; color: var(--text); }
 .attrs i { font-style: normal; font-size: 13px; font-weight: 700; color: #3ee03a; min-height: 16px; }
 .runlevel small.low { color: #d8584a; font-weight: 700; } /* outlevelled: reduced XP */
+/* Blues (rare): WoW's rare blue, on names, icon frames, item cards and the pick-up text. */
+.blue { color: #3a9cff; }
+.iicon.blue { border-color: #2a7cff; box-shadow: 0 0 0 1px #000, inset 0 0 14px #2a7cff44; }
+.itemcard.blue { border-color: #2a7cff88; }
+.pop.loot.rare { color: #5aaeff; font-size: 17px; }

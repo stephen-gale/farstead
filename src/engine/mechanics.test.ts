@@ -1,7 +1,7 @@
 // docs/mechanics.md must keep up with the game: every talent, shrine and enemy listed, with the real numbers.
 import { describe, expect, it } from 'vitest';
 import { SHRINE_NAMES, TALENTS, XP } from './talents';
-import { SUFFIXES } from './loot';
+import { BLUES, SLOT_NAMES, SUFFIXES, type GearSlot } from './loot';
 import { ENEMIES, ENEMY_NAMES, type EnemyType } from './tuning';
 
 import guide from '../../docs/mechanics.md?raw';
@@ -20,6 +20,10 @@ describe('docs/mechanics.md', () => {
   it('lists every shrine and suffix', () => {
     for (const s of Object.values(SHRINE_NAMES)) expect(row(s.name), s.name).toBeDefined();
     for (const s of SUFFIXES) expect(row(s.name), s.name).toBeDefined();
+  });
+
+  it('lists every blue with its slot', () => {
+    for (const [slot, b] of Object.entries(BLUES)) expect(row(b.name)?.[1], b.name).toBe(SLOT_NAMES[slot as GearSlot]);
   });
 
   it('lists every enemy with its health, hit, wind-up and XP', () => {

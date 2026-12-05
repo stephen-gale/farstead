@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { ENEMIES, OVERPOWER, THUNDERCLAP, type EnemyType } from '../engine/tuning';
 import { zone } from '../engine/world';
+import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State } from '../engine/types';
 import { buzz, sfx } from './audio';
 import { Fx } from './fx';
@@ -26,6 +27,13 @@ interface EnemyView {
   stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh;
   flashT: number; last: string; lastPos: THREE.Vector2; deadT: number; spawnT: number;
 }
+
+/** Loot's colours by rarity: the beam, the gem, the comet's head and its trail in the sky. */
+type LootColours = { beam: number; gem: number; head: number; trail: number };
+const LOOT_COLOURS: Record<Rarity, LootColours> = {
+  green: { beam: 0x30ff50, gem: 0x8aff9a, head: 0xb0ffb8, trail: 0x40ff60 },
+  blue: { beam: 0x2a7cff, gem: 0x9ac8ff, head: 0xb8d8ff, trail: 0x3a8cff },
+};
 
 /** Each shrine's colour: Power red, Frenzy orange, Warding blue, Storms violet. */
 export const SHRINE_COLOUR: Record<ShrineKind, number> = { power: 0xff4030, frenzy: 0xffa020, warding: 0x40a0ff, storm: 0xb070ff };
@@ -58,12 +66,12 @@ export class View {
   private sun!: THREE.DirectionalLight;
   private beams = new Map<number, THREE.Group>(); // items on the ground
   // Greens on their way down: a glowing comet arcing through the sky from where it dropped, trailing green light.
-  private comets: { id: number; from: THREE.Vector3; to: THREE.Vector3; t: number; head: THREE.Sprite }[] = [];
+  private comets: { id: number; from: THREE.Vector3; to: THREE.Vector3; t: number; head: THREE.Sprite; c: LootColours }[] = [];
   private glows: { s: THREE.Sprite; life: number; max: number; size: number }[] = [];
   private glowTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64;
     const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    r.addColorStop(0, '#ffffff'); r.addColorStop(0.25, '#9affa8'); r.addColorStop(0.6, '#20ff4022'); r.addColorStop(1, '#00000000');
+    r.addColorStop(0, '#ffffff'); r.addColorStop(0.25, '#d0d0d0'); r.addColorStop(0.6, '#ffffff22'); r.addColorStop(1, '#00000000'); // white: tinted per rarity
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     return new THREE.CanvasTexture(c);
   })();
@@ -428,12 +436,12 @@ export class View {
           this.fx.ding(at(p.pos.x, p.pos.z, 0), c);
           break;
         }
-        case 'drop': sfx.drop(); this.launch(e.id, e.from.x, e.from.z, e.pos.x, e.pos.z); break;
+        case 'drop': sfx.drop(); this.launch(e.id, e.from.x, e.from.z, e.pos.x, e.pos.z, e.item.rarity); break;
         case 'pickup': {
           sfx.pickup(); buzz(15);
           const g = this.beams.get(e.id);
-          if (g && s.phase === 'fight') { this.fx.sparksAt(g.position.clone().setY(0.6), new THREE.Vector3(0, 1, 0), 12, 0x40ff60); this.scene.remove(g); this.beams.delete(e.id); }
-          this.fx.text(at(p.pos.x, p.pos.z, 1.6), e.item.name, 'loot');
+          if (g && s.phase === 'fight') { this.fx.sparksAt(g.position.clone().setY(0.6), new THREE.Vector3(0, 1, 0), 12, LOOT_COLOURS[e.item.rarity ?? 'green'].trail); this.scene.remove(g); this.beams.delete(e.id); }
+          this.fx.text(at(p.pos.x, p.pos.z, 1.6), e.item.name, e.item.rarity === 'blue' ? 'loot rare' : 'loot');
           break;
         }
         case 'thunderclap': {
@@ -507,18 +515,19 @@ export class View {
   }
 
   /** A green item on the ground: a tall beam of green light you can see from afar, and a spinning gem. */
-  private addBeam(id: number, x: number, z: number) {
+  private addBeam(id: number, x: number, z: number, rarity: Rarity = 'green') {
+    const lc = LOOT_COLOURS[rarity];
     const g = new THREE.Group();
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 9, 16, 1, true), new THREE.ShaderMaterial({
-      uniforms: { c: { value: new THREE.Color(0x30ff50) }, t: { value: 0 } },
+      uniforms: { c: { value: new THREE.Color(lc.beam) }, t: { value: 0 } },
       vertexShader: 'varying float vY; void main() { vY = position.y / 9.0 + 0.5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform vec3 c; uniform float t; varying float vY; void main() { float a = pow(clamp(1.0 - vY, 0.0, 1.0), 1.6) * (0.75 + 0.25 * sin(t * 4.0)); gl_FragColor = vec4(c * a, a); }',
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     }));
     beam.position.y = 4.5; beam.name = 'beam';
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: 0x8aff9a }));
+    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), new THREE.MeshBasicMaterial({ color: lc.gem }));
     gem.position.y = 0.55; gem.name = 'gem';
-    const pool = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0x30ff50, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const pool = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: lc.beam, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.03;
     g.add(beam, gem, pool);
     g.position.set(x, 0, z);
@@ -529,11 +538,12 @@ export class View {
 
   /** A green flies up out of the camp (or the fallen Chieftain), arcs high through the sky leaving a trail of green
    *  light, and comes down where it lands; its beam rises there. As Diablo does for legendaries. */
-  launch(id: number, fx: number, fz: number, tx: number, tz: number) {
-    const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xb0ffb8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-    head.scale.setScalar(1.3);
+  launch(id: number, fx: number, fz: number, tx: number, tz: number, rarity: Rarity = 'green') {
+    const c = LOOT_COLOURS[rarity];
+    const head = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: c.head, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    head.scale.setScalar(rarity === 'blue' ? 1.7 : 1.3);
     this.scene.add(head);
-    this.comets.push({ id, from: new THREE.Vector3(fx, 1, fz), to: new THREE.Vector3(tx, 0.3, tz), t: 0, head });
+    this.comets.push({ id, from: new THREE.Vector3(fx, 1, fz), to: new THREE.Vector3(tx, 0.3, tz), t: 0, head, c });
   }
 
   private flyComets(s: State, dt: number) {
@@ -550,7 +560,7 @@ export class View {
       // The trail: soft green glows laid evenly along the arc it just flew (however slow the frame), fading out.
       const steps = Math.max(1, Math.ceil((c.t - k0) * 90));
       for (let n = 1; n <= steps; n++) {
-        const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0x40ff60, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: c.c.trail, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
         g.position.copy(at(c, k0 + (c.t - k0) * n / steps));
         this.scene.add(g);
         const life = 1.1 + Math.random() * 0.3;
@@ -559,10 +569,10 @@ export class View {
       if (c.t >= 1) {
         this.scene.remove(c.head);
         // Landed: a burst, and the beam (unless it was picked up mid-flight).
-        this.fx.ring(c.to.clone().setY(0.05), 1.1, 0x40ff60, 0.45, 0.2);
-        this.fx.sparksAt(c.to.clone().setY(0.5), new THREE.Vector3(0, 1, 0), 14, 0x60ff80);
+        this.fx.ring(c.to.clone().setY(0.05), 1.1, c.c.trail, 0.45, 0.2);
+        this.fx.sparksAt(c.to.clone().setY(0.5), new THREE.Vector3(0, 1, 0), 14, c.c.gem);
         sfx.pickup();
-        if (s.loot.some(l => l.id === c.id) || s.phase !== 'fight') this.addBeam(c.id, c.to.x, c.to.z);
+        if (s.loot.some(l => l.id === c.id) || s.phase !== 'fight') this.addBeam(c.id, c.to.x, c.to.z, c.c === LOOT_COLOURS.blue ? 'blue' : 'green');
       }
     }
     this.comets = this.comets.filter(c => c.t < 1);
@@ -578,7 +588,7 @@ export class View {
 
   private drawLoot(s: State, dt: number) {
     this.flyComets(s, dt);
-    for (const l of s.loot) if (!this.beams.has(l.id) && !this.comets.some(c => c.id === l.id)) this.addBeam(l.id, l.pos.x, l.pos.z);
+    for (const l of s.loot) if (!this.beams.has(l.id) && !this.comets.some(c => c.id === l.id)) this.addBeam(l.id, l.pos.x, l.pos.z, l.item.rarity);
     for (const [id, g] of this.beams) {
       if (!s.loot.some(l => l.id === id) && s.phase === 'fight') { this.scene.remove(g); this.beams.delete(id); continue; }
       g.scale.y = Math.min(1, g.scale.y + dt * 3);

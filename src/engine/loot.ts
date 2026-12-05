@@ -1,5 +1,6 @@
-// Gear, early-WoW style: for now only green (uncommon) items, each with a level and a suffix that decides its stats
-// ("of the Bear": Strength and Stamina). Rare, epic and legendary items and set bonuses come later.
+// Gear, early-WoW style: green (uncommon) items, each with a level and a suffix that decides its stats ("of the Bear":
+// Strength and Stamina), and blue (rare) items: one named piece per slot, which only the Chieftain drops (sometimes).
+// Epic and legendary items and set bonuses come later.
 import { rand } from './rng';
 import type { Effects } from './talents';
 
@@ -25,7 +26,21 @@ export function levelFx(level: number): Effects {
   return out;
 }
 
-export interface Item { id: number; slot: GearSlot; name: string; level: number; stats: Partial<Record<Stat, number>> }
+export type Rarity = 'green' | 'blue';
+export interface Item { id: number; slot: GearSlot; name: string; level: number; stats: Partial<Record<Stat, number>>; rarity?: Rarity }
+/** Rarity colours, WoW-style: green uncommon, blue rare. */
+export const RARITY_COLOUR: Record<Rarity, number> = { green: 0x1eff00, blue: 0x2a8cff };
+
+/** The blues: one named piece per slot, from the Gloomwood. Each has its own stats (weights for how its points are
+ *  split) and more points than a green of the same level. */
+export const BLUES: Record<GearSlot, { name: string; stats: Partial<Record<Stat, number>> }> = {
+  weapon: { name: 'Gloomreaver', stats: { str: 3, agi: 2 } },
+  head: { name: 'Thornwarden Helm', stats: { sta: 2, str: 1, spi: 1 } },
+  chest: { name: 'Oakheart Cuirass', stats: { sta: 3, str: 2 } },
+  hands: { name: 'Ironbark Grips', stats: { str: 2, agi: 2 } },
+  legs: { name: 'Rootbound Greaves', stats: { sta: 2, agi: 1, spi: 1 } },
+  feet: { name: 'Mossrunner Boots', stats: { agi: 2, spi: 1, sta: 1 } },
+};
 
 /** The suffixes, and the stats they split their points between. */
 export const SUFFIXES: { name: string; stats: Stat[] }[] = [
@@ -47,15 +62,23 @@ const BASES: Record<GearSlot, string[]> = {
 
 /** Loot: how often a cleared camp drops a green, how many the Chieftain drops, and an item's stat points by level
  *  (weapons get more). */
-export const LOOT = { campChance: 0.1, chieftain: 1, reach: 2.6, budget: (level: number) => 1 + Math.round(level * 0.6), weapon: 1.6 };
+export const LOOT = { campChance: 0.1, chieftain: 1, blueChance: 0.1, blue: 1.5, reach: 2.6, budget: (level: number) => 1 + Math.round(level * 0.6), weapon: 1.6 };
 
-/** Roll a green item on run level `run`: item levels span the six character levels that run level is meant for
+/** Roll an item (a green unless asked for a blue) on run level `run`: item levels span the six character levels that run level is meant for
  *  (run level 1: item levels 1–6, run level 2: 7–12…). Returns the item and the new seed. */
-export function rollItem(seed: number, run: number, id: number): [Item, number] {
+export function rollItem(seed: number, run: number, id: number, rarity: Rarity = 'green'): [Item, number] {
   let s = seed;
   const r = () => { let v: number; [v, s] = rand(s); return v; };
   const slot = GEAR_SLOTS[Math.floor(r() * GEAR_SLOTS.length)];
   const lvl = Math.min(30, 1 + 6 * (run - 1) + Math.floor(r() * 6));
+  if (rarity === 'blue') {
+    // A blue: its own name and stat mix, half as many points again as a green.
+    const b = BLUES[slot], total = Object.values(b.stats).reduce((a, x) => a + x, 0);
+    const points = Math.round(LOOT.budget(lvl) * (slot === 'weapon' ? LOOT.weapon : 1) * LOOT.blue);
+    const stats: Partial<Record<Stat, number>> = {};
+    for (const [k, w] of Object.entries(b.stats) as [Stat, number][]) stats[k] = Math.max(1, Math.round(points * w / total));
+    return [{ id, slot, name: b.name, level: lvl, stats, rarity: 'blue' }, s];
+  }
   const suf = SUFFIXES[Math.floor(r() * SUFFIXES.length)];
   const points = Math.max(1, Math.round(LOOT.budget(lvl) * (slot === 'weapon' ? LOOT.weapon : 1)));
   const stats: Partial<Record<Stat, number>> = {};

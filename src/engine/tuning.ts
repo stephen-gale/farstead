@@ -77,7 +77,8 @@ export const RAGE = { max: 100, perEnemy: 14, heavy: 2, boss: 6, taken: 0.8, blo
 /** Thunderclap, the rage ability: slam the ground, hitting and stunning everything around you (the Chieftain only
  *  takes the damage). */
 export const THUNDERCLAP = {
-  cost: 40, radius: 4, damage: 60, stun: 2.5, knock: 4, hitstop: 0.12,
+  // cost: a third of a full rage bar (the bar's sections show the uses)
+  cost: 100 / 3, radius: 4, damage: 60, stun: 2.5, knock: 4, hitstop: 0.12,
   windup: 0.32, recover: 0.38,
   clip: '2H_Melee_Attack_Chop', clipFrom: 0.3, clipImpact: 0.78, clipTo: 1.4,
 };
@@ -85,7 +86,7 @@ export const THUNDERCLAP = {
 /** Whirlwind, the other rage ability: spin with the sword out, hitting everything around you three times. You can
  *  steer while you spin; nothing is stunned, but the Chieftain takes it all. */
 export const WHIRLWIND = {
-  cost: 40, radius: 3.4, damage: 32, hits: 3, knock: 1.5, hitstop: 0.05, move: 0.55,
+  cost: 100 / 3, radius: 3.4, damage: 32, hits: 3, knock: 1.5, hitstop: 0.05, move: 0.55,
   dur: 1.0, first: 0.22, every: 0.26, // the hits land at 0.22, 0.48 and 0.74 s
   clip: '2H_Melee_Attack_Spin', clipFrom: 0.05, clipTo: 1.0,
 };

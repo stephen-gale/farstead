@@ -162,10 +162,12 @@ down.
 - None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. There are two, and you choose
   one at the top of the Talents screen (any time, the pause menu too); it sits in the fourth slot of the cluster.
   Thunderclap until you choose. Rage talents (cost, heal, Rampage) work for either.
-- **Thunderclap:** costs **40** rage. A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
+- **The rage bar** (under the health bar, over the warrior) is in sections, one per use of the rage ability: three at
+  full cost, more with Focused Rage.
+- **Thunderclap:** costs **a third** of a full bar (33 rage). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
   within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
   and glows when it's ready; pressed without enough rage it shakes and nothing happens.
-- **Whirlwind:** costs **40** rage. A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
+- **Whirlwind:** costs **a third** of a full bar (33 rage). A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
   **32** damage to everything within **3.4 m**. No stun, but the Chieftain takes all of it. You can steer while you spin
   (at 55% speed). Rampage refunds if the first hit catches 3+ enemies.
 

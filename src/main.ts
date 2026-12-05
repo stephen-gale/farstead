@@ -284,7 +284,7 @@ async function start() {
         const r = t[x.id] ?? 0;
         return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id) ? ' can' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 52)}<i>${r}/${x.max}</i></button>`;
       }).join('')}</div>`).join('')}</div>
-      ${info ? `<div class="talinfo${refresh ? ' swap' : ''}"><b>${info.name}</b><span>${info.text}</span><small>Rage ability · costs ${mods(newGame(1, 1, buildOf({ ...profile, rageAbility: picked.slice(5) as RageAbility }))).clapCost} rage</small></div>`
+      ${info ? `<div class="talinfo${refresh ? ' swap' : ''}"><b>${info.name}</b><span>${info.text}</span><small>Rage ability · costs ${Math.round(mods(newGame(1, 1, buildOf({ ...profile, rageAbility: picked.slice(5) as RageAbility }))).clapCost)} rage</small></div>`
         : `<div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}${tierOpen(t, d.tier) ? '' : ` · needs ${d.tier * 3} points above`}</small></div>`}
       <button id="learn" ${!info && canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
       <div class="row"><button id="reset" class="alt half" ${spent(t) ? '' : 'disabled'}>Reset</button><button id="back" class="alt half">Back</button></div>`, true, refresh);
@@ -460,7 +460,10 @@ async function start() {
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
     bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
     bClap.classList.toggle('ready', p.rage >= m0.clapCost);
-    $('clapcost').textContent = String(m0.clapCost);
+    $('clapcost').textContent = String(Math.round(m0.clapCost));
+    // The rage bar in sections, one per use of the rage ability (three at full cost; more with Focused Rage).
+    const rageStep = `${m0.clapCost}%`;
+    if (rageFill.parentElement!.style.getPropertyValue('--step') !== rageStep) rageFill.parentElement!.style.setProperty('--step', rageStep);
     bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));
     // The Block cue: a ring closes in as an attack winds up, and the button flashes NOW inside the parry window.
     const th = state.phase === 'fight' ? threat(state) : null;

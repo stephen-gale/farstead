@@ -28,8 +28,8 @@ Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve'
   Skeletons, Medieval Hexagon and Dungeon Remastered on GitHub; the Forest Nature Pack, Resource Bits, Halloween Bits and Fantasy Weapons Bits and Character Animations zips and
   Quaternius's Ultimate Animated Animals (the wolf) on this repo's `models` branch; Quaternius raw files on the healer repo's `models` branch); scenery goes to `public/models/props/`
   (forest models as `f_*`, scaled by `FOREST` in `src/engine/world.ts` to match the knight). Keep every pack collected.
-- Installable as an app: `public/manifest.webmanifest`, icons in `public/icons/` (rendered from the knight's own sword
-  model by `python3 scripts/make-icon.py`, so they match the chunky low-poly style), and `public/sw.js` (offline, cache
+- Installable as an app: `public/manifest.webmanifest`, icons in `public/icons/` (the Strike button's sword glyph on its
+  red, rendered by `python3 scripts/make-icon.py`, so the icon matches the biggest button in the game), and `public/sw.js` (offline, cache
   first then refresh). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`; `npm run shot`
   checks it's still installable.
 - Uses UK English.

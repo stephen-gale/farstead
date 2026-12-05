@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | App icon: the Strike button's sword (game-icons broadsword) on the Strike button's red. |
 | 2026-12-05 | Whirlwind as a second rage ability, chosen on the Talents screen; the crypt's skeletons lie as bones and rise when you come close; the weapon he has on shows in his hand (Fantasy Weapons). |
 | 2026-12-05 | Skeletons move to a crypt under a graveyard (mausoleum entrance); the cave becomes a goblin mine. Caves and dungeons are well lit, like WoW's, not dark like Diablo's. |
 | 2026-12-05 | Icons from game-icons.net (CC BY 3.0, credited) for abilities (Charge keeps its two chevrons), talents, gear slots and menus, coloured to the theme (`scripts/icons.py` builds `src/ui/gameIcons.ts`). Settings (a gear, top right on home and pause) holds Stats and Credits. |

@@ -25,7 +25,7 @@ Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve'
   XP (`src/engine/mechanics.test.ts` checks the talent, shrine, suffix and enemy tables against the code). Record Steve's decisions in
   the table in `docs/design.md`.
 - 3D models: `public/models/*.glb`, built by `scripts/build-models.mjs` from the CC0 packs (KayKit Adventurers and
-  Skeletons, Medieval Hexagon and Dungeon Remastered on GitHub; the Forest Nature Pack, Resource Bits, Halloween Bits and Fantasy Weapons Bits zips and
+  Skeletons, Medieval Hexagon and Dungeon Remastered on GitHub; the Forest Nature Pack, Resource Bits, Halloween Bits and Fantasy Weapons Bits and Character Animations zips and
   Quaternius's Ultimate Animated Animals (the wolf) on this repo's `models` branch; Quaternius raw files on the healer repo's `models` branch); scenery goes to `public/models/props/`
   (forest models as `f_*`, scaled by `FOREST` in `src/engine/world.ts` to match the knight). Keep every pack collected.
 - Installable as an app: `public/manifest.webmanifest`, icons in `public/icons/` (rendered from the knight's own sword

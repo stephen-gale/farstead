@@ -35,6 +35,7 @@ export class Portrait {
     if (key === 'knight') wield(f, weapon);
     f.root.rotation.y = turn; // turned a little, like a character sheet (or as you last left him)
     this.scene.add(f.root);
+    if (location.hash.includes('autotest')) (window as unknown as { __dollFig: unknown }).__dollFig = f; // (for checks)
     this.mixer = f.mixer;
     loop(f, f.actions.Idle_Combat ? 'Idle_Combat' : 'Idle', 0);
     // Frame the whole figure.
@@ -44,15 +45,17 @@ export class Portrait {
     this.camera.lookAt(mid.x, mid.y, mid.z);
     // Swipe him left or right to spin him round; he carries on a little after you let go, slowing to a stop.
     let dragging = false, lastX = 0, spin = 0;
-    canvas.style.touchAction = 'pan-y'; // (up and down still scrolls the page)
-    canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; spin = 0; canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener('pointermove', e => {
+    // (caught by the canvas's parent, his column: the canvas itself reaches over the gear slots and lets taps through)
+    const pad = canvas.parentElement ?? canvas;
+    pad.style.touchAction = 'pan-y'; // (up and down still scrolls the page)
+    pad.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; spin = 0; pad.setPointerCapture(e.pointerId); });
+    pad.addEventListener('pointermove', e => {
       if (!dragging) return;
       const dx = e.clientX - lastX; lastX = e.clientX;
       f.root.rotation.y += dx * SPIN.perPx; spin = dx * SPIN.perPx * 60;
     });
     const up = () => { dragging = false; };
-    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+    pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
     const tick = () => {
       const now = performance.now(), dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
       if (!dragging && Math.abs(spin) > 0.01) { f.root.rotation.y += spin * dt; spin *= Math.pow(SPIN.slow, dt); }

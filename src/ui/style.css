@@ -234,6 +234,11 @@ body.menu #hud, body.menu #buttons, body.menu #pause, body.menu #vitals, body.me
 #overlay button.slot:disabled { opacity: 1; }
 .figure { display: grid; justify-items: center; gap: 6px; color: var(--gold); font-family: var(--title); }
 .figure .knight { width: 130px; height: 190px; filter: drop-shadow(0 6px 10px #000); }
+/* The doll's canvas is wider than its column, reaching over the gear slots, so a long blade or a turn never clips:
+   he's drawn over them. The canvas lets taps through (the slots stay tappable); swipes to spin him are caught by his
+   column. The knight is the same size (the camera frames his height). */
+.doll .figure { position: relative; touch-action: pan-y; }
+.doll .figure .knight { position: relative; z-index: 2; width: calc(100% + 150px); margin: 0 -75px; pointer-events: none; }
 .figure .lvlbar { width: 120px !important; }
 /* Inventory: a grid of icons; a green ▲ or red ▼ for a higher or lower item level than what's worn. */
 .grid { display: grid; grid-template-columns: repeat(6, 52px); gap: 8px; justify-content: center; }

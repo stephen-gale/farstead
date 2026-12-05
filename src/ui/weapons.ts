@@ -16,7 +16,8 @@ export const weaponModel = (item?: Item | null) => (item ? MODELS.find(([n]) => 
 
 /** Put `item` in the figure's right hand (or his own sword back if there's none). */
 export function wield(f: Figure, item?: Item | null) {
-  const hand = f.body.getObjectByName('handslot.r'), own = f.body.getObjectByName('1H_Sword');
+  // (the hand is whatever holds his own sword: three.js loads the bone 'handslot.r' as 'handslotr')
+  const own = f.body.getObjectByName('1H_Sword'), hand = own?.parent ?? f.body.getObjectByName('handslotr');
   if (!hand) return;
   const kind = weaponModel(item);
   const old = hand.getObjectByName('wielded');

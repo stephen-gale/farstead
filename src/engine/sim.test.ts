@@ -705,6 +705,10 @@ describe('levelling pace', () => {
     expect(at(5, 8)).toBeGreaterThan(at(5, 5)); // higher: more
     expect(at(10, 5)).toBeLessThan(Math.round(XP.brute * mobScale(5).xp)); // lower: less
     expect(at(15, 5)).toBe(0); // grey: none
+    // Farming a lower run's quests isn't worth it: a quest two run levels down (grey) gives a twentieth, one run level
+    // down (green) well under half.
+    expect(xpFor(questLevel(1), 14, true)).toBe(MOB.greyQuest);
+    expect(xpFor(questLevel(2), 14 + 1, true)).toBeLessThan(0.5);
   });
 
   it('a fight is the same at the level meant for each run level, and lower runs fall fast', () => {

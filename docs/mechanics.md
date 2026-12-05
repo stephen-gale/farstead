@@ -300,15 +300,15 @@ and Sell trash never sells them.
 
   | Colour | Its level | Your damage | Its damage | XP |
   |---|---|---|---|---|
-  | Grey | 10+ below | up to ×3 | down to ×0.25 | none (a grey quest gives a tenth) |
-  | Green | 3–9 below | ×1.4–2.8 | ×0.36–0.71 | less (−8% a level, to a fifth) |
+  | Grey | 10+ below | up to ×3 | down to ×0.25 | none (a grey quest gives a twentieth) |
+  | Green | 3–9 below | ×1.4–2.8 | ×0.36–0.71 | much less (−12% a level, to a tenth) |
   | White | within 2 | ×0.8–1.25 | ×0.8–1.25 | about the same |
-  | Red | 3–9 above | ×0.36–0.71 | ×1.4–2.8 | more (+8% a level, to ×1.5) |
+  | Red | 3–9 above | ×0.36–0.71 | ×1.4–2.8 | a little more (+5% a level, to ×1.3) |
   | Skull (no number) | 10+ above | ×0.25 | ×4 | — you won't live to see it |
 
   With your level's power keeping pace (×1.5 damage every six levels), a fight at the level meant for a run level takes
   the same hits whichever run it is, and two run levels down mobs fall in one or two. Camp mobs have three times the
-  health they had; the Chieftain and his guards twice. Quests have the level of the middle of their band (XP the same way).
+  health they had; the Chieftain and his guards twice. Quests have the level of the middle of their band, and their XP falls away the same way, so farming a lower run's quests isn't worth it (one run level down: well under half; two: a twentieth).
 
 - At most **three** enemies attack at once; the rest circle, waiting their turn.
 - Every attack shows a red wedge on the ground where it will land.

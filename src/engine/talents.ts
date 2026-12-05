@@ -119,7 +119,7 @@ export const runScale = (n: number) => ({ hp: Math.pow(RUN.hp, n - 1), damage: M
  *  and changes the fight both ways, by `step` a level (each way capped):
  *  grey (10+ below: no contest, no XP), green (3–9 below: easy), white (within 2), red (3–9 above: hard),
  *  skull (10+ above: certain death). */
-export const MOB = { band: 4, step: 1.12, dealt: [0.25, 3] as const, taken: [0.25, 4] as const, grey: -10, green: -3, red: 3, skull: 10, xpStep: 0.08, xpMin: 0.2, xpMax: 1.5, greyQuest: 0.1 };
+export const MOB = { band: 4, step: 1.12, dealt: [0.25, 3] as const, taken: [0.25, 4] as const, grey: -10, green: -3, red: 3, skull: 10, xpDown: 0.12, xpUp: 0.05, xpMin: 0.1, xpMax: 1.3, greyQuest: 0.05 };
 export type Con = 'grey' | 'green' | 'white' | 'red' | 'skull';
 export const con = (mob: number, me: number): Con => {
   const d = mob - me;
@@ -130,9 +130,13 @@ const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, M
 export const dealtBy = (mob: number, me: number) => clamp(Math.pow(MOB.step, me - mob), MOB.dealt);
 export const takenFrom = (mob: number, me: number) => clamp(Math.pow(MOB.step, mob - me), MOB.taken);
 export const mobScale = (level: number) => ({ hp: Math.pow(RUN.hp, (level - 1) / 6), damage: Math.pow(RUN.damage, (level - 1) / 6), xp: Math.pow(RUN.xp, (level - 1) / 6) });
-/** XP for a kill (or quest) of `mob` level: more for higher, less for lower, none for grey (a grey quest a tenth). */
-export const xpFor = (mob: number, me: number, quest = false) =>
-  con(mob, me) === 'grey' ? (quest ? MOB.greyQuest : 0) : Math.min(MOB.xpMax, Math.max(MOB.xpMin, 1 + MOB.xpStep * (mob - me)));
+/** XP for a kill (or quest) of `mob` level: falling away fast below you (−12% a level, to a tenth) so lower runs
+ *  aren't worth farming, a little more above (+5% a level, to ×1.3), none for grey (a grey quest a twentieth). */
+export const xpFor = (mob: number, me: number, quest = false) => {
+  const d = mob - me;
+  if (con(mob, me) === 'grey') return quest ? MOB.greyQuest : 0;
+  return d < 0 ? Math.max(MOB.xpMin, 1 + MOB.xpDown * d) : Math.min(MOB.xpMax, 1 + MOB.xpUp * d);
+};
 /** A camp's mobs' level on run level `run` (heavies a level up), and the Chieftain's and his guards'. */
 export const campLevel = (run: number, tier: number, heavy = false) => RUN.level(run) + Math.min(MOB.band, Math.round(tier * MOB.band / 3) + (heavy ? 1 : 0));
 export const bossLevel = (run: number, guard = false) => RUN.level(run) + MOB.band + (guard ? 0 : 1);

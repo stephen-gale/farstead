@@ -11,6 +11,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; c
   font: 500 15px/1.25 var(--body);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+/* A vignette over the scene: darker edges, drawn by the browser (no post-processing, which was too slow on phones). */
+#vignette { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 45%, transparent 45%, #000a 100%); }
 button { font-family: var(--body); }
 
 /* HUD: the rift bar, then the level badge with health, rage and XP. Slim bars in dark frames with a bronze edge. */

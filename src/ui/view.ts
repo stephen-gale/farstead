@@ -1,11 +1,6 @@
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { ENEMIES, OVERPOWER, THUNDERCLAP, type EnemyType } from '../engine/tuning';
 import { zone } from '../engine/world';
@@ -46,8 +41,6 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
 
 export class View {
   readonly renderer: THREE.WebGLRenderer;
-  private composer: EffectComposer;
-  private bloom: UnrealBloomPass;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(44, 1, 0.5, 90);
   readonly fx: Fx;
@@ -90,7 +83,7 @@ export class View {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     // A dark forest at dusk: cool dim sky light, a low amber sun throwing long shadows, and blue-grey fog closing in
-    // (it also hides where the world stops loading). Effects glow against it (bloom, below).
+    // (it also hides where the world stops loading). A CSS vignette darkens the edges (no post-processing: too slow on phones).
     const mist = 0x27323a;
     this.scene.background = new THREE.Color(mist);
     this.scene.fog = new THREE.Fog(mist, 24, 50);
@@ -102,29 +95,6 @@ export class View {
     sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
     this.scene.add(sun, sun.target);
     this.sun = sun;
-    // Post: the scene in HDR (4× MSAA), bloom on what's brighter than lit ground (beams, slams, shrines, lightning,
-    // sparks) at half resolution, tone mapping, then a grade: a touch less saturated, cool shadows, warm highlights,
-    // and a vignette.
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-    this.composer = new EffectComposer(this.renderer, rt);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.7, 0.45, 0.95);
-    this.composer.addPass(this.bloom);
-    this.composer.addPass(new OutputPass());
-    this.composer.addPass(new ShaderPass({
-      uniforms: { tDiffuse: { value: null } },
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
-        void main() {
-          vec3 c = texture2D(tDiffuse, vUv).rgb;
-          float l = dot(c, vec3(0.299, 0.587, 0.114));
-          c = mix(vec3(l), c, 0.82);                                   // less saturated
-          c += mix(vec3(-0.01, 0.0, 0.025), vec3(0.03, 0.012, -0.02), smoothstep(0.15, 0.8, l)); // cool shadows, warm highlights
-          vec2 d = vUv - 0.5; d.x *= 0.8;
-          c *= 1.0 - smoothstep(0.32, 0.78, length(d)) * 0.55;          // vignette
-          gl_FragColor = vec4(c, 1.0);
-        }`,
-    }));
     this.world = new WorldView(this.scene, seed);
     this.worldSeed = seed;
     // The arrow at your feet pointing to the next camp (or the Chieftain): a golden chevron that bobs outwards.
@@ -187,8 +157,6 @@ export class View {
 
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
-    this.composer.setSize(w, h);
-    this.bloom.resolution.set(w / 2, h / 2);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
   }
@@ -320,7 +288,7 @@ export class View {
     this.sun.target.position.set(sx, 0, sz - 4);
     this.fx.update(realDt);
     this.updateCamera(px, pz, realDt);
-    this.composer.render();
+    this.renderer.render(this.scene, this.camera);
   }
 
   private animatePlayer(s: State) {

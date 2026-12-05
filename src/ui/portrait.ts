@@ -6,6 +6,10 @@ import type { Item } from '../engine/loot';
 import * as THREE from 'three';
 import { loop, makeFigure, type ModelKey } from './models';
 
+/** Spinning the doll: radians per pixel dragged, and how much of its spin it keeps each second after you let go. */
+const SPIN = { perPx: 0.014, slow: 0.04 };
+let turn = 0.45; // which way he faces, kept between visits to the screen
+
 export class Portrait {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -29,7 +33,7 @@ export class Portrait {
     const rim = new THREE.DirectionalLight(0x8ab0ff, 1.8); rim.position.set(-3, 2.5, -3); this.scene.add(rim);
     const f = makeFigure(key);
     if (key === 'knight') wield(f, weapon);
-    f.root.rotation.y = 0.45; // turned a little, like a character sheet
+    f.root.rotation.y = turn; // turned a little, like a character sheet (or as you last left him)
     this.scene.add(f.root);
     this.mixer = f.mixer;
     loop(f, f.actions.Idle_Combat ? 'Idle_Combat' : 'Idle', 0);
@@ -38,8 +42,21 @@ export class Portrait {
     const dist = (size.y * 0.62) / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     this.camera.position.set(mid.x, mid.y + size.y * 0.08, mid.z + dist);
     this.camera.lookAt(mid.x, mid.y, mid.z);
+    // Swipe him left or right to spin him round; he carries on a little after you let go, slowing to a stop.
+    let dragging = false, lastX = 0, spin = 0;
+    canvas.style.touchAction = 'pan-y'; // (up and down still scrolls the page)
+    canvas.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; spin = 0; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX; lastX = e.clientX;
+      f.root.rotation.y += dx * SPIN.perPx; spin = dx * SPIN.perPx * 60;
+    });
+    const up = () => { dragging = false; };
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     const tick = () => {
       const now = performance.now(), dt = Math.min(0.05, (now - this.last) / 1000); this.last = now;
+      if (!dragging && Math.abs(spin) > 0.01) { f.root.rotation.y += spin * dt; spin *= Math.pow(SPIN.slow, dt); }
+      turn = f.root.rotation.y;
       this.mixer.update(dt);
       this.renderer.render(this.scene, this.camera);
       this.raf = requestAnimationFrame(tick);

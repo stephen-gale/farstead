@@ -1,3 +1,4 @@
+import type { QuestId } from './talents';
 import type { RageAbility } from './tuning';
 import type { Item } from './loot';
 import type { Effects, ShrineKind, Talents } from './talents';
@@ -54,10 +55,12 @@ export interface State {
   shots: Shot[];
   phase: Phase; camps: CampState[];
   /** The character's level and XP (kept between runs), XP gained this run, its talents, and their effects added up
-   *  with gear's. Then this run's kills and the rift towards the Chieftain. */
+   *  with gear's. Then this run's kills, its quest and the Chieftain. */
   level: number; xp: number; xpRun: number; runLevel: number; rageAbility: RageAbility; talents: Talents; gear: Effects; fx: Effects; kills: number;
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
-  rift: { camps: number; need: number; boss: number | null; round: number }; // camps cleared towards the Chieftain
+  quest: { id: QuestId; have: number; done: boolean }; // the run's quest, and how many of its items you have
+  boss: number | null; // the Chieftain's id once he's risen (when the quest's done)
+  guide: number; // seconds since you last hit one of the quest's mobs (the arrow shows the way after QUEST.guide)
   /** This run's shrines (where they are comes from the zone) and the buff from the last one used. */
   shrines: { id: number; kind: ShrineKind; used: boolean }[];
   buff: { kind: ShrineKind; kills: number } | null; // kills left before it wears off
@@ -93,6 +96,8 @@ export type GameEvent =
   | { type: 'overpowerReady' }
   | { type: 'overpower' }
   | { type: 'thunderclap'; pos: Vec; radius: number }
+  | { type: 'questItem'; pos: Vec; have: number; need: number } // one of the quest's items from a kill
+  | { type: 'questDone'; xp: number } // the quest's finished (the Chieftain rises next)
   | { type: 'awaken'; id: number } // a skeleton lying on the crypt floor starts to get up
   | { type: 'whirlwind'; pos: Vec; radius: number; hit: number } // one turn of the spin landing (hit 0, 1, 2)
   | { type: 'noRage' } // a rage ability pressed without enough rage

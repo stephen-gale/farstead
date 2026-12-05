@@ -132,6 +132,7 @@ button { font-family: var(--body); }
 .pop.parry { font: 700 19px var(--title); color: #f6e2a8; letter-spacing: .1em; animation-duration: .9s; }
 .pop.xp { color: #c9a862; font-size: 12px; font-weight: 700; }
 .pop.loot { color: #4ae04a; font-size: 14px; animation-duration: 1.6s; }
+.pop.quest { color: #ffd100; font-size: 15px; font-weight: 700; animation-duration: 1.6s; } /* WoW's quest yellow */
 @keyframes pop {
   0% { transform: translate(-50%, -50%) scale(.7); opacity: 0; }
   14% { transform: translate(calc(-50% + var(--dx) * .3), -70%) scale(1.12); opacity: 1; }
@@ -318,3 +319,17 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 #overlay button.rage .gi { width: 30px; height: 30px; flex: none; fill: currentColor; }
 #overlay button.rage.on { color: #ffd2c4; border-color: #c8322a; background: linear-gradient(#3a1414, #1a0a0b); box-shadow: 0 0 10px #c8322a55; filter: none; }
 #overlay button.rage.sel { outline: 2px solid var(--text); outline-offset: 2px; }
+
+/* Item tooltips on the Character screen: a panel by the item tapped, over the page (which stays put). */
+.tipcover { position: fixed; inset: 0; z-index: 4; }
+.tip { position: absolute; z-index: 5; width: min(340px, calc(100% - 16px)); display: grid; gap: 10px; padding: 12px; text-align: left;
+  background: #121014f8; border: 1px solid var(--bronze); border-radius: 4px; box-shadow: 0 0 0 1px #000, 0 8px 24px #000c; animation: tipin .12s ease-out both; }
+.tip.up { transform-origin: 50% 100%; } .tip.down { transform-origin: 50% 0; }
+@keyframes tipin { from { opacity: 0; transform: scale(.96); } }
+.tip .hint { margin: 0; }
+.tip .row { margin: 0; }
+#overlay .tip button { min-height: 44px; }
+#overlay button.cell.sel, #overlay button.slot.sel { outline: 2px solid var(--text); outline-offset: 2px; }
+/* A dot on the Character button: an upgrade is waiting in the bag. */
+#overlay button.dot { position: relative; }
+#overlay button.dot::after { content: ''; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #0a0809, 0 0 8px #e3c07a88; }

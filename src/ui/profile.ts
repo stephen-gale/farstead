@@ -13,6 +13,7 @@ export interface Profile {
   worn: Partial<Record<GearSlot, Item>>; bag: Item[]; nextItem: number;
   runLevel: number; bestRun: number; // best run level completed (0: none yet)
   rageAbility?: RageAbility; // which rage ability sits in the fourth slot (Thunderclap unless chosen)
+  upgrade?: boolean; // an item better than what's worn has gone in the bag since the Character screen was last open (the dot)
 }
 
 const fresh = (): Profile => ({ level: 1, xp: 0, talents: {}, worn: {}, bag: [], nextItem: 1, runLevel: 1, bestRun: 0 });
@@ -42,7 +43,7 @@ export function addItem(p: Profile, it: Item): 'worn' | 'bag' | 'lost' {
   const item = { ...it, id: p.nextItem++ };
   let where: 'worn' | 'bag' | 'lost' = 'lost';
   if (!p.worn[item.slot]) { p.worn[item.slot] = item; where = 'worn'; }
-  else if (p.bag.length < BAG_SIZE) { p.bag.push(item); where = 'bag'; }
+  else if (p.bag.length < BAG_SIZE) { p.bag.push(item); where = 'bag'; if (compare(p, item) === 'up') p.upgrade = true; }
   saveProfile(p);
   return where;
 }

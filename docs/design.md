@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Quests replace camps as the run's objective: collect items from one kind of mob (a chance per kill); the quest gives most of the XP and summons the Chieftain; kills give very little. The arrow is a Diablo III-style guide, shown at the start and after 20 s without hitting a quest mob. Mobs take about 3× the hits at your level (level power keeps pace with run levels; 1–2 hits only in lower runs). Levelling is a grind: about two runs a level to 11, more after. Item info is a tooltip; a dot on Character for new upgrades; swipe to spin the paper doll. |
 | 2026-12-05 | Renamed again: the game is called **Last Stand** (was Riftborne, briefly). |
 | 2026-12-05 | Frame rate first: effects reuse their materials (no shader recompiles mid-fight) and sparks are one instanced mesh; only tall props cast shadows; lighter grass and tree variants; bigger scenery chunks; the resolution drops (to 1×) while frames run slow and comes back when there's headroom. |
 | 2026-12-05 | The game is called **Riftborne** (was Warrior). The repo, save keys and the warrior class keep their names. |

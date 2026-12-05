@@ -5,7 +5,7 @@ import {
   AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
-import { MAX_LEVEL, RIFT, SHRINE, XP, addFx, runScale, xpScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
+import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, addFx, runScale, xpScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
 import { MOUTH, WORLD_SEED, ZONE, collide, dungeonAt, inCave, standable, zone } from './world';
 
@@ -31,11 +31,18 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
     level, xp: build.xp, xpRun: 0, runLevel, rageAbility: build.rageAbility ?? 'thunderclap', talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
-    kills: 0, killsBy: {}, rift: { camps: 0, need: RIFT.first, boss: null, round: 0 },
+    kills: 0, killsBy: {}, quest: { id: 'ears', have: 0, done: false }, boss: null, guide: QUEST.guide, // (the arrow shows the way from the start)
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0 };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
+  // The run's quest: one this map has enough of the right mobs for.
+  const supply = (q: (typeof QUESTS)[number]) => z.camps.flatMap(c => c.enemies).filter(e => q.from.includes(e)).length;
+  const can = QUESTS.filter(q => supply(q) >= q.need / q.chance * QUEST.supply);
+  let r: number; [r, s.seed] = rand(s.seed);
+  s.quest.id = (can.length ? can : QUESTS)[Math.floor(r * (can.length || QUESTS.length))].id;
   return s;
 }
+
+export const questOf = (s: State) => QUESTS.find(q => q.id === s.quest.id)!;
 
 /** XP goes to the character; each level (the ding) makes it a little stronger and heals it fully. */
 function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[]) {
@@ -137,11 +144,11 @@ function spawnBoss(s: State, ev: GameEvent[]) {
     const a = Math.PI + (k % 2 ? 1 : -1) * Math.floor((k + 1) / 2) * 0.4, c = { x: p.pos.x + Math.sin(a) * 9, z: p.pos.z + Math.cos(a) * 9 };
     if (fits(z, c, ENEMIES.chieftain.radius)) { at = c; break; }
   }
-  const d = ENEMIES.chieftain, hp = Math.round(d.hp * runScale(s.runLevel).hp * (1 + RIFT.bossScale * s.rift.round));
+  const d = ENEMIES.chieftain, hp = Math.round(d.hp * runScale(s.runLevel).hp);
   const id = s.nextId++;
   s.enemies.push({ id, type: 'chieftain', camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
     state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0 });
-  s.rift.boss = id;
+  s.boss = id;
   ev.push({ type: 'spawn', id }, { type: 'bossRises', id, pos: { ...at } });
   // His two bodyguards rise either side of him.
   const g = ENEMIES.guard, ghp = Math.round(g.hp * runScale(s.runLevel).hp);
@@ -163,6 +170,7 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   const s: State = structuredClone(prev);
   const ev: GameEvent[] = [];
   s.tick++;
+  s.guide += TICK; // (reset by hitting one of the quest's mobs)
   if (s.phase !== 'fight') return { state: s, events: ev }; // run over (or won)
   const p = s.player;
   updatePlayer(s, p, input, ev);
@@ -400,20 +408,34 @@ function updateShots(s: State, ev: GameEvent[]) {
 }
 
 /** Where the arrow points: the Chieftain while he's up, otherwise the nearest camp you haven't cleared. */
+/** Where the arrow at your feet points: always to the Chieftain once he's up; otherwise only once you've gone a while
+ *  without hitting one of the quest's mobs (or at the start), to the nearest of them: one up and about, else the
+ *  nearest camp holding some, by way of the mouths if it's above ground and you're below or the other way round. */
 export function objective(s: State): Vec | null {
-  const boss = s.rift.boss === null ? undefined : s.enemies.find(e => e.id === s.rift.boss && alive(e));
+  const boss = s.boss === null ? undefined : s.enemies.find(e => e.id === s.boss && alive(e));
   if (boss) return { ...boss.pos };
-  const z = zone(s.worldSeed), p = s.player.pos, under = inCave(p), here = under ? dungeonAt(z, p) : undefined;
+  if (s.quest.done || s.guide < QUEST.guide) return null;
+  const q = questOf(s), z = zone(s.worldSeed), p = s.player.pos, here = inCave(p) ? dungeonAt(z, p) : undefined;
+  const dist = (v: Vec) => Math.hypot(v.x - p.x, v.z - p.z);
+  // One of them already up, in the same place as you.
   let best: Vec | null = null, bd = Infinity;
-  for (const c of s.camps) {
-    if (c.status === 'cleared') continue;
-    const d = z.camps.find(x => x.id === c.id)!;
-    if ((under ? dungeonAt(z, d) : undefined) !== here) continue; // only camps in the same place as you
-    const dist = Math.hypot(d.x - p.x, d.z - p.z);
-    if (dist < bd) { bd = dist; best = { x: d.x, z: d.z }; }
+  for (const e of s.enemies) {
+    if (!alive(e) || e.state === 'home' || !q.from.includes(e.type) || (inCave(e.pos) ? dungeonAt(z, e.pos) : undefined) !== here) continue;
+    if (dist(e.pos) < bd) { bd = dist(e.pos); best = { ...e.pos }; }
   }
-  // Underground with every room cleared: the way out, north.
-  if (!best && here) return { ...here.end };
+  if (best) return best;
+  // Else the nearest camp of them that isn't cleared, reached by walking (through a mouth if need be).
+  for (const c of s.camps) {
+    const d = z.camps.find(x => x.id === c.id)!;
+    if (c.status === 'cleared' || !d.enemies.some(e => q.from.includes(e))) continue;
+    const there = d.cave ? dungeonAt(z, d) : undefined;
+    // The way: straight there if it's in the same place; else out of here (the nearer way out), or into its dungeon.
+    const via = there === here ? { x: d.x, z: d.z }
+      : here ? [here.start, here.end].reduce((a, b) => (dist(a) < dist(b) ? a : b))
+      : [there!.entrance, there!.exit].reduce((a, b) => (dist(a) < dist(b) ? a : b));
+    const far = there === here ? dist(via) : dist(via) + Math.hypot(d.x - via.x, d.z - via.z);
+    if (far < bd) { bd = far; best = { ...via }; }
+  }
   return best;
 }
 
@@ -517,6 +539,7 @@ function addRage(s: State, amount: number) {
 function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number, heavy: boolean, kind: HitKind, hitstop: number, ev: GameEvent[]) {
   const d = ENEMIES[e.type], m = mods(s);
   aggroCamp(s, e.camp);
+  if (questOf(s).from.includes(e.type)) s.guide = 0; // on the quest's trail: no need for the arrow
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
   const crit = kind !== 'thorns' && r < m.crit;
@@ -539,9 +562,25 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     s.killsBy[e.type] = (s.killsBy[e.type] ?? 0) + 1;
     if (s.buff) s.buff.kills--; // a shrine's buff wears off after so many kills
     gainXp(s, Math.max(1, Math.round(XP[e.type] * xpScale(s.runLevel, s.level))), e.pos, ev);
+    // The quest: one of its mobs has a chance of giving one of its items; with them all, a chunk of XP and the Chieftain.
+    const q = questOf(s);
+    if (!s.quest.done && q.from.includes(e.type)) {
+      let r: number; [r, s.seed] = rand(s.seed);
+      if (r < q.chance) {
+        s.quest.have++;
+        ev.push({ type: 'questItem', pos: { ...e.pos }, have: s.quest.have, need: q.need });
+        if (s.quest.have >= q.need) {
+          s.quest.done = true;
+          const xp = Math.round(QUEST.xp * xpScale(s.runLevel, s.level));
+          ev.push({ type: 'questDone', xp });
+          gainXp(s, xp, s.player.pos, ev);
+          if (s.boss === null) spawnBoss(s, ev);
+        }
+      }
+    }
     // Killing the Chieftain completes the run.
     if (e.type === 'chieftain') {
-      s.rift = { camps: 0, need: s.rift.need + RIFT.more, boss: null, round: s.rift.round + 1 };
+      s.boss = null;
       for (let k = 0; k < LOOT.chieftain; k++) dropItem(s, e.pos, ev, LOOT.blueChance);
       s.phase = 'won';
       ev.push({ type: 'bossDown', pos: { ...e.pos } });
@@ -744,8 +783,6 @@ function updateCamps(s: State, ev: GameEvent[]) {
         // Sometimes a green.
         let r: number; [r, s.seed] = rand(s.seed);
         if (r < LOOT.campChance) dropItem(s, def, ev);
-        // The rift: every camp cleared fills the bar; the Chieftain rises once it's full.
-        if (s.rift.boss === null && ++s.rift.camps >= s.rift.need) spawnBoss(s, ev);
       }
       else if (dist > CAMP.sleep && mine.every(e => e.state === 'idle' || e.state === 'spawn' || e.state === 'home' || e.state === 'lying')) {
         s.enemies = s.enemies.filter(e => e.camp !== c.id);

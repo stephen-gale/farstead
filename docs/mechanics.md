@@ -7,12 +7,18 @@ the talent, shrine, suffix and enemy tables against the code. (The Mage is out o
 ## The character (kept between runs)
 Early-WoW style: the character levels up for good, talents change the abilities, and gear (greens only, for now) adds
 stats. Everything is saved in the browser (`warrior-character`).
-- **Levels 1–30.** Kills give XP, kept whatever happens to the run (finished, died or quit). A level takes
-  `750 × 1.6^((level − 1) / 6)` XP, rounded to 10 (750 to reach level 2, 1,200 at level 7, 1,920 at 13): about one
-  level per 10-minute run at the run level meant for you.
+- **Levels 1–30.** The run's **quest** gives most of the XP, kills a little; it's kept whatever happens to the run
+  (finished, died or quit). A level takes `860 × 1.6^((level − 1) / 6)` XP, × (1 + 0.12 per level past 11), rounded to
+  10 (860 to reach level 2, 1,380 at level 7, 1,640 at 11, 2,740 at 15, 4,610 at 20). A run at the run level meant for
+  you gives about 430 × that run level's XP (quest 260, Chieftain 120, kills the rest), so a level is a grind of about
+  **two runs up to level 11**, and more and more after.
 - **The ding:** each level heals you fully and raises your attributes: **+3 Strength, +2 Stamina, +1 Agility, +1
   Spirit** (from 20 / 20 / 15 / 15 at level 1; only what's above the level-1 values counts, the same as gear's
   points). That's +3% damage, +4 max health, +0.4% crit and 3% faster health back per level, plus a **talent point**. No menu: the fight carries on.
+- **Level power:** with that Strength, your damage grows **×1.5 every six levels** (the same as enemies' health from
+  one run level to the next), so at the level meant for a run level a fight takes the same number of hits whichever
+  run it is. A camp mob takes about **eight hits** of the combo there; one or two only when you go back down a run
+  level or two.
 - **Talents** (home screen, between runs): one point per level past the first (29 at level 30). The tree has five
   tiers in four columns (the fourth for rage); a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
   in tiers 1–2, …). The single-point talents in the middle of the tree change an ability. Reset is free.
@@ -38,18 +44,31 @@ down.
 
 ## A run
 - You start at the south end of Gloomwood, at full health, with your level, talents and gear.
-- **The rift:** every camp you clear fills the bar at the top. After **6** camps the **Chieftain** rises about 9 m from
-  you on open ground with **two bodyguards** either side of him (in a narrow tunnel or room, in front of and behind him; always on open ground, never in a wall; 240 health each, ×the run level's health), and they
-  come straight for you; the bar shows his health and camps don't count while he's up. Killing
-  him gives 300 XP (× the run level's XP), drops **1 green** (straight into your bag) and **completes the run**: a
-  summary shows the time, enemies defeated, a count of each type, XP gained and the greens found.
-- **Greens:** a cleared camp drops one **10%** of the time. It flies up out of the camp in an arc, trailing green light
+- **The quest:** each run starts with one (its name and what to collect show as you set off), picked from those the
+  map has enough of the right mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back):
+
+  | Quest | Collect | From | Chance a kill |
+  |---|---|---|---|
+  | Rattling Bones | 10 skeleton bones | the crypt's skeletons (any kind) | 65% |
+  | Goblin Trophies | 12 goblin ears | goblins | 45% |
+  | Grey Pelts | 8 wolf pelts | wolves | 50% |
+  | Hobgoblin Tusks | 6 hobgoblin tusks | hobgoblins | 60% |
+
+  Each item floats up in quest yellow from the kill with a chime, and the bar at the top counts them (Skeleton bones
+  3 / 10). The last one gives **260 XP** (× the run level's XP) and the **Chieftain** rises about 9 m from you on open
+  ground with **two bodyguards** either side of him (in a narrow tunnel or room, in front of and behind him; always on
+  open ground, never in a wall; 480 health each, × the run level's health), and they come straight for you; the bar
+  shows his health. Killing him gives 120 XP (× the run level's XP), drops **1 green** (straight into your bag) and
+  **completes the run**: a summary shows the time, enemies defeated, a count of each type, XP gained and the greens found.
+- **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light
   across the sky, and lands up to 2.5 m away under a tall green beam; walk within **2.6 m** to pick it up.
 - **Shrines:** four per map, one of each kind, on the path (halfway along three of its legs and at the bend of a side
   trail): an old pillar with a glowing crystal. **Walk up to one** (within 2.2 m; no button) and its buff lasts
   **15 kills** (no timer), shown under your health with the kills left; a new shrine replaces the buff. Each shrine works once a run.
-- **The arrow** at your feet points to the nearest camp you haven't cleared (or the Chieftain while he's up), hidden
-  once you're within 12 m.
+- **The arrow** at your feet is a guide, as in Diablo III: it shows at the start, and again once you've gone **20 s**
+  without hitting one of the quest's mobs, pointing to the nearest of them (one already up, or the nearest camp of
+  them, by way of the cave or crypt mouths if they're above ground and you're below or the other way round). Hitting
+  one hides it. While the Chieftain is up it always points to him. Hidden within 12 m of where it points.
 - Health comes back at **8 per second** after **5 s** without being hurt.
 - **Dying ends the run** (summary: XP gained, kills, time, greens found), back to the home screen. You keep the XP and
   the greens.
@@ -79,7 +98,7 @@ down.
   behind, and nothing follows you: whatever was chasing you (the Chieftain too) goes home.
 - Inside each, laid out afresh each run: **five rooms** going north, joined by winding tunnels (one 4 m cell wide), plus
   a **side room** off one of the middle three. The first and last rooms are empty; the middle three and the side room
-  each hold a **camp**, and each counts towards the rift like a forest camp. Camps are a tier harder past the second room.
+  each hold a **camp**. Camps are a tier harder past the second room.
 - Walls are solid (they come from each place's grid) and kept low on the side facing the camera. Both are **well lit,
   like WoW's caves and dungeons** (bright coloured light, a tinted haze, not darkness): the cave warm amber, the crypt
   cool blue-green, with **torches** along the walls (warm flames in the cave, ghostly green in the crypt) and daylight at
@@ -89,8 +108,7 @@ down.
   skeleton mages, skeleton brutes). The forest keeps woodland things (goblins, wolves, hobgoblins).
 - **The crypt's skeletons lie on the floor** as heaps of bones until you come within **9.5 m** of one, then the whole
   camp gets up (**1.5 s**, up to 0.45 s apart) before fighting. Lying or getting up, they can't be hit.
-- **The Chieftain** rises where you are when the rift fills, underground too. The arrow points to the nearest camp in the
-  same place as you (underground with every room cleared: the way out).
+- **The Chieftain** rises where you are when the quest's done, underground too.
 
 ## Combat
 - At most **three** melee enemies attack you at once; the rest circle at 2.8 m, waiting their turn. Ranged enemies
@@ -119,10 +137,10 @@ down.
   within 0.25 s of a swing ending continues the combo. Swings: 0.1 s wind-up, 0.2 s recovery (the finisher 0.14 and
   0.32). Reach 1.9 m (finisher 2.1 m).
 - **Charge:** **5 s** cooldown. Rushes the nearest enemy within 9 m at 24 m/s (invulnerable while charging), hits
-  everything within 1.6 m of the impact for **12** and stuns them for **1.1 s**, ending in a shield bash. With nobody
+  everything within 1.6 m of the impact for **30** and stuns them for **1.1 s**, ending in a shield bash. With nobody
   in range it dashes 4 m forward.
 - **Block:** as above.
-- **Overpower:** only in the 2.5 s after a parry. A 3 m lunge at the nearest enemy for **50**, hitting everything in
+- **Overpower:** only in the 2.5 s after a parry. A 3 m lunge at the nearest enemy for **100**, hitting everything in
   a 2.4 m arc in front.
 
 ## Rage
@@ -135,11 +153,11 @@ down.
 - None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. There are two, and you choose
   one at the top of the Talents screen (any time, the pause menu too); it sits in the fourth slot of the cluster.
   Thunderclap until you choose. Rage talents (cost, heal, Rampage) work for either.
-- **Thunderclap:** costs **40** rage. A two-handed slam (0.32 s wind-up, 0.38 s recovery): **24** damage to everything
+- **Thunderclap:** costs **40** rage. A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
   within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
   and glows when it's ready; pressed without enough rage it shakes and nothing happens.
 - **Whirlwind:** costs **40** rage. A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
-  **14** damage to everything within **3.4 m**. No stun, but the Chieftain takes all of it. You can steer while you spin
+  **32** damage to everything within **3.4 m**. No stun, but the Chieftain takes all of it. You can steer while you spin
   (at 55% speed). Rampage refunds if the first hit catches 3+ enemies.
 
 ## Talents
@@ -250,20 +268,23 @@ and Sell trash never sells them.
 | Shrine of Power | Double damage |
 | Shrine of Frenzy | 40% faster attacks, 30% faster movement |
 | Shrine of Warding | Take half damage |
-| Shrine of Storms | Every 0.5 s, lightning strikes the 3 nearest enemies within 7 m for 12 |
+| Shrine of Storms | Every 0.5 s, lightning strikes the 3 nearest enemies within 7 m for 28 |
 
 ## Enemies
 | Enemy | Health | Hit | Wind-up | XP | Notes |
 |---|---|---|---|---|---|
-| Goblin | 28 | 6 | 0.85 s | 10 | Fast, in packs. Hitting it interrupts its swing |
-| Wolf | 22 | 5 | 0.7 s | 12 | The forest's: very fast, in packs, a short bite. Hitting it interrupts it |
-| Hobgoblin | 120 | 22 | 1.25 s | 40 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
-| Skeleton | 40 | 9 | 0.95 s | 15 | Rises from the ground. Hitting it interrupts its swing |
-| Brute | 130 | 24 | 1.3 s | 40 | Can't be interrupted: block, parry or charge it |
-| Chieftain | 650 | 30 | 1.4 s | 300 | The rift boss. Can't be interrupted. +30% health each time |
-| Chieftain's Guard | 240 | 18 | 1.2 s | 80 | Two rise with the Chieftain, either side of him. Can't be interrupted |
-| Skeleton Archer | 34 | 8 | 0.9 s | 15 | Keeps about 8 m away and fires crossbow bolts |
-| Skeleton Mage | 45 | 16 | 1.1 s | 20 | Keeps about 9 m away and throws slow, heavy fireballs |
+| Goblin | 84 | 6 | 0.85 s | 2 | Fast, in packs. Hitting it interrupts its swing |
+| Wolf | 66 | 5 | 0.7 s | 2 | The forest's: very fast, in packs, a short bite. Hitting it interrupts it |
+| Hobgoblin | 360 | 22 | 1.25 s | 5 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
+| Skeleton | 120 | 9 | 0.95 s | 2 | Rises from the ground. Hitting it interrupts its swing |
+| Brute | 390 | 24 | 1.3 s | 5 | Can't be interrupted: block, parry or charge it |
+| Chieftain | 1300 | 30 | 1.4 s | 120 | Rises when the quest's done. Can't be interrupted |
+| Chieftain's Guard | 480 | 18 | 1.2 s | 10 | Two rise with the Chieftain, either side of him. Can't be interrupted |
+| Skeleton Archer | 102 | 8 | 0.9 s | 2 | Keeps about 8 m away and fires crossbow bolts |
+| Skeleton Mage | 135 | 16 | 1.1 s | 3 | Keeps about 9 m away and throws slow, heavy fireballs |
+
+- Health and XP are × the run level's (×1.5 health, ×1.6 XP per run level). Camp mobs have three times the health they
+  had, so a fight at your level is a proper scrap; the Chieftain and his guards twice.
 
 - At most **three** enemies attack at once; the rest circle, waiting their turn.
 - Every attack shows a red wedge on the ground where it will land.

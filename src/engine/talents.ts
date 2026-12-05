@@ -1,10 +1,10 @@
 // Progression that lasts, early-WoW style: the character's level and XP are kept between runs (XP is never wasted),
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
-// loot.ts) adds stats. Each run also has the rift (camps cleared towards the Chieftain, whose death completes the run)
+// loot.ts) adds stats. Each run also has a quest (its items summon the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
 import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, WHIRLWIND, type EnemyType, type RageAbility, type Swing } from './tuning';
 import type { State } from './types';
-import { levelFx } from './loot';
+import { BASE_STATS, STAT_FX, levelFx } from './loot';
 
 /** Everything that can change how the character plays, in plain units. Talents set them, and so do gear's stats. */
 export interface Effects {
@@ -98,11 +98,12 @@ export const talentFx = (t: Talents): Effects =>
 export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; gear?: Effects }
 
 /** XP for each kill, and how much each character level takes. */
-export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20, guard: 80, wolf: 12, hobgoblin: 40 };
+export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 120, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5 }; // (little: the quest gives most of a run's XP)
 export const MAX_LEVEL = 30;
-/** About one level per 10 minutes' play at the run level meant for you: a run on Run I gives roughly 750 XP, and the
- *  amount needed grows at the same pace as the run levels' XP bonus (×1.6 every 6 levels). */
-export const xpToNext = (level: number) => Math.round(750 * Math.pow(RUN.xp, (level - 1) / 6) / 10) * 10;
+/** A grind between levels: a run at the run level meant for you gives about 430 XP on Run I (the quest 260, the
+ *  Chieftain 120, the kills the rest), so a level takes about two runs up to level 11 (the amount needed grows at the
+ *  same pace as the run levels' XP bonus, ×1.6 every 6 levels), and steadily more after (+12% more a level). */
+export const xpToNext = (level: number) => Math.round(860 * Math.pow(RUN.xp, (level - 1) / 6) * (1 + 0.12 * Math.max(0, level - 11)) / 10) * 10;
 /** Each level past the first also raises the character's attributes (BASE_STATS in loot.ts: +3 Strength, +2 Stamina,
  *  +1 Agility, +1 Spirit), which is +3% damage, +4 health, +0.4% crit and 3% faster health back. */
 
@@ -118,15 +119,28 @@ export const xpScale = (runLevel: number, level: number) => runScale(runLevel).x
 /** Whether run level `n` is open for a character of `level` whose best completed run level is `best`. */
 export const runOpen = (n: number, level: number, best: number) => n === 1 || (n <= RUN.max && best >= n - 1 && level >= RUN.level(n));
 
-/** The rift: camps to clear before the Chieftain rises. */
-export const RIFT = { first: 6, more: 2, bossScale: 0.3 };
+/** Quests: each run starts with one, to collect so many of something from one kind of mob (each kill of that kind has
+ *  `chance` to give one). Finishing it gives a chunk of XP (`QUEST.xp`, × the run level's XP) and the Chieftain rises
+ *  where you are; killing him completes the run. A run's quest is picked from those the map has enough mobs for. */
+export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks';
+export interface QuestDef { id: QuestId; name: string; item: string; items: string; need: number; chance: number; from: EnemyType[] }
+export const QUESTS: QuestDef[] = [
+  { id: 'bones', name: 'Rattling Bones', item: 'Skeleton bone', items: 'Skeleton bones', need: 10, chance: 0.65, from: ['minion', 'archer', 'skelmage', 'brute'] },
+  { id: 'ears', name: 'Goblin Trophies', item: 'Goblin ear', items: 'Goblin ears', need: 12, chance: 0.45, from: ['goblin'] },
+  { id: 'pelts', name: 'Grey Pelts', item: 'Wolf pelt', items: 'Wolf pelts', need: 8, chance: 0.5, from: ['wolf'] },
+  { id: 'tusks', name: 'Hobgoblin Tusks', item: 'Hobgoblin tusk', items: 'Hobgoblin tusks', need: 6, chance: 0.6, from: ['hobgoblin'] },
+];
+/** The quest's XP (× the run level's XP, like kills), how many of its mobs a map needs before it can be the run's
+ *  quest (× need / chance), and the guide: after `guide` seconds without hitting one of the quest's mobs, the arrow at
+ *  your feet points to the nearest (as Diablo III does when you're stuck). */
+export const QUEST = { xp: 260, supply: 0.9, guide: 20 }; // (supply under 1: camps you've cleared come back once you're well away)
 
 /** Shrines: walk up to one for a buff that lasts `kills` kills (no timer: time limits add stress). Each is used once. */
 export type ShrineKind = 'power' | 'frenzy' | 'warding' | 'storm';
 export const SHRINE = {
   reach: 2.2, kills: 15,
   power: { damage: 2 }, frenzy: { speed: 1.4, move: 1.3 }, warding: { taken: 0.5 },
-  storm: { every: 0.5, range: 7, targets: 3, damage: 12 },
+  storm: { every: 0.5, range: 7, targets: 3, damage: 28 },
 };
 export const SHRINE_NAMES: Record<ShrineKind, { name: string; text: string }> = {
   power: { name: 'Shrine of Power', text: 'Double damage' },
@@ -141,12 +155,17 @@ const lvCache = new Map<number, Effects>();
 const lv = (s: State, k: Effect) => { let e = lvCache.get(s.level); if (!e) lvCache.set(s.level, e = levelFx(s.level)); return e[k] ?? 0; };
 const buff = (s: State, kind: ShrineKind) => s.buff?.kind === kind;
 
+/** Your level's power: together with the Strength each level gives (+3% damage a level), damage grows ×1.5 every six
+ *  levels, the same as enemies' health from one run level to the next. So at the level meant for a run level a fight
+ *  takes the same number of hits whichever run it is, and going back down a run or two makes mobs fall in one or two. */
+export const levelPower = (level: number) => Math.pow(RUN.hp, (level - 1) / 6) / (1 + (STAT_FX.str.damage ?? 0) * BASE_STATS.str.per * (level - 1));
+
 /** Every effect, in one place. */
 export const mods = (s: State) => {
   const frenzy = buff(s, 'frenzy');
   return {
     /** Everything you deal is multiplied by `out` (gear and level, Shrine of Power); everything you take by `taken`. */
-    out: (1 + f(s, 'damage') + lv(s, 'damage')) * (buff(s, 'power') ? SHRINE.power.damage : 1)
+    out: (1 + f(s, 'damage') + lv(s, 'damage')) * levelPower(s.level) * (buff(s, 'power') ? SHRINE.power.damage : 1)
       * ((s.player?.rage ?? 0) >= RAGE.max / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
     speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),

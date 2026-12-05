@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, OVERPOWER, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
 import { dungeonAt, inCave, zone, type Cave } from '../engine/world';
+import { questOf } from '../engine/sim';
 import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State } from '../engine/types';
 import { buzz, sfx } from './audio';
@@ -148,7 +149,8 @@ export class View {
     const shape = new THREE.Shape();
     shape.moveTo(0, 0.55); shape.lineTo(0.42, -0.1); shape.lineTo(0.16, -0.1); shape.lineTo(0.16, -0.45); shape.lineTo(-0.16, -0.45); shape.lineTo(-0.16, -0.1); shape.lineTo(-0.42, -0.1); shape.closePath();
     const ag = new THREE.ShapeGeometry(shape); ag.rotateX(-Math.PI / 2); ag.rotateY(Math.PI);
-    this.arrow = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.85, depthWrite: false }));
+    this.arrow = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false }));
+    this.arrow.renderOrder = 5; // drawn over the ground (no depth test), so it never flickers against floor tiles
     this.arrow.scale.setScalar(1.7);
     this.arrow.visible = false;
     this.scene.add(this.arrow);
@@ -530,6 +532,13 @@ export class View {
           const c = at(e.pos.x, e.pos.z, 0);
           this.fx.ring(c, e.radius, 0xffe0b0, 0.25, 0.3, 0.7);
           this.fx.slash(at(e.pos.x, e.pos.z, 1.0), e.hit * 2.1, Math.PI * 2, e.radius * 0.85, 0xffffff);
+          break;
+        }
+        case 'questItem': {
+          // One of the quest's items: its name floats up gold from the kill, with a soft chime.
+          const q = questOf(s);
+          this.fx.text(at(e.pos.x, e.pos.z, 0.6), `${q.item} ${e.have}/${e.need}`, 'quest');
+          sfx.questItem(e.have >= e.need);
           break;
         }
         case 'awaken': {

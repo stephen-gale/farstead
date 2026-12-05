@@ -8,8 +8,8 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, RUN, SHRINE, outlevelled, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
-import { newGame, objective, step, threat } from './engine/sim';
-import { WORLD_SEED, ZONE, zone } from './engine/world';
+import { newGame, objective, questOf, step, threat } from './engine/sim';
+import { WORLD_SEED, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellTrash, worn } from './ui/profile';
@@ -136,7 +136,9 @@ async function start() {
     seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1; state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); view.setWeapon(profile.worn.weapon); runTime = 0; cued = -1;
     trackRunStart();
     overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false;
-    showBanner(state.runLevel > 1 ? `${ZONE.name} · Run ${roman(state.runLevel)}` : ZONE.name);
+    // The run's quest, and where (Run II and up).
+    const q = questOf(state);
+    showBanner(q.name, `Collect ${q.need} ${q.items.toLowerCase()}${state.runLevel > 1 ? ` · Run ${roman(state.runLevel)}` : ''}`);
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
@@ -159,7 +161,7 @@ async function start() {
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b>${rl === 1 ? '<small>Normal</small>' : `<small>× ${+(RUN.hp ** (rl - 1)).toFixed(1)} hp</small><small>× ${+(RUN.damage ** (rl - 1)).toFixed(1)} dmg</small>`}${outlevelled(rl, profile.level) ? `<small class="low">× ${RUN.outlevelled} xp</small>` : ''}</div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
-      <div class="row homerow"><button id="charbtn" class="alt half">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`, false, swap);
+      <div class="row homerow"><button id="charbtn" class="alt half${profile.upgrade ? ' dot' : ''}">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`, false, swap);
     if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(true); } });
     if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(true); } });
     $('charbtn').addEventListener('click', () => characterScreen());
@@ -205,30 +207,50 @@ async function start() {
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
         : ''}
       <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true, refresh);
-    overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemScreen(Number(el.dataset.item))));
+    overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemTip(el, Number(el.dataset.item))));
     portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey, profile.worn.weapon);
-    overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornScreen(el.dataset.worn as GearSlot)));
+    overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornTip(el, el.dataset.worn as GearSlot)));
     $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.sell(); characterScreen(charFrom, true); });
-    $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
+    $('back').addEventListener('click', () => {
+      // Leaving the Character screen: whatever was new has been seen, so the dot goes.
+      if (profile.upgrade) { profile.upgrade = false; saveProfile(profile); }
+      if (from === 'pause') pauseMenu(); else title();
+    });
   };
+  /** A tooltip over the Character screen, by the item tapped (above it if there's room, else below): tap outside to
+   *  close it. The page itself stays put. */
+  const tip = (anchor: HTMLElement, html: string) => {
+    closeTip();
+    const cover = document.createElement('div'); cover.className = 'tipcover';
+    const box = document.createElement('div'); box.className = 'tip'; box.innerHTML = html;
+    overlay.append(cover, box);
+    anchor.classList.add('sel');
+    const a = anchor.getBoundingClientRect(), o = overlay.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const above = a.top - b.height - 10 > 8;
+    const top = (above ? a.top - b.height - 10 : a.bottom + 10) - o.top + overlay.scrollTop;
+    const left = Math.max(8, Math.min(o.width - b.width - 8, a.left + a.width / 2 - b.width / 2 - o.left));
+    box.style.top = `${top}px`; box.style.left = `${left}px`;
+    box.classList.add(above ? 'up' : 'down');
+    cover.addEventListener('click', closeTip);
+    return box;
+  };
+  const closeTip = () => { overlay.querySelectorAll('.tip, .tipcover').forEach(n => n.remove()); overlay.querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); };
   const itemCard = (it: Item) => `<div class="itemcard ${it.rarity ?? 'green'}">${itemIcon(it, 56)}<div>${green(it)}<span>${SLOT_NAMES[it.slot]} · item level ${it.level}</span><span>${statLine(it)}</span></div></div>`;
-  const wornScreen = (sl: GearSlot) => {
+  const wornTip = (el: HTMLElement, sl: GearSlot) => {
     const it = profile.worn[sl];
-    if (!it) return characterScreen();
-    show(`<h2>Equipped</h2>${itemCard(it)}<button id="back" class="alt">Back</button>`);
-    $('back').addEventListener('click', () => characterScreen());
+    if (it) tip(el, `<small class="hint">Equipped</small>${itemCard(it)}`);
   };
-  const itemScreen = (id: number) => {
+  /** A bag item: its card, how it changes your stats against what's worn, and Equip / Discard. */
+  const itemTip = (el: HTMLElement, id: number) => {
     const it = profile.bag.find(i => i.id === id);
-    if (!it) return characterScreen();
+    if (!it) return;
     const cur = profile.worn[it.slot];
     const diff = (Object.keys(STAT_NAMES) as Stat[]).map(k => [k, (it.stats[k] ?? 0) - (cur?.stats[k] ?? 0)] as const).filter(([, d]) => d !== 0)
       .map(([k, d]) => `<span class="${d > 0 ? 'plus' : 'minus'}">${d > 0 ? '+' : ''}${d} ${STAT_NAMES[k]}</span>`).join('');
-    show(`${itemCard(it)}${cur ? `<small class="hint">Equipped</small>${itemCard(cur)}` : ''}${diff ? `<div class="diff">${diff}</div>` : ''}
-      <button id="equip">Equip</button><div class="row"><button id="discard" class="alt half">Discard</button><button id="back" class="alt half">Back</button></div>`);
-    $('equip').addEventListener('click', () => { equip(profile, id); applyGear(); sfx.equip(); characterScreen(); });
-    $('discard').addEventListener('click', () => { discard(profile, id); characterScreen(); });
-    $('back').addEventListener('click', () => characterScreen());
+    const box = tip(el, `${itemCard(it)}${diff ? `<div class="diff">${diff}</div>` : ''}
+      <div class="row"><button class="tequip half">Equip</button><button class="tdiscard alt half">Discard</button></div>`);
+    box.querySelector('.tequip')!.addEventListener('click', () => { equip(profile, id); applyGear(); sfx.equip(); characterScreen(charFrom, true); });
+    box.querySelector('.tdiscard')!.addEventListener('click', () => { discard(profile, id); characterScreen(charFrom, true); });
   };
 
   // Talents: a point per level past the first. Tap a talent to see it, then Learn; tiers open as points go in above.
@@ -315,7 +337,7 @@ async function start() {
   function pauseMenu() {
     const free = pointsAt(profile.level) - spent(profile.talents);
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1><button id="resume">Resume</button>
-      <button id="charbtn" class="alt">Character</button>
+      <button id="charbtn" class="alt${profile.upgrade ? ' dot' : ''}">Character</button>
       <button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>
       <button id="quit" class="alt">Quit run</button>`);
     $('mute').addEventListener('click', toggleMute);
@@ -383,13 +405,13 @@ async function start() {
           for (const e of r.events) {
             if (e.type === 'die') died();
             if (e.type === 'hurt') { document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt'); }
-            if (e.type === 'campCleared') showBanner('Camp cleared');
             if (e.type === 'levelUp') {
               // The ding: a big banner, a golden flash over the screen and a moment of slow motion.
               showBanner(`Level ${e.level}`, 'Talent point gained');
               document.body.classList.remove('ding'); void document.body.offsetWidth; document.body.classList.add('ding');
               slowmo = Math.max(slowmo, 0.5); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
+            if (e.type === 'questDone') showBanner('Quest complete', 'The Chieftain rises!');
             if (e.type === 'cave') {
               // Through a cave mouth: a quick fade to black and back, and the place's name.
               fadeEl.classList.add('on'); setTimeout(() => fadeEl.classList.remove('on'), 120);
@@ -401,7 +423,7 @@ async function start() {
               if (where === 'lost') { runLost++; showBanner('Bag full'); }
               if (where === 'worn') applyGear(true); // an empty slot: on it goes, working at once
             }
-            if (e.type === 'bossRises') showBanner('The Chieftain rises!');
+            if (e.type === 'bossRises' && !r.events.some(x => x.type === 'questDone')) showBanner('The Chieftain rises!'); // (the quest's banner says so)
             if (e.type === 'bossDown') { showBanner('Chieftain slain!'); runComplete(); }
           }
           if (fx.hitstop > 0) { hitstop = fx.hitstop; acc = Math.min(acc, TICK * 0.5); break; }
@@ -415,14 +437,14 @@ async function start() {
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
     hpFill.parentElement!.classList.toggle('low', hp < p.maxHp * 0.3);
     lvl.textContent = String(state.level);
-    pauseBtn.classList.toggle('dot', pointsAt(profile.level) - spent(profile.talents) > 0);
+    pauseBtn.classList.toggle('dot', pointsAt(profile.level) - spent(profile.talents) > 0 || !!profile.upgrade);
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
-    // The rift bar: kills towards the Chieftain, then his health while he's up.
-    const boss = state.rift.boss === null ? undefined : state.enemies.find(e => e.id === state.rift.boss);
+    // The bar at the top: the quest's items collected, then the Chieftain's health while he's up.
+    const boss = state.boss === null ? undefined : state.enemies.find(e => e.id === state.boss);
     rift.classList.toggle('boss', !!boss);
-    const left = state.rift.need - state.rift.camps;
-    riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : state.rift.camps / state.rift.need * 100}%`;
-    riftText.textContent = boss ? 'Chieftain' : `${left} camp${left === 1 ? '' : 's'} remaining`;
+    const qd = questOf(state);
+    riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : Math.min(1, state.quest.have / qd.need) * 100}%`;
+    riftText.textContent = boss ? 'Chieftain' : `${qd.items} ${Math.min(state.quest.have, qd.need)} / ${qd.need}`;
     bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).chargeCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);

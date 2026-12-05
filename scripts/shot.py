@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.wait_for_selector('#go', timeout=60000)
     pg.wait_for_timeout(450); pg.screenshot(path='shots/title-new.png')
     # A character with some progress: level 9, a few greens, talent points to spend, run level 2 open.
-    pg.evaluate('''localStorage.setItem('warrior-character', JSON.stringify({ level: 9, xp: 300, talents: { cruelty: 3, toughness: 2 }, nextItem: 20, runLevel: 1, bestRun: 1,
+    pg.evaluate('''localStorage.setItem('warrior-character', JSON.stringify({ level: 9, xp: 300, talents: { cruelty: 3, toughness: 2 }, nextItem: 20, runLevel: 1, bestRun: 1, upgrade: true,
       worn: { weapon: { id: 1, slot: 'weapon', name: 'Bonesplitter', rarity: 'blue', level: 7, stats: { str: 3, sta: 2 } }, head: { id: 2, slot: 'head', name: 'Padded Cap of Stamina', level: 3, stats: { sta: 3 } } },
       bag: [{ id: 3, slot: 'head', name: 'Chain Coif of the Tiger', level: 8, stats: { str: 3, agi: 3 } }, { id: 4, slot: 'feet', name: 'Padded Boots of the Monkey', level: 6, stats: { agi: 2, sta: 3 } },
       { id: 5, slot: 'weapon', name: 'Chipped Sword of Strength', level: 2, stats: { str: 3 } }, { id: 6, slot: 'chest', name: 'Padded Vest of the Whale', level: 4, stats: { sta: 2, spi: 1 } },
@@ -35,7 +35,11 @@ with sync_playwright() as p:
     pg.wait_for_timeout(450); pg.screenshot(path='shots/title.png')
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/character.png')
     pg.evaluate('document.getElementById("overlay").scrollTop = 400'); pg.wait_for_timeout(100); pg.screenshot(path='shots/character2.png')
-    pg.click('[data-item="3"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/item.png'); pg.click('#back'); pg.click('#back')
+    pg.click('[data-item="3"]'); pg.wait_for_timeout(300); pg.screenshot(path='shots/item.png'); pg.mouse.click(10, 10)
+    pg.evaluate('document.getElementById("overlay").scrollTop = 0'); pg.click('[data-worn="weapon"]'); pg.wait_for_timeout(300); pg.screenshot(path='shots/item-worn.png'); pg.mouse.click(10, 700)
+    # Spin the paper doll with a swipe.
+    box = pg.locator('#doll3d').bounding_box(); pg.mouse.move(box['x'] + 20, box['y'] + 90); pg.mouse.down(); pg.mouse.move(box['x'] + 110, box['y'] + 90, steps=6); pg.mouse.up(); pg.wait_for_timeout(500); pg.screenshot(path='shots/doll-spun.png')
+    pg.click('#back')
     pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="cruelty"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents.png')
     pg.click('[data-rage="whirlwind"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents-rage.png'); pg.click('#back')
     pg.click('#rlup'); pg.wait_for_timeout(450); pg.screenshot(path='shots/runlevel.png'); pg.click('#rldown')
@@ -67,7 +71,7 @@ with sync_playwright() as p:
     installable = pg.evaluate('''async () => { const r = await navigator.serviceWorker.getRegistration(); const m = await (await fetch('manifest.webmanifest')).json(); return !!r && m.icons.length >= 2; }''')
     print('installable:', installable)
     # A level-up: the ding (no menu; the fight carries on).
-    pg.evaluate("__set(s => { s.xp = 1099; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.rift.camps = 1; })")
+    pg.evaluate("__set(s => { s.xp = 1609; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.quest.have = 3; })")
     pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }]; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(350); pg.screenshot(path='shots/ding.png'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding2.png')
     # A green on the ground: its beam.
@@ -112,7 +116,7 @@ with sync_playwright() as p:
     pg.evaluate("__set(s => { s.enemies = []; })")
     # The Chieftain and his two guards.
     pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, hp) => ({ id, type, camp: 0, home: { x: p.x + dx, z: p.z - 6 }, pos: { x: p.x + dx, z: p.z - 6 }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });
-      s.enemies = [mk(801, 'chieftain', 0, 650), mk(802, 'guard', -2.6, 240), mk(803, 'guard', 2.6, 240)]; s.rift.boss = 801; })""")
+      s.enemies = [mk(801, 'chieftain', 0, 1300), mk(802, 'guard', -2.6, 480), mk(803, 'guard', 2.6, 480)]; s.boss = 801; })""")
     pg.wait_for_timeout(1000); pg.screenshot(path='shots/boss.png')
     pg.click('#pause'); pg.wait_for_timeout(200); pg.screenshot(path='shots/paused.png')
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/pause-character.png'); pg.click('#back'); pg.wait_for_timeout(100)

@@ -35,6 +35,30 @@ const LOOT_COLOURS: Record<Rarity, LootColours> = {
   blue: { beam: 0x2a7cff, gem: 0x9ac8ff, head: 0xb8d8ff, trail: 0x3a8cff },
 };
 
+/** The shrines' ring of runes on the ground (white, tinted per shrine): two circles with angular runes between. */
+let runeTex: THREE.Texture | null = null;
+function runeTexture() {
+  if (runeTex) return runeTex;
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  g.translate(128, 128); g.strokeStyle = '#fff'; g.lineCap = 'round'; g.shadowColor = '#fff'; g.shadowBlur = 6;
+  g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 118, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 92, 0, Math.PI * 2); g.stroke();
+  // Twelve runes, each a few strokes from a fixed set, between the circles.
+  const strokes = [[[-6, -9], [6, 9]], [[-6, 9], [0, -9], [6, 9]], [[0, -9], [0, 9], [6, 3]], [[-6, -9], [-6, 9], [6, -3]], [[-6, 0], [6, 0], [0, -9]], [[-6, -9], [6, -9], [-6, 9], [6, 9]]];
+  g.lineWidth = 2.5;
+  for (let n = 0; n < 12; n++) {
+    g.save(); g.rotate(n / 12 * Math.PI * 2); g.translate(0, -105);
+    const sh = strokes[(n * 5) % strokes.length];
+    g.beginPath(); sh.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+    g.restore();
+  }
+  // A faint fill inside.
+  const r = g.createRadialGradient(0, 0, 10, 0, 0, 92); r.addColorStop(0, '#ffffff30'); r.addColorStop(1, '#ffffff05');
+  g.fillStyle = r; g.beginPath(); g.arc(0, 0, 90, 0, Math.PI * 2); g.fill();
+  return (runeTex = new THREE.CanvasTexture(c));
+}
+
 /** Each shrine's colour: Power red, Frenzy orange, Warding blue, Storms violet. */
 export const SHRINE_COLOUR: Record<ShrineKind, number> = { power: 0xff4030, frenzy: 0xffa020, warding: 0x40a0ff, storm: 0xb070ff };
 
@@ -75,7 +99,7 @@ export class View {
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
     return new THREE.CanvasTexture(c);
   })();
-  private shrineViews = new Map<number, { g: THREE.Group; gem: THREE.Mesh; glow: THREE.Mesh; light: THREE.Mesh }>();
+  private shrineViews = new Map<number, { g: THREE.Group; gem: THREE.Group; glow: THREE.Sprite; light: THREE.Mesh; motes: THREE.Sprite[]; gemMat: THREE.MeshStandardMaterial }>();
   private aura: THREE.Mesh;
   private lastStep: { x: number; z: number; walked: number } | null = null; // the shrine buff, round the warrior's feet
   private shots = new Map<number, THREE.Object3D>();
@@ -597,36 +621,78 @@ export class View {
     }
   }
 
-  /** A shrine: an old pillar with a glowing crystal floating over it and a soft column of light, in its colour. Once
-   *  used, the crystal and light go out. */
+  /** A shrine: a stepped stone plinth with three standing stones round it and the old carved pillar on top, a cluster
+   *  of faceted crystals floating over it in the shrine's colour with a soft halo, a slowly turning ring of runes on
+   *  the ground and motes of light drifting up. Once used, the crystals go dark and the magic fades. */
   private addShrine(id: number, x: number, z: number, kind: ShrineKind) {
     const c = SHRINE_COLOUR[kind], g = new THREE.Group();
-    // An old carved pillar, cut down to a 1.3 m plinth.
+    const stone = new THREE.MeshStandardMaterial({ color: 0x77716a, roughness: 0.95, flatShading: true });
+    // The stepped plinth.
+    for (const [r, h, y] of [[1.25, 0.22, 0.11], [0.95, 0.2, 0.32]] as const) {
+      const step = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.04, h, 10), stone);
+      step.position.y = y; step.castShadow = step.receiveShadow = true; g.add(step);
+    }
+    // The carved pillar on top, and three standing stones round the plinth.
     void propGroup('pillar_dec').then(base => {
-      const box = new THREE.Box3().setFromObject(base), k = 1.4 / Math.max(0.01, box.max.y - box.min.y);
-      base.scale.set(k * 1.7, k, k * 1.7); base.position.y = -box.min.y * k; // squat and chunky
+      const box = new THREE.Box3().setFromObject(base), k = 1.15 / Math.max(0.01, box.max.y - box.min.y);
+      base.scale.set(k * 1.4, k, k * 1.4); base.position.y = 0.42 - box.min.y * k;
       g.add(base);
     }).catch(() => {});
-    const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshBasicMaterial({ color: c }));
-    gem.scale.y = 1.5;
-    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.75, 16, 12), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
-    const light = new THREE.Mesh(new THREE.CircleGeometry(2.2, 32), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }));
-    light.rotation.x = -Math.PI / 2; light.position.y = 0.03;
+    void propGroup('rock_c').then(rock => {
+      const box = new THREE.Box3().setFromObject(rock), k = 0.95 / Math.max(0.01, box.max.y - box.min.y);
+      for (let n = 0; n < 3; n++) {
+        const s2 = rock.clone(true), a = n / 3 * Math.PI * 2 + 0.5 + id;
+        s2.scale.set(k * 0.6, k * (0.9 + (n % 2) * 0.3), k * 0.6); s2.position.set(Math.sin(a) * 1.75, -box.min.y * k, Math.cos(a) * 1.75);
+        s2.rotation.y = a + 0.4; g.add(s2);
+      }
+    }).catch(() => {});
+    // The crystals: a tall six-sided one and two smaller ones leaning out from its foot, glowing from inside.
+    const crystalGeo = (h: number, r: number) => new THREE.LatheGeometry([new THREE.Vector2(0, -h / 2), new THREE.Vector2(r, -h * 0.28), new THREE.Vector2(r * 0.9, h * 0.3), new THREE.Vector2(0, h / 2)], 6);
+    const gemMat = new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, roughness: 0.2, metalness: 0.1, flatShading: true, transparent: true, opacity: 0.92 });
+    const gem = new THREE.Group();
+    gem.add(new THREE.Mesh(crystalGeo(0.95, 0.2), gemMat));
+    for (const [dx, tilt, h] of [[0.16, 0.5, 0.5], [-0.15, -0.45, 0.42]] as const) {
+      const m = new THREE.Mesh(crystalGeo(h, 0.11), gemMat); m.position.set(dx, -0.22, 0.04); m.rotation.z = -tilt; gem.add(m);
+    }
+    // A soft halo round the crystals.
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    glow.scale.setScalar(2.4);
+    // The rune ring on the ground: runes drawn round a double circle.
+    const light = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), new THREE.MeshBasicMaterial({ map: runeTexture(), color: c, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+    light.rotation.x = -Math.PI / 2; light.position.y = 0.035;
+    // Motes of light drifting up round it.
+    const motes: THREE.Sprite[] = [];
+    for (let n = 0; n < 9; n++) {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: c, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.scale.setScalar(0.18); m.userData.k = n / 9; motes.push(m); g.add(m);
+    }
+    gem.scale.setScalar(1.4);
     g.add(gem, glow, light);
     g.position.set(x, 0, z);
     this.scene.add(g);
-    this.shrineViews.set(id, { g, gem, glow, light });
+    this.shrineViews.set(id, { g, gem, glow, light, motes, gemMat });
   }
 
   private drawShrines(s: State, px: number, pz: number, dt: number) {
-    const top = 2.05;
+    const top = 2.25;
     for (const sh of s.shrines) {
       const v = this.shrineViews.get(sh.id);
       if (!v) continue;
-      v.gem.visible = v.glow.visible = v.light.visible = !sh.used;
-      v.gem.rotation.y += dt * 1.5;
-      v.gem.position.y = v.glow.position.y = top + Math.sin(this.time * 2 + sh.id) * 0.12;
-      v.glow.scale.setScalar(1 + Math.sin(this.time * 3 + sh.id) * 0.1);
+      const live = !sh.used;
+      v.glow.visible = v.light.visible = live;
+      for (const m of v.motes) m.visible = live;
+      // Used: the crystals go dark and settle.
+      v.gemMat.emissiveIntensity = live ? 0.75 + Math.sin(this.time * 2.5 + sh.id) * 0.2 : 0;
+      v.gemMat.color.setHex(live ? v.gemMat.emissive.getHex() : 0x3a3640);
+      v.gem.rotation.y += dt * (live ? 0.8 : 0);
+      v.gem.position.y = v.glow.position.y = live ? top + Math.sin(this.time * 1.6 + sh.id) * 0.1 : top - 0.15;
+      v.glow.scale.setScalar(2.4 + Math.sin(this.time * 2.5 + sh.id) * 0.25);
+      v.light.rotation.z += dt * 0.25;
+      if (live) for (const m of v.motes) {
+        const k = (m.userData.k + this.time * 0.18) % 1, a = m.userData.k * 40 + this.time * 0.6;
+        m.position.set(Math.sin(a) * (0.6 + k * 0.5), 0.5 + k * 2.6, Math.cos(a) * (0.6 + k * 0.5));
+        (m.material as THREE.SpriteMaterial).opacity = Math.sin(k * Math.PI) * 0.85;
+      }
     }
     this.aura.visible = !!s.buff;
     if (s.buff) {

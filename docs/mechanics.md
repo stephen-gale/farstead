@@ -41,9 +41,9 @@ down.
 - **The rift:** every camp you clear fills the bar at the top. After **6** camps the **Chieftain** rises about 9 m from
   you on open ground with **two bodyguards** either side of him (240 health each, ×the run level's health), and they
   come straight for you; the bar shows his health and camps don't count while he's up. Killing
-  him gives 300 XP (× the run level's XP), drops **2 greens** (straight into your bag) and **completes the run**: a
+  him gives 300 XP (× the run level's XP), drops **1 green** (straight into your bag) and **completes the run**: a
   summary shows the time, enemies defeated, a count of each type, XP gained and the greens found.
-- **Greens:** a cleared camp drops one **20%** of the time. It flies up out of the camp in an arc, trailing green light
+- **Greens:** a cleared camp drops one **10%** of the time. It flies up out of the camp in an arc, trailing green light
   across the sky, and lands up to 2.5 m away under a tall green beam; walk within **2.6 m** to pick it up.
 - **Shrines:** four per map, one of each kind, on the path (halfway along three of its legs and at the bend of a side
   trail): an old pillar with a glowing crystal. **Walk up to one** (within 2.2 m; no button) and its buff lasts

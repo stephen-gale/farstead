@@ -428,7 +428,7 @@ describe('gear', () => {
 
   it('cleared camps sometimes drop a green; walking over it picks it up', () => {
     let drops = 0;
-    for (let seed = 1; seed <= 40; seed++) {
+    for (let seed = 1; seed <= 200; seed++) {
       const s = arena(['goblin', 0, -1.2]); s.seed = seed;
       s.camps[2].status = 'awake';
       const r = kill(s);
@@ -440,8 +440,8 @@ describe('gear', () => {
       expect([...r.events, ...p.events].filter(e => e.type === 'pickup')).toHaveLength(1);
       expect(p.s.found).toHaveLength(1);
     }
-    expect(drops).toBeGreaterThan(40 * LOOT.campChance * 0.5);
-    expect(drops).toBeLessThan(40 * LOOT.campChance * 1.6);
+    expect(drops).toBeGreaterThan(200 * LOOT.campChance * 0.5);
+    expect(drops).toBeLessThan(200 * LOOT.campChance * 1.6);
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, step, threat } from './sim';
-import { RIFT, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, talentFx, validTalents, xpToNext } from './talents';
+import { RIFT, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { LOOT, gearFx, rollItem } from './loot';
 import { zone } from './world';
 import { BLOCK, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, type EnemyType } from './tuning';
@@ -482,6 +482,26 @@ describe('shrines', () => {
       const z = zone(seed);
       expect(new Set(z.shrines.map(s => s.kind)).size).toBe(4);
     }
+  });
+});
+
+describe('levelling pace', () => {
+  it('about one level per run (roughly 10 minutes) at the run level meant for you', () => {
+    expect(xpToNext(1)).toBe(750);
+    // A run level's XP bonus keeps pace with what levels need across its six levels.
+    for (const n of [1, 2, 3, 4]) expect(xpToNext(RUN.level(n)) / (750 * runScale(n).xp)).toBeCloseTo(1, 1);
+  });
+
+  it('once you\'re the level for the next run level, kills on this one give a fifth of the XP', () => {
+    const at = (level: number, runLevel: number) => {
+      const s = newGame(1, 7, { level, xp: 0, runLevel }); s.shrines.forEach(sh => { sh.used = true; });
+      const p = s.player.pos; s.enemies = [{ id: 900, type: 'brute', camp: 0, home: { ...p }, pos: { x: p.x, z: p.z - 1.6 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 130, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }];
+      return run(s, secs(0.5), { strike: true }).s.xpRun;
+    };
+    expect(at(6, 1)).toBe(XP.brute);
+    expect(at(7, 1)).toBe(Math.round(XP.brute * RUN.outlevelled));
+    expect(at(7, 2)).toBe(Math.round(XP.brute * RUN.xp));
+    expect(at(30, 5)).toBe(Math.round(XP.brute * runScale(5).xp)); // the top run level is never outlevelled
   });
 });
 

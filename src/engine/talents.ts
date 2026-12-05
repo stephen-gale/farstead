@@ -100,15 +100,21 @@ export interface Build { level: number; xp: number; runLevel?: number; talents?:
 /** XP for each kill, and how much each character level takes. */
 export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20, guard: 80 };
 export const MAX_LEVEL = 30;
-export const xpToNext = (level: number) => 200 + 100 * (level - 1);
+/** About one level per 10 minutes' play at the run level meant for you: a run on Run I gives roughly 750 XP, and the
+ *  amount needed grows at the same pace as the run levels' XP bonus (×1.6 every 6 levels). */
+export const xpToNext = (level: number) => Math.round(750 * Math.pow(RUN.xp, (level - 1) / 6) / 10) * 10;
 /** Each level past the first also raises the character's attributes (BASE_STATS in loot.ts: +3 Strength, +2 Stamina,
  *  +1 Agility, +1 Spirit), which is +3% damage, +4 health, +0.4% crit and 3% faster health back. */
 
 /** Run levels: pick one on the home screen. Each is much harder than the last (enemies' health and damage), gives
  *  more XP, and drops better greens. Level N opens once you've completed a run on level N − 1 and your character
  *  has reached `RUN.level(N)`, so you move up only after a good deal of progress. */
-export const RUN = { max: 5, hp: 1.5, damage: 1.35, xp: 1.6, level: (n: number) => 1 + 6 * (n - 1) };
+export const RUN = { max: 5, hp: 1.5, damage: 1.35, xp: 1.6, level: (n: number) => 1 + 6 * (n - 1), outlevelled: 0.2 };
 export const runScale = (n: number) => ({ hp: Math.pow(RUN.hp, n - 1), damage: Math.pow(RUN.damage, n - 1), xp: Math.pow(RUN.xp, n - 1) });
+/** Once you're the level for the next run level, kills on this one give only a fifth of the XP (gear still drops as
+ *  usual): moving up is the way to keep levelling. */
+export const outlevelled = (runLevel: number, level: number) => runLevel < RUN.max && level >= RUN.level(runLevel + 1);
+export const xpScale = (runLevel: number, level: number) => runScale(runLevel).xp * (outlevelled(runLevel, level) ? RUN.outlevelled : 1);
 /** Whether run level `n` is open for a character of `level` whose best completed run level is `best`. */
 export const runOpen = (n: number, level: number, best: number) => n === 1 || (n <= RUN.max && best >= n - 1 && level >= RUN.level(n));
 

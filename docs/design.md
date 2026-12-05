@@ -15,7 +15,7 @@ anything away.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb).
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
   ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
-  draining ring. Default: Overpower left (easiest to find without looking: it's on the end), Block upper-left, Charge upper-right, Thunderclap (the rage ability) right.
+  draining ring. Default: Block left, Overpower upper-left, Charge upper-right, Thunderclap (the rage ability) right.
 - **Pause** at the top right (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Block back in the leftmost slot, Overpower beside it (the swap was undone). Levels take about 10 minutes each at the run level meant for you (750 XP to level 2, growing ×1.6 every 6 levels like the run levels' XP); once you're the level for the next run level, kills on the current one give a fifth of the XP, shown in red on the home screen. |
 | 2026-12-05 | Attributes come from your level too (WoW-style), so the Character screen shows each one's level value with what gear adds under it in green ("47 / +10"). Stats is in the pause menu (top right), as on the home screen. The knight and skeletons keep their body size when their heads shrink (no tubby middle), stretched 6% taller and 10% slimmer: athletic. The level-up glow is a lit disc (a real light stalled the game) and the reverb is a cheap echo (the convolution was heavy on phones); at most 16 recordings play at once. |
 | 2026-12-05 | Screens only ease in when you arrive at them. Updating the same screen (picking or learning a talent, Sell trash, mute) changes in place without the whole screen animating; a picked talent's description slides in quickly (0.14 s). |
 | 2026-12-05 | Mute / unmute: a speaker button top left on the home screen and the pause menu; mutes all the game's sound and is remembered. |

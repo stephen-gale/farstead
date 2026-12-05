@@ -5,7 +5,7 @@ import {
   AIM_RANGE, ATTACKERS, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, SHOT, SLOWED, THUNDERCLAP, TICK, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
-import { MAX_LEVEL, RIFT, SHRINE, XP, addFx, runScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
+import { MAX_LEVEL, RIFT, SHRINE, XP, addFx, runScale, xpScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
 import { WORLD_SEED, collide, openness, zone } from './world';
 
@@ -483,7 +483,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     s.kills++;
     s.killsBy[e.type] = (s.killsBy[e.type] ?? 0) + 1;
     if (s.buff) s.buff.kills--; // a shrine's buff wears off after so many kills
-    gainXp(s, Math.round(XP[e.type] * runScale(s.runLevel).xp), e.pos, ev);
+    gainXp(s, Math.max(1, Math.round(XP[e.type] * xpScale(s.runLevel, s.level))), e.pos, ev);
     // Killing the Chieftain completes the run.
     if (e.type === 'chieftain') {
       s.rift = { camps: 0, need: s.rift.need + RIFT.more, boss: null, round: s.rift.round + 1 };

@@ -8,7 +8,8 @@ the talent, shrine, suffix and enemy tables against the code. (The Mage is out o
 Early-WoW style: the character levels up for good, talents change the abilities, and gear (greens only, for now) adds
 stats. Everything is saved in the browser (`warrior-character`).
 - **Levels 1–30.** Kills give XP, kept whatever happens to the run (finished, died or quit). A level takes
-  `200 + 100 × (level − 1)` XP (200 to reach level 2, 300 more to reach 3, …).
+  `750 × 1.6^((level − 1) / 6)` XP, rounded to 10 (750 to reach level 2, 1,200 at level 7, 1,920 at 13): about one
+  level per 10-minute run at the run level meant for you.
 - **The ding:** each level heals you fully and raises your attributes: **+3 Strength, +2 Stamina, +1 Agility, +1
   Spirit** (from 20 / 20 / 15 / 15 at level 1; only what's above the level-1 values counts, the same as gear's
   points). That's +3% damage, +4 max health, +0.4% crit and 3% faster health back per level, plus a **talent point**. No menu: the fight carries on.
@@ -30,7 +31,8 @@ stats. Everything is saved in the browser (`warrior-character`).
 Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under Start run
 with the arrows (shown once more than one is open); completing the one that opens the next shows "Run II unlocked". Each is much harder than the last: enemies have **×1.5 health** and hit
 **×1.35 harder** per run level (run level 3: ×2.25 health, ×1.8 damage), give **×1.6 XP** per run level and drop
-better greens. Run level N (up to **5**) opens once you've **completed a run on level N − 1** and reached character
+better greens. Once your character is the level for the next run level, kills on the current one give only **a fifth
+of the XP** (×0.2, shown in red under the run level; greens drop as usual), so moving up is the way to keep levelling. Run level N (up to **5**) opens once you've **completed a run on level N − 1** and reached character
 level **1 + 6 × (N − 1)** (7, 13, 19, 25), so you move up only after a good deal of progress. You can always go back
 down.
 

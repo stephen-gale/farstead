@@ -32,4 +32,4 @@ export const SLOTS = [195, 155, 115, 75].map(deg => ({
 export const SLOT_SIZE = 70;
 
 /** Which ability sits in which slot: the fourth holds the rage ability (Thunderclap, the only one so far). */
-export const DEFAULT_LAYOUT: (Ability | null)[] = ['overpower', 'block', 'charge', 'thunderclap'];
+export const DEFAULT_LAYOUT: (Ability | null)[] = ['block', 'overpower', 'charge', 'thunderclap'];

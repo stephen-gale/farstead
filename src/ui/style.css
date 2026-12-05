@@ -294,3 +294,4 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 .attrs small { font: 700 10px var(--title); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .attrs b { font-size: 20px; color: var(--text); }
 .attrs i { font-style: normal; font-size: 13px; font-weight: 700; color: #3ee03a; min-height: 16px; }
+.runlevel small.low { color: #d8584a; font-weight: 700; } /* outlevelled: reduced XP */

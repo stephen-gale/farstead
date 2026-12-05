@@ -282,7 +282,7 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 #overlay button.corner svg { width: 26px; height: 26px; fill: currentColor; }
 #overlay.enter > button.corner { animation: none; }
 /* Picking a talent: only its description changes, sliding in quickly. */
-.talinfo.swap > * { animation: swap .14s ease-out both; }
+.talinfo.swap > *, .runlevel.swap > div > * { animation: swap .14s ease-out both; }
 @keyframes swap { from { opacity: 0; transform: translateX(-8px); } }
 #overlay button.corner.right { left: auto; right: 12px; }
 #overlay button.corner.right svg { width: 24px; height: 24px; }

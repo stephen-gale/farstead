@@ -146,7 +146,8 @@ async function start() {
   /** An item's name in its rarity's colour (green, or blue for the Chieftain's rares). */
   const green = (it: Item) => `<b class="${it.rarity ?? 'green'}">${it.name}</b>`;
   // Home: the character's level, Start run, the run level, Character and Talents; Stats top right.
-  const title = () => {
+  /** `swap`: only the run level changed (the chevrons), so redraw in place and move just its text. */
+  const title = (swap = false) => {
     paused = true;
     pauseBtn.classList.add('hidden');
     const free = pointsAt(profile.level) - spent(profile.talents), rl = profile.runLevel, nx = nextRun(profile);
@@ -155,12 +156,12 @@ async function start() {
     const levels = canDown || canUp;
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
-      ${levels ? `<div class="runlevel"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
+      ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b>${rl === 1 ? '<small>Normal</small>' : `<small>× ${+(RUN.hp ** (rl - 1)).toFixed(1)} hp</small><small>× ${+(RUN.damage ** (rl - 1)).toFixed(1)} dmg</small>`}${outlevelled(rl, profile.level) ? `<small class="low">× ${RUN.outlevelled} xp</small>` : ''}</div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
-      <div class="row homerow"><button id="charbtn" class="alt half">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`);
-    if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(); } });
-    if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(); } });
+      <div class="row homerow"><button id="charbtn" class="alt half">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`, false, swap);
+    if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(true); } });
+    if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(true); } });
     $('charbtn').addEventListener('click', () => characterScreen());
     $('talbtn').addEventListener('click', () => talentScreen());
     document.body.classList.add('menu');
@@ -339,7 +340,7 @@ async function start() {
       pauseBtn.classList.add('hidden');
       document.body.classList.add('menu');
       show(`<h1>You fell</h1><div class="statlist"><span>XP gained</span><b>${state.xpRun}</b><span>Enemies defeated</span><b>${state.kills}</b><span>Time</span><b>${formatTime(runTime)}</b></div>${haul()}<button id="go">Home</button>`);
-      $('go').addEventListener('click', title);
+      $('go').addEventListener('click', () => title());
     }, 1400);
   };
 
@@ -354,7 +355,7 @@ async function start() {
       show(`<h1>Run complete</h1><div class="statlist"><span>Time</span><b>${formatTime(runTime)}</b><span>Enemies defeated</span><b>${state.kills}</b><span>XP gained</span><b>${state.xpRun}</b></div>
         ${by ? `<div class="statlist sub">${by}</div>` : ''}${haul()}${newly ? `<small class="hint gold">Run ${roman(opened!.n)} unlocked</small>` : ''}<button id="go">Home</button>`);
       document.body.classList.add('menu');
-      $('go').addEventListener('click', title);
+      $('go').addEventListener('click', () => title());
     }, 1800);
   };
 

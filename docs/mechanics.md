@@ -36,10 +36,8 @@ stats. Everything is saved in the browser (`warrior-character`).
 
 ## Run levels
 Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under Start run
-with the arrows (shown once more than one is open); reaching the level that opens the next says so in the level-up banner ("Run II unlocked"). Each is much harder than the last: enemies have **×1.5 health** and hit
-**×1.35 harder** per run level (run level 3: ×2.25 health, ×1.8 damage), give **×1.6 XP** per run level and drop
-better greens. Once your character is the level for the next run level, kills on the current one give only **a fifth
-of the XP** (×0.2, shown in red under the run level; greens drop as usual), so moving up is the way to keep levelling. Run level N (up to **5**) opens once your character reaches level
+with the arrows (shown once more than one is open); reaching the level that opens the next says so in the level-up banner ("Run II unlocked"). Each is a band of **mob levels** (Run I: 1–5, Run II: 7–11, III: 13–17, IV: 19–23, V: 25–29; shown under it,
+coloured by how the band's middle compares with your level) and drops better greens. Run level N (up to **5**) opens once your character reaches level
 **1 + 6 × (N − 1)** (7, 13, 19, 25), and nothing else, so you move up only after a good deal of progress. You can always go back
 down.
 
@@ -64,10 +62,9 @@ down.
   A collect quest's items float up in quest yellow from the kill with a chime; the bar at the top counts them
   (Skeleton bones 3 / 10), or a Chieftain quest's kills (Goblins slain 4 / 15). With a Chieftain quest's kills done the
   **Chieftain** rises about 9 m from you on open ground with **two bodyguards** either side of him (in a narrow tunnel
-  or room, in front of and behind him; always on open ground, never in a wall; 480 health each, × the run level's
-  health), and they come straight for you; the bar shows his health. He's a strong mob like any other (60 XP, no drop
+  or room, in front of and behind him; always on open ground, never in a wall; 480 health each at level 1, by their level), and they come straight for you; the bar shows his health. He's a strong mob like any other (60 XP, no drop
   of his own); defeating him finishes the quest.
-- **A finished quest** gives its XP (× the run level's XP) and a **reward**: an item at your feet, a **blue 10%** of
+- **A finished quest** gives its XP (by its level, as below) and a **reward**: an item at your feet, a **blue 10%** of
   the time, else a green.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
@@ -295,8 +292,23 @@ and Sell trash never sells them.
 | Skeleton Archer | 102 | 8 | 0.9 s | 2 | Keeps about 8 m away and fires crossbow bolts |
 | Skeleton Mage | 135 | 16 | 1.1 s | 3 | Keeps about 9 m away and throws slow, heavy fireballs |
 
-- Health and XP are × the run level's (×1.5 health, ×1.6 XP per run level). Camp mobs have three times the health they
-  had, so a fight at your level is a proper scrap; the Chieftain and his guards twice.
+- **Mob levels**, as in WoW. A camp's mobs are its run level's first level near the start of the map up to 4 above
+  for the toughest camps (heavies one more, within the band); the Chieftain's guards are the band's top and he's one
+  above it. Each level gives ×1.5 health, ×1.35 damage and ×1.6 XP every six levels. The level shows to the left of the
+  health bar (always shown while it's up), coloured by the gap to yours, and the gap changes the fight both ways by
+  **12% a level** (your damage × 1.12^(you − it), its damage to you × 1.12^(it − you)):
+
+  | Colour | Its level | Your damage | Its damage | XP |
+  |---|---|---|---|---|
+  | Grey | 10+ below | up to ×3 | down to ×0.25 | none (a grey quest gives a tenth) |
+  | Green | 3–9 below | ×1.4–2.8 | ×0.36–0.71 | less (−8% a level, to a fifth) |
+  | White | within 2 | ×0.8–1.25 | ×0.8–1.25 | about the same |
+  | Red | 3–9 above | ×0.36–0.71 | ×1.4–2.8 | more (+8% a level, to ×1.5) |
+  | Skull (no number) | 10+ above | ×0.25 | ×4 | — you won't live to see it |
+
+  With your level's power keeping pace (×1.5 damage every six levels), a fight at the level meant for a run level takes
+  the same hits whichever run it is, and two run levels down mobs fall in one or two. Camp mobs have three times the
+  health they had; the Chieftain and his guards twice. Quests have the level of the middle of their band (XP the same way).
 
 - At most **three** enemies attack at once; the rest circle, waiting their turn.
 - Every attack shows a red wedge on the ground where it will land.

@@ -107,15 +107,37 @@ export const xpToNext = (level: number) => Math.round(860 * Math.pow(RUN.xp, (le
 /** Each level past the first also raises the character's attributes (BASE_STATS in loot.ts: +3 Strength, +2 Stamina,
  *  +1 Agility, +1 Spirit), which is +3% damage, +4 health, +0.4% crit and 3% faster health back. */
 
-/** Run levels: pick one on the home screen. Each is much harder than the last (enemies' health and damage), gives
- *  more XP, and drops better greens. Level N opens once you've completed a run on level N − 1 and your character
- *  has reached `RUN.level(N)`, so you move up only after a good deal of progress. */
-export const RUN = { max: 5, hp: 1.5, damage: 1.35, xp: 1.6, level: (n: number) => 1 + 6 * (n - 1), outlevelled: 0.2 };
+/** Run levels: pick one on the home screen. Each is a band of mob levels starting at `RUN.level(N)` (so much harder
+ *  than the last, with more XP and better greens), and opens once your character reaches that level. */
+export const RUN = { max: 5, hp: 1.5, damage: 1.35, xp: 1.6, level: (n: number) => 1 + 6 * (n - 1) };
 export const runScale = (n: number) => ({ hp: Math.pow(RUN.hp, n - 1), damage: Math.pow(RUN.damage, n - 1), xp: Math.pow(RUN.xp, n - 1) });
-/** Once you're the level for the next run level, kills on this one give only a fifth of the XP (gear still drops as
- *  usual): moving up is the way to keep levelling. */
-export const outlevelled = (runLevel: number, level: number) => runLevel < RUN.max && level >= RUN.level(runLevel + 1);
-export const xpScale = (runLevel: number, level: number) => runScale(runLevel).xp * (outlevelled(runLevel, level) ? RUN.outlevelled : 1);
+
+/** Mob levels, as in WoW. A run level's mobs span its band of levels: from the run level's own (1, 7, 13, 19, 25) for
+ *  camps near the start up to 4 above for the toughest (heavies one more, within the band); the Chieftain's guards are
+ *  the band's top and he's one above it. A mob's health, damage and XP grow with its level (×1.5, ×1.35 and ×1.6 every
+ *  six levels, the same as from one run level to the next), and the gap between its level and yours colours its level
+ *  and changes the fight both ways, by `step` a level (each way capped):
+ *  grey (10+ below: no contest, no XP), green (3–9 below: easy), white (within 2), red (3–9 above: hard),
+ *  skull (10+ above: certain death). */
+export const MOB = { band: 4, step: 1.12, dealt: [0.25, 3] as const, taken: [0.25, 4] as const, grey: -10, green: -3, red: 3, skull: 10, xpStep: 0.08, xpMin: 0.2, xpMax: 1.5, greyQuest: 0.1 };
+export type Con = 'grey' | 'green' | 'white' | 'red' | 'skull';
+export const con = (mob: number, me: number): Con => {
+  const d = mob - me;
+  return d <= MOB.grey ? 'grey' : d <= MOB.green ? 'green' : d < MOB.red ? 'white' : d < MOB.skull ? 'red' : 'skull';
+};
+const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
+/** What your hits do to a mob of `mob` level (×), and what its hits do to you (×). */
+export const dealtBy = (mob: number, me: number) => clamp(Math.pow(MOB.step, me - mob), MOB.dealt);
+export const takenFrom = (mob: number, me: number) => clamp(Math.pow(MOB.step, mob - me), MOB.taken);
+export const mobScale = (level: number) => ({ hp: Math.pow(RUN.hp, (level - 1) / 6), damage: Math.pow(RUN.damage, (level - 1) / 6), xp: Math.pow(RUN.xp, (level - 1) / 6) });
+/** XP for a kill (or quest) of `mob` level: more for higher, less for lower, none for grey (a grey quest a tenth). */
+export const xpFor = (mob: number, me: number, quest = false) =>
+  con(mob, me) === 'grey' ? (quest ? MOB.greyQuest : 0) : Math.min(MOB.xpMax, Math.max(MOB.xpMin, 1 + MOB.xpStep * (mob - me)));
+/** A camp's mobs' level on run level `run` (heavies a level up), and the Chieftain's and his guards'. */
+export const campLevel = (run: number, tier: number, heavy = false) => RUN.level(run) + Math.min(MOB.band, Math.round(tier * MOB.band / 3) + (heavy ? 1 : 0));
+export const bossLevel = (run: number, guard = false) => RUN.level(run) + MOB.band + (guard ? 0 : 1);
+/** A quest's level: the middle of its run level's band. */
+export const questLevel = (run: number) => RUN.level(run) + MOB.band / 2;
 /** Whether run level `n` is open for a character of `level`: each opens at its level (7, 13, 19, 25), nothing else. */
 export const runOpen = (n: number, level: number) => n >= 1 && n <= RUN.max && level >= RUN.level(n);
 

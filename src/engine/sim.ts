@@ -5,7 +5,7 @@ import {
   AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
-import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, runScale, xpScale, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
+import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
 import { MOUTH, WORLD_SEED, ZONE, collide, dungeonAt, inCave, standable, zone } from './world';
 
@@ -53,7 +53,7 @@ function pickQuest(s: State, not?: string): QuestId {
 
 /** A quest's finished: its XP, its reward (where you stand: a blue now and then), and the next quest straight away. */
 function finishQuest(s: State, ev: GameEvent[]) {
-  const q = questOf(s), xp = Math.round(q.xp * xpScale(s.runLevel, s.level));
+  const ql = questLevel(s.runLevel), q = questOf(s), xp = Math.round(q.xp * mobScale(ql).xp * xpFor(ql, s.level, true));
   s.quests++;
   ev.push({ type: 'questDone', id: q.id, xp });
   gainXp(s, xp, s.player.pos, ev);
@@ -163,14 +163,14 @@ function spawnBoss(s: State, ev: GameEvent[]) {
     const a = Math.PI + (k % 2 ? 1 : -1) * Math.floor((k + 1) / 2) * 0.4, c = { x: p.pos.x + Math.sin(a) * 9, z: p.pos.z + Math.cos(a) * 9 };
     if (fits(z, c, ENEMIES.chieftain.radius)) { at = c; break; }
   }
-  const d = ENEMIES.chieftain, hp = Math.round(d.hp * runScale(s.runLevel).hp);
+  const d = ENEMIES.chieftain, level = bossLevel(s.runLevel), hp = Math.round(d.hp * mobScale(level).hp);
   const id = s.nextId++;
-  s.enemies.push({ id, type: 'chieftain', camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
+  s.enemies.push({ id, type: 'chieftain', level, camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
     state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0 });
   s.boss = id;
   ev.push({ type: 'spawn', id }, { type: 'bossRises', id, pos: { ...at } });
   // His two bodyguards rise either side of him.
-  const g = ENEMIES.guard, ghp = Math.round(g.hp * runScale(s.runLevel).hp);
+  const g = ENEMIES.guard, glevel = bossLevel(s.runLevel, true), ghp = Math.round(g.hp * mobScale(glevel).hp);
   for (const side of [-1, 1]) {
     // Either side of him if there's room; in a narrow tunnel, in front of or behind him instead; never inside a wall.
     const tries = [[side * 2.6, 0.8], [side * 1.6, 0.6], [0, side * 2.4], [side * 1.2, side * 1.6], [0, side * 1.4]];
@@ -178,7 +178,7 @@ function spawnBoss(s: State, ev: GameEvent[]) {
     const pos = { x: at.x + off[0], z: at.z + off[1] };
     collide(s.worldSeed, pos, g.radius);
     const gid = s.nextId++;
-    s.enemies.push({ id: gid, type: 'guard', camp: 0, home: { ...pos }, pos, knock: { x: 0, z: 0 }, facing: Math.PI, hp: ghp, maxHp: ghp,
+    s.enemies.push({ id: gid, type: 'guard', level: glevel, camp: 0, home: { ...pos }, pos, knock: { x: 0, z: 0 }, facing: Math.PI, hp: ghp, maxHp: ghp,
       state: 'spawn', t: g.spawn, cd: 1.5, token: false, orbit: side, slow: 0 });
     ev.push({ type: 'spawn', id: gid });
   }
@@ -561,7 +561,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
   const crit = kind !== 'thorns' && r < m.crit;
-  damage = Math.round(damage * m.out * (crit ? m.critMult : 1));
+  damage = Math.round(damage * m.out * dealtBy(e.level, s.level) * (crit ? m.critMult : 1)); // (harder on lower-level mobs, softer on higher)
   if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   // Rage from what you deal, by how much of the enemy's health it took (Thunderclap and shrine lightning don't build it).
   if (kind !== 'clap' && kind !== 'spin' && kind !== 'zap') {
@@ -579,7 +579,8 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     s.kills++;
     s.killsBy[e.type] = (s.killsBy[e.type] ?? 0) + 1;
     if (s.buff) s.buff.kills--; // a shrine's buff wears off after so many kills
-    gainXp(s, Math.max(1, Math.round(XP[e.type] * xpScale(s.runLevel, s.level))), e.pos, ev);
+    const xp = Math.round(XP[e.type] * mobScale(e.level).xp * xpFor(e.level, s.level));
+    if (xp > 0) gainXp(s, Math.max(1, xp), e.pos, ev); // (grey mobs give none)
     // The quest: a collect quest's mobs each have a chance of giving one of its items; a Chieftain quest counts its kills,
     // then calls him up. With them all (or him dead), it's done.
     const q = questOf(s);
@@ -700,13 +701,13 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
   ev.push({ type: 'enemySwing', id: e.id });
   if (d.ranged) {
     // Shoot where you are now (it's up to you to block, parry or step aside).
-    fire(s, { kind: d.ranged.shot, mine: false, owner: e.id, from: e.pos, dir: norm(sub(p.pos, e.pos)), speed: d.ranged.speed, damage: d.damage * runScale(s.runLevel).damage }, ev);
+    fire(s, { kind: d.ranged.shot, mine: false, owner: e.id, from: e.pos, dir: norm(sub(p.pos, e.pos)), speed: d.ranged.speed, damage: d.damage * mobScale(e.level).damage * takenFrom(e.level, s.level) }, ev);
     return;
   }
   const to = sub(p.pos, e.pos), dist = len(to);
   if (dist > d.reach + PLAYER.radius || Math.abs(wrap(angleOf(to) - e.facing)) > d.arc / 2) return;
   if (p.action.kind === 'charge' || p.invuln > 0) return;
-  const m = mods(s), hit = d.damage * runScale(s.runLevel).damage;
+  const m = mods(s), hit = d.damage * mobScale(e.level).damage * takenFrom(e.level, s.level); // (harder from higher-level mobs)
   if (p.blocking || p.sincePress <= m.parryWindow) {
     // Blocks from any side, turning to face the hit; a press just before it lands parries.
     p.facing = angleOf(sub(e.pos, p.pos));
@@ -783,8 +784,8 @@ function updateCamps(s: State, ev: GameEvent[]) {
         let r: number; [r, s.seed] = rand(s.seed);
         const ring = type === 'chieftain' ? 0 : 2.4 + r * 1.2;
         const home = { x: def.x + Math.sin(a) * ring, z: def.z + Math.cos(a) * ring };
-        const d = ENEMIES[type], hp = Math.round(d.hp * runScale(s.runLevel).hp);
-        s.enemies.push({ id: s.nextId++, type, camp: c.id, home: { ...home }, pos: { ...home }, knock: { x: 0, z: 0 }, facing: r * 6.28,
+        const d = ENEMIES[type], level = campLevel(s.runLevel, def.tier, !!d.poise), hp = Math.round(d.hp * mobScale(level).hp);
+        s.enemies.push({ id: s.nextId++, type, level, camp: c.id, home: { ...home }, pos: { ...home }, knock: { x: 0, z: 0 }, facing: r * 6.28,
           hp, maxHp: hp, state: lying ? 'lying' : 'spawn', t: lying ? 0 : d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0 });
         if (!lying) ev.push({ type: 'spawn', id: s.nextId - 1 });
       });

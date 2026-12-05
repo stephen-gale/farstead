@@ -39,6 +39,7 @@ export type EnemyState = 'lying' | 'spawn' | 'idle' | 'home' | 'chase' | 'windup
 
 export interface Enemy {
   id: number; type: EnemyType; camp: number; home: Vec;
+  level: number; // its level (shown by its health bar, coloured by how it compares with yours)
   pos: Vec; knock: Vec; facing: number; hp: number; maxHp: number;
   state: EnemyState; t: number; cd: number; token: boolean;
   orbit: number; // which way it circles while waiting

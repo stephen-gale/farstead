@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, objective, step, threat } from './sim';
-import { QUEST, QUESTS, RUN, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
+import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
 import { dungeonAt, inCave, zone } from './world';
 import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
@@ -16,7 +16,7 @@ function arena(...placed: [EnemyType, number, number][]): State {
   s.shrines.forEach(sh => { sh.used = true; }); // no shrine buffs unless a test wants one
   for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
   s.player.pos = { ...O }; s.player.facing = Math.PI;
-  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }));
+  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, level: s.level, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }));
   return s;
 }
 
@@ -271,7 +271,7 @@ describe('a run', () => {
       if (r.events.some(e => e.type === 'questDone')) break;
     }
     const done = r.events.find(e => e.type === 'questDone');
-    expect(done && done.type === 'questDone' && done.xp).toBe(q.xp);
+    expect(done && done.type === 'questDone' && done.xp).toBe(Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), 1, true))); // (its level's XP, by how it compares with yours)
     expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest);
     expect(r.s.quests).toBe(1);
     expect(r.s.quest.id).not.toBe('ears'); // a different quest straight away
@@ -297,7 +297,7 @@ describe('a run', () => {
     r = run(t, secs(0.4), { strike: true });
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
     const done = r.events.find(e => e.type === 'questDone');
-    expect(done && done.type === 'questDone' && done.xp).toBe(q.xp);
+    expect(done && done.type === 'questDone' && done.xp).toBe(Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), 1, true))); // (its level's XP, by how it compares with yours)
     expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest); // the quest's reward, nothing of his own
     expect(r.s.boss).toBeNull();
     expect(r.s.phase).toBe('fight');
@@ -639,7 +639,7 @@ describe('caves', () => {
     s.player.pos = { x: camp.x, z: camp.z + 1.2 };
     s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
     const st = s.camps.find(c => c.id === camp.id)!; st.status = 'awake';
-    s.enemies = [{ id: 900, type: 'minion', camp: camp.id, home: { x: camp.x, z: camp.z }, pos: { x: camp.x, z: camp.z }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 40, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }];
+    s.enemies = [{ id: 900, type: 'minion', level: 1, camp: camp.id, home: { x: camp.x, z: camp.z }, pos: { x: camp.x, z: camp.z }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 40, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }];
     r = run(s, secs(0.5), { strike: true });
     if (r.s.boss !== null) break;
     }
@@ -688,17 +688,35 @@ describe('levelling pace', () => {
     expect(objective(r.s)).toEqual(r.s.enemies[0].pos); // a while without: it points to the goblin
   });
 
-  it('once you\'re the level for the next run level, kills on this one give a fifth of the XP', () => {
-    const at = (level: number, runLevel: number) => {
-      const s = newGame(1, 7, { level, xp: 0, runLevel }); s.shrines.forEach(sh => { sh.used = true; });
-      const p = s.player.pos; s.enemies = [{ id: 900, type: 'brute', camp: 0, home: { ...p }, pos: { x: p.x, z: p.z - 1.6 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 130, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }];
+  it('mob levels, as in WoW: the gap to yours colours its level and changes the fight both ways (and the XP)', () => {
+    expect(con(1, 11)).toBe('grey'); expect(con(2, 11)).toBe('green'); expect(con(8, 11)).toBe('green');
+    expect(con(9, 11)).toBe('white'); expect(con(13, 11)).toBe('white'); expect(con(14, 11)).toBe('red');
+    expect(con(20, 11)).toBe('red'); expect(con(21, 11)).toBe('skull');
+    expect(dealtBy(10, 10)).toBe(1); expect(takenFrom(10, 10)).toBe(1);
+    expect(dealtBy(5, 10)).toBeGreaterThan(1.7); expect(takenFrom(5, 10)).toBeLessThan(0.6); // green: easy
+    expect(dealtBy(15, 10)).toBeLessThan(0.6); expect(takenFrom(15, 10)).toBeGreaterThan(1.7); // red: hard
+    expect(dealtBy(25, 10)).toBe(MOB.dealt[0]); expect(takenFrom(25, 10)).toBe(MOB.taken[1]); // skull: no chance
+    const at = (level: number, mob: number) => {
+      const s = newGame(1, 7, { level, xp: 0, runLevel: 1 }); s.shrines.forEach(sh => { sh.used = true; });
+      const p = s.player.pos; s.enemies = [{ id: 900, type: 'brute', level: mob, camp: 0, home: { ...p }, pos: { x: p.x, z: p.z - 1.6 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 130, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }];
       return run(s, secs(0.5), { strike: true }).s.xpRun;
     };
-    expect(at(6, 1)).toBe(XP.brute);
-    expect(at(7, 1)).toBe(Math.round(XP.brute * RUN.outlevelled));
-    expect(at(7, 2)).toBe(Math.round(XP.brute * RUN.xp));
-    expect(at(30, 5)).toBe(Math.round(XP.brute * runScale(5).xp)); // the top run level is never outlevelled
+    expect(at(5, 5)).toBe(Math.round(XP.brute * mobScale(5).xp));
+    expect(at(5, 8)).toBeGreaterThan(at(5, 5)); // higher: more
+    expect(at(10, 5)).toBeLessThan(Math.round(XP.brute * mobScale(5).xp)); // lower: less
+    expect(at(15, 5)).toBe(0); // grey: none
   });
+
+  it('a fight is the same at the level meant for each run level, and lower runs fall fast', () => {
+    // Hits for a goblin of a camp's level at the start of a run level, by a character of `me` level (combo damage).
+    const hits = (me: number, run: number) => {
+      const s = newGame(1, 7, { level: me, xp: 0, runLevel: run }), lv = campLevel(run, 0);
+      return ENEMIES.goblin.hp * mobScale(lv).hp / (mods(s).out * dealtBy(lv, me) * 12);
+    };
+    for (const n of [1, 2, 3, 4, 5]) expect(hits(RUN.level(n), n)).toBeCloseTo(hits(1, 1), 0);
+    expect(hits(13, 1)).toBeLessThan(hits(1, 1) / 4); // two run levels down: a few hits at most
+  });
+
 });
 
 describe('run levels', () => {

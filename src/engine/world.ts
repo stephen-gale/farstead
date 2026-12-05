@@ -15,7 +15,7 @@ export const CELL = 4;
  *  out of sight. */
 export const SOUTH = 84;
 
-export interface CampDef { id: number; x: number; z: number; enemies: EnemyType[]; boss?: boolean; side?: boolean; cave?: boolean }
+export interface CampDef { id: number; x: number; z: number; enemies: EnemyType[]; tier: number; boss?: boolean; side?: boolean; cave?: boolean } // tier: 0 (near the start) to 3 (the toughest)
 
 /** A piece of scenery. `r` is its collision radius (0 = walk through). `kind` names a model in public/models/props. */
 export interface Prop { kind: string; x: number; z: number; rot: number; scale: number; r: number; sy?: number } // sy: squash the height (low walls)
@@ -79,7 +79,7 @@ const CRYPT_TIERS: EnemyType[][][] = [
 /** Lay out the cave from the zone's random stream: five rooms going north (the first and last empty, the middle
  *  three each holding a camp), each joined to the next by a winding tunnel, plus a side room off one of them with
  *  another camp. Torches along the walls. */
-function layCave(r: () => number, entrance: Vec, exit: Vec, kind: DungeonKind, cell0: { cx: number; cz: number }): { cave: Cave; camps: Omit<CampDef, 'id' | 'enemies'>[] } {
+function layCave(r: () => number, entrance: Vec, exit: Vec, kind: DungeonKind, cell0: { cx: number; cz: number }): { cave: Cave; camps: Omit<CampDef, 'id' | 'enemies' | 'tier'>[] } {
   const open = new Set<string>(), key = (cx: number, cz: number) => `${cx},${cz}`;
   const { cx: X0, cz: Z0 } = cell0;
   const rooms: Cave['rooms'] = [];
@@ -153,11 +153,11 @@ export function zone(seed: number): Zone {
   for (let k = 1; k < main.length - 1; k++) {
     const a = main[k], b = main[k + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
     const side = r() < 0.5 ? -1 : 1, off = 7 + r() * 3;
-    camps.push({ id: camps.length + 1, x: a.x + (-dz / l) * off * side, z: a.z + (dx / l) * off * side, enemies: fill(a.z) });
+    camps.push({ id: camps.length + 1, x: a.x + (-dz / l) * off * side, z: a.z + (dx / l) * off * side, enemies: fill(a.z), tier: tierAt(a.z) });
   }
   // The ruins at the end of the path, with a camp inside.
   const end = main[main.length - 1], ruins = { x: end.x, z: end.z, r: 17 };
-  camps.push({ id: camps.length + 1, x: end.x, z: end.z - 2, enemies: fill(end.z) });
+  camps.push({ id: camps.length + 1, x: end.x, z: end.z - 2, enemies: fill(end.z), tier: tierAt(end.z) });
   // Side trails: four branches off the path, east or west, each to a camp.
   const sides: Vec[][] = [];
   const picks = [1, 3, 5, 6].map(k => k + (r() < 0.5 ? 0 : 1)).filter((k, n, a) => a.indexOf(k) === n);
@@ -166,7 +166,7 @@ export function zone(seed: number): Zone {
     const len = 30 + r() * 15, bend = { x: from.x + dir * len * 0.5, z: from.z + (r() - 0.5) * 12 };
     const to = { x: Math.max(-lim, Math.min(lim, from.x + dir * len)), z: from.z + (r() - 0.5) * 16 };
     sides.push([from, bend, to]);
-    camps.push({ id: camps.length + 1, x: to.x, z: to.z, enemies: fill(to.z), side: true });
+    camps.push({ id: camps.length + 1, x: to.x, z: to.z, enemies: fill(to.z), tier: tierAt(to.z), side: true });
   }
   // Shrines: halfway along three legs of the path and one side trail, each a different kind.
   const kinds: ShrineKind[] = ['power', 'frenzy', 'warding', 'storm'];
@@ -192,7 +192,7 @@ export function zone(seed: number): Zone {
   for (const [d, list] of [[laid, MINE_TIERS], [crypt, CRYPT_TIERS]] as const) for (const c of d.camps) {
     const tier = Math.min(list.length - 1, tierAt(d.cave.entrance.z) + (c.z < d.cave.rooms[2].z * CELL ? 1 : 0));
     const t2 = list[tier];
-    camps.push({ id: camps.length + 1, ...c, enemies: [...t2[Math.floor(r() * t2.length)]] });
+    camps.push({ id: camps.length + 1, ...c, enemies: [...t2[Math.floor(r() * t2.length)]], tier });
   }
   const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 },
     paths: [main, ...sides, [ent.from, ent.mouth], [ext.from, ext.mouth], [cent.from, cent.mouth], [cext.from, cext.mouth]], camps, ruins, shrines,

@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, OVERPOWER, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
 import { dungeonAt, inCave, zone, type Cave } from '../engine/world';
-import { QUESTS } from '../engine/talents';
+import { QUESTS, con, type Con } from '../engine/talents';
+import { GAME_ICONS } from './gameIcons';
 import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State } from '../engine/types';
 import { buzz, sfx } from './audio';
@@ -28,7 +29,7 @@ function clipTime(t: number, windup: number, rest: number, from: number, impact:
 interface EnemyView {
   fig: Figure; type: EnemyType; shadow: THREE.Mesh;
   zone: THREE.Group; zoneFill: THREE.Mesh;
-  stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh;
+  stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh; lvl: THREE.Mesh; lvlKey: string;
   flashT: number; last: string; lastPos: THREE.Vector2; deadT: number; spawnT: number; lain: boolean; // lain: was lying on the crypt floor (so it gets up rather than climbing out)
 }
 
@@ -38,6 +39,8 @@ type LootColours = { beam: number; gem: number; head: number; trail: number };
  *  above which it may rise, and how many good checks in a row before it rises. */
 /** Where the guide arrow may sit: px in from the sides, below the top of the screen (the bars) and above its bottom
  *  (the buttons). */
+/** The size of a mob's level by its health bar (m). */
+const LEVEL_TAG = 0.75;
 const GUIDE = { side: 26, top: 150, bottom: 300 };
 const RES = { max: 1.75, min: 1, every: 1, slow: 50, fast: 58, calm: 4 };
 const LOOT_COLOURS: Record<Rarity, LootColours> = {
@@ -151,6 +154,8 @@ export class View {
     this.worldSeed = seed;
     // The guide arrow: a golden chevron at the edge of the screen, on the side where the target is.
     this.arrow = document.getElementById('guide')!;
+    // (level tags drawn before the game's font had loaded are redrawn once it has)
+    void document.fonts?.ready.then(() => { this.tags.clear(); for (const v of this.enemies.values()) v.lvlKey = ''; });
     this.fx = new Fx(this.scene, this.camera, popLayer);
     this.fx.warm(this.renderer);
     this.player = makeFigure('knight');
@@ -171,6 +176,31 @@ export class View {
     this.aura = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     this.aura.rotation.x = -Math.PI / 2; this.aura.visible = false;
     this.scene.add(this.aura);
+  }
+
+  private lvlGeo = new THREE.PlaneGeometry(LEVEL_TAG, LEVEL_TAG);
+  private tags = new Map<string, THREE.Texture>();
+  /** A mob's level as a little picture (made once per level and colour): the number in its colour with a dark edge, or
+   *  a red skull for one 10+ levels above you. */
+  private levelTag(level: number, c: Con) {
+    const key = `${level}|${c}`;
+    let tex = this.tags.get(key);
+    if (tex) return tex;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d')!;
+    const colour = { grey: '#9d9d9d', green: '#40c040', white: '#f2ead8', red: '#ff3a2a', skull: '#ff3a2a' }[c];
+    if (c === 'skull') {
+      g.translate(6, 6); g.scale(52 / 512, 52 / 512);
+      const path = new Path2D(GAME_ICONS.skull);
+      g.lineWidth = 60; g.strokeStyle = '#000'; g.stroke(path); g.fillStyle = colour; g.fill(path);
+    } else {
+      g.font = `700 ${level > 9 ? 40 : 46}px "Alegreya Sans", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 8; g.strokeStyle = '#000'; g.lineJoin = 'round'; g.strokeText(String(level), 32, 34);
+      g.fillStyle = colour; g.fillText(String(level), 32, 34);
+    }
+    tex = baked(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    this.tags.set(key, tex);
+    return tex;
   }
 
   /** Point the guide arrow at the objective, from the edge of the screen on its side (clear of the bars at the top and
@@ -297,7 +327,8 @@ export class View {
     stars.visible = false;
     fig.root.add(stars);
     stars.position.y = e.type === 'chieftain' ? 3.7 : e.type === 'brute' ? 2.4 : 1.9;
-    // A health bar, shown once it's been hit.
+    // A health bar, with its level to the left (coloured as WoW does by how it compares with yours; a skull for 10+
+    // above), shown while it's up.
     const bar = new THREE.Group();
     // Thin and dark-framed, in a deep red.
     const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.07), new THREE.MeshBasicMaterial({ color: 0x080506, depthTest: false }));
@@ -305,11 +336,13 @@ export class View {
     const barFill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0xb02a1c, depthTest: false }));
     barFill.position.set(-0.38, 0, 0.001);
     bg.renderOrder = 10; barFill.renderOrder = 11;
-    bar.add(bg, barFill);
+    const lvl = new THREE.Mesh(this.lvlGeo, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }));
+    lvl.position.set(-0.4 - LEVEL_TAG / 2, 0, 0.002); lvl.renderOrder = 12;
+    bar.add(bg, barFill, lvl);
     bar.position.y = stars.position.y + 0.25;
     bar.visible = false;
     fig.root.add(bar);
-    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false };
+    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false, lvl, lvlKey: '' };
     this.enemies.set(e.id, v);
     return v;
   }
@@ -364,8 +397,10 @@ export class View {
       v.fig.mixer.update(dt);
       v.flashT = Math.max(0, v.flashT - realDt);
       flash(v.fig, v.flashT > 0 ? 0.55 : e.state === 'staggered' ? 0.25 + Math.sin(this.time * 18) * 0.15 : 0, e.state === 'staggered' && v.flashT <= 0 ? 0xffd040 : 0xffffff);
-      v.bar.visible = e.hp < e.maxHp && e.state !== 'dead';
+      v.bar.visible = e.state !== 'dead' && e.state !== 'lying';
       v.barFill.scale.x = Math.max(0.001, e.hp / e.maxHp);
+      const c = con(e.level, cur.level), key = `${e.level}|${c}`;
+      if (key !== v.lvlKey) { v.lvlKey = key; (v.lvl.material as THREE.MeshBasicMaterial).map = this.levelTag(e.level, c); (v.lvl.material as THREE.MeshBasicMaterial).needsUpdate = true; }
       v.bar.quaternion.copy(this.camera.quaternion);
       v.bar.quaternion.premultiply(v.fig.root.quaternion.clone().invert());
     }

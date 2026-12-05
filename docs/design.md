@@ -52,7 +52,7 @@ is dark iron and stone with thin bronze edges and parchment text: no candy colou
 dark enamel discs in bronze-rimmed iron rings. Fonts (bundled): **Cinzel** for titles, banners and buttons (carved
 capitals), **Alegreya Sans** for everything else; damage numbers are smaller and crisper. Screens ease in (their
 parts rise one after another), banners ease in between two fine rules, and enemy health bars are thin. The home and
-end-of-run screens have an opaque backdrop. All in `src/ui/style.css` and the renderer setup in `src/ui/view.ts`.
+end-of-run screens have an opaque backdrop. Characters are less chunky than the packs: smaller heads, slimmer bodies. All in `src/ui/style.css` and the renderer setup in `src/ui/view.ts`.
 
 ## Feel
 - A swoosh trails every swing: a ribbon traced by the blade over the last 0.14 s, warm white with a faint ember-orange
@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Less chunky characters: the KayKit models' heads shrunk to 65% (the head bone, so they still animate) and bodies 6% slimmer, fitted to the same heights (`PROPORTIONS` in `src/ui/models.ts`); the goblin is left as it is. The paper doll shows the real knight model, animated. Run levels in Roman numerals ("Run II", "Run II unlocked"). The sword slice sound is gone, and recorded sounds now carry the hits, blocks, parries and thuds without synth layers drowning them. A much bigger level-up: a towering column of golden light, sparks spiralling up, three rings, a warm flash of light, a golden screen wash, a moment of slow motion, a big "Level N / Talent point gained" banner, and our own WoW-style fanfare (a boom, a swelling brass-and-choir chord, a rising run of bells, in reverb). |
 | 2026-12-05 | No helper text (no empty-inventory note, no run level requirements on the home screen). The rift bar just says "N camps remaining". |
 | 2026-12-05 | Rage builds faster and evenly: by how much of each enemy's health you take off (14 for a whole enemy, brutes and guards double), so a camp gives about one rage ability at any level. Items are picked up from 2.6 m (was 1.4). The Chieftain needs 6 camps (was 4) and rises with two bodyguards (240 health: more than a brute, well short of his 650). |
 | 2026-12-05 | Recorded sound: Kenney's CC0 Impact Sounds and RPG Audio (63 files in `public/sounds/`: sword hits, blocks, parry ring, thuds, body falls, footsteps, leather and coins), layered with the synthesised whooshes, rumbles and chimes, through a short reverb. Swooshes, thunder, magic, ambience and music still need another source. |

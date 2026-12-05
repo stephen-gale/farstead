@@ -14,12 +14,13 @@ import { BLOCK, ENEMY_NAMES, OVERPOWER, TICK, type EnemyType } from './engine/tu
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellTrash, worn } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
+import { Portrait } from './ui/portrait';
 import { formatTime, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { State } from './engine/types';
 import { buzz, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
 import { ABILITIES, DEFAULT_LAYOUT, ICONS, NAMES, SLOTS, STRIKE, type Ability } from './ui/layout';
-import { loadModels } from './ui/models';
+import { loadModels, type ModelKey } from './ui/models';
 import { View } from './ui/view';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -28,17 +29,12 @@ const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
+/** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
+const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
+
 /** Start run's icon: two crossed swords. */
 const SWORDS = `<svg class="swords" viewBox="-0.5 -0.5 25 25"><g transform="rotate(42 12 12)"><path d="M12 0.5l1.9 2.6V15h-3.8V3.1z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".6"/><rect x="11.2" y="16.9" width="1.6" height="4.2"/><circle cx="12" cy="22.2" r="1.4"/></g><g transform="rotate(-42 12 12)"><path d="M12 0.5l1.9 2.6V15h-3.8V3.1z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".6"/><rect x="11.2" y="16.9" width="1.6" height="4.2"/><circle cx="12" cy="22.2" r="1.4"/></g></svg>`;
 
-/** The paper doll's warrior: a chunky knight in silhouette, sword and shield. */
-const KNIGHT = `<svg class="knight" viewBox="0 0 100 150"><defs><linearGradient id="kn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4446"/><stop offset="1" stop-color="#1a1617"/></linearGradient></defs>
-  <g fill="url(#kn)" stroke="#8a6c3e" stroke-width="1.5" stroke-linejoin="round">
-  <path d="M50 8c-14 0-22 9-22 22v10h44V30c0-13-8-22-22-22z"/><path d="M30 40h40l4 8H26z"/>
-  <path d="M28 50h44l6 46H22z"/><path d="M22 54l-12 6 4 34 10-4zM78 54l12 6-4 34-10-4z"/>
-  <path d="M26 96h20l-2 46H28zM54 96h20l-2 46H56z"/><path d="M86 30l6-20 4 2-6 20 3 3-5 3-2-4z"/>
-  <path d="M4 66c0-6 6-10 12-10s12 4 12 10v18c0 10-6 16-12 18-6-2-12-8-12-18z"/></g>
-  <path d="M38 30h24v4H38z" fill="#120c18"/></svg>`;
 
 // Fill the buttons with their icons.
 function dressButtons() {
@@ -74,7 +70,7 @@ placeButtons();
 document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-declare global { interface Window { __game?: () => State; __set?: (fn: (s: State) => void) => void; __tp?: (x: number, z: number) => void; __zone?: () => unknown; __drop?: () => void } }
+declare global { interface Window { __game?: () => State; __set?: (fn: (s: State) => void) => void; __tp?: (x: number, z: number) => void; __zone?: () => unknown; __drop?: () => void; __doll?: (k: string) => void } }
 
 async function start() {
   overlay.classList.add('on');
@@ -92,11 +88,16 @@ async function start() {
   let cued = -1;
   let acc = 0, hitstop = 0, slowmo = 0, paused = true;
   view.reset(state);
-  if (location.hash.includes('autotest')) { window.__game = () => state; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed);
+  if (location.hash.includes('autotest')) { window.__game = () => state; (window as unknown as { __view: unknown }).__view = view; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed);
     // A green dropping 6 m ahead of the warrior, to see its flight.
+    window.__doll = (k: string) => { dollKey = k as ModelKey; characterScreen(); };
     window.__drop = () => { const p = state.player.pos, to = { x: p.x + 2, z: p.z - 3 }; state.loot.push({ id: 990, pos: to, item: { id: 990, slot: 'feet', name: 'Padded Boots of the Wolf', level: 3, stats: { agi: 1, spi: 1 } } }); prev = state; view.launch(990, p.x - 2, p.z - 7, to.x, to.z); }; }
 
-  const showBanner = (text: string) => { banner.textContent = text; banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show'); };
+  const showBanner = (text: string, sub = '') => {
+    banner.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`;
+    banner.classList.toggle('levelup', !!sub);
+    banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
+  };
 
   const pauseBtn = $('pause'), statsBtn = $('statsbtn');
   // Stats: a bar-chart button in the top right of the home screen.
@@ -104,7 +105,9 @@ async function start() {
   let runTime = 0;
   const profile = loadProfile();
   /** Show a screen in the overlay; `page` screens scroll from the top (Character, Talents). */
+  let portrait: Portrait | null = null; // the paper doll's 3D knight, while the Character screen is up
   const show = (html: string, page = false) => {
+    portrait?.dispose(); portrait = null;
     overlay.innerHTML = html; overlay.classList.add('on'); overlay.classList.toggle('page', page); overlay.scrollTop = 0;
     overlay.classList.remove('enter'); void overlay.offsetWidth; overlay.classList.add('enter'); // ease in
   };
@@ -116,7 +119,7 @@ async function start() {
     seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1; state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); runTime = 0; cued = -1;
     trackRunStart();
     overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false;
-    showBanner(state.runLevel > 1 ? `${ZONE.name} · Run level ${state.runLevel}` : ZONE.name);
+    showBanner(state.runLevel > 1 ? `${ZONE.name} · Run ${roman(state.runLevel)}` : ZONE.name);
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
@@ -135,7 +138,7 @@ async function start() {
     show(`<div class="home"><h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
-        <div><b>Run level ${rl}</b><small>${rl === 1 ? 'Normal' : `Enemies ×${(RUN.hp ** (rl - 1)).toFixed(1)} health, ×${(RUN.damage ** (rl - 1)).toFixed(1)} damage`}</small></div>
+        <div><b>Run ${roman(rl)}</b><small>${rl === 1 ? 'Normal' : `Enemies ×${(RUN.hp ** (rl - 1)).toFixed(1)} health, ×${(RUN.damage ** (rl - 1)).toFixed(1)} damage`}</small></div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
       <div class="row homerow"><button id="charbtn" class="alt half">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`);
     if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(); } });
@@ -151,6 +154,7 @@ async function start() {
   // the inventory as a grid of icons, each with a green up or red down arrow for a higher or lower item level than
   // what's worn. Tap an item to compare it and put it on; Sell trash gets rid of everything with a lower item level.
   let charFrom: 'home' | 'pause' = 'home';
+  let dollKey: ModelKey = 'knight'; // (autotest can show another model here, to check proportions)
   /** Gear changed mid-run: the run picks it up straight away. */
   const applyGear = (live = charFrom === 'pause') => {
     if (!live) return;
@@ -171,7 +175,7 @@ async function start() {
     const trash = profile.bag.filter(it => compare(profile, it) === 'down').length;
     show(`<h1>Character</h1>
       <div class="doll"><div class="col">${LEFT.map(slot).join('')}</div>
-        <div class="figure">${KNIGHT}<b>Level ${s.level}</b>${xpBar()}</div>
+        <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
         <div class="col">${RIGHT.map(slot).join('')}</div></div>
       <div class="statlist two"><span>Health</span><b>${m.maxHp}</b><span>Damage</span><b>+${Math.round((m.out - 1) * 100)}%</b>
         <span>Crit</span><b>${Math.round(m.crit * 100)}%</b>${(Object.keys(tot) as Stat[]).map(k => `<span>${STAT_NAMES[k]}</span><b>${tot[k]}</b>`).join('')}</div>
@@ -181,6 +185,7 @@ async function start() {
         : ''}
       <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true);
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemScreen(Number(el.dataset.item))));
+    portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey);
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornScreen(el.dataset.worn as GearSlot)));
     $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.sell(); characterScreen(); });
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
@@ -296,7 +301,7 @@ async function start() {
       endRun(true); const by = breakdown(state.killsBy);
       const opened = nextRun(profile), newly = !!opened && runOpen(opened.n, profile.level, profile.bestRun);
       show(`<h1>Run complete</h1><div class="statlist"><span>Time</span><b>${formatTime(runTime)}</b><span>Enemies defeated</span><b>${state.kills}</b><span>XP gained</span><b>${state.xpRun}</b></div>
-        ${by ? `<div class="statlist sub">${by}</div>` : ''}${haul()}${newly ? `<small class="hint gold">Run level ${opened!.n} is open</small>` : ''}<button id="go">Home</button>`);
+        ${by ? `<div class="statlist sub">${by}</div>` : ''}${haul()}${newly ? `<small class="hint gold">Run ${roman(opened!.n)} unlocked</small>` : ''}<button id="go">Home</button>`);
       document.body.classList.add('menu');
       $('go').addEventListener('click', title);
     }, 1800);
@@ -327,7 +332,11 @@ async function start() {
             if (e.type === 'die') died();
             if (e.type === 'hurt') { document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt'); }
             if (e.type === 'campCleared') showBanner('Camp cleared');
-            if (e.type === 'levelUp') { showBanner(`Level ${e.level}`); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
+            if (e.type === 'levelUp') {
+              // The ding: a big banner, a golden flash over the screen and a moment of slow motion.
+              showBanner(`Level ${e.level}`, 'Talent point gained');
+              document.body.classList.remove('ding'); void document.body.offsetWidth; document.body.classList.add('ding');
+              slowmo = Math.max(slowmo, 0.5); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
             if (e.type === 'noRage') { bClap.classList.remove('nope'); void bClap.offsetWidth; bClap.classList.add('nope'); }
             if (e.type === 'pickup') {

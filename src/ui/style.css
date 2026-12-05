@@ -224,7 +224,7 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 #overlay button.slot { width: 64px; height: 64px; }
 #overlay button.slot:disabled { opacity: 1; }
 .figure { display: grid; justify-items: center; gap: 6px; color: var(--gold); font-family: var(--title); }
-.figure .knight { width: 110px; height: 165px; filter: drop-shadow(0 6px 10px #000); }
+.figure .knight { width: 130px; height: 190px; filter: drop-shadow(0 6px 10px #000); }
 .figure .lvlbar { width: 120px !important; }
 /* Inventory: a grid of icons; a green ▲ or red ▼ for a higher or lower item level than what's worn. */
 .grid { display: grid; grid-template-columns: repeat(6, 52px); gap: 8px; justify-content: center; }
@@ -263,3 +263,13 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
   box-shadow: 0 0 0 1px #000, 0 0 0 4px #1a120a, 0 0 0 5px #8a6c3e, inset 0 1px 0 #ffffff30, inset 0 -14px 22px #0007, 0 8px 22px #000c; }
 .start .swords { width: 36px; height: 36px; fill: #fbe8b4; filter: drop-shadow(0 2px 1px #000a); }
 .homerow { margin-top: 30px; }
+
+/* The level-up: the banner bigger and brighter with a line under it, and a golden flash washing over the screen. */
+#banner.levelup { font-size: 40px; top: 24%; color: #ffe39a; text-shadow: 0 0 18px #ffb84088, 0 2px 4px #000, 0 0 30px #000; }
+#banner.levelup.show { animation: dingBanner 2.6s cubic-bezier(.2, .7, .3, 1) forwards; }
+#banner small { display: block; margin-top: 6px; font: 700 13px var(--body); letter-spacing: .2em; color: var(--text); text-transform: uppercase; }
+@keyframes dingBanner { 0% { opacity: 0; transform: scale(1.6); filter: brightness(3); } 10% { opacity: 1; transform: scale(1); filter: brightness(1.6); }
+  25% { filter: brightness(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse at 50% 45%, #ffd87055 0%, #ffb84022 40%, transparent 70%); animation: dingFlash 1.4s ease-out forwards; }
+@keyframes dingFlash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }

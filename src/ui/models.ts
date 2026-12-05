@@ -13,11 +13,17 @@ const HEIGHT: Partial<Record<ModelKey, number>> = { archer: 1.8, skelmage: 1.85,
 
 const loaded = new Map<ModelKey, GLTF>();
 
+/** Less chunky than the packs' own proportions: smaller heads, and bodies a little taller and slimmer. */
+export const PROPORTIONS = { head: 0.65, slim: 0.94 }; // (fitting the smaller head to the same height makes the body taller too)
+const CHARACTERS: ModelKey[] = ['knight', 'minion', 'brute', 'archer', 'skelmage']; // the KayKit ones (the goblin is already slender)
+
 export async function loadModels(base: string, onProgress?: (done: number, total: number) => void) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   let done = 0;
   await Promise.all(KEYS.map(async k => {
     const g = await loader.loadAsync(`${base}models/${k}.glb`);
+    // The head's size is ours to set (PROPORTIONS), so drop the clips' scale keys for the head bone.
+    for (const clip of g.animations) clip.tracks = clip.tracks.filter(tr => !/^head\.scale$/i.test(tr.name));
     loaded.set(k, g);
     onProgress?.(++done, KEYS.length);
   }));
@@ -49,13 +55,20 @@ export function makeFigure(key: ModelKey, height?: number): Figure {
     });
     m.material = Array.isArray(m.material) ? list : list[0];
   });
+  // Characters: a smaller head, a taller and slimmer body (PROPORTIONS).
+  const shape = CHARACTERS.includes(key);
+  if (shape) {
+    body.traverse(o => { if ((o as THREE.Bone).isBone && /^head$/i.test(o.name)) o.scale.multiplyScalar(PROPORTIONS.head); });
+    body.updateMatrixWorld(true);
+  }
   // Scale to height and stand on the floor (measured on this copy, the same way the healer game does).
   const want = height ?? HEIGHT[key];
   const root = new THREE.Group();
   if (want) {
-    const box = new THREE.Box3().setFromObject(body), tall = box.getSize(new THREE.Vector3()).y || 1;
-    body.scale.multiplyScalar(want / tall);
-    body.position.y = -box.min.y * want / tall;
+    const box = new THREE.Box3().setFromObject(body, true), tall = box.getSize(new THREE.Vector3()).y || 1;
+    const k = want / tall;
+    body.scale.set(body.scale.x * k * (shape ? PROPORTIONS.slim : 1), body.scale.y * k, body.scale.z * k * (shape ? PROPORTIONS.slim : 1));
+    body.position.y = -box.min.y * k;
   }
   root.add(body);
   const mixer = new THREE.AnimationMixer(body);

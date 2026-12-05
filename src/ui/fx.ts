@@ -64,6 +64,66 @@ export class Fx {
   }
 
   /** The level-up "ding": a golden pillar of light round the warrior, a burst ring and sparks drifting up. */
+  /** The level-up: a towering column of golden light bursting up from the ground, a second brighter core inside it,
+   *  sparks spiralling up round you, three shockwave rings, and a flash of warm light over everything near. */
+  levelUp(pos: THREE.Vector3) {
+    const column = (radius: number, height: number, life: number, colour: number, swirl: number) => {
+      const geo = new THREE.CylinderGeometry(radius, radius * 1.15, height, 40, 1, true);
+      geo.translate(0, height / 2, 0);
+      const mat = new THREE.ShaderMaterial({
+        uniforms: { t: { value: 0 }, c: { value: new THREE.Color(colour) } },
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: `uniform float t; uniform vec3 c; varying vec2 vUv; void main() {
+          float rise = smoothstep(0.0, 0.12, t);                         // shoots up fast
+          float fade = 1.0 - smoothstep(0.45, 1.0, t);
+          float bands = 0.6 + 0.4 * sin(vUv.x * ${swirl.toFixed(1)} + vUv.y * 8.0 - t * 26.0);
+          float a = pow(clamp(1.0 - vUv.y, 0.0, 1.0), 1.3) * step(vUv.y, rise) * fade * bands;
+          gl_FragColor = vec4(c * a * 1.6, a); }`,
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+      });
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(pos.x, 0, pos.z);
+      this.scene.add(m);
+      const start = performance.now();
+      const tick = () => {
+        const t = (performance.now() - start) / (life * 1000);
+        mat.uniforms.t.value = t;
+        m.rotation.y += 0.04;
+        m.scale.set(1 + t * 0.35, 1, 1 + t * 0.35);
+        if (t < 1) requestAnimationFrame(tick); else { this.scene.remove(m); geo.dispose(); mat.dispose(); }
+      };
+      requestAnimationFrame(tick);
+    };
+    column(1.3, 16, 2.2, 0xffc850, 30);
+    column(0.6, 18, 1.8, 0xfff4d0, 18);
+    // A flash of warm light round the warrior.
+    const light = new THREE.PointLight(0xffc860, 0, 14, 1.6);
+    light.position.set(pos.x, 2.2, pos.z);
+    this.scene.add(light);
+    const t0 = performance.now();
+    const glow = () => {
+      const t = (performance.now() - t0) / 1600;
+      light.intensity = 40 * Math.max(0, t < 0.08 ? t / 0.08 : 1 - (t - 0.08) / 0.92);
+      if (t < 1) requestAnimationFrame(glow); else this.scene.remove(light);
+    };
+    requestAnimationFrame(glow);
+    // Three shockwave rings, one after another.
+    this.ring(pos, 3.2, 0xffd060, 0.7, 0.35);
+    setTimeout(() => this.ring(pos, 2.4, 0xfff2b0, 0.6, 0.25), 120);
+    setTimeout(() => this.ring(pos, 4.2, 0xffb840, 0.9, 0.3), 260);
+    // Sparks spiralling up round you.
+    for (let k = 0; k < 60; k++) {
+      const m = new THREE.Mesh(this.sparkGeo, new THREE.MeshBasicMaterial({ color: k % 3 ? 0xffd870 : 0xfff6d8, transparent: true }));
+      const a = (k / 60) * Math.PI * 6, r = 0.7 + (k % 5) * 0.15;
+      m.position.set(pos.x + Math.sin(a) * r, 0.1 + (k / 60) * 1.2, pos.z + Math.cos(a) * r);
+      const v = new THREE.Vector3(Math.cos(a) * 1.6, 4 + (k % 7) * 0.7, -Math.sin(a) * 1.6);
+      m.lookAt(m.position.clone().add(v));
+      this.scene.add(m);
+      this.sparks.push({ mesh: m, vel: v, life: 1.2 + (k % 4) * 0.25, max: 2, float: true });
+    }
+    this.kick(0.6);
+  }
+
   ding(pos: THREE.Vector3, colour = 0xffd060) {
     const geo = new THREE.CylinderGeometry(1.1, 1.1, 7, 32, 1, true);
     geo.translate(0, 3.5, 0);

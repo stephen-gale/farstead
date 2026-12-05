@@ -466,7 +466,7 @@ export class View {
           break;
         case 'campCleared': sfx.clear(); this.cheer = true; break;
         case 'xp': this.fx.text(at(e.pos.x, e.pos.z, 0.6), `+${e.amount} XP`, 'xp'); break;
-        case 'levelUp': sfx.ding(); buzz([20, 40, 60]); this.fx.ding(at(p.pos.x, p.pos.z, 0)); this.cheer = true; break;
+        case 'levelUp': sfx.ding(); buzz([30, 40, 30, 40, 80]); this.fx.levelUp(at(p.pos.x, p.pos.z, 0)); this.cheer = true; break;
         case 'bossRises': sfx.bossRises(); buzz([80, 60, 120]); this.fx.kick(0.6); this.fx.ring(at(e.pos.x, e.pos.z), 3, 0x8a2aff, 1, 0.3); break;
         case 'bossDown': this.fx.kick(0.8); this.fx.ring(at(e.pos.x, e.pos.z), 3.5, 0xffd040, 0.9, 0.35); break;
         case 'die': sfx.die(); buzz([60, 40, 120]); break;

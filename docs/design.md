@@ -82,6 +82,8 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Screens only ease in when you arrive at them. Updating the same screen (picking or learning a talent, Sell trash, mute) changes in place without the whole screen animating; a picked talent's description slides in quickly (0.14 s). |
+| 2026-12-05 | Mute / unmute: a speaker button top left on the home screen and the pause menu; mutes all the game's sound and is remembered. |
 | 2026-12-05 | Overpower moves to the leftmost slot and Block to the one beside it: the end slot is easier to hit with a quick tap than one between two others. Run levels read "Run II / × 1.5 hp / × 1.4 dmg", centred. |
 | 2026-12-05 | Less chunky characters: the KayKit models' heads shrunk to 65% (the head bone, so they still animate) and bodies 6% slimmer, fitted to the same heights (`PROPORTIONS` in `src/ui/models.ts`); the goblin is left as it is. The paper doll shows the real knight model, animated. Run levels in Roman numerals ("Run II", "Run II unlocked"). The sword slice sound is gone, and recorded sounds now carry the hits, blocks, parries and thuds without synth layers drowning them. A much bigger level-up: a towering column of golden light, sparks spiralling up, three rings, a warm flash of light, a golden screen wash, a moment of slow motion, a big "Level N / Talent point gained" banner, and our own WoW-style fanfare (a boom, a swelling brass-and-choir chord, a rising run of bells, in reverb). |
 | 2026-12-05 | No helper text (no empty-inventory note, no run level requirements on the home screen). The rift bar just says "N camps remaining". |

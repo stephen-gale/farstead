@@ -17,7 +17,7 @@ import { itemIcon, slotIcon } from './ui/itemIcons';
 import { Portrait } from './ui/portrait';
 import { formatTime, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { State } from './engine/types';
-import { buzz, sfx, unlockAudio } from './ui/audio';
+import { buzz, isMuted, setMuted, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
 import { ABILITIES, DEFAULT_LAYOUT, ICONS, NAMES, SLOTS, STRIKE, type Ability } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
@@ -31,6 +31,11 @@ const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bS
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
+
+/** The sound toggle's icons: a speaker with waves, or crossed out. */
+const SPEAKER = (off: boolean) => `<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/>${off
+  ? '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
+  : '<path d="M15 8.5a5 5 0 010 7M17.8 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'}</svg>`;
 
 /** Start run's icon: two crossed swords. */
 const SWORDS = `<svg class="swords" viewBox="-0.5 -0.5 25 25"><g transform="rotate(42 12 12)"><path d="M12 0.5l1.9 2.6V15h-3.8V3.1z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".6"/><rect x="11.2" y="16.9" width="1.6" height="4.2"/><circle cx="12" cy="22.2" r="1.4"/></g><g transform="rotate(-42 12 12)"><path d="M12 0.5l1.9 2.6V15h-3.8V3.1z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".6"/><rect x="11.2" y="16.9" width="1.6" height="4.2"/><circle cx="12" cy="22.2" r="1.4"/></g></svg>`;
@@ -105,11 +110,18 @@ async function start() {
   let runTime = 0;
   const profile = loadProfile();
   /** Show a screen in the overlay; `page` screens scroll from the top (Character, Talents). */
+  /** Mute or unmute, swapping just the button's icon. */
+  const toggleMute = () => { setMuted(!isMuted()); const b = $('mute'); b.innerHTML = SPEAKER(isMuted()); b.setAttribute('aria-label', isMuted() ? 'Unmute' : 'Mute'); };
   let portrait: Portrait | null = null; // the paper doll's 3D knight, while the Character screen is up
-  const show = (html: string, page = false) => {
+  /** `refresh`: the same screen updated (a talent picked, an item equipped): no entrance animation, and it stays
+   *  scrolled where it was. */
+  const show = (html: string, page = false, refresh = false) => {
     portrait?.dispose(); portrait = null;
-    overlay.innerHTML = html; overlay.classList.add('on'); overlay.classList.toggle('page', page); overlay.scrollTop = 0;
-    overlay.classList.remove('enter'); void overlay.offsetWidth; overlay.classList.add('enter'); // ease in
+    const scroll = overlay.scrollTop;
+    overlay.innerHTML = html; overlay.classList.add('on'); overlay.classList.toggle('page', page);
+    overlay.scrollTop = refresh ? scroll : 0;
+    overlay.classList.remove('enter');
+    if (!refresh) { void overlay.offsetWidth; overlay.classList.add('enter'); } // ease in
   };
   const startRun = () => {
     unlockAudio();
@@ -135,7 +147,7 @@ async function start() {
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level, profile.bestRun);
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
-    show(`<div class="home"><h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b>${rl === 1 ? '<small>Normal</small>' : `<small>× ${+(RUN.hp ** (rl - 1)).toFixed(1)} hp</small><small>× ${+(RUN.damage ** (rl - 1)).toFixed(1)} dmg</small>`}</div>
@@ -146,6 +158,7 @@ async function start() {
     $('charbtn').addEventListener('click', () => characterScreen());
     $('talbtn').addEventListener('click', () => talentScreen());
     document.body.classList.add('menu');
+    $('mute').addEventListener('click', toggleMute);
     $('go').addEventListener('click', startRun);
     statsBtn.classList.remove('hidden');
   };
@@ -165,7 +178,7 @@ async function start() {
     prev = state;
   };
   const LEFT: GearSlot[] = ['head', 'chest', 'hands'], RIGHT: GearSlot[] = ['legs', 'feet', 'weapon'];
-  const characterScreen = (from: 'home' | 'pause' = charFrom) => {
+  const characterScreen = (from: 'home' | 'pause' = charFrom, refresh = false) => {
     charFrom = from;
     statsBtn.classList.add('hidden');
     const tot: Record<Stat, number> = { str: 0, sta: 0, agi: 0, spi: 0 };
@@ -183,11 +196,11 @@ async function start() {
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
         : ''}
-      <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true);
+      <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true, refresh);
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemScreen(Number(el.dataset.item))));
     portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey);
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornScreen(el.dataset.worn as GearSlot)));
-    $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.sell(); characterScreen(); });
+    $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.sell(); characterScreen(charFrom, true); });
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
   const itemCard = (it: Item) => `<div class="itemcard">${itemIcon(it, 56)}<div>${green(it)}<span>${SLOT_NAMES[it.slot]} · item level ${it.level}</span><span>${statLine(it)}</span></div></div>`;
@@ -222,7 +235,7 @@ async function start() {
     state.player.hp = Math.min(max, Math.max(1, state.player.hp + max - state.player.maxHp)); state.player.maxHp = max;
     prev = state;
   };
-  const talentScreen = (from: 'home' | 'pause' = 'home') => {
+  const talentScreen = (from: 'home' | 'pause' = 'home', refresh = false) => {
     inRun = from === 'pause';
     statsBtn.classList.add('hidden');
     const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = talent(picked)!;
@@ -234,15 +247,15 @@ async function start() {
         const r = t[x.id] ?? 0;
         return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id) ? ' can' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 52)}<i>${r}/${x.max}</i></button>`;
       }).join('')}</div>`).join('')}</div>
-      <div class="talinfo"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}${tierOpen(t, d.tier) ? '' : ` · needs ${d.tier * 3} points above`}</small></div>
+      <div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}${tierOpen(t, d.tier) ? '' : ` · needs ${d.tier * 3} points above`}</small></div>
       <button id="learn" ${canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
-      <div class="row"><button id="reset" class="alt half" ${spent(t) ? '' : 'disabled'}>Reset</button><button id="back" class="alt half">Back</button></div>`, true);
-    overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(from); }));
+      <div class="row"><button id="reset" class="alt half" ${spent(t) ? '' : 'disabled'}>Reset</button><button id="back" class="alt half">Back</button></div>`, true, refresh);
+    overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(from, true); }));
     $('learn').addEventListener('click', () => {
       if (!canLearn(profile.talents, profile.level, picked)) return;
-      profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.learn(); talentScreen(from);
+      profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.learn(); talentScreen(from, true);
     });
-    $('reset').addEventListener('click', () => { profile.talents = {}; saveProfile(profile); applyTalents(); talentScreen(from); });
+    $('reset').addEventListener('click', () => { profile.talents = {}; saveProfile(profile); applyTalents(); talentScreen(from, true); });
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
   /** Kills by enemy type, in the game's order, leaving out types with none. */
@@ -264,10 +277,11 @@ async function start() {
   });
   function pauseMenu() {
     const free = pointsAt(profile.level) - spent(profile.talents);
-    show(`<h1>Paused</h1><button id="resume">Resume</button>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><h1>Paused</h1><button id="resume">Resume</button>
       <button id="charbtn" class="alt">Character</button>
       <button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>
       <button id="quit" class="alt">Quit run</button>`);
+    $('mute').addEventListener('click', toggleMute);
     $('charbtn').addEventListener('click', () => characterScreen('pause'));
     $('talbtn').addEventListener('click', () => talentScreen('pause'));
     $('resume').addEventListener('click', () => { overlay.classList.remove('on', 'page'); inRun = false; charFrom = 'home'; paused = false; last = performance.now(); });

@@ -273,3 +273,13 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;
   background: radial-gradient(ellipse at 50% 45%, #ffd87055 0%, #ffb84022 40%, transparent 70%); animation: dingFlash 1.4s ease-out forwards; }
 @keyframes dingFlash { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Mute / unmute: a speaker button in the top-left corner of the home screen and the pause menu (Stats or Pause sit
+   top right). */
+#overlay button.corner { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 12px; min-width: 0; min-height: 0; width: 46px; height: 46px;
+  padding: 0; display: grid; place-items: center; border-radius: 4px; color: var(--text); background: var(--panel); border: 1px solid var(--bronze); }
+#overlay button.corner svg { width: 26px; height: 26px; fill: currentColor; }
+#overlay.enter > button.corner { animation: none; }
+/* Picking a talent: only its description changes, sliding in quickly. */
+.talinfo.swap > * { animation: swap .14s ease-out both; }
+@keyframes swap { from { opacity: 0; transform: translateX(-8px); } }

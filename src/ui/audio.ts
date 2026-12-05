@@ -5,6 +5,16 @@ let ctx: AudioContext | null = null;
 let master: GainNode;
 let reverb: GainNode; // send to the reverb
 let noise: AudioBuffer;
+const VOLUME = 0.6;
+
+/** Mute: all the game's sound off (remembered between visits). */
+let muted = (() => { try { return localStorage.getItem('warrior-muted') === '1'; } catch { return false; } })();
+export const isMuted = () => muted;
+export function setMuted(on: boolean) {
+  muted = on;
+  try { localStorage.setItem('warrior-muted', on ? '1' : '0'); } catch { /* storage unavailable */ }
+  if (ctx) master.gain.setTargetAtTime(on ? 0 : VOLUME, ctx.currentTime, 0.02);
+}
 
 /** Each sound and its recorded variations (one is picked at random each time). */
 const SAMPLES: Record<string, string[]> = {
@@ -58,7 +68,7 @@ export function unlockAudio() {
   if (ctx) { if (ctx.state === 'suspended') void ctx.resume(); return; }
   ctx = new AudioContext();
   master = ctx.createGain();
-  master.gain.value = 0.6;
+  master.gain.value = muted ? 0 : VOLUME;
   const comp = ctx.createDynamicsCompressor();
   master.connect(comp).connect(ctx.destination);
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);

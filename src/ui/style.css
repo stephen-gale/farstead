@@ -79,6 +79,7 @@ button { font-family: var(--body); }
 .btn span { font: 700 10px var(--title); letter-spacing: .06em; text-shadow: 0 1px 2px #000; }
 .btn.down { filter: brightness(1.25); }
 .strike { width: 104px; height: 104px; background: radial-gradient(circle at 50% 30%, #8e2a1e, #3c0e0a 75%); }
+.strike svg { width: 80%; height: 80%; } /* the broadsword is a thin diagonal, so it needs more of the big button to read */
 .block { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
 .charge { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #8a6a32, #2e200c 75%); overflow: hidden; }
 .op { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #3a3438, #141114 75%); color: #8a8070; }

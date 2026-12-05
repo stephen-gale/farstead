@@ -421,11 +421,13 @@ describe('gear', () => {
     }
   });
 
-  it('blues: named (no suffix), one per slot, more points than a green of the same level', () => {
+  it('blues: six per run level, one per slot, every name different (no suffixes), more points than a green', () => {
+    const all = Object.values(BLUES).flatMap(r => Object.values(r).map(b => b.name));
+    expect(all).toHaveLength(30); expect(new Set(all).size).toBe(30);
     let seed = 9; const names = new Set<string>();
     for (let k = 0; k < 120; k++) {
       let b, g; [b, seed] = rollItem(seed, 2, k, 'blue'); const s2 = seed; [g] = rollItem(s2, 2, k);
-      expect(b.rarity).toBe('blue'); expect(b.name).not.toMatch(/ of /); expect(b.name).toBe(BLUES[b.slot].name);
+      expect(b.rarity).toBe('blue'); expect(b.name).not.toMatch(/ of /); expect(b.name).toBe(BLUES[2][b.slot].name);
       names.add(b.name);
       const pts = (it: typeof b) => Object.values(it.stats).reduce((a, x) => a + x, 0);
       if (g.slot === b.slot && g.level === b.level) expect(pts(b)).toBeGreaterThan(pts(g));

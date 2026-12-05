@@ -31,15 +31,51 @@ export interface Item { id: number; slot: GearSlot; name: string; level: number;
 /** Rarity colours, WoW-style: green uncommon, blue rare. */
 export const RARITY_COLOUR: Record<Rarity, number> = { green: 0x1eff00, blue: 0x2a8cff };
 
-/** The blues: one named piece per slot, from the Gloomwood. Each has its own stats (weights for how its points are
- *  split) and more points than a green of the same level. */
-export const BLUES: Record<GearSlot, { name: string; stats: Partial<Record<Stat, number>> }> = {
-  weapon: { name: 'Gloomreaver', stats: { str: 3, agi: 2 } },
-  head: { name: 'Thornwarden Helm', stats: { sta: 2, str: 1, spi: 1 } },
-  chest: { name: 'Oakheart Cuirass', stats: { sta: 3, str: 2 } },
-  hands: { name: 'Ironbark Grips', stats: { str: 2, agi: 2 } },
-  legs: { name: 'Rootbound Greaves', stats: { sta: 2, agi: 1, spi: 1 } },
-  feet: { name: 'Mossrunner Boots', stats: { agi: 2, spi: 1, sta: 1 } },
+/** The blues: six named pieces per run level (one per slot), each with its own stats (weights for how its points are
+ *  split) and more points than a green of the same level. Run I is the Gloomwood's edge, II its graves, III the old
+ *  ruins, IV the storm, V the warlords. */
+type Blue = { name: string; stats: Partial<Record<Stat, number>> };
+export const BLUES: Record<number, Record<GearSlot, Blue>> = {
+  1: {
+    weapon: { name: 'Gloomreaver', stats: { str: 3, agi: 2 } },
+    head: { name: 'Thornwarden Helm', stats: { sta: 2, str: 1, spi: 1 } },
+    chest: { name: 'Oakheart Cuirass', stats: { sta: 3, str: 2 } },
+    hands: { name: 'Ironbark Grips', stats: { str: 2, agi: 2 } },
+    legs: { name: 'Rootbound Greaves', stats: { sta: 2, agi: 1, spi: 1 } },
+    feet: { name: 'Mossrunner Boots', stats: { agi: 2, spi: 1, sta: 1 } },
+  },
+  2: {
+    weapon: { name: 'Bonesplitter', stats: { str: 3, sta: 1, agi: 1 } },
+    head: { name: 'Gravewatch Helm', stats: { sta: 2, spi: 2 } },
+    chest: { name: 'Ribcage Hauberk', stats: { sta: 3, agi: 1 } },
+    hands: { name: 'Marrowgrip Gauntlets', stats: { str: 3, spi: 1 } },
+    legs: { name: 'Cairnstride Legguards', stats: { sta: 2, str: 2 } },
+    feet: { name: 'Ashwalk Boots', stats: { agi: 3, sta: 1 } },
+  },
+  3: {
+    weapon: { name: 'Ruinbringer', stats: { str: 4, agi: 1 } },
+    head: { name: 'Crownless Visor', stats: { str: 2, agi: 2, sta: 1 } },
+    chest: { name: 'Stonevein Breastplate', stats: { sta: 3, spi: 1, str: 1 } },
+    hands: { name: 'Rubblefist Gauntlets', stats: { str: 2, sta: 2 } },
+    legs: { name: 'Pillarstand Legplates', stats: { sta: 3, str: 1 } },
+    feet: { name: 'Duskmarch Sabatons', stats: { agi: 2, sta: 2 } },
+  },
+  4: {
+    weapon: { name: 'Stormcleaver', stats: { str: 3, agi: 3 } },
+    head: { name: 'Thundercrest Helm', stats: { sta: 2, str: 2 } },
+    chest: { name: 'Galeforged Plate', stats: { sta: 3, agi: 2 } },
+    hands: { name: 'Squallgrip Gauntlets', stats: { agi: 3, str: 1 } },
+    legs: { name: 'Tempest Greaves', stats: { sta: 2, spi: 2 } },
+    feet: { name: 'Skyfall Sabatons', stats: { agi: 2, str: 1, sta: 1 } },
+  },
+  5: {
+    weapon: { name: 'Warlord\'s Edge', stats: { str: 4, agi: 2 } },
+    head: { name: 'Dread Helm', stats: { sta: 3, str: 2 } },
+    chest: { name: 'Bloodoath Carapace', stats: { sta: 3, str: 2, spi: 1 } },
+    hands: { name: 'Ironclaw Fists', stats: { str: 3, agi: 2 } },
+    legs: { name: 'Kingslayer Legplates', stats: { sta: 3, agi: 2 } },
+    feet: { name: 'Ironwake Treads', stats: { agi: 2, sta: 2, spi: 1 } },
+  },
 };
 
 /** The suffixes, and the stats they split their points between. */
@@ -73,7 +109,7 @@ export function rollItem(seed: number, run: number, id: number, rarity: Rarity =
   const lvl = Math.min(30, 1 + 6 * (run - 1) + Math.floor(r() * 6));
   if (rarity === 'blue') {
     // A blue: its own name and stat mix, half as many points again as a green.
-    const b = BLUES[slot], total = Object.values(b.stats).reduce((a, x) => a + x, 0);
+    const b = BLUES[Math.min(5, Math.max(1, run))][slot], total = Object.values(b.stats).reduce((a, x) => a + x, 0);
     const points = Math.round(LOOT.budget(lvl) * (slot === 'weapon' ? LOOT.weapon : 1) * LOOT.blue);
     const stats: Partial<Record<Stat, number>> = {};
     for (const [k, w] of Object.entries(b.stats) as [Stat, number][]) stats[k] = Math.max(1, Math.round(points * w / total));

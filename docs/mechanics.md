@@ -172,19 +172,44 @@ the Chipped Sword, Soldier's Longsword and Runed Broadsword.
 | of the Wolf | Agility, Spirit |
 
 ## Blues
-The Chieftain's one item is a **blue** (rare) **10%** of the time instead of a green. There's one blue per slot, each
-with its own name and stats; its item level follows the run level like a green's, and it has **1.5×** a green's stat
+The Chieftain's one item is a **blue** (rare) **10%** of the time instead of a green. There are six blues per run level,
+one per slot, each with its own name and stats; which six depends on the run level, and the item level follows it
+like a green's, and it has **1.5×** a green's stat
 points (weapons ×1.6 on top), split by the weights below. Blues show in blue (names, icon frames, beam, sky trail)
 and Sell trash never sells them.
 
-| Blue | Slot | Stats (weights) |
-|---|---|---|
-| Gloomreaver | Weapon | Strength 3, Agility 2 |
-| Thornwarden Helm | Head | Stamina 2, Strength 1, Spirit 1 |
-| Oakheart Cuirass | Chest | Stamina 3, Strength 2 |
-| Ironbark Grips | Hands | Strength 2, Agility 2 |
-| Rootbound Greaves | Legs | Stamina 2, Agility 1, Spirit 1 |
-| Mossrunner Boots | Feet | Agility 2, Spirit 1, Stamina 1 |
+| Blue | Run | Slot | Stats (weights) |
+|---|---|---|---|
+| Gloomreaver | I | Weapon | Strength 3, Agility 2 |
+| Thornwarden Helm | I | Head | Stamina 2, Strength 1, Spirit 1 |
+| Oakheart Cuirass | I | Chest | Stamina 3, Strength 2 |
+| Ironbark Grips | I | Hands | Strength 2, Agility 2 |
+| Rootbound Greaves | I | Legs | Stamina 2, Agility 1, Spirit 1 |
+| Mossrunner Boots | I | Feet | Agility 2, Spirit 1, Stamina 1 |
+| Bonesplitter | II | Weapon | Strength 3, Stamina 1, Agility 1 |
+| Gravewatch Helm | II | Head | Stamina 2, Spirit 2 |
+| Ribcage Hauberk | II | Chest | Stamina 3, Agility 1 |
+| Marrowgrip Gauntlets | II | Hands | Strength 3, Spirit 1 |
+| Cairnstride Legguards | II | Legs | Stamina 2, Strength 2 |
+| Ashwalk Boots | II | Feet | Agility 3, Stamina 1 |
+| Ruinbringer | III | Weapon | Strength 4, Agility 1 |
+| Crownless Visor | III | Head | Strength 2, Agility 2, Stamina 1 |
+| Stonevein Breastplate | III | Chest | Stamina 3, Spirit 1, Strength 1 |
+| Rubblefist Gauntlets | III | Hands | Strength 2, Stamina 2 |
+| Pillarstand Legplates | III | Legs | Stamina 3, Strength 1 |
+| Duskmarch Sabatons | III | Feet | Agility 2, Stamina 2 |
+| Stormcleaver | IV | Weapon | Strength 3, Agility 3 |
+| Thundercrest Helm | IV | Head | Stamina 2, Strength 2 |
+| Galeforged Plate | IV | Chest | Stamina 3, Agility 2 |
+| Squallgrip Gauntlets | IV | Hands | Agility 3, Strength 1 |
+| Tempest Greaves | IV | Legs | Stamina 2, Spirit 2 |
+| Skyfall Sabatons | IV | Feet | Agility 2, Strength 1, Stamina 1 |
+| Warlord's Edge | V | Weapon | Strength 4, Agility 2 |
+| Dread Helm | V | Head | Stamina 3, Strength 2 |
+| Bloodoath Carapace | V | Chest | Stamina 3, Strength 2, Spirit 1 |
+| Ironclaw Fists | V | Hands | Strength 3, Agility 2 |
+| Kingslayer Legplates | V | Legs | Stamina 3, Agility 2 |
+| Ironwake Treads | V | Feet | Agility 2, Stamina 2, Spirit 1 |
 
 ## Shrines
 | Shrine | Buff for 15 kills |

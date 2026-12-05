@@ -23,7 +23,9 @@ describe('docs/mechanics.md', () => {
   });
 
   it('lists every blue with its slot', () => {
-    for (const [slot, b] of Object.entries(BLUES)) expect(row(b.name)?.[1], b.name).toBe(SLOT_NAMES[slot as GearSlot]);
+    for (const [run, set] of Object.entries(BLUES)) for (const [slot, b] of Object.entries(set)) {
+      expect(row(b.name)?.slice(1, 3), b.name).toEqual([['', 'I', 'II', 'III', 'IV', 'V'][Number(run)], SLOT_NAMES[slot as GearSlot]]);
+    }
   });
 
   it('lists every enemy with its health, hit, wind-up and XP', () => {

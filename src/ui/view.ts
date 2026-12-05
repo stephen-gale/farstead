@@ -67,7 +67,8 @@ export class View {
     return new THREE.CanvasTexture(c);
   })();
   private shrineViews = new Map<number, { g: THREE.Group; gem: THREE.Mesh; glow: THREE.Mesh; light: THREE.Mesh }>();
-  private aura: THREE.Mesh; // the shrine buff, round the warrior's feet
+  private aura: THREE.Mesh;
+  private lastStep: { x: number; z: number; walked: number } | null = null; // the shrine buff, round the warrior's feet
   private shots = new Map<number, THREE.Object3D>();
   private bang: THREE.Sprite;
   private trail: SwordTrail;
@@ -246,6 +247,15 @@ export class View {
     this.player.root.position.set(px, 0, pz);
     this.player.root.rotation.y = lerpAngle(p0.facing, p1.facing, alpha);
     this.playerShadow.position.set(px, 0.015, pz);
+    // Footsteps: one every 1.4 m walked (not while charging).
+    if (this.lastStep) {
+      const d = Math.hypot(px - this.lastStep.x, pz - this.lastStep.z);
+      if (d > 3) this.lastStep = { x: px, z: pz, walked: 0 }; // a teleport or a new run
+      else if (p1.action.kind !== 'charge') {
+        this.lastStep.walked += d; this.lastStep.x = px; this.lastStep.z = pz;
+        if (this.lastStep.walked > 1.4) { this.lastStep.walked = 0; sfx.step(); }
+      } else { this.lastStep.x = px; this.lastStep.z = pz; }
+    } else this.lastStep = { x: px, z: pz, walked: 0 };
     this.animatePlayer(cur);
     this.player.mixer.update(dt);
     // The swoosh follows the blade from just before the hit through the follow-through (the Warrior's sword only).

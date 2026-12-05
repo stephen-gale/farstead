@@ -2,11 +2,11 @@
 // The page itself is fetched fresh from the network whenever there is one (the cached copy is only for offline), so
 // a new version shows on the next launch. Scripts (hashed names), models and icons are served from the cache.
 // Bump VERSION when files in public/ are added or removed.
-const VERSION = 'warrior-v14';
+const VERSION = 'warrior-v15';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
-  'models/knight.glb', 'models/mage.glb', 'models/goblin.glb', 'models/minion.glb', 'models/brute.glb', 'models/archer.glb', 'models/skelmage.glb',
+  'models/knight.glb', 'models/goblin.glb', 'models/minion.glb', 'models/brute.glb', 'models/archer.glb', 'models/skelmage.glb',
   'models/blade.glb', 'models/axe.glb', 'models/crossbow.glb', 'models/staff.glb', 'models/arrow.glb',
 ];
 

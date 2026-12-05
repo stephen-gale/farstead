@@ -53,6 +53,8 @@ function dressButtons() {
   }
 }
 dressButtons();
+// Sound starts on the first touch anywhere (browsers need one), so the menus have sound too.
+addEventListener('pointerdown', () => unlockAudio(), { once: true, capture: true });
 let blockLabel = $('blocklabel');
 const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`; el.style.bottom = `${y}px`; };
 const layout = DEFAULT_LAYOUT;
@@ -182,7 +184,7 @@ async function start() {
       <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true);
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemScreen(Number(el.dataset.item))));
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornScreen(el.dataset.worn as GearSlot)));
-    $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.pickup(); characterScreen(); });
+    $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.sell(); characterScreen(); });
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
   const itemCard = (it: Item) => `<div class="itemcard">${itemIcon(it, 56)}<div>${green(it)}<span>${SLOT_NAMES[it.slot]} · item level ${it.level}</span><span>${statLine(it)}</span></div></div>`;
@@ -200,7 +202,7 @@ async function start() {
       .map(([k, d]) => `<span class="${d > 0 ? 'plus' : 'minus'}">${d > 0 ? '+' : ''}${d} ${STAT_NAMES[k]}</span>`).join('');
     show(`${itemCard(it)}${cur ? `<small class="hint">Instead of</small>${itemCard(cur)}` : ''}${diff ? `<div class="diff">${diff}</div>` : ''}
       <button id="equip">Equip</button><div class="row"><button id="discard" class="alt half">Discard</button><button id="back" class="alt half">Back</button></div>`);
-    $('equip').addEventListener('click', () => { equip(profile, id); applyGear(); sfx.pickup(); characterScreen(); });
+    $('equip').addEventListener('click', () => { equip(profile, id); applyGear(); sfx.equip(); characterScreen(); });
     $('discard').addEventListener('click', () => { discard(profile, id); characterScreen(); });
     $('back').addEventListener('click', () => characterScreen());
   };
@@ -235,7 +237,7 @@ async function start() {
     overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(from); }));
     $('learn').addEventListener('click', () => {
       if (!canLearn(profile.talents, profile.level, picked)) return;
-      profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.pick(); talentScreen(from);
+      profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.learn(); talentScreen(from);
     });
     $('reset').addEventListener('click', () => { profile.talents = {}; saveProfile(profile); applyTalents(); talentScreen(from); });
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));

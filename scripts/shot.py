@@ -16,6 +16,8 @@ with sync_playwright() as p:
     b = p.chromium.launch(executable_path=chrome, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     ctx = b.new_context(viewport={'width': 393, 'height': 744}, device_scale_factor=2, has_touch=True)
     pg = ctx.new_page()
+    sounds = []
+    pg.on('response', lambda r: sounds.append(r.status) if '/sounds/' in r.url else None)
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
@@ -87,6 +89,7 @@ with sync_playwright() as p:
     pg.click('#back'); pg.wait_for_timeout(100)
     pg.click('#resume'); pg.wait_for_timeout(300)
     if not installable: errors.append('not installable')
+    print('sounds loaded:', sum(1 for s in sounds if s == 200), 'of', len(sounds))
     print('page errors:', errors or 'none')
     b.close()
 srv.shutdown()

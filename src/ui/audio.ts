@@ -1,7 +1,59 @@
-// Synthesised sound effects (Web Audio), so there's nothing to download. Starts on the first touch.
+// Sound: recorded effects from Kenney's CC0 Impact Sounds and RPG Audio packs (public/sounds/: hits, blocks,
+// parries, thuds, footsteps, leather and coins), layered with synthesised whooshes, rumbles and chimes (Web Audio)
+// for what the packs don't have. A short reverb gives the hits some space. Starts on the first touch.
 let ctx: AudioContext | null = null;
 let master: GainNode;
+let reverb: GainNode; // send to the reverb
 let noise: AudioBuffer;
+
+/** Each sound and its recorded variations (one is picked at random each time). */
+const SAMPLES: Record<string, string[]> = {
+  slice: ['knife_slice', 'knife_slice_2'],
+  punch: [0, 1, 2, 3, 4].map(k => `impact_punch_medium_00${k}`),
+  punchHeavy: [0, 1, 2, 3, 4].map(k => `impact_punch_heavy_00${k}`),
+  plate: [0, 1, 2, 3, 4].map(k => `impact_plate_medium_00${k}`),
+  plateHeavy: [0, 1, 2].map(k => `impact_plate_heavy_00${k}`),
+  metal: [0, 1, 2, 3, 4].map(k => `impact_metal_medium_00${k}`),
+  metalHeavy: [0, 1, 2].map(k => `impact_metal_heavy_00${k}`),
+  bell: [0, 1, 2].map(k => `impact_bell_heavy_00${k}`),
+  body: [0, 1, 2, 3, 4].map(k => `impact_soft_heavy_00${k}`),
+  stone: [0, 1, 2, 3, 4].map(k => `impact_mining_00${k}`),
+  wood: [0, 1, 2].map(k => `impact_wood_heavy_00${k}`),
+  step: [0, 1, 2, 3, 4].map(k => `footstep_grass_00${k}`),
+  leather: ['handle_small_leather', 'handle_small_leather_2'],
+  coins: ['handle_coins', 'handle_coins_2'],
+  cloth: ['cloth_1', 'cloth_2', 'cloth_3'],
+  belt: ['belt_handle_1'],
+  book: ['book_place_1', 'book_flip_1'],
+  click: ['metal_click'],
+  draw: ['draw_knife_1', 'draw_knife_2'],
+  chop: ['chop'],
+};
+const buffers: Record<string, AudioBuffer[]> = {};
+
+/** Load the recordings (in the background; until they arrive, only the synthesised layers play). */
+function loadSamples(c: AudioContext) {
+  const base = `${import.meta.env.BASE_URL}sounds/`;
+  for (const [key, files] of Object.entries(SAMPLES)) {
+    buffers[key] = [];
+    for (const f of files) {
+      fetch(`${base}${f}.ogg`).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(buf => { buffers[key].push(buf); }).catch(() => {});
+    }
+  }
+}
+
+/** Play one of a sound's recordings: `vol`, slightly varied pitch, `wet` of it to the reverb. */
+function play(key: string, vol: number, { rate = 1, vary = 0.06, wet = 0.15, delay = 0 } = {}) {
+  const list = buffers[key];
+  if (!ctx || !list?.length) return;
+  const src = ctx.createBufferSource();
+  src.buffer = list[Math.floor(Math.random() * list.length)];
+  src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * vary);
+  const g = ctx.createGain(); g.gain.value = vol;
+  src.connect(g); g.connect(master);
+  if (wet > 0) { const w = ctx.createGain(); w.gain.value = wet; g.connect(w).connect(reverb); }
+  src.start(ctx.currentTime + delay);
+}
 
 export function unlockAudio() {
   if (ctx) { if (ctx.state === 'suspended') void ctx.resume(); return; }
@@ -13,6 +65,14 @@ export function unlockAudio() {
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const d = noise.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // A short, dark reverb (a forest clearing): decaying noise as the impulse response.
+  const len = Math.floor(ctx.sampleRate * 1.1), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const x = ir.getChannelData(ch); for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
+  const conv = ctx.createConvolver(); conv.buffer = ir;
+  const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 3200;
+  reverb = ctx.createGain(); reverb.gain.value = 0.6;
+  reverb.connect(conv).connect(tone).connect(master);
+  loadSamples(ctx);
 }
 
 function burst(filter: BiquadFilterType, from: number, to: number, dur: number, vol: number, q = 1) {
@@ -38,21 +98,27 @@ function tone(type: OscillatorType, from: number, to: number, dur: number, vol: 
 
 export const sfx = {
   swing(step: number) { burst('bandpass', 900 + step * 200, 3500, 0.13, 0.25, 1.5); },
+  /** A sword hit: a blade slice over a punch (heavy: a heavier punch with armour), and a low thump underneath. */
   hit(heavy: boolean) {
-    burst('lowpass', heavy ? 2200 : 3000, 200, heavy ? 0.22 : 0.12, heavy ? 0.9 : 0.6);
-    tone('sine', heavy ? 140 : 190, 45, heavy ? 0.25 : 0.14, heavy ? 0.9 : 0.6);
+    play('slice', heavy ? 0.55 : 0.45, { rate: heavy ? 0.85 : 1 });
+    play(heavy ? 'punchHeavy' : 'punch', heavy ? 0.9 : 0.6, { rate: heavy ? 0.9 : 1 });
+    if (heavy) play('plate', 0.45, { rate: 0.85 });
+    tone('sine', heavy ? 120 : 160, 45, heavy ? 0.22 : 0.12, heavy ? 0.6 : 0.35);
   },
-  kill() { burst('lowpass', 1800, 120, 0.35, 0.5); tone('triangle', 120, 40, 0.3, 0.5); },
-  charge() { burst('bandpass', 300, 1600, 0.35, 0.4, 0.8); },
-  chargeHit() { burst('lowpass', 1500, 80, 0.4, 1); tone('sine', 90, 30, 0.4, 1); },
-  blocked() { tone('square', 520, 380, 0.08, 0.15); burst('highpass', 2500, 1200, 0.1, 0.35); },
-  parry() {
-    // A bright metallic ring: detuned partials over a sharp crack.
-    burst('highpass', 4000, 2000, 0.06, 0.8);
-    for (const [f, v] of [[1180, 0.25], [1767, 0.18], [2490, 0.12], [3320, 0.08]]) tone('triangle', f, f * 0.98, 0.7, v);
-  },
-  overpower() { burst('bandpass', 400, 2500, 0.16, 0.5, 1.2); },
-  hurt() { burst('lowpass', 900, 150, 0.2, 0.7); tone('sawtooth', 160, 90, 0.18, 0.15); },
+  kill() { play('body', 0.7, { rate: 0.85 }); play('cloth', 0.25); tone('triangle', 110, 40, 0.3, 0.3); },
+  charge() { burst('bandpass', 300, 1600, 0.35, 0.4, 0.8); play('belt', 0.35); },
+  chargeHit() { play('punchHeavy', 1, { rate: 0.8 }); play('wood', 0.6, { rate: 0.75 }); tone('sine', 90, 30, 0.4, 0.8); },
+  blocked() { play('metal', 0.75, { wet: 0.2 }); play('plate', 0.3); },
+  /** A parry: a heavy metal clash and a bright bell ring. */
+  parry() { play('metalHeavy', 0.8, { wet: 0.25 }); play('bell', 0.55, { rate: 1.15, wet: 0.35 }); burst('highpass', 4000, 2000, 0.06, 0.4); },
+  overpower() { burst('bandpass', 400, 2500, 0.16, 0.5, 1.2); play('draw', 1.2); },
+  hurt() { play('punch', 0.7, { rate: 0.8 }); play('cloth', 0.3); tone('sawtooth', 160, 90, 0.16, 0.1); },
+  /** A footstep on grass (the view calls this as the warrior walks). */
+  step() { play('step', 0.22, { vary: 0.1, wet: 0.05 }); },
+  /** Menus: putting an item on, learning a talent, a button. */
+  equip() { play('belt', 0.6); play('cloth', 0.35, { delay: 0.05 }); },
+  sell() { play('coins', 0.8); play('leather', 1); },
+  learn() { play('book', 0.6); tone('triangle', 660, 990, 0.12, 0.08, 0.05); },
   /** The parry window opening: a short bright tick. */
   cue() { tone('sine', 1320, 1320, 0.06, 0.12); },
   windup() { tone('sine', 220, 330, 0.25, 0.06); },
@@ -64,18 +130,23 @@ export const sfx = {
   },
   twang() { tone('triangle', 220, 140, 0.09, 0.18); burst('highpass', 3000, 1500, 0.06, 0.12); },
   fireball() { burst('lowpass', 600, 1800, 0.4, 0.35); },
-  thunderclap() { burst('lowpass', 1800, 60, 0.9, 1.2); tone('sine', 90, 35, 0.7, 0.9); burst('highpass', 4000, 1500, 0.25, 0.4, 1); },
+  /** Thunderclap: the slam on stone and wood, a crack, and a long rumble. */
+  thunderclap() {
+    play('stone', 1, { rate: 0.7, wet: 0.4 }); play('wood', 0.8, { rate: 0.6, wet: 0.3 }); play('punchHeavy', 0.8, { rate: 0.6 });
+    burst('lowpass', 1800, 60, 0.9, 0.9); tone('sine', 90, 35, 0.7, 0.8); burst('highpass', 4000, 1500, 0.25, 0.3, 1);
+  },
   noRage() { tone('square', 180, 140, 0.08, 0.05); },
   zap() { burst('highpass', 3000, 6000, 0.12, 0.35, 2); tone('square', 1200, 300, 0.08, 0.05); },
   shrine() { [523, 659, 784, 1047].forEach((f, k) => tone('sine', f, f, 0.6, 0.12, k * 0.07)); burst('bandpass', 800, 3000, 0.6, 0.2, 2); },
   drop() { tone('sine', 880, 1320, 0.25, 0.12); tone('triangle', 1320, 1760, 0.3, 0.08, 0.08); },
-  pickup() { tone('triangle', 660, 990, 0.12, 0.12); tone('triangle', 990, 1320, 0.15, 0.1, 0.06); },
-  blast() { burst('lowpass', 2000, 100, 0.6, 1); tone('sine', 120, 40, 0.5, 0.8); },
+  /** Picking up an item: leather and a jingle, and a little chime. */
+  pickup() { play('leather', 1.4); play('coins', 0.3, { delay: 0.04 }); tone('triangle', 990, 1320, 0.15, 0.06, 0.06); },
+  blast() { play('stone', 0.8, { rate: 0.8, wet: 0.3 }); burst('lowpass', 2000, 100, 0.6, 0.7); tone('sine', 120, 40, 0.5, 0.6); },
   pick() { tone('triangle', 660, 990, 0.12, 0.2); },
   /** The Chieftain rising: a low rumble and a horn-like swell. */
   bossRises() { burst('lowpass', 300, 60, 1.6, 0.9); tone('sawtooth', 82, 98, 1.4, 0.18); tone('sawtooth', 123, 147, 1.4, 0.1); },
   clear() { [523, 659, 784, 1047].forEach((f, k) => tone('triangle', f, f, 0.35, 0.18, k * 0.09)); },
-  die() { tone('sawtooth', 300, 60, 1.0, 0.25); burst('lowpass', 800, 80, 0.8, 0.5); },
+  die() { play('body', 0.9, { rate: 0.7, wet: 0.3 }); play('plateHeavy', 0.5, { rate: 0.8, delay: 0.25 }); tone('sawtooth', 300, 60, 1.0, 0.15); },
 };
 
 /** Short buzzes on Android (ignored where unsupported). */

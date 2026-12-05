@@ -27,7 +27,7 @@ import { View } from './ui/view';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff'), fadeEl = $('fade');
-const rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
+const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
@@ -456,6 +456,8 @@ async function start() {
     // Rage, and Thunderclap filling up to its cost.
     const m0 = mods(state);
     rageFill.style.width = `${p.rage}%`;
+    // Health and rage over his head.
+    const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
     bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
     bClap.classList.toggle('ready', p.rage >= m0.clapCost);
     $('clapcost').textContent = String(m0.clapCost);

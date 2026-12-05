@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | HUD: health and rage float just above the warrior; the level badge sits bottom left with a thin gold XP bar along the bottom edge; the quest bar and shrine buff stay at the top. |
 | 2026-12-05 | Mob levels, as in WoW: each run level is a band of levels (Run I 1–5, II 7–11…); a mob's level shows left of its health bar, coloured grey / green / white / red / skull by the gap to yours, and the gap changes damage both ways by 12% a level (grey gives no XP, skull is certain death). Replaces the old fifth-XP rule for outlevelled runs. |
 | 2026-12-05 | The guide arrow sits at the edge of the screen on the target's side (hidden once the target's on screen), not over the warrior. |
 | 2026-12-05 | Run levels open on character level alone (7, 13, 19, 25), announced in the level-up banner. The Chieftain quest is a quest like any other, picked at random from the pool (no alternating, nothing special for finishing it). A run never ends on its own: Exit run when you've done enough. |

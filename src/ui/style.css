@@ -24,10 +24,17 @@ button { font-family: var(--body); }
 #rift span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 10px var(--title); letter-spacing: .1em; text-transform: uppercase;
   color: var(--text); text-shadow: 0 1px 2px #000; }
 #rift.boss i { background: linear-gradient(#b02a1c, #5a0e08); }
-.me { display: flex; align-items: center; gap: 7px; width: min(260px, 100%); }
-.me b { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--title); color: var(--gold);
+/* Health and rage above the warrior's head (the view moves it each frame to just over him). */
+#vitals { position: fixed; left: 0; top: 0; width: 104px; display: grid; gap: 2px; pointer-events: none; z-index: 1; will-change: transform; }
+#vitals .hp { height: 12px; }
+#vitals .hp span { font-size: 10px; }
+#vitals .rage { height: 5px; }
+/* Level and XP along the bottom: the level in a badge bottom left (clear of the buttons), XP a thin gold bar across the
+   bottom edge. */
+#xpbar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(env(safe-area-inset-bottom) + 5px); pointer-events: none; }
+#xpbar .xp { position: absolute; left: 0; right: 0; bottom: env(safe-area-inset-bottom); height: 5px; border-radius: 0; background: #0d0b0cdd; border-top: 1px solid #000; }
+#xpbar b { position: absolute; left: 10px; bottom: calc(env(safe-area-inset-bottom) + 12px); flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font: 700 14px var(--title); color: var(--gold);
   background: radial-gradient(circle at 45% 35%, #2e2622, #0e0b0c); border: 1px solid var(--bronze-hi); box-shadow: 0 0 0 2px #000, 0 2px 6px #000c; }
-.me .bars { flex: 1; display: grid; gap: 3px; }
 .hp { position: relative; height: 13px; border-radius: 2px; background: #0d0b0c; border: 1px solid var(--bronze); overflow: hidden; box-shadow: 0 0 0 1px #000; }
 .hp i { position: absolute; inset: 0; width: 100%; background: linear-gradient(#4f9e3c, #23561a); transition: width .15s; }
 .hp span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; text-shadow: 0 1px 2px #000; }
@@ -183,7 +190,7 @@ body.menu #overlay { background: radial-gradient(ellipse at 50% 28%, #241e22 0%,
 /* Screens that scroll from the top (Character, Talents). */
 #overlay.page { background: #0b0a0cf6; align-content: start; overflow-y: auto; touch-action: pan-y; padding-top: calc(env(safe-area-inset-top) + 20px); padding-bottom: 30px; }
 /* On the home screens the fight's HUD and buttons step aside. */
-body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
+body.menu #hud, body.menu #buttons, body.menu #pause, body.menu #vitals, body.menu #xpbar { display: none; }
 
 /* Stats and the run summary. */
 .statlist { display: grid; grid-template-columns: auto auto; gap: 7px 26px; font-size: 16px; color: var(--muted); text-align: left; }

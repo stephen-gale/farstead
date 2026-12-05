@@ -41,7 +41,9 @@ type LootColours = { beam: number; gem: number; head: number; trail: number };
  *  (the buttons). */
 /** The size of a mob's level by its health bar (m). */
 const LEVEL_TAG = 0.75;
-const GUIDE = { side: 26, top: 150, bottom: 300 };
+/** How far over the warrior's feet his health and rage bars sit (m). */
+const VITALS_HEIGHT = 2.25;
+const GUIDE = { side: 26, top: 110, bottom: 300 };
 const RES = { max: 1.75, min: 1, every: 1, slow: 50, fast: 58, calm: 4 };
 const LOOT_COLOURS: Record<Rarity, LootColours> = {
   green: { beam: 0x30ff50, gem: 0x8aff9a, head: 0xb0ffb8, trail: 0x40ff60 },
@@ -176,6 +178,14 @@ export class View {
     this.aura = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
     this.aura.rotation.x = -Math.PI / 2; this.aura.visible = false;
     this.scene.add(this.aura);
+  }
+
+  /** Where on screen (px) to put the health and rage bars: just over the warrior's head. */
+  overHead(): { x: number; y: number } {
+    const v = this.player.root.position.clone(); v.y += VITALS_HEIGHT;
+    v.project(this.camera);
+    const c = this.renderer.domElement;
+    return { x: (v.x + 1) / 2 * c.clientWidth, y: (1 - v.y) / 2 * c.clientHeight };
   }
 
   private lvlGeo = new THREE.PlaneGeometry(LEVEL_TAG, LEVEL_TAG);

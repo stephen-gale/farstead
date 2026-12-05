@@ -300,3 +300,12 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 .iicon.blue { border-color: #2a7cff; box-shadow: 0 0 0 1px #000, inset 0 0 14px #2a7cff44; }
 .itemcard.blue { border-color: #2a7cff88; }
 .pop.loot.rare { color: #5aaeff; font-size: 17px; }
+/* Icons from game-icons.net: plain glyphs in the current colour. */
+.gi { fill: currentColor; }
+#overlay button .gi { width: 22px; height: 22px; vertical-align: -4px; margin-right: 8px; }
+#overlay button.corner .gi { margin: 0; width: 26px; height: 26px; }
+#statsbtn .gi { width: 26px; height: 26px; }
+.start .gi.swords { width: 34px; height: 34px; margin: 0; fill: #fbe8b4; filter: drop-shadow(0 2px 1px #000a); }
+/* Credits */
+.credit { display: grid; gap: 4px; width: min(340px, 92vw); }
+.credit p { font-size: 14px; color: var(--text); }

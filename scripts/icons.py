@@ -1,0 +1,35 @@
+# Builds src/ui/gameIcons.ts from game-icons.net (CC BY 3.0: credited in the game's Credits). Each entry is the icon's
+# glyph path (the black background square is dropped), drawn on a 512 × 512 view box.
+#   python3 scripts/icons.py <path to a clone of github.com/game-icons/icons>
+import re, subprocess, sys, json
+REPO = sys.argv[1]
+ICONS = {
+  # Abilities
+  'strike': 'lorc/broadsword', 'block': 'lorc/checked-shield', 'overpower': 'lorc/sword-clash', 'thunderclap': 'lorc/earth-crack',
+  # Talents
+  'cruelty': 'lorc/ragged-wound', 'toughness': 'zeromancer/heart-plus', 'impCharge': 'delapouite/charging-bull', 'bloodCraze': 'lorc/dripping-sword',
+  'shieldMastery': 'delapouite/armor-upgrade', 'impOverpower': 'lorc/sword-slice', 'flurry': 'lorc/sword-spin', 'cleave': 'lorc/axe-swing',
+  'spiked': 'delapouite/spiked-shield', 'impale': 'lorc/piercing-sword', 'shockwave': 'lorc/heavy-fall', 'secondWind': 'delapouite/heart-beats',
+  'fleet': 'lorc/run', 'sweep': 'lorc/whirlwind', 'wrath': 'delapouite/angry-eyes', 'focus': 'delapouite/crosshair', 'battleFury': 'lorc/muscle-up',
+  'fervour': 'lorc/heartburn', 'rampage': 'delapouite/barbarian',
+  # Gear slots
+  'weapon': 'lorc/broadsword', 'head': 'lorc/visored-helm', 'chest': 'lorc/breastplate', 'hands': 'delapouite/gauntlet', 'legs': 'delapouite/leg-armor', 'feet': 'lorc/boots',
+  # Menus
+  'settings': 'lorc/cog', 'stats': 'delapouite/histogram', 'sound': 'delapouite/speaker', 'muted': 'delapouite/speaker-off', 'start': 'lorc/crossed-swords',
+}
+out, authors = {}, set()
+for key, path in ICONS.items():
+    svg = subprocess.run(['git', '-C', REPO, 'show', f'HEAD:{path}.svg'], capture_output=True, text=True, check=True).stdout
+    ds = [d for d in re.findall(r'<path[^>]*\sd="([^"]+)"', svg) if d != 'M0 0h512v512H0z']
+    out[key] = ' '.join(ds)
+    authors.add(path.split('/')[0])
+lines = ['// Icons from game-icons.net (CC BY 3.0), by ' + ', '.join(sorted(authors)) + '. Built by scripts/icons.py; credited in the game.',
+         '// Each is a glyph path on a 512 × 512 view box, drawn in whatever colour the button wants.',
+         f'export const ICON_AUTHORS = {json.dumps(sorted(authors))};',
+         'export const GAME_ICONS: Record<string, string> = {']
+for k, d in out.items(): lines.append(f"  {k}: '{d}',")
+lines += ['};', '',
+          '/** An icon as inline SVG, filled with the current colour. */',
+          'export const gameIcon = (key: string, cls = \'\') => `<svg class="gi ${cls}" viewBox="0 0 512 512"><path d="${GAME_ICONS[key] ?? \'\'}"/></svg>`;', '']
+open('src/ui/gameIcons.ts', 'w').write('\n'.join(lines))
+print(len(out), 'icons;', 'authors:', sorted(authors), round(sum(map(len, out.values())) / 1024), 'KB of paths')

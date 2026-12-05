@@ -41,8 +41,8 @@ only for now (the Mage is recorded in `docs/mage.md`). Scenery: KayKit Forest Na
 grass), Medieval Hexagon (camps, the edge), Dungeon Remastered (the ruins).
 
 - **Home:** the character's level, **Start run**, the **run level** (arrows), **Character** (gear and bag) and
-  **Talents** (with a badge for points to spend); a bar-chart button for Stats (time played in runs and enemies
-  defeated; more is tracked in `src/ui/stats.ts`).
+  **Talents** (with a badge for points to spend); a gear for Settings (Stats: time played in runs and enemies
+  defeated, more tracked in `src/ui/stats.ts`; and Credits).
 
 ## Look
 Polished and dark, not a mobile ad. The scene is a forest at dusk: dim cool sky light, a low amber sun from the west
@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Icons from game-icons.net (CC BY 3.0, credited) for abilities (Charge keeps its two chevrons), talents, gear slots and menus, coloured to the theme (`scripts/icons.py` builds `src/ui/gameIcons.ts`). Settings (a gear, top right on home and pause) holds Stats and Credits. |
 | 2026-12-05 | The cave (The Hollows): one per map, its entrance off the path's third leg and its exit off the seventh, a procedural run of five rooms and a side room joined by tunnels; its rooms count as camps; the Chieftain rises where you are; nothing follows you through. Torch-lit (drawn light pools, no real lights). Forest mobs are woodland (goblins, wolves from Quaternius's Ultimate Animated Animals, hobgoblins), cave mobs the skeletons. Ore, stone and timber (Resource Bits) and bones, skulls, candles and coffins (Halloween Bits) dress the cave. Rats, spiders and bats wait for a creature pack. |
 | 2026-12-05 | Shrines look richer: a stepped stone plinth with three standing stones and the carved pillar, a floating cluster of faceted glowing crystals with a halo, a turning ring of runes on the ground and motes of light drifting up; used, the crystals go dark. |
 | 2026-12-05 | Six blues per run level (30 in all), each with its own name: the Gloomwood's edge, its graves, the ruins, the storm and the warlords. |

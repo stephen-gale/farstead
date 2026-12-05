@@ -14,6 +14,7 @@ import { BLOCK, ENEMY_NAMES, OVERPOWER, TICK, type EnemyType } from './engine/tu
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellTrash, worn } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
+import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
 import { Portrait } from './ui/portrait';
 import { formatTime, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { State } from './engine/types';
@@ -32,16 +33,12 @@ const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharg
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
 
-/** Stats' icon: a little bar chart (as on the home screen's button). */
-const STATS_ICON = '<svg viewBox="0 0 24 24"><path d="M4 20V11h3.5v9zm6.25 0V4h3.5v16zM16.5 20v-6H20v6z"/></svg>';
-
-/** The sound toggle's icons: a speaker with waves, or crossed out. */
-const SPEAKER = (off: boolean) => `<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/>${off
-  ? '<path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'
-  : '<path d="M15 8.5a5 5 0 010 7M17.8 6a8.5 8.5 0 010 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>'}</svg>`;
+/** Menu icons (game-icons.net, credited). */
+const STATS_ICON = gameIcon('stats'), SETTINGS_ICON = gameIcon('settings');
+const SPEAKER = (off: boolean) => gameIcon(off ? 'muted' : 'sound');
 
 /** Start run's icon: two crossed swords. */
-const SWORDS = `<svg class="swords" viewBox="-0.5 -0.5 25 25"><g transform="rotate(42 12 12)"><path d="M12 0.5l1.9 2.6V15h-3.8V3.1z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".6"/><rect x="11.2" y="16.9" width="1.6" height="4.2"/><circle cx="12" cy="22.2" r="1.4"/></g><g transform="rotate(-42 12 12)"><path d="M12 0.5l1.9 2.6V15h-3.8V3.1z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".6"/><rect x="11.2" y="16.9" width="1.6" height="4.2"/><circle cx="12" cy="22.2" r="1.4"/></g></svg>`;
+const SWORDS = gameIcon('start', 'swords');
 
 
 // Fill the buttons with their icons.
@@ -109,7 +106,9 @@ async function start() {
 
   const pauseBtn = $('pause'), statsBtn = $('statsbtn');
   // Stats: a bar-chart button in the top right of the home screen.
-  statsBtn.addEventListener('click', () => statsScreen());
+  // Settings: the gear top right of the home screen (and the pause menu), holding Stats and Credits.
+  statsBtn.innerHTML = SETTINGS_ICON; statsBtn.setAttribute('aria-label', 'Settings');
+  statsBtn.addEventListener('click', () => settingsScreen());
   let runTime = 0;
   const profile = loadProfile();
   /** Show a screen in the overlay; `page` screens scroll from the top (Character, Talents). */
@@ -266,12 +265,30 @@ async function start() {
   const ORDER: EnemyType[] = ['goblin', 'wolf', 'hobgoblin', 'minion', 'archer', 'skelmage', 'brute', 'guard', 'chieftain'];
   const breakdown = (by: Partial<Record<string, number>>) => ORDER.filter(t => by[t])
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
+  const settingsScreen = (from: 'home' | 'pause' = 'home') => {
+    statsBtn.classList.add('hidden');
+    show(`<h1>Settings</h1><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="scredits" class="alt">Credits</button><button id="back">Back</button>`);
+    $('sstats').addEventListener('click', () => statsScreen(from));
+    $('scredits').addEventListener('click', () => creditsScreen(from));
+    $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
+  };
+  /** Credits: everyone whose work is in the game. */
+  const creditsScreen = (from: 'home' | 'pause') => {
+    const who = (title: string, lines: string[]) => `<div class="credit"><h2>${title}</h2>${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
+    show(`<h1>Credits</h1>
+      ${who('Models', ['KayKit by Kay Lousberg: Adventurers, Skeletons, Dungeon, Medieval Hexagon, Forest Nature, Resource Bits, Halloween Bits (CC0)', 'Quaternius: goblin, Ultimate Animated Animals (CC0)'])}
+      ${who('Sound', ['Kenney: Impact Sounds, RPG Audio (CC0)'])}
+      ${who('Icons', [`game-icons.net by ${ICON_AUTHORS.map(a => a[0].toUpperCase() + a.slice(1)).join(', ')} (CC BY 3.0)`])}
+      ${who('Fonts', ['Cinzel by Natanael Gama, Alegreya Sans by Huerta Tipográfica (SIL Open Font License)'])}
+      <button id="back">Back</button>`, true);
+    $('back').addEventListener('click', () => settingsScreen(from));
+  };
   const statsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
     const st = getStats(), by = breakdown(st.kills);
     show(`<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div>
       ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="back">Back</button>`);
-    $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
+    $('back').addEventListener('click', () => settingsScreen(from));
   };
   title();
   pauseBtn.addEventListener('click', () => {
@@ -281,12 +298,12 @@ async function start() {
   });
   function pauseMenu() {
     const free = pointsAt(profile.level) - spent(profile.talents);
-    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Stats">${STATS_ICON}</button><h1>Paused</h1><button id="resume">Resume</button>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1><button id="resume">Resume</button>
       <button id="charbtn" class="alt">Character</button>
       <button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>
       <button id="quit" class="alt">Quit run</button>`);
     $('mute').addEventListener('click', toggleMute);
-    $('pstats').addEventListener('click', () => statsScreen('pause'));
+    $('pstats').addEventListener('click', () => settingsScreen('pause'));
     $('charbtn').addEventListener('click', () => characterScreen('pause'));
     $('talbtn').addEventListener('click', () => talentScreen('pause'));
     $('resume').addEventListener('click', () => { overlay.classList.remove('on', 'page'); inRun = false; charFrom = 'home'; paused = false; last = performance.now(); });

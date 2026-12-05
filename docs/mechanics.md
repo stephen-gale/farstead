@@ -162,12 +162,14 @@ down.
 - None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. There are two, and you choose
   one at the top of the Talents screen (any time, the pause menu too); it sits in the fourth slot of the cluster.
   Thunderclap until you choose. Rage talents (cost, heal, Rampage) work for either.
-- **The rage bar** (under the health bar, over the warrior) is in sections, one per use of the rage ability: three at
-  full cost, more with Focused Rage.
-- **Thunderclap:** costs **a third** of a full bar (33 rage). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
+- **Rage** runs from 0 to your **max rage**: 100, or 134 with Deep Reserves (talents and other effects can raise it).
+  **The rage bar** (under the health bar, over the warrior) shows it in sections, one per use of the rage ability:
+  three on the base bar, a fourth with Deep Reserves, more as Focused Rage makes it cheaper. Unbridled Wrath and the
+  other rage talents raise how fast it fills.
+- **Thunderclap:** costs **33 rage** (a third of the base bar; less with Focused Rage). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
   within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
   and glows when it's ready; pressed without enough rage it shakes and nothing happens.
-- **Whirlwind:** costs **a third** of a full bar (33 rage). A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
+- **Whirlwind:** costs **33 rage** (a third of the base bar; less with Focused Rage). A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
   **32** damage to everything within **3.4 m**. No stun, but the Chieftain takes all of it. You can steer while you spin
   (at 55% speed). Rampage refunds if the first hit catches 3+ enemies.
 
@@ -180,6 +182,7 @@ down.
 | Battle Fury | 3 | +4% damage while at half rage or more | 3 |
 | Fervour | 4 | Rage abilities heal 6% of max health | 2 |
 | Rampage | 5 | A rage ability that hits 3+ enemies refunds 15 rage | 1 |
+| Deep Reserves | 5 | +34 max rage: a fourth rage ability banked | 1 |
 | Toughness | 1 | +8 max health | 5 |
 | Improved Charge | 1 | Charge: 10% shorter cooldown, +25% damage | 2 |
 | Blood Craze | 2 | Heal 1 per hit | 3 |

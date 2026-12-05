@@ -327,7 +327,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
         // Stunned, except the Chieftain, who only takes the damage.
         if (alive(e) && e.type !== 'chieftain') { e.state = 'stunned'; e.t = c.stun; e.token = false; }
       }
-      if (m.rampage && hits >= 3) p.rage = Math.min(RAGE.max, p.rage + 15);
+      if (m.rampage && hits >= 3) p.rage = Math.min(m.rageMax, p.rage + 15);
     }
     if (act.t >= c.windup + c.recover) p.action = { kind: 'none' };
   } else if (act.kind === 'spin') {
@@ -345,7 +345,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
         n++;
       }
       act.hits++;
-      if (m.rampage && n >= 3 && act.hits === 1) p.rage = Math.min(RAGE.max, p.rage + 15);
+      if (m.rampage && n >= 3 && act.hits === 1) p.rage = Math.min(m.rageMax, p.rage + 15);
     }
     if (act.t >= w.dur) p.action = { kind: 'none' };
   } else if (act.kind === 'recover') {
@@ -551,7 +551,8 @@ function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
 
 /** Add rage (Unbridled Wrath adds more), up to the most you can hold. */
 function addRage(s: State, amount: number) {
-  s.player.rage = Math.min(RAGE.max, s.player.rage + amount * mods(s).rageGain);
+  const m = mods(s);
+  s.player.rage = Math.min(m.rageMax, s.player.rage + amount * m.rageGain);
 }
 
 function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number, heavy: boolean, kind: HitKind, hitstop: number, ev: GameEvent[]) {

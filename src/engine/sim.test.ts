@@ -387,6 +387,18 @@ describe('rage and Thunderclap', () => {
     expect(r.s.player.pos.x - from.x).toBeGreaterThan(1.5);
   });
 
+  it('max rage can differ: Deep Reserves holds a fourth use; an ability still costs a third of the base bar', () => {
+    const base = arena(); expect(mods(base).rageMax).toBe(RAGE.max); expect(mods(base).clapCost).toBeCloseTo(RAGE.max / 3);
+    const s = arena(); s.talents = { reserves: 1 }; s.fx = talentFx(s.talents);
+    const m = mods(s);
+    expect(m.rageMax).toBe(134); expect(m.clapCost).toBeCloseTo(RAGE.max / 3);
+    expect(Math.floor(m.rageMax / m.clapCost)).toBe(4);
+    s.player.rage = 120; s.enemies = []; // over the base bar's top: kept
+    const r = run(s, secs(0.5), { block: true });
+    expect(r.s.player.rage).toBeGreaterThan(RAGE.max);
+    expect(r.s.player.rage).toBeLessThanOrEqual(134);
+  });
+
   it('rage talents: Unbridled Wrath gives more, Focused Rage cuts the cost, Fervour heals, Rampage refunds', () => {
     const s = arena(['minion', 0, -1.4]); s.fx = talentFx({ wrath: 5 });
     expect(run(s, secs(0.4), k => ({ strike: k === 0 })).s.player.rage).toBeCloseTo(COMBO[0].damage / ENEMIES.minion.hp * RAGE.perEnemy * 1.5);

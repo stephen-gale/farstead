@@ -28,7 +28,7 @@ const TINT: Record<string, [string, string]> = {
   might: ['#e05a3a', '#5a1408'], fury: ['#f0c040', '#6a4008'], vigour: ['#e04a6a', '#5a0a20'], leech: ['#c02a3a', '#3a0408'],
   cleave: ['#d8d0c0', '#4a4440'], ram: ['#d8a040', '#5a3008'], bulwark: ['#5a8ae0', '#0a2050'], execute: ['#b07ae0', '#2a0a50'],
   swift: ['#6ad8a0', '#0a4a2a'], crit: ['#fff0a0', '#8a6a10'], thorns: ['#a0b060', '#2a3008'], mend: ['#70e070', '#0a4a10'],
-  wrath: ['#ff6a3a', '#6a0a04'], bfury: ['#ff7040', '#700808'], focus: ['#ff8a6a', '#5a1008'], fervour: ['#ff5a7a', '#5a0418'], rampage: ['#ff4a2a', '#4a0400'],
+  wrath: ['#ff6a3a', '#6a0a04'], bfury: ['#ff7040', '#700808'], focus: ['#ff8a6a', '#5a1008'], fervour: ['#ff5a7a', '#5a0418'], rampage: ['#ff4a2a', '#4a0400'], reserves: ['#ff6a4a', '#5a0806'],
   impale: ['#e0c0a0', '#5a2a10'], shock: ['#f0d870', '#6a4a08'], sweep: ['#ff9050', '#6a1a04'],
 };
 
@@ -36,7 +36,7 @@ const TINT: Record<string, [string, string]> = {
 const FOR: Record<string, string> = {
   cruelty: 'crit', toughness: 'vigour', impCharge: 'ram', bloodCraze: 'leech', shieldMastery: 'bulwark', impOverpower: 'execute',
   flurry: 'fury', cleave: 'cleave', spiked: 'thorns', impale: 'impale', shockwave: 'shock', secondWind: 'mend', fleet: 'swift', sweep: 'sweep',
-  wrath: 'wrath', focus: 'focus', battleFury: 'bfury', fervour: 'fervour', rampage: 'rampage',
+  wrath: 'wrath', focus: 'focus', battleFury: 'bfury', fervour: 'fervour', rampage: 'rampage', reserves: 'reserves',
 };
 
 /** A square icon, `size` px. */

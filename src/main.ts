@@ -455,14 +455,14 @@ async function start() {
     bOp.classList.toggle('ready', p.overpowerT > 0);
     // Rage, and Thunderclap filling up to its cost.
     const m0 = mods(state);
-    rageFill.style.width = `${p.rage}%`;
+    rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
     // Health and rage over his head.
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
     bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
     bClap.classList.toggle('ready', p.rage >= m0.clapCost);
     $('clapcost').textContent = String(Math.round(m0.clapCost));
     // The rage bar in sections, one per use of the rage ability (three at full cost; more with Focused Rage).
-    const rageStep = `${m0.clapCost}%`;
+    const rageStep = `${m0.clapCost / m0.rageMax * 100}%`;
     if (rageFill.parentElement!.style.getPropertyValue('--step') !== rageStep) rageFill.parentElement!.style.setProperty('--step', rageStep);
     bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));
     // The Block cue: a ring closes in as an attack winds up, and the button flashes NOW inside the parry window.

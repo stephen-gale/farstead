@@ -27,6 +27,7 @@ export interface Effects {
   sweep?: number; // 1: Overpower hits everything around you
   rageGain?: number; // +fraction rage from everything
   rageCost?: number; // rage abilities cost this much less
+  rageMax?: number; // more rage you can hold
   rageDamage?: number; // +fraction damage while you have at least half your rage
   rageHeal?: number; // a rage ability heals this fraction of max health
   rampage?: number; // 1: a rage ability that hits three or more enemies gives some rage back
@@ -49,6 +50,7 @@ export const TALENTS: Talent[] = [
   { id: 'battleFury', name: 'Battle Fury', text: '+4% damage while at half rage or more', max: 3, tier: 2, col: 3, fx: { rageDamage: 0.04 } },
   { id: 'fervour', name: 'Fervour', text: 'Rage abilities heal 6% of max health', max: 2, tier: 3, col: 3, fx: { rageHeal: 0.06 } },
   { id: 'rampage', name: 'Rampage', text: 'A rage ability that hits 3+ enemies refunds 15 rage', max: 1, tier: 4, col: 3, fx: { rampage: 1 } },
+  { id: 'reserves', name: 'Deep Reserves', text: '+34 max rage: a fourth rage ability banked', max: 1, tier: 4, col: 2, fx: { rageMax: 34 } },
   { id: 'toughness', name: 'Toughness', text: '+8 max health', max: 5, tier: 0, col: 1, fx: { hp: 8 } },
   { id: 'impCharge', name: 'Improved Charge', text: 'Charge: 10% shorter cooldown, +25% damage', max: 2, tier: 0, col: 2, fx: { chargeCd: 0.1, chargeDamage: 0.25 } },
   { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 3, tier: 1, col: 0, fx: { leech: 1 } },
@@ -206,7 +208,7 @@ export const mods = (s: State) => {
   return {
     /** Everything you deal is multiplied by `out` (gear and level, Shrine of Power); everything you take by `taken`. */
     out: (1 + f(s, 'damage') + lv(s, 'damage')) * levelPower(s.level) * (buff(s, 'power') ? SHRINE.power.damage : 1)
-      * ((s.player?.rage ?? 0) >= RAGE.max / 2 ? 1 + f(s, 'rageDamage') : 1),
+      * ((s.player?.rage ?? 0) >= (RAGE.max + f(s, 'rageMax')) / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
     speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),
     move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
@@ -221,7 +223,8 @@ export const mods = (s: State) => {
     sweep: f(s, 'sweep') > 0,
     thorns: f(s, 'thorns'),
     rageGain: 1 + f(s, 'rageGain'),
-    clapCost: Math.max(10, (s.rageAbility === 'whirlwind' ? WHIRLWIND.cost : THUNDERCLAP.cost) - f(s, 'rageCost')), // (whichever rage ability is chosen)
+    clapCost: Math.max(10, (s.rageAbility === 'whirlwind' ? WHIRLWIND.cost : THUNDERCLAP.cost) - f(s, 'rageCost')), // (whichever rage ability is chosen: a third of the base bar)
+    rageMax: RAGE.max + f(s, 'rageMax'), // how much rage you can hold (more with Deep Reserves)
     rageHeal: f(s, 'rageHeal'), rampage: f(s, 'rampage') > 0,
     regenAfter: Math.max(1.5, PLAYER.regenAfter - 2.4 * (f(s, 'regen') + lv(s, 'regen'))), regen: PLAYER.regen * (1 + f(s, 'regen') + lv(s, 'regen')),
   };

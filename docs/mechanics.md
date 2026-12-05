@@ -39,7 +39,7 @@ down.
 ## A run
 - You start at the south end of Gloomwood, at full health, with your level, talents and gear.
 - **The rift:** every camp you clear fills the bar at the top. After **6** camps the **Chieftain** rises about 9 m from
-  you on open ground with **two bodyguards** either side of him (240 health each, ×the run level's health), and they
+  you on open ground with **two bodyguards** either side of him (in a narrow tunnel or room, in front of and behind him; always on open ground, never in a wall; 240 health each, ×the run level's health), and they
   come straight for you; the bar shows his health and camps don't count while he's up. Killing
   him gives 300 XP (× the run level's XP), drops **1 green** (straight into your bag) and **completes the run**: a
   summary shows the time, enemies defeated, a count of each type, XP gained and the greens found.

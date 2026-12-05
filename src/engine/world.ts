@@ -231,12 +231,14 @@ const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73, RB = 0.9, HW = 0.9, CRYP
 // The Forest Nature Pack's models (public/models/props/f_*), made for KayKit's characters at their own size: our knight
 // is 0.73 of that, so everything here is scaled to match (FOREST).
 const letters = (base: string, n: number) => Array.from({ length: n }, (_, k) => `${base}_${String.fromCharCode(97 + k)}`);
-const TREES = [...letters('f_tree_1', 3), ...letters('f_tree_2', 5), ...letters('f_tree_3', 3), ...letters('f_tree_4', 3)];
+// The lighter variants of each tree (the leafiest ones, 1,400–2,200 triangles each, were nearly half of everything
+// drawn): f_tree_1_c, 2_d, 2_e and 3_c are left out for the frame rate. Each tree shape is still there.
+const TREES = [...letters('f_tree_1', 2), ...letters('f_tree_2', 3), ...letters('f_tree_3', 2), ...letters('f_tree_4', 3)];
 const BARE = [...letters('f_tree_bare_1', 3), ...letters('f_tree_bare_2', 3)];
 const BUSHES = [...letters('f_bush_1', 7), ...letters('f_bush_2', 6), ...letters('f_bush_3', 3), ...letters('f_bush_4', 6)];
 const ROCKS = [...letters('f_rock_1', 17), ...letters('f_rock_3', 18)];
 const PEBBLES = letters('f_rock_2', 8);
-const GRASS = [...letters('f_grass_1', 4), ...letters('f_grass_2', 4)];
+const GRASS = [...letters('f_grass_1', 2), ...letters('f_grass_2', 2)]; // the lighter tufts only (the denser ones cost ~10× the triangles)
 const pick = <T,>(r: number, list: T[]) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
 
 const propCache = new Map<string, Prop[]>();
@@ -405,7 +407,6 @@ function graveyardProps(z: Zone, p: Vec, rnd: () => number): Prop[] {
   }
   const k = rnd();
   if (k < 0.55) out.push({ kind: pick(rnd(), ['hw_grave_a', 'hw_grave_b', 'hw_grave_broken', 'hw_gravestone', 'hw_marker_a', 'hw_marker_b']), x: p.x, z: p.z, rot, scale: HW * 1.2, r: 0.4 });
-  else if (k < 0.65) out.push({ kind: 'hw_dirt_grave', x: p.x, z: p.z, rot, scale: HW * 1.2, r: 0 });
   else if (k < 0.72) out.push({ kind: pick(rnd(), ['hw_post_lantern', 'hw_post_skull']), x: p.x, z: p.z, rot: rnd() * 6.28, scale: HW * 1.2, r: 0.25 });
   else if (k < 0.76) out.push({ kind: 'hw_pumpkin', x: p.x, z: p.z, rot: rnd() * 6.28, scale: HW, r: 0 });
   else if (k < 0.8) out.push({ kind: pick(rnd(), ['hw_dead_m', 'hw_dead_s']), x: p.x, z: p.z, rot: rnd() * 6.28, scale: HW * 1.2, r: 0.4 });

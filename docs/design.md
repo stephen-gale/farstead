@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Frame rate first: effects reuse their materials (no shader recompiles mid-fight) and sparks are one instanced mesh; only tall props cast shadows; lighter grass and tree variants; bigger scenery chunks; the resolution drops (to 1×) while frames run slow and comes back when there's headroom. |
 | 2026-12-05 | The game is called **Riftborne** (was Warrior). The repo, save keys and the warrior class keep their names. |
 | 2026-12-05 | Menus: a change within a page (picking a talent, the run level chevrons, selling trash) redraws in place and animates only the text that changed; only moving to another page eases the whole page in. |
 | 2026-12-05 | App icon: the Strike button's sword (game-icons broadsword) on the Strike button's red. |

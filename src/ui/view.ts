@@ -32,6 +32,9 @@ interface EnemyView {
 
 /** Loot's colours by rarity: the beam, the gem, the comet's head and its trail in the sky. */
 type LootColours = { beam: number; gem: number; head: number; trail: number };
+/** Adaptive resolution: pixel ratio bounds, how often to check (s), the frame rates (fps) below which it drops and
+ *  above which it may rise, and how many good checks in a row before it rises. */
+const RES = { max: 1.75, min: 1, every: 1, slow: 50, fast: 58, calm: 4 };
 const LOOT_COLOURS: Record<Rarity, LootColours> = {
   green: { beam: 0x30ff50, gem: 0x8aff9a, head: 0xb0ffb8, trail: 0x40ff60 },
   blue: { beam: 0x2a7cff, gem: 0x9ac8ff, head: 0xb8d8ff, trail: 0x3a8cff },
@@ -118,7 +121,7 @@ export class View {
 
   constructor(canvas: HTMLCanvasElement, popLayer: HTMLElement, seed: number) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer.setPixelRatio(this.ratio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
@@ -150,6 +153,7 @@ export class View {
     this.arrow.visible = false;
     this.scene.add(this.arrow);
     this.fx = new Fx(this.scene, this.camera, popLayer);
+    this.fx.warm(this.renderer);
     this.player = makeFigure('knight');
     this.scene.add(this.player.root);
     this.playerShadow = this.blob(0.55);
@@ -197,6 +201,21 @@ export class View {
     m.rotation.x = -Math.PI / 2; m.position.y = 0.015;
     this.scene.add(m);
     return m;
+  }
+
+  // Resolution follows the frame rate: it starts at up to 1.75× (sharp on a phone) and steps down a quarter at a time
+  // while frames run slow (to 1×, plain CSS pixels), and back up once there's been plenty of headroom for a while.
+  private ratio = Math.min(devicePixelRatio, RES.max);
+  private frames = 0; private spent = 0; private calm = 0;
+  private adapt(realDt: number) {
+    if (realDt > 0.25) return; // (a tab switch or a stall loading something: not the steady frame rate)
+    this.frames++; this.spent += realDt;
+    if (this.spent < RES.every) return;
+    const avg = this.spent / this.frames; this.frames = 0; this.spent = 0;
+    const was = this.ratio;
+    if (avg > 1 / RES.slow) { this.ratio = Math.max(RES.min, this.ratio - 0.25); this.calm = 0; }
+    else if (avg < 1 / RES.fast && ++this.calm >= RES.calm) { this.ratio = Math.min(Math.min(devicePixelRatio, RES.max), this.ratio + 0.25); this.calm = 0; }
+    if (this.ratio !== was) { const s = this.renderer.getSize(new THREE.Vector2()); this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(s.x, s.y, false); }
   }
 
   resize(w: number, h: number) {
@@ -348,6 +367,7 @@ export class View {
     this.fx.update(realDt);
     this.updateCamera(px, pz, realDt);
     this.renderer.render(this.scene, this.camera);
+    this.adapt(realDt);
   }
 
   private animatePlayer(s: State) {

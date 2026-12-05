@@ -126,12 +126,16 @@ function updateShrines(s: State, ev: GameEvent[]) {
 }
 
 /** The Chieftain rises a little way ahead of you, on open ground. */
+/** Whether something of radius `r` can stand at `c` (its middle and its edges all on open ground). */
+const fits = (z: ReturnType<typeof zone>, c: Vec, r: number) =>
+  standable(z, c) && [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => standable(z, { x: c.x + dx, z: c.z + dz }));
+
 function spawnBoss(s: State, ev: GameEvent[]) {
   const p = s.player, z = zone(s.worldSeed);
   let at = { x: p.pos.x, z: p.pos.z - 8 };
   for (let k = 0; k < 16; k++) {
     const a = Math.PI + (k % 2 ? 1 : -1) * Math.floor((k + 1) / 2) * 0.4, c = { x: p.pos.x + Math.sin(a) * 9, z: p.pos.z + Math.cos(a) * 9 };
-    if (standable(z, c)) { at = c; break; }
+    if (fits(z, c, ENEMIES.chieftain.radius)) { at = c; break; }
   }
   const d = ENEMIES.chieftain, hp = Math.round(d.hp * runScale(s.runLevel).hp * (1 + RIFT.bossScale * s.rift.round));
   const id = s.nextId++;
@@ -142,7 +146,10 @@ function spawnBoss(s: State, ev: GameEvent[]) {
   // His two bodyguards rise either side of him.
   const g = ENEMIES.guard, ghp = Math.round(g.hp * runScale(s.runLevel).hp);
   for (const side of [-1, 1]) {
-    const pos = { x: at.x + side * 2.6, z: at.z + 0.8 };
+    // Either side of him if there's room; in a narrow tunnel, in front of or behind him instead; never inside a wall.
+    const tries = [[side * 2.6, 0.8], [side * 1.6, 0.6], [0, side * 2.4], [side * 1.2, side * 1.6], [0, side * 1.4]];
+    const off = tries.find(([dx, dz]) => fits(z, { x: at.x + dx, z: at.z + dz }, g.radius)) ?? [0, 0];
+    const pos = { x: at.x + off[0], z: at.z + off[1] };
     collide(s.worldSeed, pos, g.radius);
     const gid = s.nextId++;
     s.enemies.push({ id: gid, type: 'guard', camp: 0, home: { ...pos }, pos, knock: { x: 0, z: 0 }, facing: Math.PI, hp: ghp, maxHp: ghp,

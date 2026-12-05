@@ -6,7 +6,9 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { CELL, ZONE, cellProps, openness, zone, type Prop } from '../engine/world';
 
-const CHUNK = 16; // metres; 4 × 4 scenery cells
+const CHUNK = 24; // metres; 6 × 6 scenery cells (bigger chunks, fewer draw calls)
+/** Props shorter than this (metres) don't cast shadows. */
+const SHADOW_HEIGHT = 1.3;
 const LOAD = 44; // build chunks whose centre is this close
 const UNLOAD = 60; // drop chunks further than this
 
@@ -34,6 +36,9 @@ function parts(kind: string, g: GLTF) {
 }
 
 /** One prop as an ordinary group of meshes (for the odd piece placed by hand, such as a shrine's plinth). */
+/** Flat things lifted a hair off the ground, so they don't flicker against it as the camera moves. */
+const LIFT: Record<string, number> = { hw_dirt_grave: 0.04, floor_tile: 0.01 };
+
 export async function propGroup(kind: string): Promise<THREE.Group> {
   const g = await loadProp(kind), out = new THREE.Group();
   for (const part of parts(kind, g)) {
@@ -115,7 +120,7 @@ export class WorldView {
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
       floor.rotation.x = -Math.PI / 2;
-      floor.position.set((X0 - 2 + W / 2) * CELL, 0, (Z0 - 1 + H / 2) * CELL);
+      floor.position.set((X0 - 2 + W / 2) * CELL, dg.kind === 'crypt' ? -0.06 : 0, (Z0 - 1 + H / 2) * CELL); // (under the crypt's tiles, so they don't flicker against it)
       floor.receiveShadow = true;
       this.group.add(floor);
     }
@@ -160,14 +165,18 @@ export class WorldView {
         const mine = list.filter(p => p.kind === kind);
         for (const part of parts(kind, g)) {
           const inst = new THREE.InstancedMesh(part.geometry, part.material, mine.length);
+          inst.name = kind;
           mine.forEach((p, n) => {
             q.setFromAxisAngle(up, p.rot);
-            m.compose(new THREE.Vector3(p.x, 0, p.z), q, new THREE.Vector3(p.scale, p.scale * (p.sy ?? 1), p.scale)).multiply(part.matrix);
+            m.compose(new THREE.Vector3(p.x, LIFT[kind] ?? 0, p.z), q, new THREE.Vector3(p.scale, p.scale * (p.sy ?? 1), p.scale)).multiply(part.matrix);
             inst.setMatrixAt(n, m);
           });
           inst.computeBoundingSphere();
-          // Everything casts a shadow; flat things (floor tiles) receive them too.
-          inst.castShadow = kind !== 'floor_tile';
+          // Only things taller than the knight's waist cast shadows (grass, bones, pebbles and tiles don't: the shadow
+          // pass draws everything again, so small casters cost a lot for nothing you'd notice). Flat things receive them.
+          if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
+          const tall = (part.geometry.boundingBox!.max.y - part.geometry.boundingBox!.min.y) * new THREE.Vector3().setFromMatrixScale(part.matrix).y * Math.max(...mine.map(p => p.scale * (p.sy ?? 1)));
+          inst.castShadow = tall > SHADOW_HEIGHT && !kind.startsWith('f_grass') && kind !== 'floor_tile';
           inst.receiveShadow = kind === 'floor_tile' || kind.startsWith('rubble');
           chunk.group.add(inst);
         }

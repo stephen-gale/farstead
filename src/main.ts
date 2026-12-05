@@ -132,13 +132,11 @@ async function start() {
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level, profile.bestRun);
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
-    const hint = !levels || !nx || canUp ? '' : `Run level ${nx.n}: ${[nx.done ? '' : `complete run level ${rl}`, profile.level < nx.level ? `reach level ${nx.level}` : ''].filter(Boolean).join(' and ')}`;
     show(`<div class="home"><h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run level ${rl}</b><small>${rl === 1 ? 'Normal' : `Enemies ×${(RUN.hp ** (rl - 1)).toFixed(1)} health, ×${(RUN.damage ** (rl - 1)).toFixed(1)} damage`}</small></div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
-      ${hint ? `<small class="hint">${hint}</small>` : ''}
       <div class="row homerow"><button id="charbtn" class="alt half">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`);
     if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(); } });
     if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(); } });
@@ -180,7 +178,7 @@ async function start() {
       <h2>Inventory <small>${profile.bag.length} / ${BAG_SIZE}</small></h2>
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
-        : '<p>Greens you pick up go here.</p>'}
+        : ''}
       <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true);
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemScreen(Number(el.dataset.item))));
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornScreen(el.dataset.worn as GearSlot)));
@@ -200,7 +198,7 @@ async function start() {
     const cur = profile.worn[it.slot];
     const diff = (Object.keys(STAT_NAMES) as Stat[]).map(k => [k, (it.stats[k] ?? 0) - (cur?.stats[k] ?? 0)] as const).filter(([, d]) => d !== 0)
       .map(([k, d]) => `<span class="${d > 0 ? 'plus' : 'minus'}">${d > 0 ? '+' : ''}${d} ${STAT_NAMES[k]}</span>`).join('');
-    show(`${itemCard(it)}${cur ? `<small class="hint">Instead of</small>${itemCard(cur)}` : ''}${diff ? `<div class="diff">${diff}</div>` : ''}
+    show(`${itemCard(it)}${cur ? `<small class="hint">Equipped</small>${itemCard(cur)}` : ''}${diff ? `<div class="diff">${diff}</div>` : ''}
       <button id="equip">Equip</button><div class="row"><button id="discard" class="alt half">Discard</button><button id="back" class="alt half">Back</button></div>`);
     $('equip').addEventListener('click', () => { equip(profile, id); applyGear(); sfx.equip(); characterScreen(); });
     $('discard').addEventListener('click', () => { discard(profile, id); characterScreen(); });
@@ -243,7 +241,7 @@ async function start() {
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
   /** Kills by enemy type, in the game's order, leaving out types with none. */
-  const ORDER: EnemyType[] = ['goblin', 'minion', 'archer', 'skelmage', 'brute', 'chieftain'];
+  const ORDER: EnemyType[] = ['goblin', 'minion', 'archer', 'skelmage', 'brute', 'guard', 'chieftain'];
   const breakdown = (by: Partial<Record<string, number>>) => ORDER.filter(t => by[t])
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const statsScreen = () => {
@@ -358,7 +356,7 @@ async function start() {
     rift.classList.toggle('boss', !!boss);
     const left = state.rift.need - state.rift.camps;
     riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : state.rift.camps / state.rift.need * 100}%`;
-    riftText.textContent = boss ? 'Chieftain' : `Chieftain · ${left} camp${left === 1 ? '' : 's'} to clear`;
+    riftText.textContent = boss ? 'Chieftain' : `${left} camp${left === 1 ? '' : 's'} remaining`;
     bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).chargeCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);

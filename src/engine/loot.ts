@@ -34,7 +34,7 @@ const BASES: Record<GearSlot, string[]> = {
 
 /** Loot: how often a cleared camp drops a green, how many the Chieftain drops, and an item's stat points by level
  *  (weapons get more). */
-export const LOOT = { campChance: 0.2, chieftain: 2, reach: 1.4, budget: (level: number) => 1 + Math.round(level * 0.6), weapon: 1.6 };
+export const LOOT = { campChance: 0.2, chieftain: 2, reach: 2.6, budget: (level: number) => 1 + Math.round(level * 0.6), weapon: 1.6 };
 
 /** Roll a green item on run level `run`: item levels span the six character levels that run level is meant for
  *  (run level 1: item levels 1–6, run level 2: 7–12…). Returns the item and the new seed. */

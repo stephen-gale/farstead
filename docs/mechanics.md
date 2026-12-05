@@ -34,12 +34,13 @@ down.
 
 ## A run
 - You start at the south end of Gloomwood, at full health, with your level, talents and gear.
-- **The rift:** every camp you clear fills the bar at the top. After **4** camps the **Chieftain** rises about 9 m from
-  you on open ground and comes straight for you; the bar shows his health and camps don't count while he's up. Killing
+- **The rift:** every camp you clear fills the bar at the top. After **6** camps the **Chieftain** rises about 9 m from
+  you on open ground with **two bodyguards** either side of him (240 health each, ×the run level's health), and they
+  come straight for you; the bar shows his health and camps don't count while he's up. Killing
   him gives 300 XP (× the run level's XP), drops **2 greens** (straight into your bag) and **completes the run**: a
   summary shows the time, enemies defeated, a count of each type, XP gained and the greens found.
 - **Greens:** a cleared camp drops one **20%** of the time. It flies up out of the camp in an arc, trailing green light
-  across the sky, and lands up to 2.5 m away under a tall green beam; walk within **1.4 m** to pick it up.
+  across the sky, and lands up to 2.5 m away under a tall green beam; walk within **2.6 m** to pick it up.
 - **Shrines:** four per map, one of each kind, on the path (halfway along three of its legs and at the bend of a side
   trail): an old pillar with a glowing crystal. **Walk up to one** (within 2.2 m; no button) and its buff lasts
   **15 kills** (no timer), shown under your health with the kills left; a new shrine replaces the buff. Each shrine works once a run.
@@ -98,8 +99,9 @@ down.
 
 ## Rage
 - A red bar under the (green) health bar, **0–100**, empty at the start of a run.
-- Built by **dealing damage** (**0.4** rage per point of a hit's base damage: a full combo gives about 15), **taking
-  damage** (**0.8** per point taken), blocking a hit or shot (**4**, plus 0.8 per point that gets through), a parry
+- Built by **dealing damage**: **14** rage for taking an enemy from full health to nothing (brutes and guards count
+  double, the Chieftain six times), so it's the same whatever your damage or the run level, and a camp gives about one
+  Thunderclap. Also by **taking damage** (**0.8** per point taken), blocking a hit or shot (**4**, plus 0.8 per point that gets through), a parry
   (**6**) and Charge (**10**). Thunderclap and shrine lightning don't build it.
 - It **never drains**: what you build stays for the rest of the run (no time pressure).
 - None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. Thunderclap is the only one so
@@ -180,6 +182,7 @@ the Chipped Sword, Soldier's Longsword and Runed Broadsword.
 | Skeleton | 40 | 9 | 0.95 s | 15 | Rises from the ground. Hitting it interrupts its swing |
 | Brute | 130 | 24 | 1.3 s | 40 | Can't be interrupted: block, parry or charge it |
 | Chieftain | 650 | 30 | 1.4 s | 300 | The rift boss. Can't be interrupted. +30% health each time |
+| Chieftain's Guard | 240 | 18 | 1.2 s | 80 | Two rise with the Chieftain, either side of him. Can't be interrupted |
 | Skeleton Archer | 34 | 8 | 0.9 s | 15 | Keeps about 8 m away and fires crossbow bolts |
 | Skeleton Mage | 45 | 16 | 1.1 s | 20 | Keeps about 9 m away and throws slow, heavy fireballs |
 

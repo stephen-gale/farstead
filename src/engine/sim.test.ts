@@ -270,6 +270,10 @@ describe('a run', () => {
     const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
     expect(Math.hypot(boss.pos.x - r.s.player.pos.x, boss.pos.z - r.s.player.pos.z)).toBeLessThan(12);
     expect(r.s.rift.boss).toBe(boss.id);
+    // With two bodyguards: tougher than a brute, well short of him.
+    const guards = r.s.enemies.filter(e => e.type === 'guard');
+    expect(guards).toHaveLength(2);
+    for (const g of guards) { expect(g.maxHp).toBeGreaterThan(ENEMIES.brute.hp); expect(g.maxHp).toBeLessThan(boss.maxHp / 2); }
     const t = r.s; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
     const xpBefore = t.xp, levelBefore = t.level;
     r = run(t, secs(0.4), { strike: true });
@@ -295,9 +299,9 @@ describe('a run', () => {
 
 describe('rage and Thunderclap', () => {
   it('rage builds from dealing damage and from taking it, and nothing else costs it', () => {
-    const s = arena(['brute', 0, -1.6]); s.enemies[0].hp = 999;
+    const s = arena(['minion', 0, -1.4]);
     const r = run(s, secs(0.4), k => ({ strike: k === 0 }));
-    expect(r.s.player.rage).toBeCloseTo(COMBO[0].damage * RAGE.dealt);
+    expect(r.s.player.rage).toBeCloseTo(COMBO[0].damage / ENEMIES.minion.hp * RAGE.perEnemy);
     const h = arena(['goblin', 0, -1.2]); h.enemies[0].cd = 0; h.enemies[0].token = true;
     expect(run(h, secs(1.5)).s.player.rage).toBeCloseTo(ENEMIES.goblin.damage * RAGE.taken);
     const c = arena(['brute', 0, -6]); c.enemies[0].hp = 999;
@@ -307,6 +311,16 @@ describe('rage and Thunderclap', () => {
   it('rage never drains (no time pressure)', () => {
     const s = arena(); s.player.rage = 50;
     expect(run(s, secs(60)).s.player.rage).toBe(50);
+  });
+
+  it('a camp gives about one Thunderclap, whatever your damage: killing three enemies is enough', () => {
+    for (const out of [1, 3]) {
+      let s = arena(['goblin', 0, -1.2], ['goblin', 0.8, -1], ['goblin', -0.8, -1]);
+      s.enemies.forEach(e => { e.cd = 99; }); s.fx = { damage: out - 1 };
+      for (let k = 0; k < 3; k++) { const next = s.enemies.find(e => e.hp > 0); if (!next) break; next.pos = { x: s.player.pos.x, z: s.player.pos.z - 1.2 }; s = run(s, secs(3), { strike: true }).s; }
+      expect(s.enemies.every(e => e.hp <= 0)).toBe(true);
+      expect(s.player.rage).toBeGreaterThanOrEqual(THUNDERCLAP.cost);
+    }
   });
 
   it('Thunderclap needs rage: without enough nothing happens', () => {
@@ -330,8 +344,8 @@ describe('rage and Thunderclap', () => {
   });
 
   it('rage talents: Unbridled Wrath gives more, Focused Rage cuts the cost, Fervour heals, Rampage refunds', () => {
-    const s = arena(['brute', 0, -1.6]); s.enemies[0].hp = 999; s.fx = talentFx({ wrath: 5 });
-    expect(run(s, secs(0.4), k => ({ strike: k === 0 })).s.player.rage).toBeCloseTo(COMBO[0].damage * RAGE.dealt * 1.5);
+    const s = arena(['minion', 0, -1.4]); s.fx = talentFx({ wrath: 5 });
+    expect(run(s, secs(0.4), k => ({ strike: k === 0 })).s.player.rage).toBeCloseTo(COMBO[0].damage / ENEMIES.minion.hp * RAGE.perEnemy * 1.5);
     const f = arena(); f.fx = talentFx({ focus: 3 });
     expect(mods(f).clapCost).toBe(THUNDERCLAP.cost - 12);
     const h = arena(['goblin', 0, -2]); h.fx = talentFx({ fervour: 2 }); h.player.rage = 60; h.player.hp = 50;

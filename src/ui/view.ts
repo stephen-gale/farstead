@@ -35,6 +35,7 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
   skelmage: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   goblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.1 },
   minion: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_B', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
+  guard: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Block_Hit', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 0.9 },
   chieftain: { idle: 'Idle_Combat', run: 'Walking_D_Skeletons', hurt: 'Block_Hit', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   brute: { idle: 'Idle_Combat', run: 'Walking_D_Skeletons', hurt: 'Hit_A', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1.2 },
 };
@@ -192,9 +193,9 @@ export class View {
   }
 
   private addEnemy(e: Enemy): EnemyView {
-    // The Chieftain is a brute twice as tall.
-    const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : makeFigure(e.type);
-    if (e.type === 'minion') attach(fig, 'handslot.r', makeProp('blade'));
+    // The Chieftain is a brute twice as tall; his guards are brutes a little taller than usual, with swords.
+    const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : e.type === 'guard' ? makeFigure('brute', 2.8) : makeFigure(e.type);
+    if (e.type === 'minion' || e.type === 'guard') attach(fig, 'handslot.r', makeProp('blade'));
     if (e.type === 'brute' || e.type === 'chieftain') attach(fig, 'handslot.r', makeProp('axe'));
     if (e.type === 'archer') attach(fig, 'handslot.r', makeProp('crossbow'));
     if (e.type === 'skelmage') attach(fig, 'handslot.r', makeProp('staff'));

@@ -97,7 +97,7 @@ export const talentFx = (t: Talents): Effects =>
 export interface Build { level: number; xp: number; runLevel?: number; talents?: Talents; gear?: Effects }
 
 /** XP for each kill, and how much each character level takes. */
-export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20 };
+export const XP: Record<EnemyType, number> = { goblin: 10, minion: 15, brute: 40, chieftain: 300, archer: 15, skelmage: 20, guard: 80 };
 export const MAX_LEVEL = 30;
 export const xpToNext = (level: number) => 200 + 100 * (level - 1);
 /** What each level past the first adds, besides a talent point. */
@@ -112,7 +112,7 @@ export const runScale = (n: number) => ({ hp: Math.pow(RUN.hp, n - 1), damage: M
 export const runOpen = (n: number, level: number, best: number) => n === 1 || (n <= RUN.max && best >= n - 1 && level >= RUN.level(n));
 
 /** The rift: camps to clear before the Chieftain rises. */
-export const RIFT = { first: 4, more: 2, bossScale: 0.3 };
+export const RIFT = { first: 6, more: 2, bossScale: 0.3 };
 
 /** Shrines: walk up to one for a buff that lasts `kills` kills (no timer: time limits add stress). Each is used once. */
 export type ShrineKind = 'power' | 'frenzy' | 'warding' | 'storm';

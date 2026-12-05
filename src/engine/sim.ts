@@ -113,6 +113,16 @@ function spawnBoss(s: State, ev: GameEvent[]) {
     state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0 });
   s.rift.boss = id;
   ev.push({ type: 'spawn', id }, { type: 'bossRises', id, pos: { ...at } });
+  // His two bodyguards rise either side of him.
+  const g = ENEMIES.guard, ghp = Math.round(g.hp * runScale(s.runLevel).hp);
+  for (const side of [-1, 1]) {
+    const pos = { x: at.x + side * 2.6, z: at.z + 0.8 };
+    collide(s.worldSeed, pos, g.radius);
+    const gid = s.nextId++;
+    s.enemies.push({ id: gid, type: 'guard', camp: 0, home: { ...pos }, pos, knock: { x: 0, z: 0 }, facing: Math.PI, hp: ghp, maxHp: ghp,
+      state: 'spawn', t: g.spawn, cd: 1.5, token: false, orbit: side, slow: 0 });
+    ev.push({ type: 'spawn', id: gid });
+  }
 }
 
 /** Advance one tick. */
@@ -450,16 +460,19 @@ function addRage(s: State, amount: number) {
 }
 
 function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number, heavy: boolean, kind: HitKind, hitstop: number, ev: GameEvent[]) {
-  const d = ENEMIES[e.type], m = mods(s), base = damage;
+  const d = ENEMIES[e.type], m = mods(s);
   aggroCamp(s, e.camp);
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
   const crit = kind !== 'thorns' && r < m.crit;
   damage = Math.round(damage * m.out * (crit ? m.critMult : 1));
   if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
+  // Rage from what you deal, by how much of the enemy's health it took (Thunderclap and shrine lightning don't build it).
+  if (kind !== 'clap' && kind !== 'zap') {
+    const weight = e.type === 'chieftain' ? RAGE.boss : d.poise ? RAGE.heavy : 1;
+    addRage(s, Math.min(damage, Math.max(0, e.hp)) / e.maxHp * RAGE.perEnemy * weight);
+  }
   e.hp -= damage;
-  // Rage from what you deal (Thunderclap and shrine lightning don't build it).
-  if (kind !== 'clap' && kind !== 'zap') addRage(s, base * RAGE.dealt);
   const k = knock * d.knockScale;
   e.knock = { x: e.knock.x + dir.x * k, z: e.knock.z + dir.z * k };
   ev.push({ type: 'hit', id: e.id, damage, pos: { ...e.pos }, heavy: heavy || crit, hitstop: crit ? Math.max(hitstop, 0.07) : hitstop, kind, crit });

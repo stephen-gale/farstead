@@ -82,6 +82,8 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | No helper text (no empty-inventory note, no run level requirements on the home screen). The rift bar just says "N camps remaining". |
+| 2026-12-05 | Rage builds faster and evenly: by how much of each enemy's health you take off (14 for a whole enemy, brutes and guards double), so a camp gives about one rage ability at any level. Items are picked up from 2.6 m (was 1.4). The Chieftain needs 6 camps (was 4) and rises with two bodyguards (240 health: more than a brute, well short of his 650). |
 | 2026-12-05 | Recorded sound: Kenney's CC0 Impact Sounds and RPG Audio (63 files in `public/sounds/`: sword hits, blocks, parry ring, thuds, body falls, footsteps, leather and coins), layered with the synthesised whooshes, rumbles and chimes, through a short reverb. Swooshes, thunder, magic, ambience and music still need another source. |
 | 2026-12-05 | A simpler home screen: the title and level, a big Start run with crossed swords, the run level switcher only once there's more than one level to pick, and Character and Talents set apart below. |
 | 2026-12-05 | Glow (bloom) and the colour-grade pass removed: the frame rate was really bad. No post-processing; the vignette is CSS. |

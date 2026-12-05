@@ -60,7 +60,6 @@ export interface State {
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
   quest: { id: QuestId; have: number }; // the quest you're on, and how many of its items (or kills) you have
   quests: number; // quests finished this run
-  cleared: boolean; // a Chieftain quest finished this run (the run level's beaten)
   boss: number | null; // the Chieftain's id while he's up (a Chieftain quest's kills are done)
   guide: number; // seconds since you last hit one of the quest's mobs (the arrow shows the way after QUEST.guide)
   /** This run's shrines (where they are comes from the zone) and the buff from the last one used. */

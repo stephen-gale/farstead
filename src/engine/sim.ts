@@ -31,19 +31,19 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
     level, xp: build.xp, xpRun: 0, runLevel, rageAbility: build.rageAbility ?? 'thunderclap', talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
-    kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, cleared: false, boss: null, guide: QUEST.guide, // (the arrow shows the way from the start)
+    kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null, guide: QUEST.guide, // (the arrow shows the way from the start)
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0 };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
-  s.quest = { id: pickQuest(s, 'collect'), have: 0 };
+  s.quest = { id: pickQuest(s), have: 0 };
   return s;
 }
 
 export const questOf = (s: State) => QUESTS.find(q => q.id === s.quest.id)!;
 
-/** A quest of `kind` this map has enough of the right mobs for (not the one just done, if there's a choice). */
-function pickQuest(s: State, kind: 'collect' | 'chieftain', not?: string): QuestId {
+/** A quest this map has enough of the right mobs for (not the one just done, if there's a choice). */
+function pickQuest(s: State, not?: string): QuestId {
   const all = zone(s.worldSeed).camps.flatMap(c => c.enemies);
-  const of = QUESTS.filter(q => q.kind === kind);
+  const of = QUESTS;
   let can = of.filter(q => all.filter(e => q.from.includes(e)).length >= q.need / q.chance * QUEST.supply);
   if (can.length > 1) can = can.filter(q => q.id !== not);
   if (!can.length) can = of;
@@ -55,11 +55,10 @@ function pickQuest(s: State, kind: 'collect' | 'chieftain', not?: string): Quest
 function finishQuest(s: State, ev: GameEvent[]) {
   const q = questOf(s), xp = Math.round(q.xp * xpScale(s.runLevel, s.level));
   s.quests++;
-  if (q.kind === 'chieftain') s.cleared = true;
   ev.push({ type: 'questDone', id: q.id, xp });
   gainXp(s, xp, s.player.pos, ev);
   for (let k = 0; k < LOOT.quest; k++) dropItem(s, s.player.pos, ev, LOOT.blueChance);
-  s.quest = { id: pickQuest(s, q.kind === 'collect' ? 'chieftain' : 'collect', q.id), have: 0 };
+  s.quest = { id: pickQuest(s, q.id), have: 0 };
   s.guide = QUEST.guide; // (the arrow shows the way to the new quest's mobs)
   ev.push({ type: 'questStart', id: s.quest.id });
 }

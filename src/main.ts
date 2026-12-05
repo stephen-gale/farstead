@@ -146,7 +146,7 @@ async function start() {
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
-  const endRun = (completed: boolean) => { if (ended) return; ended = true; absorb(profile, state, completed); };
+  const endRun = () => { if (ended) return; ended = true; absorb(profile, state); };
   let runLost = 0; // greens left behind this run because the bag was full
   const xpBar = () => profile.level >= MAX_LEVEL ? '' : `<div class="bar lvlbar"><i style="width:${profile.xp / xpToNext(profile.level) * 100}%"></i></div>`;
   /** An item's name in its rarity's colour (green, or blue for the Chieftain's rares). */
@@ -157,7 +157,7 @@ async function start() {
     paused = true;
     pauseBtn.classList.add('hidden');
     const free = pointsAt(profile.level) - spent(profile.talents), rl = profile.runLevel, nx = nextRun(profile);
-    const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level, profile.bestRun);
+    const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level);
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><h1>Last Stand</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
@@ -359,8 +359,8 @@ async function start() {
   const haul = () => `${state.found.length ? `<div class="loot">${state.found.map(green).join('')}</div>` : ''}
     ${runLost ? `<small class="hint">Bag full: ${runLost} left behind</small>` : ''}`;
   const died = () => {
-    trackRunEnd(state, runTime, true, state.cleared);
-    endRun(state.cleared);
+    trackRunEnd(state, runTime, true);
+    endRun();
     setTimeout(() => {
       paused = true;
       pauseBtn.classList.add('hidden');
@@ -372,8 +372,8 @@ async function start() {
 
   // Quitting: the run's over (it goes on quest after quest until you fall or quit); a summary, then home.
   const runOver = () => {
-    trackRunEnd(state, runTime, false, state.cleared);
-    endRun(state.cleared);
+    trackRunEnd(state, runTime, false);
+    endRun();
     paused = true; pauseBtn.classList.add('hidden'); document.body.classList.add('menu');
     const by = breakdown(state.killsBy);
     show(`<h1>Run over</h1><div class="statlist"><span>Quests completed</span><b>${state.quests}</b><span>Time</span><b>${formatTime(runTime)}</b><span>Enemies defeated</span><b>${state.kills}</b><span>XP gained</span><b>${state.xpRun}</b></div>
@@ -407,16 +407,15 @@ async function start() {
             if (e.type === 'hurt') { document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt'); }
             if (e.type === 'levelUp') {
               // The ding: a big banner, a golden flash over the screen and a moment of slow motion.
-              showBanner(`Level ${e.level}`, 'Talent point gained');
+              // Reaching a run level's level opens it: the banner says so.
+              const opens = [2, 3, 4, 5].find(n => n <= RUN.max && RUN.level(n) === e.level);
+              showBanner(`Level ${e.level}`, opens ? `Talent point gained · Run ${roman(opens)} unlocked` : 'Talent point gained');
               document.body.classList.remove('ding'); void document.body.offsetWidth; document.body.classList.add('ding');
               slowmo = Math.max(slowmo, 0.5); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
             if (e.type === 'questDone') {
-              // A quest done: a banner (and Run N unlocked, if beating the Chieftain opened it), then the next quest's.
-              const before = nextRun(profile), was = !!before && runOpen(before.n, profile.level, profile.bestRun);
-              if (state.cleared && profile.bestRun < state.runLevel) { profile.bestRun = state.runLevel; saveProfile(profile); }
-              const opened = nextRun(profile), now = !!opened && runOpen(opened.n, state.level, profile.bestRun);
-              showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'chieftain' ? 'Chieftain slain!' : 'Quest complete', !was && now ? `Run ${roman(opened!.n)} unlocked` : `+${e.xp} XP`);
+              // A quest done: a banner, then the next quest's.
+              showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'chieftain' ? 'Chieftain slain!' : 'Quest complete', `+${e.xp} XP`);
               setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(); }, 2600);
             }
             if (e.type === 'cave') {

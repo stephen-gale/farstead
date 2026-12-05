@@ -116,18 +116,17 @@ export const runScale = (n: number) => ({ hp: Math.pow(RUN.hp, n - 1), damage: M
  *  usual): moving up is the way to keep levelling. */
 export const outlevelled = (runLevel: number, level: number) => runLevel < RUN.max && level >= RUN.level(runLevel + 1);
 export const xpScale = (runLevel: number, level: number) => runScale(runLevel).xp * (outlevelled(runLevel, level) ? RUN.outlevelled : 1);
-/** Whether run level `n` is open for a character of `level` whose best completed run level is `best`. */
-export const runOpen = (n: number, level: number, best: number) => n === 1 || (n <= RUN.max && best >= n - 1 && level >= RUN.level(n));
+/** Whether run level `n` is open for a character of `level`: each opens at its level (7, 13, 19, 25), nothing else. */
+export const runOpen = (n: number, level: number) => n >= 1 && n <= RUN.max && level >= RUN.level(n);
 
 /** Quests: each run starts with one, to collect so many of something from one kind of mob (each kill of that kind has
  *  `chance` to give one). Finishing it gives a chunk of XP (`QUEST.xp`, × the run level's XP) and the Chieftain rises
  *  where you are; killing him completes the run. A run's quest is picked from those the map has enough mobs for. */
-/** Quests, one after another for as long as the run goes on (a new one is taken up as soon as one's done). They take
- *  turns: a **collect** quest (so many of something from one kind of mob, each kill having `chance` to give one), then
- *  a **Chieftain** quest (slay so many of one kind of mob and he rises; defeat him to finish it), then collect again.
- *  Each finished quest gives its XP (× the run level's XP) and a reward item (a blue `LOOT.blueChance` of the time).
- *  Finishing a Chieftain quest beats the run level (what opens the next). Quests are picked from those the map has
- *  enough of the right mobs for. */
+/** Quests, one after another for as long as the run goes on (a new one is taken up as soon as one's done), picked at
+ *  random from those the map has enough of the right mobs for (never the same twice running). A **collect** quest asks
+ *  for so many of something from one kind of mob (each kill has `chance` to give one); a **Chieftain** quest asks you
+ *  to slay so many of one kind of mob, then he rises, and defeating him finishes it. Each finished quest gives its XP
+ *  (× the run level's XP) and a reward item (a blue `LOOT.blueChance` of the time). */
 export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs';
 export interface QuestDef {
   id: QuestId; kind: 'collect' | 'chieftain'; name: string;

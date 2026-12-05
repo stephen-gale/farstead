@@ -36,19 +36,19 @@ stats. Everything is saved in the browser (`warrior-character`).
 
 ## Run levels
 Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under Start run
-with the arrows (shown once more than one is open); finishing a Chieftain quest on the one that opens the next shows "Run II unlocked". Each is much harder than the last: enemies have **×1.5 health** and hit
+with the arrows (shown once more than one is open); reaching the level that opens the next says so in the level-up banner ("Run II unlocked"). Each is much harder than the last: enemies have **×1.5 health** and hit
 **×1.35 harder** per run level (run level 3: ×2.25 health, ×1.8 damage), give **×1.6 XP** per run level and drop
 better greens. Once your character is the level for the next run level, kills on the current one give only **a fifth
-of the XP** (×0.2, shown in red under the run level; greens drop as usual), so moving up is the way to keep levelling. Run level N (up to **5**) opens once you've **finished a Chieftain quest on level N − 1** and reached character
-level **1 + 6 × (N − 1)** (7, 13, 19, 25), so you move up only after a good deal of progress. You can always go back
+of the XP** (×0.2, shown in red under the run level; greens drop as usual), so moving up is the way to keep levelling. Run level N (up to **5**) opens once your character reaches level
+**1 + 6 × (N − 1)** (7, 13, 19, 25), and nothing else, so you move up only after a good deal of progress. You can always go back
 down.
 
 ## A run
 - You start at the south end of Gloomwood, at full health, with your level, talents and gear.
 - **Quests**, one after another for as long as the run goes on: a new one is taken up as soon as one's done (its name
-  and what it asks show in a banner). They take turns, a **collect** quest then a **Chieftain** quest, each picked from
-  those the map has enough of the right mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come
-  back), never the same one twice running:
+  and what it asks show in a banner). Each is picked at random from those the map has enough of the right
+  mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running;
+  a Chieftain quest is a quest like any other:
 
   | Quest | Kind | Asks | From | Chance a kill | XP |
   |---|---|---|---|---|---|
@@ -68,7 +68,7 @@ down.
   health), and they come straight for you; the bar shows his health. He's a strong mob like any other (60 XP, no drop
   of his own); defeating him finishes the quest.
 - **A finished quest** gives its XP (× the run level's XP) and a **reward**: an item at your feet, a **blue 10%** of
-  the time, else a green. Finishing a **Chieftain quest** beats the run level (what opens the next: "Run II unlocked").
+  the time, else a green.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
 - **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light

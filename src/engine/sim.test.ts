@@ -261,7 +261,7 @@ describe('a run', () => {
     expect(s.level).toBe(5); expect(s.xp).toBe(120);
     expect(s.player.maxHp).toBe(116);
   });
-  it('a collect quest: its last item gives its XP and a reward, and the next quest (a Chieftain quest) is taken up', () => {
+  it('a collect quest: its last item gives its XP and a reward, and the next quest is taken up', () => {
     const q = QUESTS.find(x => x.id === 'ears')!;
     let r!: ReturnType<typeof run>;
     for (let seed = 1; seed < 60; seed++) {
@@ -273,14 +273,14 @@ describe('a run', () => {
     const done = r.events.find(e => e.type === 'questDone');
     expect(done && done.type === 'questDone' && done.xp).toBe(q.xp);
     expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest);
-    expect(r.s.quests).toBe(1); expect(r.s.cleared).toBe(false);
-    expect(QUESTS.find(x => x.id === r.s.quest.id)!.kind).toBe('chieftain');
+    expect(r.s.quests).toBe(1);
+    expect(r.s.quest.id).not.toBe('ears'); // a different quest straight away
     expect(r.s.quest.have).toBe(0);
     expect(r.events.some(e => e.type === 'questStart')).toBe(true);
     expect(r.events.some(e => e.type === 'bossRises')).toBe(false);
   });
 
-  it('a Chieftain quest: slay its mobs and he rises nearby with two guards; defeating him finishes it (and beats the run level), and the run goes on', () => {
+  it('a Chieftain quest: slay its mobs and he rises nearby with two guards; defeating him finishes it like any other, and the run goes on', () => {
     const q = QUESTS.find(x => x.id === 'chiefGoblins')!;
     const s = arena(['goblin', 0, -1.2]); s.quest = { id: q.id, have: q.need - 1 };
     let r = kill(s);
@@ -299,9 +299,9 @@ describe('a run', () => {
     const done = r.events.find(e => e.type === 'questDone');
     expect(done && done.type === 'questDone' && done.xp).toBe(q.xp);
     expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest); // the quest's reward, nothing of his own
-    expect(r.s.cleared).toBe(true); expect(r.s.boss).toBeNull();
+    expect(r.s.boss).toBeNull();
     expect(r.s.phase).toBe('fight');
-    expect(QUESTS.find(x => x.id === r.s.quest.id)!.kind).toBe('collect');
+    expect(r.s.quest.id).not.toBe(q.id);
     expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).not.toEqual(r.s.player.pos); // the run carries on
   });
 
@@ -707,10 +707,10 @@ describe('run levels', () => {
     for (const c of [a, b]) { c.camps[0].status = 'dormant'; c.player.pos = { x: zone(7).camps[0].x, z: zone(7).camps[0].z + 10 }; }
     const ea = run(a, 2).s.enemies[0], eb = run(b, 2).s.enemies[0];
     expect(eb.maxHp).toBe(Math.round(ea.maxHp * RUN.hp));
-    expect(runOpen(2, 7, 1)).toBe(true);
-    expect(runOpen(2, 6, 1)).toBe(false); // character level too low
-    expect(runOpen(2, 20, 0)).toBe(false); // run level 1 not completed yet
-    expect(runOpen(1, 1, 0)).toBe(true);
+    expect(runOpen(2, 7)).toBe(true);
+    expect(runOpen(2, 6)).toBe(false); // character level too low
+    expect(runOpen(5, 25)).toBe(true); expect(runOpen(5, 24)).toBe(false);
+    expect(runOpen(1, 1)).toBe(true); expect(runOpen(6, 30)).toBe(false);
   });
 });
 

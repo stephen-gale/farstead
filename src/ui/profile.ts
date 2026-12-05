@@ -11,19 +11,19 @@ export const BAG_SIZE = 24;
 export interface Profile {
   level: number; xp: number; talents: Talents;
   worn: Partial<Record<GearSlot, Item>>; bag: Item[]; nextItem: number;
-  runLevel: number; bestRun: number; // best run level completed (0: none yet)
+  runLevel: number; bestRun?: number; // (no longer used: run levels open by character level)
   rageAbility?: RageAbility; // which rage ability sits in the fourth slot (Thunderclap unless chosen)
   upgrade?: boolean; // an item better than what's worn has gone in the bag since the Character screen was last open (the dot)
 }
 
-const fresh = (): Profile => ({ level: 1, xp: 0, talents: {}, worn: {}, bag: [], nextItem: 1, runLevel: 1, bestRun: 0 });
+const fresh = (): Profile => ({ level: 1, xp: 0, talents: {}, worn: {}, bag: [], nextItem: 1, runLevel: 1 });
 
 export function loadProfile(): Profile {
   try {
     const p = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as Profile;
     p.level = Math.max(1, Math.min(MAX_LEVEL, p.level));
     p.talents = validTalents(p.talents, p.level);
-    if (!runOpen(p.runLevel, p.level, p.bestRun)) p.runLevel = 1;
+    if (!runOpen(p.runLevel, p.level)) p.runLevel = 1;
     return p;
   } catch { return fresh(); }
 }
@@ -49,9 +49,8 @@ export function addItem(p: Profile, it: Item): 'worn' | 'bag' | 'lost' {
 }
 
 /** After a run (finished, died or quit): keep the level and XP, and note a completed run level. */
-export function absorb(p: Profile, s: State, completed: boolean) {
+export function absorb(p: Profile, s: State) {
   p.level = s.level; p.xp = s.xp;
-  if (completed) p.bestRun = Math.max(p.bestRun, s.runLevel);
   saveProfile(p);
 }
 
@@ -85,9 +84,9 @@ export function sellTrash(p: Profile): number {
   return before - p.bag.length;
 }
 
-/** The next run level, and what it takes to open it (for the home screen). */
-export function nextRun(p: Profile): { n: number; level: number; done: boolean } | null {
+/** The next run level, and the character level that opens it (for the home screen). */
+export function nextRun(p: Profile): { n: number; level: number } | null {
   const n = p.runLevel + 1;
   if (n > RUN.max) return null;
-  return { n, level: RUN.level(n), done: p.bestRun >= n - 1 };
+  return { n, level: RUN.level(n) };
 }

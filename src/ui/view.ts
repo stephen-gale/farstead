@@ -1,3 +1,4 @@
+import { baked } from './bake';
 import { wield } from './weapons';
 import type { Item } from '../engine/loot';
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
@@ -62,7 +63,7 @@ function runeTexture() {
   // A faint fill inside.
   const r = g.createRadialGradient(0, 0, 10, 0, 0, 92); r.addColorStop(0, '#ffffff30'); r.addColorStop(1, '#ffffff05');
   g.fillStyle = r; g.beginPath(); g.arc(0, 0, 90, 0, Math.PI * 2); g.fill();
-  return (runeTex = new THREE.CanvasTexture(c));
+  return (runeTex = baked(c));
 }
 
 /** Each shrine's colour: Power red, Frenzy orange, Warding blue, Storms violet. */
@@ -105,7 +106,7 @@ export class View {
     const g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, '#ffffff'); r.addColorStop(0.25, '#d0d0d0'); r.addColorStop(0.6, '#ffffff22'); r.addColorStop(1, '#00000000'); // white: tinted per rarity
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(c);
+    return baked(c);
   })();
   private shrineViews = new Map<number, { g: THREE.Group; gem: THREE.Group; glow: THREE.Sprite; light: THREE.Mesh; motes: THREE.Sprite[]; gemMat: THREE.MeshStandardMaterial }>();
   private aura: THREE.Mesh;
@@ -167,7 +168,7 @@ export class View {
     const g = c.getContext('2d')!;
     g.font = '900 104px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 14; g.strokeStyle = '#1a0808'; g.strokeText('!', 64, 70); g.fillStyle = '#ffffff'; g.fillText('!', 64, 70);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    const tex = baked(c); tex.colorSpace = THREE.SRGBColorSpace;
     this.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, color: 0xff5a3c }));
     this.bang.scale.setScalar(0.9); this.bang.renderOrder = 20; this.bang.visible = false;
     this.scene.add(this.bang);

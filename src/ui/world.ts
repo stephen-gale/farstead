@@ -1,3 +1,4 @@
+import { baked } from './bake';
 // The world on screen: a painted ground (grass, with the path and clearings worn to dirt) and scenery streamed in
 // 16 m chunks around the warrior. Each chunk draws its trees, rocks and ruins as instanced meshes (one draw per kind
 // of model), built when you come near and thrown away once you're well past.
@@ -50,7 +51,7 @@ export async function propGroup(kind: string): Promise<THREE.Group> {
 }
 
 /** The ground: grass, worn to dirt along the paths and in clearings, stone in the ruins. */
-function groundTexture(seed: number): THREE.CanvasTexture {
+function groundTexture(seed: number): THREE.Texture {
   const z = zone(seed), N = 1024, size = ZONE.half * 2 + 40, c = document.createElement('canvas');
   c.width = c.height = N;
   const g = c.getContext('2d')!, img = g.createImageData(N, N);
@@ -66,20 +67,20 @@ function groundTexture(seed: number): THREE.CanvasTexture {
     img.data[k + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  const t = new THREE.CanvasTexture(c);
+  const t = baked(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
 
 /** Fine speckle tiled over the ground so it doesn't look smeared up close. */
-function detailTexture(): THREE.CanvasTexture {
+function detailTexture(): THREE.Texture {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d')!;
   g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
   let s = 11; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   for (let k = 0; k < 900; k++) { const v = 100 + r() * 70 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1 + r() * 3); }
-  const t = new THREE.CanvasTexture(c);
+  const t = baked(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
@@ -117,7 +118,7 @@ export class WorldView {
       g.filter = 'none';
       let s2 = 5; const rr = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
       for (let k = 0; k < 5000; k++) { g.fillStyle = rr() < 0.5 ? '#00000022' : '#ffffff10'; g.fillRect(rr() * c.width, rr() * c.height, 1 + rr() * 4, 1 + rr() * 4); }
-      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const tex = baked(c); tex.colorSpace = THREE.SRGBColorSpace;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
       floor.rotation.x = -Math.PI / 2;
       floor.position.set((X0 - 2 + W / 2) * CELL, dg.kind === 'crypt' ? -0.06 : 0, (Z0 - 1 + H / 2) * CELL); // (under the crypt's tiles, so they don't flicker against it)

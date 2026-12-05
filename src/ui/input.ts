@@ -48,7 +48,10 @@ export class Controls {
       if (e.code === 'Space' || e.code === 'KeyI') this.pressed.overpower = true;
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
-    window.addEventListener('blur', () => { this.keys.clear(); this.held.block = this.held.strike = false; this.release(); });
+    window.addEventListener('blur', () => this.releaseAll());
+    // Going to the background (minimising): a finger on the screen then never lifts as far as the game knows, so let
+    // go of everything, or he'd walk off on his own once you're back.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.releaseAll(); });
   }
 
   private setupWheel(el: HTMLElement) {
@@ -118,6 +121,14 @@ export class Controls {
   private release() {
     this.stickId = null; this.move = { x: 0, z: 0 };
     this.base.classList.remove('on');
+  }
+
+  /** Let go of everything: the stick, a drag on Strike, held buttons and keys (the window lost focus, or the app went
+   *  to the background, so no lift or key-up will come). */
+  private releaseAll() {
+    this.keys.clear(); this.held.block = this.held.strike = false; this.release();
+    this.wheel = null; this.wheelMove = { x: 0, z: 0 };
+    document.querySelectorAll('#buttons .down, #buttons .steer').forEach(el => el.classList.remove('down', 'steer'));
   }
 
   private setKnob(dx: number, dy: number) { this.knob.style.transform = `translate(${dx}px, ${dy}px)`; }

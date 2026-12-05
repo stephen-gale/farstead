@@ -15,7 +15,7 @@ anything away.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb).
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
   ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
-  draining ring. Default: Block left, Overpower upper-left, Charge upper-right, Thunderclap (the rage ability) right.
+  draining ring. Default: Overpower left (easiest to find without looking: it's on the end), Block upper-left, Charge upper-right, Thunderclap (the rage ability) right.
 - **Pause** at the top right (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | Overpower moves to the leftmost slot and Block to the one beside it: the end slot is easier to hit with a quick tap than one between two others. Run levels read "Run II / × 1.5 hp / × 1.4 dmg", centred. |
 | 2026-12-05 | Less chunky characters: the KayKit models' heads shrunk to 65% (the head bone, so they still animate) and bodies 6% slimmer, fitted to the same heights (`PROPORTIONS` in `src/ui/models.ts`); the goblin is left as it is. The paper doll shows the real knight model, animated. Run levels in Roman numerals ("Run II", "Run II unlocked"). The sword slice sound is gone, and recorded sounds now carry the hits, blocks, parries and thuds without synth layers drowning them. A much bigger level-up: a towering column of golden light, sparks spiralling up, three rings, a warm flash of light, a golden screen wash, a moment of slow motion, a big "Level N / Talent point gained" banner, and our own WoW-style fanfare (a boom, a swelling brass-and-choir chord, a rising run of bells, in reverb). |
 | 2026-12-05 | No helper text (no empty-inventory note, no run level requirements on the home screen). The rift bar just says "N camps remaining". |
 | 2026-12-05 | Rage builds faster and evenly: by how much of each enemy's health you take off (14 for a whole enemy, brutes and guards double), so a camp gives about one rage ability at any level. Items are picked up from 2.6 m (was 1.4). The Chieftain needs 6 camps (was 4) and rises with two bodyguards (240 health: more than a brute, well short of his 650). |

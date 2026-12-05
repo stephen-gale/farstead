@@ -138,7 +138,7 @@ async function start() {
     show(`<div class="home"><h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
-        <div><b>Run ${roman(rl)}</b><small>${rl === 1 ? 'Normal' : `Enemies ×${(RUN.hp ** (rl - 1)).toFixed(1)} health, ×${(RUN.damage ** (rl - 1)).toFixed(1)} damage`}</small></div>
+        <div><b>Run ${roman(rl)}</b>${rl === 1 ? '<small>Normal</small>' : `<small>× ${+(RUN.hp ** (rl - 1)).toFixed(1)} hp</small><small>× ${+(RUN.damage ** (rl - 1)).toFixed(1)} dmg</small>`}</div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
       <div class="row homerow"><button id="charbtn" class="alt half">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`);
     if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(); } });

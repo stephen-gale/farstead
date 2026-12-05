@@ -254,3 +254,12 @@ body.menu #hud, body.menu #buttons, body.menu #pause { display: none; }
 /* Talent icons: a glyph on a deep, muted gradient with a thin dark frame. */
 .picon { display: grid; place-items: center; border-radius: 3px; border: 1px solid #000; box-shadow: inset 0 0 0 1px #ffffff22, inset 0 -8px 12px #0008; filter: saturate(.75); }
 .picon svg { width: 60%; height: 60%; fill: #f4ecdc; filter: drop-shadow(0 2px 1px #000a); }
+
+/* Home: the title and level, a big Start run with crossed swords, the run level only when there's a choice, and
+   Character and Talents set apart below. */
+.home { display: grid; gap: 8px; justify-items: center; margin-bottom: 26px; }
+#overlay button.start { min-width: 270px; min-height: 68px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  font-size: 21px; letter-spacing: .14em; color: #fbe8b4; background: linear-gradient(#5a3e1e, #2a1a0a); border-color: #e0b874;
+  box-shadow: 0 0 0 1px #000, 0 0 0 4px #1a120a, 0 0 0 5px #8a6c3e, inset 0 1px 0 #ffffff30, inset 0 -14px 22px #0007, 0 8px 22px #000c; }
+.start .swords { width: 36px; height: 36px; fill: #fbe8b4; filter: drop-shadow(0 2px 1px #000a); }
+.homerow { margin-top: 30px; }

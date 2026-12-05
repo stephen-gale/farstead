@@ -21,7 +21,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     pg.goto(f'http://127.0.0.1:{port}/#autotest')
     pg.wait_for_selector('#go', timeout=60000)
-    pg.screenshot(path='shots/title-new.png')
+    pg.wait_for_timeout(450); pg.screenshot(path='shots/title-new.png')
     # A character with some progress: level 9, a few greens, talent points to spend, run level 2 open.
     pg.evaluate('''localStorage.setItem('warrior-character', JSON.stringify({ level: 9, xp: 300, talents: { cruelty: 3, toughness: 2 }, nextItem: 20, runLevel: 1, bestRun: 1,
       worn: { weapon: { id: 1, slot: 'weapon', name: 'Chipped Sword of the Bear', level: 5, stats: { str: 3, sta: 2 } }, head: { id: 2, slot: 'head', name: 'Padded Cap of Stamina', level: 3, stats: { sta: 3 } } },

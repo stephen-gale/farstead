@@ -26,7 +26,7 @@ stats. Everything is saved in the browser (`warrior-character`).
   otherwise into the inventory; with it full they're lost ("Bag full"; the summary says how many).
 
 ## Run levels
-Picked under Start run with the arrows. Each is much harder than the last: enemies have **×1.5 health** and hit
+Picked under Start run with the arrows (shown once more than one is open). Each is much harder than the last: enemies have **×1.5 health** and hit
 **×1.35 harder** per run level (run level 3: ×2.25 health, ×1.8 damage), give **×1.6 XP** per run level and drop
 better greens. Run level N (up to **5**) opens once you've **completed a run on level N − 1** and reached character
 level **1 + 6 × (N − 1)** (7, 13, 19, 25), so you move up only after a good deal of progress. You can always go back

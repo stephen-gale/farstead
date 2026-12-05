@@ -28,6 +28,9 @@ const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
+/** Start run's icon: two crossed swords. */
+const SWORDS = `<svg class="swords" viewBox="-0.5 -0.5 25 25"><g transform="rotate(42 12 12)"><path d="M12 0.5l1.9 2.6V15h-3.8V3.1z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".6"/><rect x="11.2" y="16.9" width="1.6" height="4.2"/><circle cx="12" cy="22.2" r="1.4"/></g><g transform="rotate(-42 12 12)"><path d="M12 0.5l1.9 2.6V15h-3.8V3.1z"/><rect x="7.6" y="15" width="8.8" height="1.9" rx=".6"/><rect x="11.2" y="16.9" width="1.6" height="4.2"/><circle cx="12" cy="22.2" r="1.4"/></g></svg>`;
+
 /** The paper doll's warrior: a chunky knight in silhouette, sword and shield. */
 const KNIGHT = `<svg class="knight" viewBox="0 0 100 150"><defs><linearGradient id="kn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4446"/><stop offset="1" stop-color="#1a1617"/></linearGradient></defs>
   <g fill="url(#kn)" stroke="#8a6c3e" stroke-width="1.5" stroke-linejoin="round">
@@ -125,16 +128,18 @@ async function start() {
     pauseBtn.classList.add('hidden');
     const free = pointsAt(profile.level) - spent(profile.talents), rl = profile.runLevel, nx = nextRun(profile);
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level, profile.bestRun);
-    const hint = !nx ? '' : canUp ? `Run level ${nx.n} is open` : `Run level ${nx.n}: ${[nx.done ? '' : `complete run level ${rl}`, profile.level < nx.level ? `reach level ${nx.level}` : ''].filter(Boolean).join(' and ')}`;
-    show(`<h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div>
-      <button id="go">Start run</button>
-      <div class="runlevel"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
+    // The run level switcher only shows once there's more than one level to pick from.
+    const levels = canDown || canUp;
+    const hint = !levels || !nx || canUp ? '' : `Run level ${nx.n}: ${[nx.done ? '' : `complete run level ${rl}`, profile.level < nx.level ? `reach level ${nx.level}` : ''].filter(Boolean).join(' and ')}`;
+    show(`<div class="home"><h1>Warrior</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
+      <button id="go" class="start">${SWORDS}<span>Start run</span></button>
+      ${levels ? `<div class="runlevel"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run level ${rl}</b><small>${rl === 1 ? 'Normal' : `Enemies ×${(RUN.hp ** (rl - 1)).toFixed(1)} health, ×${(RUN.damage ** (rl - 1)).toFixed(1)} damage`}</small></div>
-        <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>
+        <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
       ${hint ? `<small class="hint">${hint}</small>` : ''}
-      <div class="row"><button id="charbtn" class="alt half">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`);
-    $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(); } });
-    $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(); } });
+      <div class="row homerow"><button id="charbtn" class="alt half">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`);
+    if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(); } });
+    if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(); } });
     $('charbtn').addEventListener('click', () => characterScreen());
     $('talbtn').addEventListener('click', () => talentScreen());
     document.body.classList.add('menu');

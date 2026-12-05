@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-05 | A simpler home screen: the title and level, a big Start run with crossed swords, the run level switcher only once there's more than one level to pick, and Character and Talents set apart below. |
 | 2026-12-05 | Glow (bloom) and the colour-grade pass removed: the frame rate was really bad. No post-processing; the vignette is CSS. |
 | 2026-12-05 | A polish pass to look less like a mobile game: darker dusk lighting, a dark iron-and-bronze UI, Cinzel and Alegreya Sans, smaller damage numbers, screens and banners that ease in, thinner enemy health bars (see Look). Recorded sound is next, once CC0 packs are sorted. |
 | 2026-12-04 | No time pressure, as a standing rule (in the pitch above): rage never drains, and nothing earned runs out with time. |

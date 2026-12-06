@@ -17,13 +17,16 @@ import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfil
 import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
 import { Portrait } from './ui/portrait';
-import { formatTime, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
+import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { State } from './engine/types';
 import { buzz, isMuted, setMuted, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
 import { ABILITIES, DEFAULT_LAYOUT, ICONS, NAMES, RAGE_INFO, SLOTS, STRIKE, type Ability } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
 import { View } from './ui/view';
+import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
+import { checkToken, getToken, setToken } from './ui/github';
+import { clearRun, loadRun, saveRun, type RunSave } from './ui/runSave';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
@@ -83,6 +86,11 @@ declare global { interface Window { __game?: () => State; __set?: (fn: (s: State
 async function start() {
   overlay.classList.add('on');
   overlay.innerHTML = '<h1>Last Stand</h1><div class="bar"><i id="load"></i></div>';
+  // Progress saved to GitHub from another device: if it's newer than this one's, take it and start again with it.
+  if (getToken()) {
+    const remote = await Promise.race([pullBundle().catch(() => null), new Promise<null>(r => setTimeout(() => r(null), 5000))]);
+    if (remote && isNewer(remote)) { applyBundle(remote); location.reload(); return; }
+  }
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
@@ -129,8 +137,24 @@ async function start() {
     overlay.classList.remove('enter');
     if (!refresh) { void overlay.offsetWidth; overlay.classList.add('enter'); } // ease in
   };
+  // The run in progress is kept in the browser (and with it on GitHub) so you carry on where you left off.
+  let live = false; // a run is under way
+  const keepRun = () => { if (live && !ended && state.phase === 'fight') saveRun({ state, runTime, runLost }); };
+  /** Carry on a saved run: just as it was, paused, with the character's talents and gear as they are now (they may have
+   *  changed on another device). */
+  const resumeRun = (r: RunSave) => {
+    statsBtn.classList.add('hidden');
+    ended = false; live = true; runLost = r.runLost; runTime = r.runTime; cued = -1;
+    state = r.state; seed = state.seed;
+    state.talents = { ...profile.talents }; state.rageAbility = profile.rageAbility ?? state.rageAbility;
+    state.gear = gearFx(worn(profile)); state.fx = addFx(talentFx(state.talents), state.gear);
+    const max = mods(state).maxHp; state.player.maxHp = max; state.player.hp = Math.min(max, state.player.hp);
+    prev = state; view.reset(state); view.setWeapon(profile.worn.weapon);
+    document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden');
+    paused = true; pauseMenu();
+  };
   const startRun = () => {
-    unlockAudio();
+    unlockAudio(); live = true;
     statsBtn.classList.add('hidden');
     // A new map every run: the world's seed is the run's seed.
     ended = false; runLost = 0;
@@ -147,7 +171,7 @@ async function start() {
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
-  const endRun = () => { if (ended) return; ended = true; absorb(profile, state); };
+  const endRun = () => { if (ended) return; ended = true; live = false; clearRun(); absorb(profile, state); void pushNow(); };
   let runLost = 0; // greens left behind this run because the bag was full
   const xpBar = () => profile.level >= MAX_LEVEL ? '' : `<div class="bar lvlbar"><i style="width:${profile.xp / xpToNext(profile.level) * 100}%"></i></div>`;
   /** An item's name in its rarity's colour (green, or blue for the Chieftain's rares). */
@@ -310,8 +334,9 @@ async function start() {
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const settingsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
-    show(`<h1>Settings</h1><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="scredits" class="alt">Credits</button><button id="back">Back</button>`);
+    show(`<h1>Settings</h1><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">GitHub save</button><button id="scredits" class="alt">Credits</button><button id="back">Back</button>`);
     $('sstats').addEventListener('click', () => statsScreen(from));
+    $('sgit').addEventListener('click', () => githubScreen(from));
     $('scredits').addEventListener('click', () => creditsScreen(from));
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
@@ -326,6 +351,43 @@ async function start() {
       <button id="back">Back</button>`, true);
     $('back').addEventListener('click', () => settingsScreen(from));
   };
+  /** Saving to GitHub: link a token (this device only), save now, or load GitHub's copy. */
+  const githubScreen = (from: 'home' | 'pause', note = '') => {
+    statsBtn.classList.add('hidden');
+    const at = lastPushedAt(), when = at ? new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    const linked = !!getToken();
+    show(`<h1>GitHub save</h1>${linked
+      ? `<div class="statlist"><span>Last saved</span><b>${when || '—'}</b></div><button id="gsave">Save now</button><button id="gload" class="alt">Load from GitHub</button><button id="gunlink" class="alt">Unlink</button>`
+      : `<input id="gtoken" type="password" placeholder="GitHub token" autocomplete="off"><button id="glink">Link</button>`}
+      ${note ? `<small class="hint">${note}</small>` : ''}<button id="back">Back</button>`);
+    $('back').addEventListener('click', () => settingsScreen(from));
+    const said: Record<SyncResult, string> = { saved: 'Saved', 'no-token': 'No token', 'bad-token': 'Token refused', failed: 'Couldn\'t reach GitHub' };
+    if (!linked) {
+      $('glink').addEventListener('click', async () => {
+        const tok = ($('gtoken') as HTMLInputElement).value.trim();
+        if (!tok) return;
+        const ok = await checkToken(tok);
+        if (ok !== 'ok') { githubScreen(from, ok === 'bad-token' ? 'Token refused' : ok === 'no-access' ? 'No write access to the repo' : 'Couldn\'t reach GitHub'); return; }
+        setToken(tok);
+        // GitHub already has a newer save (from another device): offer it rather than overwrite it.
+        const remote = await pullBundle().catch(() => null);
+        if (remote && isNewer(remote)) { githubScreen(from, 'GitHub has a newer save: Load from GitHub to use it'); return; }
+        const r = await pushNow(true); githubScreen(from, said[r]);
+      });
+      return;
+    }
+    $('gsave').addEventListener('click', async () => { keepRun(); const r = await pushNow(true); githubScreen(from, said[r]); });
+    $('gload').addEventListener('click', async () => {
+      if (!confirmLoad) { confirmLoad = true; githubScreen(from, 'Tap again to replace this device\'s save'); return; }
+      confirmLoad = false;
+      const remote = await pullBundle().catch(() => null);
+      if (!remote) { githubScreen(from, 'Nothing saved on GitHub yet'); return; }
+      live = false; freezeStats(); applyBundle(remote); location.reload();
+    });
+    $('gunlink').addEventListener('click', () => { setToken(null); githubScreen(from); });
+  };
+  let confirmLoad = false;
+  onSync(() => {});
   const statsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
     const st = getStats(), by = breakdown(st.kills);
@@ -333,10 +395,12 @@ async function start() {
       ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="back">Back</button>`);
     $('back').addEventListener('click', () => settingsScreen(from));
   };
-  title();
+  const saved = loadRun();
+  if (saved) resumeRun(saved); else title();
   pauseBtn.addEventListener('click', () => {
     if (paused || state.phase === 'dead') return;
     paused = true;
+    keepRun(); void pushNow();
     pauseMenu();
   });
   function pauseMenu() {
@@ -353,8 +417,15 @@ async function start() {
     $('quit').addEventListener('click', () => { inRun = false; charFrom = 'home'; runOver(); });
   }
   // Pause by itself when the app goes to the background.
-  document.addEventListener('visibilitychange', () => { saveStats(); if (document.hidden && !paused && state.phase !== 'dead') pauseBtn.click(); });
+  // Leaving the app: everything's saved here and sent to GitHub.
+  document.addEventListener('visibilitychange', () => {
+    saveStats();
+    if (!document.hidden) return;
+    if (!paused && state.phase !== 'dead') { paused = true; pauseMenu(); }
+    keepRun(); void pushNow();
+  });
   setInterval(saveStats, 5000);
+  setInterval(() => { if (!paused) keepRun(); }, 10000);
 
   /** What a run brought: XP and the greens found (and any that didn't fit in a full bag). */
   const haul = () => `${state.found.length ? `<div class="loot">${state.found.map(green).join('')}</div>` : ''}
@@ -415,6 +486,7 @@ async function start() {
               slowmo = Math.max(slowmo, 0.5); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
             if (e.type === 'questDone') {
+              setTimeout(() => { keepRun(); void pushNow(); }, 0); // (once this tick's state is in)
               // A quest done: a banner, then the next quest's.
               showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'chieftain' ? 'Chieftain slain!' : 'Quest complete', `+${e.xp} XP`);
               setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(); }, 2600);
@@ -425,6 +497,7 @@ async function start() {
             }
             if (e.type === 'noRage') { bClap.classList.remove('nope'); void bClap.offsetWidth; bClap.classList.add('nope'); }
             if (e.type === 'pickup') {
+              setTimeout(keepRun, 0); // (so a closed app can't hand the same item over twice)
               const where = addItem(profile, e.item);
               if (where === 'lost') { runLost++; showBanner('Bag full'); }
               if (where === 'worn') applyGear(true); // an empty slot: on it goes, working at once

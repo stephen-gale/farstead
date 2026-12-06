@@ -1,0 +1,26 @@
+// The run in progress, kept in the browser (`warrior-run`) so closing the app, or the phone unloading it, doesn't lose
+// it: the game's whole state (the engine's state is plain data) plus the bits main.ts keeps beside it. Saved when you
+// pause or leave the app, after each quest and every 10 s of play; cleared when the run ends. Bump RUN_VERSION when
+// the engine's State changes shape: an older save is then dropped rather than loaded wrong.
+import type { State } from '../engine/types';
+import { markSaved } from './cloud';
+
+const KEY = 'warrior-run';
+export const RUN_VERSION = 1;
+
+export interface RunSave { v: number; state: State; runTime: number; runLost: number }
+
+export function saveRun(r: Omit<RunSave, 'v'>) {
+  try { localStorage.setItem(KEY, JSON.stringify({ v: RUN_VERSION, ...r })); markSaved(); } catch { /* storage unavailable */ }
+}
+
+export function loadRun(): RunSave | null {
+  try {
+    const r = JSON.parse(localStorage.getItem(KEY) ?? 'null') as RunSave | null;
+    return r && r.v === RUN_VERSION && r.state?.phase === 'fight' ? r : null;
+  } catch { return null; }
+}
+
+export function clearRun() {
+  try { if (localStorage.getItem(KEY) !== null) { localStorage.removeItem(KEY); markSaved(); } } catch { /* storage unavailable */ }
+}

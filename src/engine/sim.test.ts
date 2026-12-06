@@ -801,3 +801,15 @@ describe('shots', () => {
     expect(threat(s)?.now).toBe(true);
   });
 });
+
+describe('saving a run', () => {
+  it('the state survives JSON (as the run save stores it): a reloaded run plays on exactly the same', () => {
+    let s = newGame(5, 5);
+    const input = (k: number): Partial<Input> => ({ move: { x: Math.sin(k / 50), z: -0.6 }, strike: k % 30 < 12, blockTap: k % 97 === 0 });
+    s = run(s, secs(20), input).s; // walk north into a camp, fighting
+    const copy = JSON.parse(JSON.stringify(s)) as State;
+    expect(copy).toEqual(s);
+    const a = run(s, secs(10), k => input(k + 1200)).s, b = run(copy, secs(10), k => input(k + 1200)).s;
+    expect(JSON.stringify(b)).toEqual(JSON.stringify(a));
+  });
+});

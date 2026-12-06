@@ -32,4 +32,6 @@ Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve'
   red, rendered by `python3 scripts/make-icon.py`, so the icon matches the biggest button in the game), and `public/sw.js` (offline, cache
   first then refresh). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`; `npm run shot`
   checks it's still installable.
+- What's saved where (browser keys, the run in progress, the GitHub `saves` branch): `docs/saving.md`. Bump `RUN_VERSION`
+  in `src/ui/runSave.ts` when the engine's `State` changes shape.
 - Uses UK English.

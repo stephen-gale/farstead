@@ -1,0 +1,37 @@
+# Saving
+
+Everything is saved in the browser (`localStorage`). With a GitHub token linked, the same data is also saved to the
+repo, so progress survives a cleared browser and moves between devices, a run in progress included.
+
+| What | Browser key | Code |
+|---|---|---|
+| The character: level, XP, talents, gear worn, bag, run level, rage ability, the upgrade dot | `warrior-character` | `src/ui/profile.ts` |
+| Lifetime stats | `warrior-stats` | `src/ui/stats.ts` |
+| The run in progress (the engine's whole state, run time, greens left behind) | `warrior-run` | `src/ui/runSave.ts` |
+| Save counter, time of the last save and of the last upload | `warrior-save-rev`, `warrior-saved-at`, `warrior-pushed-at` | `src/ui/cloud.ts` |
+| GitHub token (this device only, never uploaded) | `warrior-github-token` | `src/ui/github.ts` |
+| Sound on or off (this device only) | `warrior-muted` | `src/ui/audio.ts` |
+
+## The run in progress
+
+- Saved when you pause or leave the app, after each quest and each item picked up, and every 10 s of play; cleared
+  when the run ends (you fall or exit). Opening the game with a run saved puts you straight back in it, paused, exactly
+  where you were (same map, enemies, quest and health), with the character's talents and gear as they are now.
+- The engine's state is plain data, so it's stored as JSON (a test checks a reloaded run plays on exactly the same).
+  **Bump `RUN_VERSION` in `src/ui/runSave.ts` when the engine's `State` changes shape**: an older run save is then
+  dropped rather than loaded wrong.
+
+## GitHub
+
+- **Link a token** in Settings → GitHub save: a fine-grained token with repository access to `stephen-gale/warrior`
+  and **Contents: Read and write**. The game checks it can write to the repo before keeping it.
+- Saves go to **`progress.json` on the `saves` branch** (created from `main` the first time), one bundle of the three
+  saves above plus the save counter. The `saves` branch never deploys.
+- **Uploads**: when you pause or leave the app, finish a quest or a run, and a few seconds after the character changes
+  (talents, gear, run level); nothing is sent if nothing has changed. Settings → GitHub save also has **Save now**.
+  Uploads go one at a time; each write remembers the file's new version (sha), and on a conflict it re-reads and
+  retries up to 3 times.
+- **Loading**: when the game opens it loads GitHub's copy if that has been saved more times than this device's (the
+  save counter, not the clock, decides), then restarts once. **Load from GitHub** (tap twice) replaces this device's
+  save. Linking a token when GitHub already has a newer save offers that save rather than overwriting it.
+- The service worker never caches GitHub (it only handles the game's own files).

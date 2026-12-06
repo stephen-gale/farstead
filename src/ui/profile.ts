@@ -4,6 +4,7 @@ import type { RageAbility } from '../engine/tuning';
 import { GEAR_SLOTS, gearFx, type GearSlot, type Item } from '../engine/loot';
 import { MAX_LEVEL, RUN, runOpen, validTalents, type Build, type Talents } from '../engine/talents';
 import type { State } from '../engine/types';
+import { markSaved } from './cloud';
 
 const KEY = 'warrior-character';
 export const BAG_SIZE = 24;
@@ -29,7 +30,7 @@ export function loadProfile(): Profile {
 }
 
 export function saveProfile(p: Profile) {
-  try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(KEY, JSON.stringify(p)); markSaved(true); } catch { /* storage unavailable */ }
 }
 
 export const worn = (p: Profile) => GEAR_SLOTS.map(s => p.worn[s]).filter((x): x is Item => !!x);

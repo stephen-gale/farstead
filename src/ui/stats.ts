@@ -1,6 +1,7 @@
 // Lifetime stats, kept in the browser (`warrior-stats`). The Stats screen shows only time played and enemies
 // defeated; the rest is recorded in case it's wanted later.
 import type { GameEvent, State } from '../engine/types';
+import { markSaved } from './cloud';
 
 export interface Stats {
   timePlayed: number; // seconds in runs (not paused or on menus)
@@ -36,9 +37,13 @@ let stats = loadStats();
 let dirty = false;
 export const getStats = () => stats;
 
+let frozen = false;
+/** Stop saving (another save is about to be loaded in its place). */
+export const freezeStats = () => { frozen = true; };
+
 export function saveStats() {
-  if (!dirty) return;
-  try { localStorage.setItem(KEY, JSON.stringify(stats)); dirty = false; } catch { /* storage unavailable */ }
+  if (!dirty || frozen) return;
+  try { localStorage.setItem(KEY, JSON.stringify(stats)); dirty = false; markSaved(); } catch { /* storage unavailable */ }
 }
 
 /** Record what a tick's events say about the run. */

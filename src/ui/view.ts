@@ -225,9 +225,10 @@ export class View {
     const me = screen(p.x, p.z), there = screen(at.x, at.z);
     const box = { l: GUIDE.side, r: w - GUIDE.side, t: GUIDE.top, b: h - GUIDE.bottom };
     if (!there.behind && there.x > box.l && there.x < box.r && there.y > box.t && there.y < box.b) return hide();
-    // From you towards it, out to the edge of that box.
-    let dx = there.x - me.x, dy = there.y - me.y;
-    if (there.behind) { dx = -dx; dy = -dy; }
+    // From you towards it, out to the edge of that box. The way on screen comes from a point a few metres from you
+    // towards it (always in view: the target itself can be past the camera's far plane, which flips its projection).
+    const k0 = 4 / d, toward = screen(p.x + (at.x - p.x) * k0, p.z + (at.z - p.z) * k0);
+    let dx = toward.x - me.x, dy = toward.y - me.y;
     const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
     const ox = Math.min(box.r, Math.max(box.l, me.x)), oy = Math.min(box.b, Math.max(box.t, me.y));
     const tx = dx > 0 ? (box.r - ox) / dx : dx < 0 ? (box.l - ox) / dx : Infinity;

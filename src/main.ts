@@ -200,7 +200,7 @@ async function start() {
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
       <div class="row homerow"><button id="charbtn" class="alt half${profile.upgrade ? ' dot' : ''}">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>
-      <button id="chars" class="alt">Characters</button>`, false, swap);
+      <button id="chars" class="alt">Roster</button>`, false, swap);
     if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(true); } });
     if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(true); } });
     $('charbtn').addEventListener('click', () => characterScreen());
@@ -404,7 +404,7 @@ async function start() {
     statsBtn.classList.add('hidden');
     saveStats(); // (so the one in play shows its time so far)
     const rows = characters();
-    show(`<h1>Characters</h1><button id="cnew">New character</button>
+    show(`<h1>Roster</h1><button id="cnew">New character</button>
       <div class="chars">${rows.map(r => `<button class="charrow alt${r.active ? ' on' : ''}" data-id="${r.id}">
         <b>Level ${r.level}</b><span>Item level ${r.itemLevel ?? '—'}</span><span>${formatTime(r.played)}</span>
         ${deleting ? `<i class="bin" data-id="${r.id}" aria-label="Delete">${gameIcon('trash')}</i>` : ''}</button>`).join('')}</div>

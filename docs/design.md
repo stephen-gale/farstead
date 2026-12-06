@@ -82,7 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
-| 2026-12-06 | More than one character: Home → Characters lists them (level, average item level, time played) with New character above and Delete character below (a bin on each row, then Are you sure? Delete / Cancel). Deleting the only one leaves a new level-1. Each keeps its own stats and run in progress. |
+| 2026-12-06 | More than one character: Home → Roster (renamed from Characters) lists them (level, average item level, time played) with New character above and Delete character below (a bin on each row, then Are you sure? Delete / Cancel). Deleting the only one leaves a new level-1. Each keeps its own stats and run in progress. |
 | 2026-12-06 | Progress saves to GitHub (a `saves` branch, as in Dungeon Healer) to play across devices, and the run in progress is saved too: closing the app (or opening it on another device) carries on right where you left off, paused. |
 | 2026-12-06 | Quaternius's Fantasy Props MegaKit for dressing: wall lanterns, crates, barrels, chains and an anvil in the cave; cages and candle stands in the crypt; a cauldron and pots in the swamp; the bandits' crates, barrels and weapon stands in the desert; and more variety round forest camps. Only the props used are kept (base colours only, cut to 256 px). |
 | 2026-12-06 | No more teleporting into areas: the cave, crypt, swamp and desert are walked into, lying round the forest's edges (cave SE, crypt NE, swamp SW, desert NW), each reached by trails off the path to mouths at the edge, with two ways in (a way through). The cave and crypt carry on behind their mouths, the light changing as you walk in. |

@@ -119,6 +119,16 @@ with sync_playwright() as p:
     pg.evaluate(f"__tp({ds['e']['x'] - ds['d']['x'] * 7}, {ds['e']['z'] - ds['d']['z'] * 7})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/desert-way.png')
     q = ds['rooms'][1]
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h'] / 2) * 4})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/desert.png')
+    # The snowfields: its way in, and a room inside.
+    sn = pg.evaluate("(() => { const c = window.__zone().dungeons[4]; return { e: c.entrance, d: c.mouths[0].dir, rooms: c.rooms }; })()")
+    pg.evaluate(f"__tp({sn['e']['x'] - sn['d']['x'] * 7}, {sn['e']['z'] - sn['d']['z'] * 7})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/snow-way.png')
+    q = sn['rooms'][1]
+    pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h'] / 2) * 4})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/snow.png')
+    # The bosses, one to each kind of ground, in a line.
+    for i, group in enumerate([['chieftain', 'sporeking', 'lich'], ['bogtyrant', 'sandreaver', 'rimefiend']]):
+        pg.evaluate("""([g, i]) => __set(s => { s.enemies = g.map((type, k) => ({ id: 700 + 10 * i + k, type, level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + (k - 1) * 3.4, z: s.player.pos.z - 4.5 }, knock: { x: 0, z: 0 }, facing: 0, hp: 100, maxHp: 100, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0 })); })""", [group, i])
+        pg.wait_for_timeout(1500); pg.screenshot(path=f'shots/bosses-{i + 1}.png')
+    pg.evaluate("__set(s => { s.enemies = []; })")
     pg.evaluate("__tp(0, 60)"); pg.wait_for_timeout(600)
     # Woodland mobs: wolves and a hobgoblin.
     pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, dz, hp, level) => ({ id, type, level, camp: 0, home: { x: p.x + dx, z: p.z + dz }, pos: { x: p.x + dx, z: p.z + dz }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });

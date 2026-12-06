@@ -5,7 +5,7 @@ import type { Item } from '../engine/loot';
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
-import { AWAKEN, ENEMIES, OVERPOWER, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
+import { AWAKEN, ENEMIES, OVERPOWER, isBoss, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
 import { CELL, depthIn, dungeonAt, zone, type Cave, type DungeonKind } from '../engine/world';
 import { QUESTS, con, type Con } from '../engine/talents';
 import { GAME_ICONS } from './gameIcons';
@@ -13,7 +13,7 @@ import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State, Vec } from '../engine/types';
 import { buzz, sfx } from './audio';
 import { Fx } from './fx';
-import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure } from './models';
+import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure, type ModelKey } from './models';
 import { SwordTrail } from './trail';
 import { WorldView, propGroup } from './world';
 
@@ -95,6 +95,15 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
   minion: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_B', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   guard: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Block_Hit', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 0.9 },
   chieftain: { idle: 'Idle_Combat', run: 'Walking_D_Skeletons', hurt: 'Block_Hit', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
+  snowling: { idle: 'Idle', run: 'Walk', hurt: 'HitRecieve', stun: 'HitRecieve', death: 'Death', runScale: 1.0 },
+  icewolf: { idle: 'Idle', run: 'Gallop', hurt: 'Idle_HitReact_Left', stun: 'Idle_HitReact_Left', death: 'Death', runScale: 0.6 },
+  raider: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.0 },
+  yeti: { idle: 'Idle', run: 'Walk', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.9 },
+  sporeking: { idle: 'Idle', run: 'Walk', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.7 },
+  lich: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 0.7 },
+  bogtyrant: { idle: 'Idle', run: 'Walk', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.8 },
+  sandreaver: { idle: 'Idle', run: 'Run', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.8 },
+  rimefiend: { idle: 'Idle', run: 'Walk', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.7 },
   brute: { idle: 'Idle_Combat', run: 'Walking_D_Skeletons', hurt: 'Hit_A', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1.2 },
 };
 
@@ -261,7 +270,7 @@ export class View {
     const v = id === null ? undefined : this.enemies.get(id);
     this.bang.visible = !!v;
     if (!v) return;
-    const top = v.type === 'chieftain' ? 4.6 : v.type === 'brute' ? 3.3 : 2.6;
+    const top = isBoss(v.type) ? 4.6 : v.type === 'brute' ? 3.3 : 2.6;
     this.bang.position.set(v.fig.root.position.x, top + Math.sin(this.time * 14) * 0.06, v.fig.root.position.z);
     (this.bang.material as THREE.SpriteMaterial).color.setHex(now ? 0xffd040 : 0xff5a3c);
     this.bang.scale.setScalar(now ? 1.15 : 0.9);
@@ -327,13 +336,16 @@ export class View {
   }
 
   private addEnemy(e: Enemy): EnemyView {
-    // The Chieftain is a brute twice as tall; his guards are brutes a little taller than usual, with swords.
-    const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : e.type === 'guard' ? makeFigure('brute', 2.8) : e.type === 'hobgoblin' ? makeFigure('goblin', 2.7) : makeFigure(e.type);
+    // The Chieftain is a brute twice as tall; his guards are brutes a little taller than usual, with swords. The Lich is a
+    // skeleton mage grown as tall; the other bosses their own (big) models, at that height too.
+    const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : e.type === 'guard' ? makeFigure('brute', 2.8) : e.type === 'hobgoblin' ? makeFigure('goblin', 2.7)
+      : e.type === 'lich' ? makeFigure('skelmage', 4.2) : isBoss(e.type) ? makeFigure(e.type as ModelKey, 3.6) : makeFigure(e.type as ModelKey);
+    if (e.type === 'raider') attach(fig, 'Fist.R', makeProp('axe'));
     if (e.type === 'bandit') attach(fig, 'Fist.R', makeProp('blade'));
     if (e.type === 'minion' || e.type === 'guard') attach(fig, 'handslot.r', makeProp('blade'));
     if (e.type === 'brute' || e.type === 'chieftain') attach(fig, 'handslot.r', makeProp('axe'));
     if (e.type === 'archer') attach(fig, 'handslot.r', makeProp('crossbow'));
-    if (e.type === 'skelmage') attach(fig, 'handslot.r', makeProp('staff'));
+    if (e.type === 'skelmage' || e.type === 'lich') attach(fig, 'handslot.r', makeProp('staff'));
     this.scene.add(fig.root);
     const d = ENEMIES[e.type];
     // The strike zone: a faint wedge showing where the hit will land, filling up as the wind-up runs.
@@ -357,7 +369,7 @@ export class View {
     }
     stars.visible = false;
     fig.root.add(stars);
-    stars.position.y = e.type === 'chieftain' ? 3.7 : e.type === 'brute' ? 2.4 : 1.9;
+    stars.position.y = isBoss(e.type) ? 3.7 : e.type === 'brute' ? 2.4 : 1.9;
     // A health bar, with its level to the left (coloured as WoW does by how it compares with yours; a skull for 10+
     // above), shown while it's up.
     const bar = new THREE.Group();
@@ -714,6 +726,7 @@ export class View {
     crypt: [0x1c2830, 32, 70, 1.9, 0x9cc4d4, 2.0, 0xc8e4f0], // cool blue-green
     swamp: [0x1f2c22, 30, 66, 1.25, 0xc8d4b8, 1.6, 0xf0ecd0], // a green murk under a dull sky
     desert: [0xb89468, 36, 80, 1.2, 0xf4e0c0, 2.2, 0xfff0d0], // hard sun, a pale dusty haze
+    snow: [0xa8b8c8, 34, 76, 1.35, 0xd8e4f4, 1.9, 0xeef4ff], // a cold, pale light and a blue-grey haze
   };
   private lightKey = '';
   private caveMode(under: DungeonKind | null, depth: number) {
@@ -808,6 +821,23 @@ export class View {
     }
   }
 
+  /** The snowfields' own bits: torches, and its ways in from the forest (snow drifting out over the forest floor between
+   *  snowy rocks and pines, a torch either side). */
+  private buildSnow(c: Cave, torch: (x: number, z: number) => void) {
+    for (const t of c.torches) torch(t.x, t.z);
+    for (const mo of c.mouths) {
+      const { at } = this.frame(mo);
+      const sp = at(0, 2), snow = this.pool(4.2, 0xe4ecf4, 0.9); (snow.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; snow.position.set(sp.x, 0.03, sp.z);
+      this.caveBits.add(snow);
+      for (const [along, across, kind, s] of [[-1, -3.4, 'sn_rock_1', 3], [-0.6, 3.5, 'sn_rock_4', 3], [-3, -4.2, 'sn_pine_2', 1.6], [-2.6, 4.4, 'sn_pine_4', 1.7], [-4.6, -3.2, 'sn_bush_1', 1.4], [-4.4, 3.4, 'sn_pine_1', 1.8]] as const) {
+        const g = new THREE.Group(), q = at(across, -along); g.position.set(q.x, 0, q.z);
+        void propGroup(kind).then(model => { model.scale.setScalar(s); model.rotation.y = along; g.add(model); }).catch(() => {});
+        this.caveBits.add(g);
+      }
+      for (const lx of [-2.4, 2.4]) { const q = at(lx, 1.4); torch(q.x, q.z); }
+    }
+  }
+
   private buildDungeonBits(c: Cave) {
     const pool = (r: number, colour: number, opacity: number) => this.pool(r, colour, opacity);
     const flame = c.kind === 'crypt' ? 0x9fe0c8 : 0xffa040, glow = c.kind === 'crypt' ? 0x6ad0b0 : 0xff9a40; // the crypt's torches burn a ghostly green
@@ -819,6 +849,7 @@ export class View {
     };
     if (c.kind === 'swamp') { this.buildSwamp(c); return; }
     if (c.kind === 'desert') { this.buildDesert(c, torch); return; }
+    if (c.kind === 'snow') { this.buildSnow(c, torch); return; }
     for (const t of c.torches) torch(t.x, t.z);
     // Daylight spilling in at the two ways in.
     for (const at of [c.start, c.end]) { const d = pool(3.2, 0xbcd4ff, 0.5); d.position.set(at.x, 0.05, at.z); this.caveBits.add(d); }

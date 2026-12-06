@@ -3,8 +3,8 @@ import { newGame, objective, step, threat } from './sim';
 import { route } from './nav';
 import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
-import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
-import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
+import { CHUNKS, WORLD, caveOpenAt, collide, dungeonAt, inCave, zone } from './world';
+import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, rageAbility: false };
@@ -167,12 +167,26 @@ describe('the world', () => {
   const near = (s: State, id: number, d: number) => { const c = zone(s.worldSeed).camps.find(x => x.id === id)!; s.player.pos = { x: c.x, z: c.z + d }; return c; };
   const sleep = (s: State) => { for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; } return s; };
 
-  it('starts at the south end of the zone with every camp asleep', () => {
+  it('starts at the forest\'s south end or just inside any of the areas, with every camp asleep', () => {
     const s = newGame(3);
     expect(s.player.pos).toEqual(zone(s.worldSeed).start);
-    expect(s.player.pos.z).toBeGreaterThan(70);
     expect(s.enemies).toHaveLength(0);
     expect(s.camps.every(c => c.status === 'dormant')).toBe(true);
+    const seen = new Set<string>();
+    for (let seed = 1; seed < 80; seed++) {
+      const z = zone(seed * 31);
+      seen.add(z.startIn);
+      if (z.startIn === 'forest') { expect(z.start.z).toBeGreaterThan(70); expect(dungeonAt(z, z.start)).toBeUndefined(); }
+      else {
+        expect(dungeonAt(z, z.start)?.kind).toBe(z.startIn);
+        expect(caveOpenAt(z, z.start)).toBe(true);
+        // No camp in sight of where you start, and the camps round you the easiest.
+        for (const c of z.camps) expect(Math.hypot(c.x - z.start.x, c.z - z.start.z)).toBeGreaterThan(10);
+        const d = dungeonAt(z, z.start)!;
+        expect(z.camps.filter(c => dungeonAt(z, c) === d).every(c => c.tier <= 1)).toBe(true);
+      }
+    }
+    expect(seen.size).toBe(6); // the forest and all five areas
   });
 
   it('a camp wakes as you approach: its enemies rise and wait until you come close, then all of them come', () => {
@@ -331,7 +345,7 @@ describe('a run', () => {
       for (const c of z.camps) if (!c.cave) { expect(Math.abs(c.x)).toBeLessThan(WORLD.hw - 7); expect(Math.abs(c.z)).toBeLessThan(WORLD.hh - 7); expect(dungeonAt(z, c)).toBeUndefined(); }
       // The areas are somewhere new each run.
       expect(a.dungeons.map(d => d.box)).not.toEqual(b.dungeons.map(d => d.box));
-      expect(z.start.z).toBeGreaterThan(70);
+      expect(z.startIn === 'forest' ? z.start.z > 70 : dungeonAt(z, z.start)?.kind === z.startIn).toBe(true);
     }
   });
 });
@@ -617,12 +631,12 @@ describe('caves', () => {
   it('every map has a cave (rats, spiders and a goblin mine), a crypt and a swamp: two mouths each in the forest, rooms joined by tunnels, four camps inside', () => {
     for (const seed of [7, 101, 202, 303]) {
       const z = zone(seed);
-      expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt', 'swamp', 'desert']);
+      expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt', 'swamp', 'desert', 'snow']);
       for (const c of z.dungeons) {
         expect(inCave(c.entrance)).toBe(false); expect(inCave(c.exit)).toBe(false);
         expect(Math.hypot(c.exit.x - c.entrance.x, c.exit.z - c.entrance.z)).toBeGreaterThan(20); // two ways in, apart
         const inside = z.camps.filter(k => k.cave && dungeonAt(z, k) === c);
-        expect(inside).toHaveLength(4);
+        expect(inside).toHaveLength(z.startIn === c.kind ? 3 : 4); // (one fewer where you start: none in the room beside you)
         // Everything inside is reachable from where you arrive.
         const key = (p: { x: number; z: number }) => `${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`;
         const seen = new Set([key(c.start)]), todo = [key(c.start)];
@@ -633,7 +647,7 @@ describe('caves', () => {
         expect(seen.has(key(c.end))).toBe(true);
         for (const k of inside) expect(seen.has(key(k))).toBe(true);
         expect(c.torches.length).toBeGreaterThan(c.kind === 'swamp' ? 2 : 5);
-        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin', 'rat', 'spider'] : c.kind === 'swamp' ? ['wasp', 'snake', 'frog'] : c.kind === 'desert' ? ['bandit', 'prickling', 'thornhulk'] : ['minion', 'archer', 'skelmage', 'brute', 'zombie'];
+        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin', 'rat', 'spider'] : c.kind === 'swamp' ? ['wasp', 'snake', 'frog'] : c.kind === 'desert' ? ['bandit', 'prickling', 'thornhulk'] : c.kind === 'snow' ? ['snowling', 'icewolf', 'raider', 'yeti'] : ['minion', 'archer', 'skelmage', 'brute', 'zombie'];
         if (c.kind === 'swamp') { expect(c.water.size).toBeGreaterThan(5); for (const k of c.water) expect(c.open.has(k)).toBe(true); } // (water only on open ground: you can wade it)
         expect(inside.flatMap(k => k.enemies).every(e => mobs.includes(e)), c.kind).toBe(true);
       }
@@ -664,7 +678,7 @@ describe('caves', () => {
     expect(c.open.has(`${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`)).toBe(true);
   });
 
-  it('the Chieftain rises underground if that\'s where you finish his quest\'s kills; nothing follows you through', () => {
+  it('each area\'s own boss rises in it if that\'s where you finish a boss quest\'s kills, with two of its toughest; nothing follows you through', () => {
     const z = zone(7), camp = z.camps.find(k => k.cave)!;
     let r!: ReturnType<typeof run>;
     for (let seed = 1; seed < 60; seed++) {
@@ -677,7 +691,9 @@ describe('caves', () => {
     r = run(s, secs(0.5), { strike: true });
     if (r.s.boss !== null) break;
     }
-    const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
+    const boss = r.s.enemies.find(e => e.id === r.s.boss)!;
+    expect(boss.type).toBe(BOSSES[dungeonAt(z, camp)!.kind].boss);
+    expect(r.s.enemies.filter(e => e.type === BOSSES[dungeonAt(z, camp)!.kind].escort && e.camp === 0)).toHaveLength(2);
     expect(inCave(boss.pos)).toBe(true);
     // Back out through the mouth: the Chieftain and his guards don't follow.
     r.s.player.pos = { x: z.cave.entrance.x, z: z.cave.entrance.z + 4 }; // (as if just come out of the mouth)

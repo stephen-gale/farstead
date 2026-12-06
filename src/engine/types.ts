@@ -1,4 +1,4 @@
-export type DungeonKindName = 'cave' | 'crypt' | 'swamp' | 'desert';
+export type DungeonKindName = 'cave' | 'crypt' | 'swamp' | 'desert' | 'snow';
 import type { QuestId } from './talents';
 import type { RageAbility } from './tuning';
 import type { Item } from './loot';
@@ -117,7 +117,7 @@ export type GameEvent =
   | { type: 'zap'; from: Vec; to: Vec[] }
   | { type: 'shock'; pos: Vec; radius: number }
   | { type: 'bossRises'; id: number; pos: Vec }
-  | { type: 'bossDown'; pos: Vec }
+  | { type: 'bossDown'; pos: Vec; boss: EnemyType }
   | { type: 'campWoke'; id: number }
   | { type: 'die' };
 

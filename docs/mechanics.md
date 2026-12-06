@@ -42,11 +42,12 @@ coloured by how the band's middle compares with your level) and drops better gre
 down.
 
 ## A run
-- You start at the south end of Gloomwood, at full health, with your level, talents and gear.
+- You start at the south end of Gloomwood **or just inside one of the five areas** (one in six each, picked with the
+  map), at full health, with your level, talents and gear.
 - **Quests**, one after another for as long as the run goes on: a new one is taken up as soon as one's done (its name
   and what it asks show in a banner). Each is picked at random from those the map has enough of the right
   mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running;
-  a Chieftain quest is a quest like any other:
+  a boss quest is a quest like any other:
 
   | Quest | Kind | Asks | From | Chance a kill | XP |
   |---|---|---|---|---|---|
@@ -60,21 +61,35 @@ down.
   | Rotting Hearts | collect | 8 rotting hearts | the crypt's zombies | 60% | 260 |
   | Bandit Colours | collect | 10 bandit scarves | the desert's bandits | 55% | 260 |
   | Cactus Spines | collect | 10 spines | the desert's pricklings | 65% | 260 |
+  | Yeti Furs | collect | 6 yeti furs | the snowfields' yetis | 60% | 260 |
+  | Raider Axes | collect | 10 raider axes | the snowfields' frost raiders | 55% | 260 |
   | Hobgoblin Tusks | collect | 6 hobgoblin tusks | hobgoblins | 60% | 260 |
-  | Thin the Rabble | Chieftain | slay 15 goblins, then him | goblins | every kill | 200 |
-  | Wolves at the Door | Chieftain | slay 10 wolves, then him | wolves | every kill | 200 |
-  | Lay Them to Rest | Chieftain | slay 12 skeletons, then him | the crypt's skeletons | every kill | 200 |
-  | Cold Blood | Chieftain | slay 8 snakes, then him | the swamp's snakes | every kill | 200 |
-  | Sand and Steel | Chieftain | slay 12 bandits, then him | the desert's bandits | every kill | 200 |
-  | Break the Warband | Chieftain | slay 6 hobgoblins, then him | hobgoblins | every kill | 200 |
+  | Thin the Rabble | boss | slay 15 goblins, then the boss | goblins | every kill | 200 |
+  | Wolves at the Door | boss | slay 10 wolves, then the boss | wolves | every kill | 200 |
+  | Lay Them to Rest | boss | slay 12 skeletons, then the boss | the crypt's skeletons | every kill | 200 |
+  | Cold Blood | boss | slay 8 snakes, then the boss | the swamp's snakes | every kill | 200 |
+  | Sand and Steel | boss | slay 12 bandits, then the boss | the desert's bandits | every kill | 200 |
+  | Raiders in the Snow | boss | slay 12 raiders, then the boss | the snowfields' frost raiders | every kill | 200 |
+  | Break the Warband | boss | slay 6 hobgoblins, then the boss | hobgoblins | every kill | 200 |
 
   A collect quest's items float up in quest yellow from the kill with a chime; the bar at the top counts them
-  (Skeleton bones 3 / 10), or a Chieftain quest's kills (Goblins slain 4 / 15). With a Chieftain quest's kills done the
-  **Chieftain** rises about 9 m from you on open ground with **two bodyguards** either side of him (in a narrow tunnel
-  or room, in front of and behind him; always on open ground, never in a wall; 480 health each at level 1, by their level), and they come straight for you; the bar shows his health. He's a strong mob like any other (60 XP, no drop
-  of his own); defeating him finishes the quest.
+  (Skeleton bones 3 / 10), or a boss quest's kills (Goblins slain 4 / 15). With a boss quest's kills done, **the boss
+  of the ground you're standing on** rises about 9 m from you on open ground with **two escorts** either side of him
+  (in a narrow tunnel or room, in front of and behind him; always on open ground, never in a wall; at least 480 health
+  each at level 1, by their level), and they come straight for you; the banner names him and the bar shows his health.
+  He's a strong mob like any other (60 XP, no drop of his own); defeating him finishes the quest. Each fights his own
+  way:
+
+  | Where | Boss | Escort | How he fights |
+  |---|---|---|---|
+  | The forest | The Chieftain | two Chieftain's Guards | the plain heavy hitter: a slow, hard axe |
+  | The cave | The Sporeking | two cave spiders | slow, with a huge, wide slam (3.2 m, a broad arc) |
+  | The crypt | The Lich | two brutes | stands off about 9 m and hurls fireballs: parry them back |
+  | The swamp | The Bog Tyrant | two mire snakes | a long, narrow lunge (3.6 m) |
+  | The desert | The Sand Reaver | two thornhulks | quick: short wind-ups and lighter hits, coming often |
+  | The snowfields | The Rime Fiend | two yetis | the toughest: a wide, crushing blow |
 - **A finished quest** gives its XP (by its level, as below) and a **reward**: an item flung from the last mob the
-  quest needed (or the Chieftain), landing out of your reach so you see it fall, its colour showing what it is: a **blue
+  quest needed (or the boss), landing out of your reach so you see it fall, its colour showing what it is: a **blue
   10%** of the time, else a green. Walk over it to pick it up.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
@@ -87,7 +102,7 @@ down.
   bars at the top and the buttons at the bottom). It **always** points to the nearest of the quest's mobs (one already
   up, or the nearest camp of them), **down the way you'd walk**: it finds the shortest way along the paths and trails
   and through the areas' passages and open cells (never across a ridge or an area's wall) and points at a spot 12 m
-  along it, worked out four times a second. While the Chieftain is up it points to him. Hidden once the target's on screen, or within 12 m.
+  along it, worked out four times a second. While a boss is up it points to him. Hidden once the target's on screen, or within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
 - **Dying ends the run** (summary: XP gained, kills, time, greens found), back to the home screen. You keep the XP and
   the greens.
@@ -96,11 +111,14 @@ down.
 
 ## The world: Gloomwood
 - **Laid out afresh every run** from the run's seed, as Torchlight II lays out its overworlds: a grid of **7 × 6
-  chunks**, each 40 m square (280 × 240 m in all). You start in a chunk on the south edge and can't go further south
-  than near the start.
-- The four areas (cave, crypt, swamp, desert) each take a **2 × 2 block of chunks**, somewhere new every run (never on
-  the start or the chunk north of it), placed so the forest left over stays in one piece and each area meets it on at
-  least two edges. The rest (about 26 chunks) is forest.
+  chunks**, each 40 m square (280 × 240 m in all). The forest's south edge stays out of sight: you can't go further south than
+  near it.
+- The five areas (cave, crypt, swamp, desert, snowfields) each take a **2 × 2 block of chunks**, somewhere new every
+  run (never on the forest's south start chunk or the chunk north of it), placed so the forest left over stays in one
+  piece and each area meets it on at least two edges. The rest (about 22 chunks) is forest.
+- **Where you start** is picked with the map: the forest's south edge, or just inside one of the areas, at the passage
+  from one of its ways in (no camp in the room beside you). Starting in an area, the forest chunk outside that way in
+  counts as the start for everything that grows harder further off.
 - The forest's chunks are joined like a maze: a random spanning tree from the start gives the **open** edges (a path
   crosses each), and about two in three of the others open too (`OPEN_EDGES`); the rest are **ridges** of rock and trees along the border, half
   of them with a gap in the middle. Each forest chunk has a node near its middle (nudged up to 7 m); paths join the
@@ -118,8 +136,8 @@ down.
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
   camp comes back **45 s** later, once you're 30 m away (out of sight).
 
-## The areas: the cave (The Hollows), the crypt (The Ashen Crypt), the swamp (Blackwater Mire) and the desert (The Searing Sands)
-- Every map has all four, each walled in within its block of chunks and **joined to the forest** by **two to four mouths** on
+## The areas: the cave (The Hollows), the crypt (The Ashen Crypt), the swamp (Blackwater Mire), the desert (The Searing Sands) and the snowfields (The Frostmarch)
+- Every map has all five, each walled in within its block of chunks and **joined to the forest** by **two to four mouths** on
   its edges facing the forest (the furthest-apart pair, then any other edge facing another forest chunk not next to one
   taken, never into the ruins' chunk if it can help it; the **entrance** is the one nearer the start), so it's a way
   through. A **trail** runs to each mouth from the node of the forest chunk it faces, and a passage (one 4 m cell wide)
@@ -127,12 +145,17 @@ down.
   anywhere else puts you back outside; at a mouth, open ground up to 1.6 m away wins, so it's forgiving.
 - As you walk in, the light and haze change over the first **10 m** from the forest's dusk to the area's own, and its
   name comes up once you're 3 m in (the forest's name once you're 3 m back out from a mouth). Whatever was chasing you goes home when you cross
-  (the Chieftain too), and the camps inside don't follow you out.
+  (a boss too), and the camps inside don't follow you out.
 - The mouths: the **cave**'s is an opening between heaps of rock, torches either side, the passage beyond fading into
   the dark. The **crypt**'s is an arched gate in a stretch of stone wall with pillars and green-burning torches, its
   entrance in a **graveyard** (graves, gravestones, a broken fence, dead trees, lantern posts, about 12 m across, with a
   mausoleum). The **swamp**'s is the trail running into the reeds between two lantern posts. The **desert**'s is sand
-  running out over the forest floor between boulders and cacti, with a brazier either side.
+  running out over the forest floor between boulders and cacti, with a brazier either side. The **snowfields**' is snow
+  drifting out over the forest floor between snowy rocks and pines, with a torch either side.
+- **The snowfields**: open snow under a cold, pale light and a blue-grey haze, walled by snowbound pines, birches and
+  snowy rocks (low rocks and bushes on the side facing the camera, rocks and smaller trees at the sides, tall pines and
+  big rocks to the north), with the odd snowy bush, rock, stump, fallen log or dead tree, the raiders' crates, barrels,
+  chests and weapon stands, and torches. Snowlings, ice wolves, frost raiders and yetis.
 - **The desert**: open sand under a hard sun and a pale dusty haze, walled by sandstone boulders and cacti (low rocks
   and dry grass on the side facing the camera, tall cacti and big boulders to the north), with dry grass, small cacti,
   bleached bones and pebbles, the bandits' crates, barrels and weapon stands, and braziers. Bandits, pricklings and thornhulks. **The swamp**: walled by jungle (low
@@ -153,7 +176,7 @@ down.
   skeleton mages, skeleton brutes, and zombies). The forest keeps woodland things (goblins, wolves, hobgoblins).
 - **The crypt's dead lie on the floor** (skeletons as heaps of bones, zombies where they fell) until you come within **9.5 m** of one, then the whole
   camp gets up (**1.5 s**, up to 0.45 s apart) before fighting. Lying or getting up, they can't be hit.
-- **The Chieftain** rises where you are when his quest's kills are done, underground too.
+- **A boss** rises where you are when his quest's kills are done, in any area too: that ground's own.
 
 ## Combat
 - At most **three** melee enemies attack you at once; the rest circle at 2.8 m, waiting their turn. Ranged enemies
@@ -337,16 +360,25 @@ and Sell trash never sells them.
 | Hobgoblin | 360 | 22 | 1.25 s | 5 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
 | Skeleton | 120 | 9 | 0.95 s | 2 | Rises from the ground. Hitting it interrupts its swing |
 | Brute | 390 | 24 | 1.3 s | 5 | Can't be interrupted: block, parry or charge it |
-| Chieftain | 1300 | 30 | 1.4 s | 60 | Rises when a Chieftain quest's kills are done. Can't be interrupted |
-| Chieftain's Guard | 480 | 18 | 1.2 s | 10 | Two rise with the Chieftain, either side of him. Can't be interrupted |
+| Snowling | 60 | 5 | 0.65 s | 1 | The snowfields': a little yeti, in swarms, a bite. Hitting it interrupts it |
+| Ice Wolf | 80 | 6 | 0.7 s | 2 | The snowfields': very fast, in packs, a little tougher than the forest's. Hitting it interrupts it |
+| Frost Raider | 110 | 9 | 0.85 s | 2 | The snowfields': axe-men in war parties. Hitting it interrupts it |
+| Yeti | 380 | 22 | 1.25 s | 5 | The snowfields' heavy: a slow, crushing punch. Can't be interrupted |
+| Chieftain | 1300 | 30 | 1.4 s | 60 | The forest's boss: rises when a boss quest's kills are done there. Can't be interrupted |
+| The Sporeking | 1400 | 32 | 1.6 s | 60 | The cave's boss: a huge, wide slam. Can't be interrupted |
+| The Lich | 1000 | 26 | 1.2 s | 60 | The crypt's boss: keeps about 9 m away and hurls fireballs. Can't be interrupted |
+| The Bog Tyrant | 1300 | 30 | 1.3 s | 60 | The swamp's boss: a long, narrow lunge. Can't be interrupted |
+| The Sand Reaver | 1150 | 22 | 0.95 s | 60 | The desert's boss: quick, short wind-ups, often. Can't be interrupted |
+| The Rime Fiend | 1500 | 34 | 1.5 s | 60 | The snowfields' boss: the toughest, a wide, crushing blow. Can't be interrupted |
+| Chieftain's Guard | 480 | 18 | 1.2 s | 10 | Two rise with the Chieftain, either side of him (the other bosses bring two of their ground's toughest, with at least as much health). Can't be interrupted |
 | Skeleton Archer | 102 | 8 | 0.9 s | 2 | Keeps about 8 m away and fires crossbow bolts |
 | Skeleton Mage | 135 | 16 | 1.1 s | 3 | Keeps about 9 m away and throws slow, heavy fireballs |
 
 - **Mob levels**, as in WoW. A camp's mobs are its run level's first level near the start of the map up to 4 above
-  for the toughest camps (heavies one more, within the band); the Chieftain's guards are the band's top and he's one
+  for the toughest camps (heavies one more, within the band); a boss's escort are the band's top and he's one
   above it. Each level gives ×1.5 health, ×1.35 damage and ×1.6 XP every six levels. The level shows to the left of the
   health bar (always shown while it's up; a quest-yellow sword beside it marks the mobs the quest you're on asks for, or
-  the Chieftain while he's up), coloured by the gap to yours, and the gap changes the fight both ways by
+  the boss while he's up), coloured by the gap to yours, and the gap changes the fight both ways by
   **12% a level** (your damage × 1.12^(you − it), its damage to you × 1.12^(it − you)):
 
   | Colour | Its level | Your damage | Its damage | XP |

@@ -32,7 +32,9 @@ export interface Zone {
   camps: CampDef[];
   ruins: { x: number; z: number; r: number };
   shrines: { id: number; x: number; z: number; kind: ShrineKind }[];
-  dungeons: Cave[]; // the cave, the crypt, the swamp and the desert
+  dungeons: Cave[]; // the cave, the crypt, the swamp, the desert and the snowfields
+  /** Where the run starts: the forest, or just inside one of the areas. */
+  startIn: DungeonKind | 'forest';
   cave: Cave; // (the first of them)
   /** Which chunk is which ('forest' or an area), [column][row], and the borders between forest chunks that aren't
    *  open: ridges of rock (with a gap in the middle when `gap`). */
@@ -40,10 +42,10 @@ export interface Zone {
   ridges: { a: Vec; b: Vec; gap: boolean }[];
 }
 
-/** The areas (the cave, the crypt, the swamp and the desert): each fills a 2 × 2 block of chunks, walled in, with two
+/** The areas (the cave, the crypt, the swamp, the desert and the snowfields): each fills a 2 × 2 block of chunks, walled in, with two
  *  mouths on its edges where it meets the forest (`entrance` the one nearer the start). A trail leaves the forest's
  *  paths for each mouth, and a passage carries on from it to the rooms inside, joined by tunnels. */
-export type DungeonKind = 'cave' | 'crypt' | 'swamp' | 'desert';
+export type DungeonKind = 'cave' | 'crypt' | 'swamp' | 'desert' | 'snow';
 export interface Cave {
   kind: DungeonKind; name: string;
   box: Box; // its cells
@@ -102,6 +104,13 @@ const CRYPT_TIERS: EnemyType[][][] = [
   [['minion', 'minion', 'archer', 'skelmage'], ['zombie', 'zombie', 'minion', 'archer'], ['brute', 'minion', 'minion'], ['zombie', 'zombie', 'zombie', 'skelmage']],
   [['brute', 'minion', 'minion', 'archer'], ['zombie', 'zombie', 'skelmage', 'skelmage'], ['brute', 'zombie', 'zombie'], ['minion', 'minion', 'minion', 'archer', 'skelmage'], ['zombie', 'zombie', 'zombie', 'zombie']],
   [['brute', 'brute', 'skelmage'], ['zombie', 'zombie', 'archer', 'skelmage', 'brute'], ['brute', 'brute', 'archer'], ['brute', 'zombie', 'zombie', 'zombie']],
+];
+// The snowfields: snowling swarms, ice wolf packs, frost raiders' war parties, and yetis.
+const SNOW_TIERS: EnemyType[][][] = [
+  [['snowling', 'snowling', 'snowling', 'snowling'], ['icewolf', 'icewolf', 'snowling'], ['raider', 'raider', 'raider']],
+  [['raider', 'raider', 'raider', 'snowling'], ['icewolf', 'icewolf', 'icewolf'], ['yeti', 'snowling', 'snowling', 'snowling']],
+  [['yeti', 'raider', 'raider', 'raider'], ['icewolf', 'icewolf', 'icewolf', 'icewolf', 'raider'], ['snowling', 'snowling', 'snowling', 'snowling', 'snowling', 'yeti']],
+  [['yeti', 'yeti', 'raider', 'raider'], ['yeti', 'icewolf', 'icewolf', 'icewolf'], ['raider', 'raider', 'raider', 'raider', 'raider']],
 ];
 // The desert: bandit gangs, pricklings among the cacti, and thornhulks.
 const DESERT_TIERS: EnemyType[][][] = [
@@ -164,7 +173,7 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
       if (r() < 0.45) water.add(k);
     }
   }
-  return { cave: { kind, name: { cave: 'The Hollows', crypt: 'The Ashen Crypt', swamp: 'Blackwater Mire', desert: 'The Searing Sands' }[kind], box, mouths,
+  return { cave: { kind, name: { cave: 'The Hollows', crypt: 'The Ashen Crypt', swamp: 'Blackwater Mire', desert: 'The Searing Sands', snow: 'The Frostmarch' }[kind], box, mouths,
     entrance: mouths[0].at, exit: mouths[1].at, start: inner[0], end: inner[1], rooms, open, torches, water }, camps };
 }
 
@@ -193,7 +202,7 @@ export function zone(seed: number): Zone {
   let s = seed;
   const r = () => { let v: number; [v, s] = rand(s); return v; };
   const W = CHUNKS.w, H = CHUNKS.h, si = 1 + Math.floor(r() * (W - 2));
-  const kinds: DungeonKind[] = ['cave', 'crypt', 'swamp', 'desert'];
+  const kinds: DungeonKind[] = ['cave', 'crypt', 'swamp', 'desert', 'snow'];
   let grid: (DungeonKind | 'forest')[][] = [], blocks: Record<string, { i: number; j: number }> = {};
   const forestAdj = (g: typeof grid, i: number, j: number) => {
     // The block's edge segments (each a chunk long) that face forest.
@@ -228,15 +237,21 @@ export function zone(seed: number): Zone {
     }
     if (ok || tries > 400) break;
   }
+  // Where the run starts: the forest's south edge, or just inside one of the areas (then the forest is laid out from the
+  // chunk outside that area's way in, which is the start for everything that grows harder further off).
+  const startIn = pick(r(), ['forest', ...kinds] as (DungeonKind | 'forest')[]);
+  let homeSeg: ReturnType<typeof forestAdj>[number] | null = null;
+  if (startIn !== 'forest') { const adj = forestAdj(grid, blocks[startIn].i, blocks[startIn].j); homeSeg = adj[Math.floor(r() * adj.length)]; }
+  const hi = homeSeg ? homeSeg.fi : si, hj = homeSeg ? homeSeg.fj : H - 1, isHome = (i: number, j: number) => i === hi && j === hj;
   // The forest's edges: a random spanning tree from the start (open), plus a few more.
   const F: [number, number][] = [];
   for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) if (grid[i][j] === 'forest') F.push([i, j]);
   const isF = (i: number, j: number) => i >= 0 && i < W && j >= 0 && j < H && grid[i][j] === 'forest';
   const ek = (a: number[], b: number[]) => (a[0] * H + a[1] < b[0] * H + b[1] ? `${a}|${b}` : `${b}|${a}`);
-  const openE = new Set<string>(), depth = new Map<string, number>([[`${si},${H - 1}`, 0]]), parent = new Map<string, string>();
+  const openE = new Set<string>(), depth = new Map<string, number>([[`${hi},${hj}`, 0]]), parent = new Map<string, string>();
   const frontier: [number[], number[]][] = [];
   const grow = (i: number, j: number) => { for (const [dx, dz] of DIRS) if (isF(i + dx, j + dz) && !depth.has(`${i + dx},${j + dz}`)) frontier.push([[i, j], [i + dx, j + dz]]); };
-  grow(si, H - 1);
+  grow(hi, hj);
   while (frontier.length) {
     const [a, b] = frontier.splice(Math.floor(r() * frontier.length), 1)[0];
     if (depth.has(`${b}`)) continue;
@@ -254,15 +269,15 @@ export function zone(seed: number): Zone {
   }
   // Nodes, the start, and the paths across open edges.
   const maxDepth = Math.max(...depth.values());
-  const far = F.filter(([i, j]) => !(i === si && j === H - 1)).sort((a, b) => depth.get(`${b}`)! - depth.get(`${a}`)!)[0];
+  const far = F.filter(([i, j]) => !isHome(i, j)).sort((a, b) => depth.get(`${b}`)! - depth.get(`${a}`)!)[0];
   const node = new Map<string, Vec>();
   for (const [i, j] of F) {
-    const m = chunkMid(i, j), still = (i === far[0] && j === far[1]) || (i === si && j === H - 1);
+    const m = chunkMid(i, j), still = (i === far[0] && j === far[1]) || isHome(i, j);
     node.set(`${i},${j}`, still ? m : { x: m.x + (r() - 0.5) * 14, z: m.z + (r() - 0.5) * 14 });
   }
-  const startNode = node.get(`${si},${H - 1}`)!;
-  const start = { x: startNode.x + (r() - 0.5) * 8, z: SOUTH - 6 };
-  const paths: Vec[][] = [[start, startNode]];
+  const startNode = node.get(`${hi},${hj}`)!;
+  let start = homeSeg ? { ...startNode } : { x: startNode.x + (r() - 0.5) * 8, z: SOUTH - 6 }; // (in an area: set once it's laid out)
+  const paths: Vec[][] = homeSeg ? [] : [[start, startNode]];
   for (const k of [...openE].sort()) {
     const [a, b] = k.split('|').map(x => x.split(',').map(Number));
     const na = node.get(`${a}`)!, nb = node.get(`${b}`)!;
@@ -276,7 +291,7 @@ export function zone(seed: number): Zone {
   const pickOf = (list: EnemyType[][]) => [...list[Math.floor(r() * list.length)]];
   const campDir = new Map<string, number>();
   for (const [i, j] of F) {
-    if ((i === si && j === H - 1) || (i === far[0] && j === far[1])) continue;
+    if (isHome(i, j) || (i === far[0] && j === far[1])) continue;
     const leaf = ![...openE].some(k => k !== ek([i, j], parent.get(`${i},${j}`)!.split(',').map(Number)) && k.split('|').includes(`${i},${j}`));
     if (r() > 0.8 && !leaf) continue; // (a few chunks with no camp)
     const n = node.get(`${i},${j}`)!, a = r() * Math.PI * 2, off = 9 + r() * 2, t = tierOf(i, j);
@@ -287,7 +302,7 @@ export function zone(seed: number): Zone {
   camps.push({ id: camps.length + 1, x: ruins.x, z: ruins.z - 2, enemies: pickOf(TIERS[TIERS.length - 1]), tier: TIERS.length - 1 });
   const shrineKinds: ShrineKind[] = ['power', 'frenzy', 'warding', 'storm'];
   for (let k = shrineKinds.length - 1; k > 0; k--) { const q = Math.floor(r() * (k + 1)); [shrineKinds[k], shrineKinds[q]] = [shrineKinds[q], shrineKinds[k]]; }
-  const shrineChunks = F.filter(([i, j]) => !(i === si && j === H - 1) && !(i === far[0] && j === far[1]));
+  const shrineChunks = F.filter(([i, j]) => !isHome(i, j) && !(i === far[0] && j === far[1]));
   for (let k = shrineChunks.length - 1; k > 0; k--) { const q = Math.floor(r() * (k + 1)); [shrineChunks[k], shrineChunks[q]] = [shrineChunks[q], shrineChunks[k]]; }
   const shrines = shrineChunks.slice(0, 4).map(([i, j], n) => {
     const nd = node.get(`${i},${j}`)!, a = (campDir.get(`${i},${j}`) ?? r() * 6.28) + Math.PI;
@@ -303,6 +318,12 @@ export function zone(seed: number): Zone {
     for (let a = 0; a < segs.length; a++) for (let b = a + 1; b < segs.length; b++) {
       const d = Math.hypot(segs[a].fi - segs[b].fi, segs[a].fj - segs[b].fj);
       if (d > bd) { bd = d; best = [segs[a], segs[b]]; }
+    }
+    // (The area you start in: its first way in is the one out to the forest's start.)
+    if (k === startIn && homeSeg) {
+      const h = all.find(sg => sg.i === homeSeg!.i && sg.j === homeSeg!.j && sg.fi === homeSeg!.fi && sg.fj === homeSeg!.fj)!;
+      const other = segs.filter(sg => sg !== h).sort((a, b) => Math.hypot(b.fi - h.fi, b.fj - h.fj) - Math.hypot(a.fi - h.fi, a.fj - h.fj))[0] ?? all.find(sg => sg !== h)!;
+      best = [h, other];
     }
     // More ways in: other edges facing other forest chunks, not next to one already taken, up to MOUTHS.
     for (const sg of segs) {
@@ -323,14 +344,18 @@ export function zone(seed: number): Zone {
       const out = { x: m.at.x - m.dir.x * 10, z: m.at.z - m.dir.z * 10 };
       trails.push([slots[n].from, { x: (slots[n].from.x + out.x) / 2 + (r() - 0.5) * 6, z: (slots[n].from.z + out.z) / 2 + (r() - 0.5) * 6 }, out, { x: m.at.x + m.dir.x * 1, z: m.at.z + m.dir.z * 1 }]);
     });
-    const list = { cave: MINE_TIERS, crypt: CRYPT_TIERS, swamp: SWAMP_TIERS, desert: DESERT_TIERS }[k];
+    const list = { cave: MINE_TIERS, crypt: CRYPT_TIERS, swamp: SWAMP_TIERS, desert: DESERT_TIERS, snow: SNOW_TIERS }[k];
+    // Starting here: just inside its first way in, with no camp in the room beside you.
+    if (k === startIn) start = { ...laid.cave.start };
+    const beside = k === startIn ? laid.camps.reduce((a, c) => (Math.hypot(c.x - start.x, c.z - start.z) < Math.hypot(a.x - start.x, a.z - start.z) ? c : a)) : null;
     for (const c of laid.camps) {
+      if (c === beside) continue;
       const deep = laid.cave.mouths.every(m => Math.hypot(c.x - m.at.x, c.z - m.at.z) > 30) ? 1 : 0;
       const tier = Math.min(list.length - 1, slots[0].tier + deep);
       camps.push({ id: camps.length + 1, ...c, enemies: pickOf(list[tier]), tier });
     }
   }
-  const z: Zone = { start, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
+  const z: Zone = { start, startIn, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;
@@ -491,6 +516,7 @@ function caveProps(z: Zone, cx: number, cz: number, rnd: () => number): Prop[] {
   if (dg.kind === 'crypt') return cryptProps(dg, cx, cz, rnd);
   if (dg.kind === 'swamp') return swampProps(dg, cx, cz, rnd);
   if (dg.kind === 'desert') return desertProps(dg, cx, cz, rnd);
+  if (dg.kind === 'snow') return snowProps(dg, cx, cz, rnd);
   const out: Prop[] = [], open = dg.open, has = (i: number, j: number) => open.has(`${i},${j}`);
   if (!has(cx, cz)) {
     let near = false;
@@ -633,6 +659,37 @@ function desertProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[
   else if (k < 0.37) put(pick(rnd(), ['hw_bone_a', 'hw_bone_b', 'hw_ribcage', 'hw_skull']), HW);
   else if (k < 0.45) put(pick(rnd(), PEBBLES), FOREST * 1.6);
   else if (k < 0.5) put(pick(rnd(), ['mk_crate', 'mk_barrel', 'mk_weaponstand', 'mk_crate']), MK); // (the bandits' stores)
+  for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
+  return out;
+}
+
+/** The snowfields' scenery for one cell: snowbound pines, birches and snowy rocks for walls (low rocks and bushes on the
+ *  side facing the camera, rocks and smaller trees at the sides, tall pines to the north); on the open snow, the odd
+ *  bush, rock, stump, fallen log or dead tree, and the raiders' stores; torches where the cave has them. */
+function snowProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[] {
+  const out: Prop[] = [], has = (i: number, j: number) => dg.open.has(`${i},${j}`);
+  const x0 = cx * CELL, z0 = cz * CELL, at = (m = 0.5) => ({ x: x0 + m + rnd() * (CELL - 2 * m), z: z0 + m + rnd() * (CELL - 2 * m) });
+  const put = (kind: string, scale: number, m?: number) => out.push({ kind, ...at(m), rot: rnd() * 6.28, scale, r: 0 });
+  const ROCK = ['sn_rock_1', 'sn_rock_2', 'sn_rock_3', 'sn_rock_4'], PINE = ['sn_pine_1', 'sn_pine_2', 'sn_pine_3', 'sn_pine_4', 'sn_pine_5'];
+  if (!has(cx, cz)) {
+    const near = [-1, 0, 1].some(i => [-1, 0, 1].some(j => has(cx + i, cz + j)));
+    if (!near && !edgeWall(dg, cx, cz)) return out;
+    const camSide = has(cx, cz - 1) || has(cx - 1, cz - 1) || has(cx + 1, cz - 1), beside = has(cx - 1, cz) || has(cx + 1, cz);
+    for (let k = 0; k < 3; k++) {
+      const w = rnd();
+      if (camSide) { if (w < 0.55) put(pick(rnd(), ROCK), 1.6 + rnd() * 0.8); else put(pick(rnd(), ['sn_bush_1', 'sn_bush_2']), 1.2 + rnd() * 0.4); }
+      else if (beside) { if (w < 0.5) put(pick(rnd(), ROCK), 2.6 + rnd() * 1.2); else put(pick(rnd(), [...PINE, 'sn_birch_1', 'sn_birch_2']), 1.3 + rnd() * 0.3); }
+      else if (w < 0.3) put(pick(rnd(), ROCK), 3.5 + rnd() * 2);
+      else put(pick(rnd(), [...PINE, ...PINE, 'sn_oak_1', 'sn_oak_3']), 1.8 + rnd() * 0.5);
+    }
+    return out;
+  }
+  const k = rnd();
+  if (k < 0.12) put(pick(rnd(), ['sn_bush_1', 'sn_bush_2']), 1.1 + rnd() * 0.3);
+  else if (k < 0.22) put(pick(rnd(), ROCK), 0.9 + rnd() * 0.7);
+  else if (k < 0.27) put(pick(rnd(), ['sn_stump', 'sn_log']), 1.8, 0.8);
+  else if (k < 0.3) put(pick(rnd(), ['sn_dead_1', 'sn_dead_3']), 1.7, 0.8);
+  else if (k < 0.35) put(pick(rnd(), ['mk_crate', 'mk_barrel', 'mk_weaponstand', 'mk_chest']), MK); // (the raiders' stores)
   for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
   return out;
 }

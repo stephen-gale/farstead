@@ -126,8 +126,8 @@ export class WorldView {
       const W = X1 - X0 + 1, H = Z1 - Z0 + 1, PX = 16, LO = 4;
       const small = document.createElement('canvas'); small.width = W * LO; small.height = H * LO;
       const s = small.getContext('2d')!;
-      s.fillStyle = dg.kind === 'cave' ? '#1e1610' : dg.kind === 'swamp' ? '#141c10' : dg.kind === 'desert' ? '#7a5a38' : '#141c22'; s.fillRect(0, 0, small.width, small.height);
-      s.fillStyle = dg.kind === 'cave' ? '#6e5a46' : dg.kind === 'swamp' ? '#4c4630' : dg.kind === 'desert' ? '#c09a64' : '#56606a'; // (the swamp: brown mud)
+      s.fillStyle = dg.kind === 'cave' ? '#1e1610' : dg.kind === 'swamp' ? '#141c10' : dg.kind === 'desert' ? '#7a5a38' : dg.kind === 'snow' ? '#8c98a6' : '#141c22'; s.fillRect(0, 0, small.width, small.height);
+      s.fillStyle = dg.kind === 'cave' ? '#6e5a46' : dg.kind === 'swamp' ? '#4c4630' : dg.kind === 'desert' ? '#c09a64' : dg.kind === 'snow' ? '#e2e8f0' : '#56606a'; // (the swamp: brown mud)
       for (const k of dg.open) { const [cx, cz] = k.split(',').map(Number); s.fillRect((cx - X0) * LO, (cz - Z0) * LO, LO, LO); }
       const c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX;
       const g = c.getContext('2d')!;

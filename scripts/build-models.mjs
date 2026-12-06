@@ -90,6 +90,9 @@ const PROPS = {
   // The forest's trees (Ultimate Nature Pack).
   ...nats('un_oak', 'CommonTree', 5), ...nats('un_birch', 'BirchTree', 5), ...nats('un_pine', 'PineTree', 5), ...nats('un_willow', 'Willow', 5),
   un_dead_1: nat('CommonTree_Dead_1'), un_dead_2: nat('CommonTree_Dead_2'), un_willow_dead: nat('Willow_Dead_1'), un_stump: nat('TreeStump_Moss'), un_log: nat('WoodLog_Moss'),
+  // The snowfields: the same pack's snowy pines, oaks, birches, dead trees, rocks, bushes, a stump and a log.
+  ...nats('sn_pine', 'PineTree_Snow', 5), sn_oak_1: nat('CommonTree_Snow_1'), sn_oak_3: nat('CommonTree_Snow_3'), sn_birch_1: nat('BirchTree_Snow_1'), sn_birch_2: nat('BirchTree_Snow_2'),
+  sn_dead_1: nat('CommonTree_Dead_Snow_1'), sn_dead_3: nat('CommonTree_Dead_Snow_3'), ...nats('sn_rock', 'Rock_Snow', 4), ...nats('sn_bush', 'Bush_Snow', 2), sn_stump: nat('TreeStump_Snow'), sn_log: nat('WoodLog_Snow'),
   // The desert: cacti and dry grass (wheat).
   ...crops('ds_cactus', 'Cactus', 4), ds_cactus_5: crop('Cactus_Crop'), ...crops('ds_grass', 'Wheat', 4), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
 };
@@ -129,6 +132,18 @@ const MODELS = {
   bandit: { src: raw('char__Ninja_Sand.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   thornhulk: { src: raw('big__Cactoro.gltf'), clips: ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] },
   prickling: { src: raw('blob__Cactoro.gltf'), clips: ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death'] },
+  // The snowfields' creatures: snowlings (Ultimate Monsters' little yeti), ice wolves (the animals pack's husky), frost
+  // raiders (the character pack's viking) and yetis.
+  snowling: { src: raw('blob__Yeti.gltf'), clips: ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death'] },
+  icewolf: { src: animal('Husky'), clips: ['Idle', 'Walk', 'Gallop', 'Attack', 'Idle_HitReact_Left', 'Death'] },
+  raider: { src: raw('char__Viking_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
+  yeti: { src: raw('big__Yeti.gltf'), clips: ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] },
+  // Each area's boss (from Ultimate Monsters): the cave's Sporeking, the swamp's Bog Tyrant, the desert's Sand Reaver and
+  // the snowfields' Rime Fiend. (The forest's Chieftain and the crypt's Lich are the skeleton warrior and mage, grown.)
+  sporeking: { src: raw('big__MushroomKing.gltf'), clips: ['Idle', 'Walk', 'Weapon', 'HitReact', 'Death'] },
+  bogtyrant: { src: raw('big__Frog.gltf'), clips: ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] },
+  sandreaver: { src: raw('big__Ninja.gltf'), clips: ['Idle', 'Run', 'Weapon', 'HitReact', 'Death'] },
+  rimefiend: { src: raw('big__BlueDemon.gltf'), clips: ['Idle', 'Walk', 'Weapon', 'HitReact', 'Death'] },
   goblin: { src: raw('char__Goblin_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   mage: {
     src: adv('Mage'), drop: ['Spellbook', 'Spellbook_open', '1H_Wand'],
@@ -157,10 +172,12 @@ for (const [key, src] of Object.entries(PROPS)) {
   // The FBX-converted nature models come out part metal (dull and dark under our light): matte, a little brighter.
   // Their leaves made a touch greener (closer to the KayKit trees beside them), and their meshes simplified to about half
   // (1,600–2,900 triangles a tree is a lot for a phone with a forest of them).
-  if (key.startsWith('un_')) {
+  if (key.startsWith('un_') || key.startsWith('sn_')) {
     for (const m of doc.getRoot().listMaterials()) {
       m.setMetallicFactor(0); m.setRoughnessFactor(0.95);
       const [r, g, b, a] = m.getBaseColorFactor(), leaf = /green/i.test(m.getName());
+      // (The snowy ones' snow comes out a dull lilac: made white with a cold tint; their needles a deep evergreen.)
+      if (key.startsWith('sn_')) { m.setBaseColorFactor(/snow/i.test(m.getName()) ? [0.86, 0.9, 0.97, a] : leaf ? [r * 1.1, g * 1.4, b * 1.2, a] : [Math.min(1, r * 1.5), Math.min(1, g * 1.5), Math.min(1, b * 1.5), a]); continue; }
       m.setBaseColorFactor(leaf ? [Math.min(1, r * 1.3), Math.min(1, g * 2.1), Math.min(1, b * 1.2), a] : [Math.min(1, r * 1.35), Math.min(1, g * 1.35), Math.min(1, b * 1.35), a]);
     }
     // (Faceted models split every corner by its normal, so nothing would merge: the normals go, the game draws them

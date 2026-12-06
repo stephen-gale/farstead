@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | A boss for each kind of ground: who rises depends on where you finish a boss quest's kills (forest Chieftain, cave Sporeking, crypt Lich, swamp Bog Tyrant, desert Sand Reaver, snowfields Rime Fiend), each fighting his own way, with two of that ground's toughest as escort. A fifth area, the snowfields (The Frostmarch: snowlings, ice wolves, frost raiders, yetis; two new quests and a boss quest). A run can start in the forest or just inside any area (one in six each). |
 | 2026-12-06 | Better trees: Quaternius's Ultimate Nature Pack oaks, birches and pines at the edge of the woods, willows in the swamp, dead trees, stumps and logs; the KayKit pines kept for the deep woods (fewer triangles where there are most trees). |
 | 2026-12-06 | The guide arrow follows the way you'd walk (along paths, through mouths and passages), not a straight line. The map opened up: most forest borders open, open glades round the paths, and areas get up to four mouths. |
 | 2026-12-06 | The overworld is built like Torchlight II's: a 7 × 6 grid of 40 m chunks laid out afresh each run. The cave, crypt, swamp and desert each take a random 2 × 2 block (somewhere new every run); the forest chunks are joined like a maze (open edges with paths, ridges with or without gaps), with a camp in most chunks, the ruins in the furthest and shrines in four. |

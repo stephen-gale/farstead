@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
+  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, BOSSES, isBoss, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -150,26 +150,26 @@ function updateShrines(s: State, ev: GameEvent[]) {
   if (s.buff.kills <= 0) { ev.push({ type: 'buffEnd', kind: s.buff.kind }); s.buff = null; }
 }
 
-/** The Chieftain rises a little way ahead of you, on open ground. */
 /** Whether something of radius `r` can stand at `c` (its middle and its edges all on open ground). */
 const fits = (z: ReturnType<typeof zone>, c: Vec, r: number) =>
   standable(z, c) && [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => standable(z, { x: c.x + dx, z: c.z + dz }));
 
+/** The boss of the ground you're on (BOSSES) rises a little way ahead of you, on open ground, an escort either side. */
 function spawnBoss(s: State, ev: GameEvent[]) {
-  const p = s.player, z = zone(s.worldSeed);
+  const p = s.player, z = zone(s.worldSeed), { boss, escort } = BOSSES[dungeonAt(z, p.pos)?.kind ?? 'forest'];
   let at = { x: p.pos.x, z: p.pos.z - 8 };
   for (let k = 0; k < 16; k++) {
     const a = Math.PI + (k % 2 ? 1 : -1) * Math.floor((k + 1) / 2) * 0.4, c = { x: p.pos.x + Math.sin(a) * 9, z: p.pos.z + Math.cos(a) * 9 };
-    if (fits(z, c, ENEMIES.chieftain.radius)) { at = c; break; }
+    if (fits(z, c, ENEMIES[boss].radius)) { at = c; break; }
   }
-  const d = ENEMIES.chieftain, level = bossLevel(s.runLevel), hp = Math.round(d.hp * mobScale(level).hp);
+  const d = ENEMIES[boss], level = bossLevel(s.runLevel), hp = Math.round(d.hp * mobScale(level).hp);
   const id = s.nextId++;
-  s.enemies.push({ id, type: 'chieftain', level, camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
+  s.enemies.push({ id, type: boss, level, camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
     state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0 });
   s.boss = id;
   ev.push({ type: 'spawn', id }, { type: 'bossRises', id, pos: { ...at } });
-  // His two bodyguards rise either side of him.
-  const g = ENEMIES.guard, glevel = bossLevel(s.runLevel, true), ghp = Math.round(g.hp * mobScale(glevel).hp);
+  // His escort rises either side of him: two of his ground's toughest, as hardy as the Chieftain's guards.
+  const g = ENEMIES[escort], glevel = bossLevel(s.runLevel, true), ghp = Math.round(Math.max(g.hp, ENEMIES.guard.hp) * mobScale(glevel).hp);
   for (const side of [-1, 1]) {
     // Either side of him if there's room; in a narrow tunnel, in front of or behind him instead; never inside a wall.
     const tries = [[side * 2.6, 0.8], [side * 1.6, 0.6], [0, side * 2.4], [side * 1.2, side * 1.6], [0, side * 1.4]];
@@ -177,7 +177,7 @@ function spawnBoss(s: State, ev: GameEvent[]) {
     const pos = { x: at.x + off[0], z: at.z + off[1] };
     collide(s.worldSeed, pos, g.radius);
     const gid = s.nextId++;
-    s.enemies.push({ id: gid, type: 'guard', level: glevel, camp: 0, home: { ...pos }, pos, knock: { x: 0, z: 0 }, facing: Math.PI, hp: ghp, maxHp: ghp,
+    s.enemies.push({ id: gid, type: escort, level: glevel, camp: 0, home: { ...pos }, pos, knock: { x: 0, z: 0 }, facing: Math.PI, hp: ghp, maxHp: ghp,
       state: 'spawn', t: g.spawn, cd: 1.5, token: false, orbit: side, slow: 0 });
     ev.push({ type: 'spawn', id: gid });
   }
@@ -323,7 +323,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
         damageEnemy(s, e, c.damage, norm(sub(e.pos, p.pos)), c.knock, true, 'clap', hits ? 0 : c.hitstop, ev);
         hits++;
         // Stunned, except the Chieftain, who only takes the damage.
-        if (alive(e) && e.type !== 'chieftain') { e.state = 'stunned'; e.t = c.stun; e.token = false; }
+        if (alive(e) && !isBoss(e.type)) { e.state = 'stunned'; e.t = c.stun; e.token = false; }
       }
       if (m.rampage && hits >= 3) p.rage = Math.min(m.rageMax, p.rage + 15);
     }
@@ -548,7 +548,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   // Rage from what you deal, by how much of the enemy's health it took (Thunderclap and shrine lightning don't build it).
   if (kind !== 'clap' && kind !== 'spin' && kind !== 'zap') {
-    const weight = e.type === 'chieftain' ? RAGE.boss : d.poise ? RAGE.heavy : 1;
+    const weight = isBoss(e.type) ? RAGE.boss : d.poise ? RAGE.heavy : 1;
     addRage(s, Math.min(damage, Math.max(0, e.hp)) / e.maxHp * RAGE.perEnemy * weight);
   }
   e.hp -= damage;
@@ -577,9 +577,9 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
       }
     }
     // The Chieftain: a strong mob like any other (his quest gives the reward).
-    if (e.type === 'chieftain' && e.id === s.boss) {
+    if (isBoss(e.type) && e.id === s.boss) {
       s.boss = null;
-      ev.push({ type: 'bossDown', pos: { ...e.pos } });
+      ev.push({ type: 'bossDown', pos: { ...e.pos }, boss: e.type });
       finishQuest(s, ev, e.pos);
     }
     return;
@@ -765,7 +765,7 @@ function updateCamps(s: State, ev: GameEvent[]) {
       def.enemies.forEach((type, k) => {
         const a = (k / def.enemies.length) * Math.PI * 2 + 0.4;
         let r: number; [r, s.seed] = rand(s.seed);
-        const ring = type === 'chieftain' ? 0 : 2.4 + r * 1.2;
+        const ring = isBoss(type) ? 0 : 2.4 + r * 1.2;
         const home = { x: def.x + Math.sin(a) * ring, z: def.z + Math.cos(a) * ring };
         const d = ENEMIES[type], level = campLevel(s.runLevel, def.tier, !!d.poise), hp = Math.round(d.hp * mobScale(level).hp);
         s.enemies.push({ id: s.nextId++, type, level, camp: c.id, home: { ...home }, pos: { ...home }, knock: { x: 0, z: 0 }, facing: r * 6.28,

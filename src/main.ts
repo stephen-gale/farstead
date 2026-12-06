@@ -104,6 +104,9 @@ async function start() {
   let state = newGame(seed), prev = state;
   let cued = -1;
   let acc = 0, hitstop = 0, slowmo = 0, paused = true;
+  /** The last boss slain, and a boss's name with its article ("The Chieftain", "The Lich"). */
+  let lastBoss: EnemyType = 'chieftain';
+  const bossName = (b: EnemyType) => (ENEMY_NAMES[b].startsWith('The ') ? ENEMY_NAMES[b] : `The ${ENEMY_NAMES[b]}`);
   view.reset(state);
   if (location.hash.includes('autotest')) { window.__game = () => state; (window as unknown as { __view: unknown; __THREE: unknown }).__view = view; (window as unknown as { __THREE: unknown }).__THREE = THREE; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed); (window as unknown as { __props: unknown }).__props = (cx: number, cz: number) => cellProps(state.worldSeed, cx, cz);
     // A green dropping 6 m ahead of the warrior, to see its flight.
@@ -176,7 +179,7 @@ async function start() {
   /** The quest you're on, in a banner: its name and what it asks. */
   const questBanner = (extra = '') => {
     const q = questOf(state);
-    showBanner(questName(state), `${q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()}, then the Chieftain`}${extra}`);
+    showBanner(questName(state), `${q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()}, then their boss`}${extra}`);
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
@@ -340,7 +343,7 @@ async function start() {
     $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
   };
   /** Kills by enemy type, in the game's order, leaving out types with none. */
-  const ORDER: EnemyType[] = ['goblin', 'wolf', 'hobgoblin', 'minion', 'archer', 'skelmage', 'brute', 'guard', 'chieftain'];
+  const ORDER = Object.keys(ENEMY_NAMES) as EnemyType[];
   const breakdown = (by: Partial<Record<string, number>>) => ORDER.filter(t => by[t])
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const settingsScreen = (from: 'home' | 'pause' = 'home') => {
@@ -531,7 +534,7 @@ async function start() {
             if (e.type === 'questDone') {
               setTimeout(() => { keepRun(); void pushNow(); }, 0); // (once this tick's state is in)
               // A quest done: a banner, then the next quest's.
-              showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'chieftain' ? 'Chieftain slain!' : 'Quest complete', `+${e.xp} XP`);
+              showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'chieftain' ? `${bossName(lastBoss)} slain!` : 'Quest complete', `+${e.xp} XP`);
               setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(); }, 2600);
             }
             if (e.type === 'cave') {
@@ -545,7 +548,8 @@ async function start() {
               if (where === 'lost') { runLost++; showBanner('Bag full'); }
               if (where === 'worn') applyGear(true); // an empty slot: on it goes, working at once
             }
-            if (e.type === 'bossRises') showBanner('The Chieftain rises!');
+            if (e.type === 'bossDown') lastBoss = e.boss;
+            if (e.type === 'bossRises') showBanner(`${bossName(state.enemies.find(x => x.id === e.id)?.type ?? 'chieftain')} rises!`);
           }
           if (fx.hitstop > 0) { hitstop = fx.hitstop; acc = Math.min(acc, TICK * 0.5); break; }
         }
@@ -565,7 +569,7 @@ async function start() {
     rift.classList.toggle('boss', !!boss);
     const qd = questOf(state);
     riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : Math.min(1, state.quest.have / qd.need) * 100}%`;
-    riftText.textContent = boss ? 'Chieftain' : `${qd.items} ${Math.min(state.quest.have, qd.need)} / ${qd.need}`;
+    riftText.textContent = boss ? ENEMY_NAMES[boss.type].replace(/^The /, '') : `${qd.items} ${Math.min(state.quest.have, qd.need)} / ${qd.need}`;
     bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).chargeCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);

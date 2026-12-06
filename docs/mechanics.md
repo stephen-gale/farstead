@@ -131,6 +131,10 @@ down.
     square, a tavern, then homes and perhaps a blacksmith, church, lumber mill or windmill; barrels, crates, sacks and
     buckets by their doors, and lumber, long crates and wheelbarrows by the walls. You bump into the walls, towers and
     buildings, not the clutter.
+  - **Townsfolk**, only for show (nothing in the game touches them; Quaternius's characters, loaded when the run
+    starts): two guards inside the main gate, either side of the street; someone at a few of the doors; two chatting
+    by the square; two or three walking the streets between the gates and the square, pausing at each end. Those
+    standing turn to look at you within 6 m and wave the first time you come within 3.5 m (again after 12 s).
   - No camps, shrines or mobs inside or near it. Leaving it (a few steps out of a gate) names Gloomwood, and coming
     back names the town.
 - The forest's chunks are joined like a maze: a random spanning tree from the start gives the **open** edges (a path

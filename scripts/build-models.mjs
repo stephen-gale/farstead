@@ -152,6 +152,10 @@ const MODELS = {
   bogtyrant: { src: raw('big__Frog.gltf'), clips: ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] },
   sandreaver: { src: raw('big__Ninja.gltf'), clips: ['Idle', 'Run', 'Weapon', 'HitReact', 'Death'] },
   rimefiend: { src: raw('big__BlueDemon.gltf'), clips: ['Idle', 'Walk', 'Weapon', 'HitReact', 'Death'] },
+  // The town's folk (Quaternius's characters): loaded when a run starts, standing about, chatting and walking the
+  // streets, and a guard by the gate.
+  ...Object.fromEntries([['v_chef', 'Chef_Male'], ['v_elder', 'OldClassy_Male'], ['v_lady', 'OldClassy_Female'], ['v_worker', 'Worker_Male'], ['v_workwoman', 'Worker_Female'],
+    ['v_man', 'Casual_Male'], ['v_woman', 'Casual_Female'], ['v_lass', 'Casual2_Female'], ['v_guard', 'BlueSoldier_Male']].map(([k, n]) => [k, { src: raw(`char__${n}.gltf`), clips: ['Idle', 'Walk', 'Victory'] }])),
   goblin: { src: raw('char__Goblin_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   mage: {
     src: adv('Mage'), drop: ['Spellbook', 'Spellbook_open', '1H_Wand'],

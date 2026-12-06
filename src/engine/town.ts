@@ -21,7 +21,12 @@ export interface Town {
   gates: { side: Side; at: Vec }[]; // the gates, the first the one you start by
   start: Vec; // just inside the first gate
   pieces: Piece[]; // walls, towers, buildings and clutter; kinds starting `_` are invisible (the walls' collision)
+  /** The townsfolk (only for show: nothing in the game touches them): where each stands and faces, and for those who
+   *  walk the streets, the points they walk between, back and forth. */
+  folk: { kind: string; at: Vec; face: number; walk?: Vec[] }[];
 }
+
+export const FOLK = ['v_chef', 'v_elder', 'v_lady', 'v_worker', 'v_workwoman', 'v_man', 'v_woman', 'v_lass'];
 
 const NAMES = ['Ashford', 'Brindlemere', 'Cobble Hythe', 'Dunwick', 'Elderholt', 'Fallowmere', 'Greystone', 'Hollowbrook', 'Ivyreach',
   'Kestrel Cross', 'Larkspur', 'Millbridge', 'Northfold', 'Oakhollow', 'Pennycross', 'Quillford', 'Ravensmoor', 'Saltmarsh', 'Thornbury',
@@ -130,5 +135,29 @@ export function layTown(r: () => number, c: Vec, sides: { side: Side; toward: Ve
     if (!room(p, 0.9)) continue;
     pieces.push({ kind: pick(['t_lumber', 't_crates_long', 't_wheelbarrow', 't_barrel']), ...p, rot: r() * 6.28, scale: S, r: 0 });
   }
-  return { name, colour, x: c.x, z: c.z, gates, start, pieces };
+  // The townsfolk: two guards inside the main gate, either side of the street; someone at a few of the doors; two
+  // chatting by the square; two or three walking the streets between the gates and the square.
+  const folk: Town['folk'] = [];
+  const o0 = SIDE_OUT[g0.side], al = { x: -o0.z, z: o0.x };
+  for (const s of [-1, 1]) {
+    const at = { x: g0.at.x - o0.x * 1.4 + al.x * 2.6 * s, z: g0.at.z - o0.z * 1.4 + al.z * 2.6 * s };
+    folk.push({ kind: 'v_guard', at, face: Math.atan2(-o0.x, -o0.z) });
+  }
+  for (const p of pieces.filter(q => /^t_(home|tavern|blacksmith|church|lumbermill)/.test(q.kind))) {
+    if (r() > 0.45) continue;
+    const rr = SIZE[p.kind.split('_').slice(1, -1).join('_')] ?? 2, at = { x: p.x + Math.sin(p.rot) * (rr + 1.1), z: p.z + Math.cos(p.rot) * (rr + 1.1) };
+    if (Math.hypot(at.x - start.x, at.z - start.z) < 2.5) continue;
+    folk.push({ kind: pick(FOLK), at, face: p.rot + (r() - 0.5) * 1.2 });
+  }
+  const a = r() * 6.28, sq = { x: c.x + Math.cos(a) * 3.2, z: c.z + Math.sin(a) * 3.2 };
+  for (const s of [-1, 1]) {
+    const at = { x: sq.x + Math.cos(a + Math.PI / 2) * 0.8 * s, z: sq.z + Math.sin(a + Math.PI / 2) * 0.8 * s };
+    folk.push({ kind: pick(FOLK), at, face: Math.atan2(sq.x - at.x, sq.z - at.z) });
+  }
+  for (let n = 0; n < 2 + Math.floor(r() * 2); n++) {
+    const from = inner[Math.floor(r() * inner.length)], other = inner.length > 1 ? inner.filter(p => p !== from)[Math.floor(r() * (inner.length - 1))] : null;
+    const walk = other ? [from, c, other] : [from, c];
+    folk.push({ kind: pick(FOLK), at: walk[0], face: 0, walk });
+  }
+  return { name, colour, x: c.x, z: c.z, gates, start, pieces, folk };
 }

@@ -15,6 +15,7 @@ import { buzz, sfx } from './audio';
 import { Fx } from './fx';
 import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure, type ModelKey } from './models';
 import { SwordTrail } from './trail';
+import { Folk } from './folk';
 import { WorldView, propGroup } from './world';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -113,6 +114,7 @@ export class View {
   readonly camera = new THREE.PerspectiveCamera(44, 1, 0.5, 90);
   readonly fx: Fx;
   world: WorldView;
+  private folk: Folk;
   private worldSeed: number;
   private arrow: HTMLElement;
   private player: Figure;
@@ -172,6 +174,8 @@ export class View {
     this.sun = sun;
     this.world = new WorldView(this.scene, seed);
     this.worldSeed = seed;
+    this.folk = new Folk(this.scene);
+    this.folk.reset(zone(seed).town);
     // The guide arrow: a golden chevron at the edge of the screen, on the side where the target is.
     this.arrow = document.getElementById('guide')!;
     // (level tags drawn before the game's font had loaded are redrawn once it has)
@@ -312,6 +316,7 @@ export class View {
       this.scene.remove(this.world.group);
       this.world = new WorldView(this.scene, s.worldSeed);
       this.worldSeed = s.worldSeed;
+      this.folk.reset(zone(s.worldSeed).town);
     }
     for (const v of this.enemies.values()) this.removeEnemy(v);
     this.enemies.clear();
@@ -416,6 +421,7 @@ export class View {
     } else this.lastStep = { x: px, z: pz, walked: 0 };
     this.animatePlayer(cur);
     this.player.mixer.update(dt);
+    this.folk.update(dt, { x: px, z: pz }, this.time);
     // The swoosh follows the blade from just before the hit through the follow-through (the Warrior's sword only).
     const a = p1.action;
     const sw = a.kind === 'swing' ? swingFor(cur, a.step) : null;

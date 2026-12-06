@@ -150,8 +150,8 @@ button { font-family: var(--body); }
 }
 
 /* The banner (zone, level, camp cleared…): carved capitals between two fine rules, easing in and out. */
-#banner { position: fixed; left: 0; right: 0; top: 17%; z-index: 2; /* (in the clear space under the quest bar, above his floating health and rage) */ text-align: center; font: 700 26px var(--title); letter-spacing: .14em; text-transform: uppercase;
-  color: var(--gold); text-shadow: 0 2px 4px #000, 0 0 24px #000; pointer-events: none; opacity: 0; padding: 10px 0;
+#banner { position: fixed; left: 28px; right: 28px; top: 17%; z-index: 2; /* (in the clear space under the quest bar, above his floating health and rage) */ text-align: center; font: 700 26px var(--title); letter-spacing: .14em; text-transform: uppercase;
+  color: var(--gold); text-shadow: 0 2px 4px #000, 0 0 24px #000; pointer-events: none; opacity: 0; padding: 10px 14px;
   background: linear-gradient(90deg, transparent, #c9a06288 30%, #c9a06288 70%, transparent) top / 100% 1px no-repeat,
     linear-gradient(90deg, transparent, #c9a06288 30%, #c9a06288 70%, transparent) bottom / 100% 1px no-repeat,
     linear-gradient(90deg, transparent, #000a 25%, #000a 75%, transparent); }
@@ -282,9 +282,9 @@ body.menu #hud, body.menu #buttons, body.menu #pause, body.menu #vitals, body.me
 .homerow { margin-top: 30px; }
 
 /* The level-up: the banner bigger and brighter with a line under it, and a golden flash washing over the screen. */
-#banner.levelup { font-size: 40px; top: 15%; color: #ffe39a; text-shadow: 0 0 18px #ffb84088, 0 2px 4px #000, 0 0 30px #000; }
+#banner.levelup { font-size: 34px; top: 15%; color: #ffe39a; text-shadow: 0 0 18px #ffb84088, 0 2px 4px #000, 0 0 30px #000; }
 #banner.levelup.show { animation: dingBanner 2.6s cubic-bezier(.2, .7, .3, 1) forwards; }
-#banner small { display: block; margin-top: 6px; font: 700 13px var(--body); letter-spacing: .2em; color: var(--text); text-transform: uppercase; }
+#banner small { display: block; margin-top: 6px; font: 700 13px var(--body); letter-spacing: .12em; color: var(--text); text-transform: uppercase; }
 @keyframes dingBanner { 0% { opacity: 0; transform: scale(1.6); filter: brightness(3); } 10% { opacity: 1; transform: scale(1); filter: brightness(1.6); }
   25% { filter: brightness(1); } 82% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 1;

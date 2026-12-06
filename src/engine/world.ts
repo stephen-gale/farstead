@@ -30,28 +30,36 @@ export interface Zone {
   cave: Cave; // (the first of them)
 }
 
-/** The cave: its two mouths in the forest (`entrance` by the start of the path, `exit` further north), and inside,
- *  far off to the east of the forest, rooms joined by tunnels on the scenery grid. You arrive in the first room from
- *  the entrance and in the last from the exit; walking into a mouth (or the cave end of it) takes you through. */
+/** The areas round the forest (the cave, the crypt, the swamp and the desert): each fills a box of the scenery grid just
+ *  past the forest's east or west edge, reached by walking: a trail leaves the path and runs out through the trees to
+ *  a mouth at the edge (`entrance` at the area's south end, `exit` at its north end), and a passage carries on from
+ *  there into rooms joined by tunnels. */
 export type DungeonKind = 'cave' | 'crypt' | 'swamp' | 'desert';
 export interface Cave {
   kind: DungeonKind; name: string;
-  cell0: { cx: number; cz: number }; // its grid's origin (each has its own patch of the world, far east of the forest)
-  entrance: Vec; exit: Vec; // the mouths in the forest
-  start: Vec; end: Vec; // where those lead inside: the first room's south end and the last room's north end
+  box: Box; side: 1 | -1; // its cells, and which side of the forest it's on (1 east, -1 west)
+  entrance: Vec; exit: Vec; // the mouths, on the forest's edge
+  start: Vec; end: Vec; // the passages' first cells inside
   rooms: { x: number; z: number; w: number; h: number }[]; // in cells (x, z the top-left cell)
   open: Set<string>; // open cells, as "cx,cz"
   torches: Vec[];
   water: Set<string>; // the swamp's open cells that are shallow water (walkable; the others are mud and grass)
 }
-/** The underground lies east of the forest, past its edge: anything at x > CAVE_X is underground. The cave's grid
- *  starts at x = 400, the crypt's at x = 600. */
-export const CAVE_X = 300, CAVE_CELL0 = { cx: 100, cz: -12 }, CRYPT_CELL0 = { cx: 150, cz: -12 }, SWAMP_CELL0 = { cx: 200, cz: -12 }, DESERT_CELL0 = { cx: 250, cz: -12 };
-export const inCave = (p: Vec) => p.x > CAVE_X;
-/** Which underground place a point is in (if any). */
-export const dungeonAt = (z: Zone, p: Vec) => (p.x > CAVE_X ? z.dungeons.find(d => p.x >= (d.cell0.cx - 2) * CELL && p.x < (d.cell0.cx + 22) * CELL) : undefined);
-/** How close you walk to a mouth to go through. */
-export const MOUTH = 1.6;
+/** A box of scenery cells (inclusive). */
+export interface Box { cx0: number; cx1: number; cz0: number; cz1: number }
+/** The forest ends at x = ±EDGE; past it, east and west, are the areas, two to a side (south and north halves). */
+export const EDGE = 100;
+export const AREA_BOX: Record<DungeonKind, Box> = {
+  cave: { cx0: 25, cx1: 46, cz0: -2, cz1: 21 }, crypt: { cx0: 25, cx1: 46, cz0: -28, cz1: -3 },
+  swamp: { cx0: -47, cx1: -26, cz0: -2, cz1: 21 }, desert: { cx0: -47, cx1: -26, cz0: -28, cz1: -3 },
+};
+/** Whether a point is in one of the areas (past the forest's edge). */
+export const inCave = (p: Vec) => Math.abs(p.x) > EDGE;
+const inBox = (b: Box, p: Vec) => p.x >= b.cx0 * CELL && p.x < (b.cx1 + 1) * CELL && p.z >= b.cz0 * CELL && p.z < (b.cz1 + 1) * CELL;
+/** Which area a point is in (if any). */
+export const dungeonAt = (z: Zone, p: Vec) => (inCave(p) ? z.dungeons.find(d => inBox(d.box, p)) : undefined);
+/** How far into its area a point is (0 at the forest's edge): for the light and haze, which change as you walk in. */
+export const depthIn = (p: Vec) => Math.max(0, Math.abs(p.x) - EDGE);
 
 let cached: { seed: number; zone: Zone } | null = null;
 
@@ -96,15 +104,19 @@ const DESERT_TIERS: EnemyType[][][] = [
 /** Lay out the cave from the zone's random stream: five rooms going north (the first and last empty, the middle
  *  three each holding a camp), each joined to the next by a winding tunnel, plus a side room off one of them with
  *  another camp. Torches along the walls. */
-function layCave(r: () => number, entrance: Vec, exit: Vec, kind: DungeonKind, cell0: { cx: number; cz: number }): { cave: Cave; camps: Omit<CampDef, 'id' | 'enemies' | 'tier'>[] } {
+function layCave(r: () => number, kind: DungeonKind): { cave: Cave; camps: Omit<CampDef, 'id' | 'enemies' | 'tier'>[] } {
   const open = new Set<string>(), key = (cx: number, cz: number) => `${cx},${cz}`;
-  const { cx: X0, cz: Z0 } = cell0;
+  const box = AREA_BOX[kind], side: 1 | -1 = box.cx0 > 0 ? 1 : -1;
+  // Rooms keep a cell of rock round them (two on the forest side), so the forest edge stays a wall but for the passages.
+  const lo = box.cx0 + (side > 0 ? 3 : 1), hi = box.cx1 - (side > 0 ? 1 : 3), rows = box.cz1 - box.cz0 + 1, step = (rows - 5) / 4;
   const rooms: Cave['rooms'] = [];
-  let x = X0 + 6;
+  let x = Math.round((lo + hi) / 2) - 2;
   for (let k = 0; k < 5; k++) {
-    const w = k === 0 || k === 4 ? 3 : 4 + Math.floor(r() * 2), h = k === 0 || k === 4 ? 3 : 4 + Math.floor(r() * 2);
-    x = Math.max(X0 + 1, Math.min(X0 + 14 - w, x + Math.round((r() - 0.5) * 8)));
-    rooms.push({ x, z: Z0 + 40 - k * 9 - h, w, h });
+    const end = k === 0 || k === 4, w = end ? 3 : 4 + Math.floor(r() * 3), h = end || step < 5.5 ? 3 : 3 + Math.floor(r() * 2);
+    // The first and last rooms near the forest side (short passages in); the middle ones wander across.
+    x = end ? (side > 0 ? lo + Math.floor(r() * 3) : hi - w + 1 - Math.floor(r() * 3)) : Math.max(lo, Math.min(hi - w + 1, x + Math.round((r() - 0.5) * 10)));
+    const bottom = box.cz1 - 1 - Math.round(k * step);
+    rooms.push({ x, z: bottom - h + 1, w, h });
   }
   const carve = (cx: number, cz: number) => open.add(key(cx, cz));
   for (const rm of rooms) for (let i = 0; i < rm.w; i++) for (let j = 0; j < rm.h; j++) carve(rm.x + i, rm.z + j);
@@ -121,22 +133,28 @@ function layCave(r: () => number, entrance: Vec, exit: Vec, kind: DungeonKind, c
     tunnel(a.x + Math.floor(a.w / 2), a.z - 1, b.x + Math.floor(b.w / 2), b.z + b.h);
   }
   // A side room off one of the middle rooms, east or west.
-  const host = rooms[1 + Math.floor(r() * 3)], east = host.x + host.w + 5 <= X0 + 18 || host.x - 5 < X0;
-  const side = { x: east ? host.x + host.w + 2 : host.x - 5, z: host.z, w: 3, h: 3 };
-  for (let i = 0; i < side.w; i++) for (let j = 0; j < side.h; j++) carve(side.x + i, side.z + j);
+  const host = rooms[1 + Math.floor(r() * 3)], east = host.x + host.w + 5 <= hi + 1 || host.x - 5 < lo;
+  const nook = { x: east ? host.x + host.w + 2 : host.x - 5, z: host.z, w: 3, h: 3 };
+  for (let i = 0; i < nook.w; i++) for (let j = 0; j < nook.h; j++) carve(nook.x + i, nook.z + j);
   const sz = host.z + 1;
-  if (east) for (let xx = host.x + host.w; xx < side.x; xx++) carve(xx, sz); else for (let xx = side.x + side.w; xx < host.x; xx++) carve(xx, sz);
-  rooms.push(side);
+  if (east) for (let xx = host.x + host.w; xx < nook.x; xx++) carve(xx, sz); else for (let xx = nook.x + nook.w; xx < host.x; xx++) carve(xx, sz);
+  rooms.push(nook);
   const centre = (rm: Cave['rooms'][number]) => ({ x: (rm.x + rm.w / 2) * CELL, z: (rm.z + rm.h / 2) * CELL });
-  const first = rooms[0], last = rooms[4];
-  const start = { x: (first.x + first.w / 2) * CELL, z: (first.z + first.h) * CELL - 3 };
-  const end = { x: (last.x + last.w / 2) * CELL, z: last.z * CELL + 3 };
+  // The passages out to the forest's edge: along the middle row of the first and last rooms.
+  const edgeCol = side > 0 ? box.cx0 : box.cx1;
+  const passage = (rm: Cave['rooms'][number]) => {
+    const row = rm.z + 1;
+    if (side > 0) for (let c = edgeCol; c < rm.x; c++) carve(c, row); else for (let c = edgeCol; c > rm.x + rm.w - 1; c--) carve(c, row);
+    return { mouth: { x: side * EDGE, z: (row + 0.5) * CELL }, inside: { x: (edgeCol + 0.5) * CELL, z: (row + 0.5) * CELL } };
+  };
+  const pin = passage(rooms[0]), pout = passage(rooms[4]);
+  const entrance = pin.mouth, exit = pout.mouth, start = pin.inside, end = pout.inside;
   // Torches: on open cells against a wall, now and then.
   const torches: Vec[] = [];
   for (const k of [...open].sort()) {
     const [cx, cz] = k.split(',').map(Number);
     const walls = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => !open.has(key(cx + dx, cz + dz)));
-    if (walls.length && r() < 0.22) {
+    if (walls.length && r() < 0.3) {
       const [dx, dz] = walls[0];
       torches.push({ x: (cx + 0.5 + dx * 0.38) * CELL, z: (cz + 0.5 + dz * 0.38) * CELL });
     }
@@ -149,11 +167,11 @@ function layCave(r: () => number, entrance: Vec, exit: Vec, kind: DungeonKind, c
     const near = (cx: number, cz: number, p: Vec, d: number) => Math.hypot((cx + 0.5) * CELL - p.x, (cz + 0.5) * CELL - p.z) < d;
     for (const k of open) {
       const [cx, cz] = k.split(',').map(Number);
-      if (near(cx, cz, start, 9) || near(cx, cz, end, 9) || camps.some(c => near(cx, cz, c, 6.5))) continue;
+      if (near(cx, cz, start, 12) || near(cx, cz, end, 12) || camps.some(c => near(cx, cz, c, 6.5))) continue;
       if (r() < 0.45) water.add(k);
     }
   }
-  return { cave: { kind, name: { cave: 'The Hollows', crypt: 'The Ashen Crypt', swamp: 'Blackwater Mire', desert: 'The Searing Sands' }[kind], cell0, entrance, exit, start, end, rooms, open, torches, water }, camps };
+  return { cave: { kind, name: { cave: 'The Hollows', crypt: 'The Ashen Crypt', swamp: 'Blackwater Mire', desert: 'The Searing Sands' }[kind], box, side, entrance, exit, start, end, rooms, open, torches, water }, camps };
 }
 
 /** Whether a point is open ground underground (on an open cell). */
@@ -202,43 +220,29 @@ export function zone(seed: number): Zone {
   const spots: Vec[] = [2, 4, 6].map(k => ({ x: (main[k].x + main[k + 1].x) / 2, z: (main[k].z + main[k + 1].z) / 2 }));
   if (sides.length) spots.push(sides[Math.floor(r() * sides.length)][1]);
   const shrines = spots.map((p, i) => ({ id: i + 1, x: p.x, z: p.z, kind: kinds[i] }));
-  // The cave: its entrance a short trail off the path's third leg, its exit off the seventh, on the side away from
-  // that leg's camp; then the cave itself.
-  const mouths: Vec[] = [];
-  const mouthBy = (k: number) => {
-    const a = main[k], b = main[k + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
-    const camp = camps[k - 1] ?? camps[0], sideOf = Math.sign((camp.x - a.x) * (-dz / l) + (camp.z - a.z) * (dx / l)) || 1;
-    // Away from the leg's camp, 11 m off the middle of the leg; further out, the other side, or further along the leg
-    // if that's too near another mouth.
-    let out = { x: 0, z: 0 }, m = { x: 0, z: 0 };
-    search: for (const f of [0.5, 0.25, 0.75]) for (const [d, s] of [[11, 1], [16, 1], [11, -1], [16, -1], [21, 1], [21, -1]] as const) {
-      m = { x: a.x + dx * f, z: a.z + dz * f };
-      out = { x: m.x - (-dz / l) * d * sideOf * s, z: m.z - (dx / l) * d * sideOf * s };
-      out.x = Math.max(-lim, Math.min(lim, out.x));
-      if (mouths.every(o => Math.hypot(o.x - out.x, o.z - out.z) > 17)) break search;
+  // The areas round the forest, and a trail out to each of their mouths from the nearest point of the path (with a
+  // bend, so it wanders like the side trails).
+  const laid = layCave(r, 'cave'), crypt = layCave(r, 'crypt'), swamp = layCave(r, 'swamp'), desert = layCave(r, 'desert');
+  const trails: Vec[][] = [];
+  for (const d of [laid, crypt, swamp, desert]) for (const m of [d.cave.entrance, d.cave.exit]) {
+    let from = main[0], bd = Infinity;
+    for (let k = 0; k < main.length - 1; k++) {
+      const a = main[k], b = main[k + 1], dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+      const f = Math.max(0, Math.min(1, ((m.x - a.x) * dx + (m.z - a.z) * dz) / l2)), q = { x: a.x + dx * f, z: a.z + dz * f };
+      const dd = Math.hypot(m.x - q.x, m.z - q.z);
+      if (dd < bd) { bd = dd; from = q; }
     }
-    mouths.push(out);
-    return { mouth: out, from: m };
-  };
-  const ent = mouthBy(2), ext = mouthBy(6);
-  const laid = layCave(r, ent.mouth, ext.mouth, 'cave', CAVE_CELL0);
-  // The crypt: a mausoleum in a graveyard off the path's fifth leg, its way out a second one off the eighth (by the
-  // ruins).
-  const cent = mouthBy(4), cext = mouthBy(7);
-  const crypt = layCave(r, cent.mouth, cext.mouth, 'crypt', CRYPT_CELL0);
-  // The swamp: a trail off the path's fourth leg into the reeds, its way out off the sixth.
-  const sent = mouthBy(3), sext = mouthBy(5);
-  const swamp = layCave(r, sent.mouth, sext.mouth, 'swamp', SWAMP_CELL0);
-  // The desert: a sandy trail between boulders and cacti off the path's second leg, its way out off the eighth.
-  const dent = mouthBy(1), dext = mouthBy(7);
-  const desert = layCave(r, dent.mouth, dext.mouth, 'desert', DESERT_CELL0);
+    const side = Math.sign(m.x), near = { x: m.x - side * 10, z: m.z }; // the last stretch runs straight at the mouth
+    const bend = { x: (from.x + near.x) / 2, z: (from.z + near.z) / 2 + (r() - 0.5) * 14 };
+    trails.push([from, bend, near, { x: m.x + side * 1, z: m.z }]);
+  }
   for (const [d, list] of [[laid, MINE_TIERS], [crypt, CRYPT_TIERS], [swamp, SWAMP_TIERS], [desert, DESERT_TIERS]] as const) for (const c of d.camps) {
-    const tier = Math.min(list.length - 1, tierAt(d.cave.entrance.z) + (c.z < d.cave.rooms[2].z * CELL ? 1 : 0));
+    const tier = Math.min(list.length - 1, Math.max(0, tierAt(d.cave.entrance.z)) + (c.z < d.cave.rooms[2].z * CELL ? 1 : 0));
     const t2 = list[tier];
     camps.push({ id: camps.length + 1, ...c, enemies: [...t2[Math.floor(r() * t2.length)]], tier });
   }
   const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 },
-    paths: [main, ...sides, [ent.from, ent.mouth], [ext.from, ext.mouth], [cent.from, cent.mouth], [cext.from, cext.mouth], [sent.from, sent.mouth], [sext.from, sext.mouth], [dent.from, dent.mouth], [dext.from, dext.mouth]], camps, ruins, shrines,
+    paths: [main, ...sides, ...trails], camps, ruins, shrines,
     dungeons: [laid.cave, crypt.cave, swamp.cave, desert.cave], cave: laid.cave };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
@@ -294,14 +298,15 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
   if (hit) return hit;
   const z = zone(seed), rnd = cellRng(seed, cx, cz), out: Prop[] = [];
   const x0 = cx * CELL, z0 = cz * CELL;
-  if (x0 > CAVE_X) { const c = caveProps(z, cx, cz, rnd); propCache.set(key, c); return c; }
+  if (x0 >= EDGE || x0 + CELL <= -EDGE) { const c = caveProps(z, cx, cz, rnd); propCache.set(key, c); return c; }
   const p = { x: x0 + CELL / 2 + (rnd() - 0.5) * CELL * 0.7, z: z0 + CELL / 2 + (rnd() - 0.5) * CELL * 0.7 };
   const rot = rnd() * Math.PI * 2;
   const edge = ZONE.half - Math.max(Math.abs(p.x), Math.abs(p.z));
   const open = openness(z, p);
   const ruin = Math.hypot(p.x - z.ruins.x, p.z - z.ruins.z);
-  if (edge < 6 && p.z < SOUTH) {
-    // The edge of the world: mountains (not to the south, behind the camera, where they'd block the view).
+  if (edge < 6 && p.z < SOUTH && open > 7) {
+    // The edge of the world: mountains (not to the south, behind the camera, where they'd block the view, nor where a
+    // trail goes through to an area).
     if (rnd() < 0.55) out.push({ kind: 'mountain', x: p.x, z: p.z, rot, scale: 6 + rnd() * 2, r: 5 });
   } else if (ruin < z.ruins.r + 3 && ruin > z.ruins.r - 4) {
     // The ruins' broken outer wall, with gaps.
@@ -418,7 +423,7 @@ function cryptProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[]
   out.push({ kind: 'floor_tile', x: x0 + CELL / 2, z: z0 + CELL / 2, rot: 0, scale: 1, r: 0 });
   // Walls on each side that borders rock: full walls north, east and west; broken (low) ones south, towards the camera.
   for (const [dx, dz, rot] of [[0, -1, 0], [1, 0, Math.PI / 2], [-1, 0, Math.PI / 2], [0, 1, 0]] as const) {
-    if (has(cx + dx, cz + dz)) continue;
+    if (has(cx + dx, cz + dz) || (dg.side > 0 ? cx + dx < dg.box.cx0 : cx + dx > dg.box.cx1)) continue; // (no wall across a passage's mouth)
     // Walls lower towards the camera: full height to the north, lower at the sides, broken stubs to the south.
     const south = dz === 1, side = dx !== 0;
     out.push({ kind: south ? 'wall_broken' : rnd() < 0.15 ? 'wall_broken' : 'wall', x: x0 + CELL / 2 + dx * CELL / 2, z: z0 + CELL / 2 + dz * CELL / 2, rot, scale: CRYPT_WALL, r: 0, sy: south ? 0.35 : side ? 0.5 : 0.8 });
@@ -520,7 +525,7 @@ const SWAMP_SCALE: Record<string, number> = {
 function graveyardProps(z: Zone, p: Vec, rnd: () => number): Prop[] {
   const c = z.dungeons.find(g => g.kind === 'crypt')!, m = c.entrance, dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz);
   if (d > GRAVEYARD + 1.5 || d < 3.5) return [];
-  if (Math.abs(dx) < 2.2 && dz > 0) return []; // the way in, from the south
+  if (Math.abs(dz) < 2.6 && dx * c.side < 0) return []; // the way in, along the trail from the forest
   const out: Prop[] = [], rot = (rnd() - 0.5) * 0.4;
   if (d > GRAVEYARD - 1) {
     // The fence round the edge (with gaps), and dead trees outside it.
@@ -547,9 +552,21 @@ export function obstaclesNear(seed: number, x: number, z: number): Prop[] {
  *  cave's rock). */
 export function collide(seed: number, v: Vec, r: number) {
   if (inCave(v)) {
-    const open = dungeonAt(zone(seed), v)?.open ?? new Set<string>(), cx = Math.floor(v.x / CELL), cz = Math.floor(v.z / CELL);
+    const dg = dungeonAt(zone(seed), v), open = dg?.open ?? new Set<string>(), cx = Math.floor(v.x / CELL), cz = Math.floor(v.z / CELL);
+    if (!open.has(`${cx},${cz}`)) {
+      // Inside the rock (knocked into it, or stepped off a passage at the forest's edge): out to the nearest open
+      // ground, or back into the forest if that's nearer.
+      let best: Vec | null = null, bd = Math.abs(v.x) - EDGE + 0.05;
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (open.has(`${cx + i},${cz + j}`)) {
+        const c = { x: Math.max((cx + i) * CELL + r, Math.min((cx + i + 1) * CELL - r, v.x)), z: Math.max((cz + j) * CELL + r, Math.min((cz + j + 1) * CELL - r, v.z)) };
+        const d = Math.hypot(c.x - v.x, c.z - v.z);
+        if (d < bd) { bd = d; best = c; }
+      }
+      if (best) { v.x = best.x; v.z = best.z; } else { v.x = Math.sign(v.x) * (EDGE - 0.05); return; }
+    }
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
       if (open.has(`${cx + i},${cz + j}`)) continue;
+      if (dg && (dg.side > 0 ? cx + i < dg.box.cx0 : cx + i > dg.box.cx1)) continue; // (the forest, past the passage's mouth)
       // Push out of this solid cell (a square).
       const x0 = (cx + i) * CELL, z0 = (cz + j) * CELL;
       const nx = Math.max(x0, Math.min(x0 + CELL, v.x)), nz = Math.max(z0, Math.min(z0 + CELL, v.z));
@@ -567,7 +584,12 @@ export function collide(seed: number, v: Vec, r: number) {
     const dx = v.x - o.x, dz = v.z - o.z, d = Math.hypot(dx, dz), min = o.r + r;
     if (d < min && d > 1e-6) { v.x = o.x + dx / d * min; v.z = o.z + dz / d * min; }
   }
-  const lim = ZONE.half - 4;
+  // The forest's edge holds you in, but for a funnel at each mouth that lets you walk on into its area's passage.
+  let lim = ZONE.half - 4;
+  for (const d of zone(seed).dungeons) for (const m of [d.entrance, d.exit]) {
+    const dz = Math.abs(v.z - m.z);
+    if (Math.sign(v.x) === d.side && dz < 3.5) lim = Math.max(lim, ZONE.half - 4 + 8 * Math.min(1, (3.5 - dz) / 1.6));
+  }
   v.x = Math.max(-lim, Math.min(lim, v.x));
   v.z = Math.max(-lim, Math.min(SOUTH, v.z));
 }

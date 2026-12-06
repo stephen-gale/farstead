@@ -6,11 +6,11 @@ import type { Item } from '../engine/loot';
 import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, OVERPOWER, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
-import { CELL, dungeonAt, inCave, zone, type Cave, type DungeonKind } from '../engine/world';
+import { CELL, depthIn, dungeonAt, inCave, zone, type Cave, type DungeonKind } from '../engine/world';
 import { QUESTS, con, type Con } from '../engine/talents';
 import { GAME_ICONS } from './gameIcons';
 import type { Rarity } from '../engine/loot';
-import type { Enemy, GameEvent, Shot, State } from '../engine/types';
+import type { Enemy, GameEvent, Shot, State, Vec } from '../engine/types';
 import { buzz, sfx } from './audio';
 import { Fx } from './fx';
 import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure } from './models';
@@ -376,7 +376,7 @@ export class View {
     const jump = Math.hypot(p1.pos.x - p0.pos.x, p1.pos.z - p0.pos.z) > 8;
     const px = jump ? p1.pos.x : lerp(p0.pos.x, p1.pos.x, alpha), pz = jump ? p1.pos.z : lerp(p0.pos.z, p1.pos.z, alpha);
     if (jump || Math.hypot(this.camPos.x - px, this.camPos.z - pz) > 30) this.camPos.set(px, 0, pz);
-    this.caveMode(inCave(p1.pos) ? dungeonAt(zone(cur.worldSeed), p1.pos)?.kind ?? 'cave' : null);
+    { const pos = { x: px, z: pz }; this.caveMode(inCave(pos) ? dungeonAt(zone(cur.worldSeed), pos)?.kind ?? null : null, depthIn(pos)); }
     this.drawCave(px, pz, realDt);
     this.player.root.position.set(px, 0, pz);
     this.player.root.rotation.y = lerpAngle(p0.facing, p1.facing, alpha);
@@ -691,19 +691,28 @@ export class View {
     return g;
   }
 
-  /** Underground or not: the cave is lit only by torches (dim cool light, black fog close in); the forest by its dusk. */
-  private caveMode(under: DungeonKind | null) {
-    if (under === this.under) return;
-    this.under = under;
-    const fog = this.scene.fog as THREE.Fog, bg = this.scene.background as THREE.Color;
-    // Lit like WoW's caves and dungeons rather than Diablo's: bright, coloured ambient light so every room reads, a
-    // tinted haze at the edges instead of black, the torches as warm accents. (The camera sits about 29 m away.)
-    if (under === 'desert') { fog.color.setHex(0xb89468); bg.setHex(0xb89468); fog.near = 36; fog.far = 80; this.hemi.intensity = 1.2; this.hemi.color.setHex(0xf4e0c0); this.sun.intensity = 2.2; this.sun.color.setHex(0xfff0d0); } // (hard sun, a pale dusty haze)
-    else if (under === 'swamp') { fog.color.setHex(0x1f2c22); bg.setHex(0x1f2c22); fog.near = 30; fog.far = 66; this.hemi.intensity = 1.25; this.hemi.color.setHex(0xc8d4b8); this.sun.intensity = 1.6; this.sun.color.setHex(0xf0ecd0); } // (a green murk under a dull sky)
-    else if (under === 'crypt') { fog.color.setHex(0x1c2830); bg.setHex(0x1c2830); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.9; this.hemi.color.setHex(0x9cc4d4); this.sun.intensity = 2.0; this.sun.color.setHex(0xc8e4f0); }
-    else if (under) { fog.color.setHex(0x2a2018); bg.setHex(0x2a2018); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.8; this.hemi.color.setHex(0xe0c49c); this.sun.intensity = 2.2; this.sun.color.setHex(0xffd8a8); }
-    else { fog.color.setHex(0x27323a); bg.setHex(0x27323a); fog.near = 24; fog.far = 50; this.hemi.intensity = 1.0; this.hemi.color.setHex(0x9fb4d0); this.sun.intensity = 2.7; this.sun.color.setHex(0xffc48a); }
-    this.lantern.visible = !!under;
+  /** The light and haze where you are: the forest's dusk, or an area's own (lit like WoW's caves and dungeons rather
+   *  than Diablo's: bright, coloured ambient light so every room reads, a tinted haze at the edges instead of black, the
+   *  torches as warm accents), blending from one to the other over the first 10 m you walk into an area. (The camera
+   *  sits about 29 m away.) */
+  private static LIGHT: Record<'forest' | DungeonKind, [fog: number, near: number, far: number, hemi: number, hemiColour: number, sun: number, sunColour: number]> = {
+    forest: [0x27323a, 24, 50, 1.0, 0x9fb4d0, 2.7, 0xffc48a],
+    cave: [0x2a2018, 32, 70, 1.8, 0xe0c49c, 2.2, 0xffd8a8], // warm amber
+    crypt: [0x1c2830, 32, 70, 1.9, 0x9cc4d4, 2.0, 0xc8e4f0], // cool blue-green
+    swamp: [0x1f2c22, 30, 66, 1.25, 0xc8d4b8, 1.6, 0xf0ecd0], // a green murk under a dull sky
+    desert: [0xb89468, 36, 80, 1.2, 0xf4e0c0, 2.2, 0xfff0d0], // hard sun, a pale dusty haze
+  };
+  private lightKey = '';
+  private caveMode(under: DungeonKind | null, depth: number) {
+    const t = under ? Math.min(1, depth / 10) : 0, key = `${under}:${t.toFixed(2)}`;
+    if (key === this.lightKey) return;
+    this.lightKey = key; this.under = t > 0.5 ? under : null;
+    const a = View.LIGHT.forest, b = View.LIGHT[under ?? 'forest'], mix = (i: number) => a[i] + (b[i] - a[i]) * t;
+    const col = (i: number, out: THREE.Color) => out.setHex(a[i]).lerp(new THREE.Color(b[i]), t);
+    const fog = this.scene.fog as THREE.Fog;
+    col(0, fog.color); col(0, this.scene.background as THREE.Color); fog.near = mix(1); fog.far = mix(2);
+    this.hemi.intensity = mix(3); col(4, this.hemi.color); this.sun.intensity = mix(5); col(6, this.sun.color);
+    if (this.lantern) this.lantern.visible = t > 0.4 && (under === 'cave' || under === 'crypt');
   }
 
   /** The cave's lights and mouths: every torch gets a flickering flame and a warm pool of light on the floor round it
@@ -714,7 +723,7 @@ export class View {
     this.caveBits = new THREE.Group(); this.flames = [];
     this.scene.add(this.caveBits);
     for (const c of zone(s.worldSeed).dungeons) this.buildDungeonBits(c);
-    this.lantern = this.pool(5.5, 0xffc890, 0.18); this.lantern.visible = !!this.under; this.caveBits.add(this.lantern);
+    this.lantern = this.pool(5.5, 0xffc890, 0.18); this.lantern.visible = this.under === 'cave' || this.under === 'crypt'; this.caveBits.add(this.lantern);
   }
 
   private pool(r: number, colour: number, opacity: number) {
@@ -742,21 +751,19 @@ export class View {
       const p = this.pool(3.6, 0x6affb0, 0.32); p.position.set(t.x, 0.06, t.z);
       this.caveBits.add(s, p); this.flames.push({ s, pool: p, k: Math.random() * 10 });
     }
-    // The ways in: a muddy trail into the reeds, a lantern post either side.
+    // The ways in: the trail runs into the reeds between two lantern posts.
     for (const mo of [c.entrance, c.exit]) {
-      const dark = this.pool(2.2, 0x0a120c, 0.85); (dark.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; dark.position.set(mo.x, 0.04, mo.z - 0.4);
-      this.caveBits.add(dark);
       for (const side of [-1, 1]) {
-        const g = new THREE.Group(); g.position.set(mo.x + side * 2.2, 0, mo.z + 0.2);
+        const g = new THREE.Group(); g.position.set(mo.x - c.side * 1.2, 0, mo.z + side * 2.6);
         void propGroup('hw_post_lantern').then(model => { model.scale.setScalar(1.1); g.add(model); }).catch(() => {});
         const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
         f.position.set(0, 1.9, 0); f.scale.setScalar(0.8); g.add(f);
         const p = this.pool(3, 0xffa050, 0.35); p.position.set(0, 0.05, 0); g.add(p);
         this.caveBits.add(g);
       }
-      for (let k = 0; k < 7; k++) {
-        const a = Math.PI * (0.15 + 0.7 * (k / 6)), r = 3.2 + (k % 2) * 0.8, g = new THREE.Group();
-        g.position.set(mo.x + Math.cos(a) * r * (k % 2 ? 1 : -1), 0, mo.z - Math.sin(a) * r * 0.6 - 0.8);
+      for (let k = 0; k < 6; k++) {
+        const g = new THREE.Group(), across = (k % 2 ? 1 : -1) * (3.6 + (k >> 1) * 0.9), along = -2.5 + (k >> 1) * 1.6;
+        g.position.set(mo.x + c.side * along, 0, mo.z + across);
         void propGroup(k % 3 ? 'sw_reed_4' : 'sw_bush_4').then(model => { model.scale.setScalar(k % 3 ? 1.8 : 1.4); model.rotation.y = k; g.add(model); }).catch(() => {});
         this.caveBits.add(g);
       }
@@ -768,14 +775,15 @@ export class View {
   private buildDesert(c: Cave, torch: (x: number, z: number) => void) {
     for (const t of c.torches) torch(t.x, t.z);
     for (const mo of [c.entrance, c.exit]) {
-      const sand = this.pool(3.2, 0xc8a46a, 0.9); (sand.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; sand.position.set(mo.x, 0.04, mo.z - 0.6);
+      // Sand running out over the forest floor, boulders and cacti either side of the way in.
+      const sand = this.pool(4, 0xc09a64, 0.85); (sand.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; sand.position.set(mo.x - c.side * 2, 0.02, mo.z);
       this.caveBits.add(sand);
-      for (const [x, z, kind, s] of [[-3, -1.2, 'rock_b', 0.9], [3.1, -1.0, 'rock_d', 0.8], [-1.6, -2.6, 'ds_cactus_4', 2.2], [1.8, -2.4, 'ds_cactus_3', 2.4], [-4.1, -0.2, 'ds_cactus_2', 2.4], [4.2, 0, 'ds_grass_4', 2.2], [0.2, -3.4, 'rock_a', 1.1]] as const) {
-        const g = new THREE.Group(); g.position.set(mo.x + x, 0, mo.z + z);
-        void propGroup(kind).then(model => { model.scale.setScalar(s); model.rotation.y = x; g.add(model); }).catch(() => {});
+      for (const [along, across, kind, s] of [[-1, -3.4, 'rock_b', 0.9], [-0.6, 3.5, 'rock_d', 0.8], [-3, -4.2, 'ds_cactus_3', 2.4], [-2.6, 4.4, 'ds_cactus_4', 2.0], [-4.6, -3.2, 'ds_grass_4', 2.2], [-4.4, 3.4, 'ds_cactus_2', 2.4]] as const) {
+        const g = new THREE.Group(); g.position.set(mo.x + c.side * along, 0, mo.z + across);
+        void propGroup(kind).then(model => { model.scale.setScalar(s); model.rotation.y = along; g.add(model); }).catch(() => {});
         this.caveBits.add(g);
       }
-      torch(mo.x - 2.0, mo.z + 0.6); torch(mo.x + 2.0, mo.z + 0.6);
+      torch(mo.x - c.side * 1.4, mo.z - 2.4); torch(mo.x - c.side * 1.4, mo.z + 2.4);
     }
   }
 
@@ -791,40 +799,48 @@ export class View {
     if (c.kind === 'swamp') { this.buildSwamp(c); return; }
     if (c.kind === 'desert') { this.buildDesert(c, torch); return; }
     for (const t of c.torches) torch(t.x, t.z);
-    // Daylight spilling in at the two ways out.
-    for (const at of [{ x: c.start.x, z: c.start.z + 3 }, { x: c.end.x, z: c.end.z - 3 }]) { const d = pool(3.2, 0xbcd4ff, 0.5); d.position.set(at.x, 0.05, at.z); this.caveBits.add(d); }
-    // The mouths in the forest: the crypt's are mausoleums, the cave's dark openings in heaps of rock.
+    // Daylight spilling in at the two ways in.
+    for (const at of [c.start, c.end]) { const d = pool(3.2, 0xbcd4ff, 0.5); d.position.set(at.x, 0.05, at.z); this.caveBits.add(d); }
+    // The mouths at the forest's edge, each facing the trail: the crypt's are arched gates in a stretch of wall (a
+    // mausoleum in the graveyard outside), the cave's openings between heaps of rock. (In a mouth's own frame, x runs
+    // across the way in and -z goes in.)
+    const turn = -c.side * Math.PI / 2, at = (m: Vec, lx: number, lz: number) => ({ x: m.x - c.side * lz, z: m.z + c.side * lx });
     if (c.kind === 'crypt') {
       for (const m of [c.entrance, c.exit]) {
-        const g = new THREE.Group(); g.position.set(m.x, 0, m.z - 2.2);
-        void propGroup('hw_crypt').then(model => {
-          const box = new THREE.Box3().setFromObject(model), sz = box.getSize(new THREE.Vector3()), k = 4.4 / Math.max(sz.x, sz.z);
-          model.scale.setScalar(k); model.position.set(-(box.min.x + sz.x / 2) * k, -box.min.y * k, -(box.min.z + sz.z / 2) * k);
-          g.add(model);
-        }).catch(() => {});
-        const dark = pool(1.6, 0x000000, 0.8); (dark.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; dark.position.set(0, 0.03, 2.3); g.add(dark);
-        this.caveBits.add(g);
-        torch(m.x - 2.6, m.z + 0.4); torch(m.x + 2.6, m.z + 0.4);
+        for (const [kind, lx] of [['wall_arched', 0], ['wall', -4], ['wall', 4], ['pillar', -2], ['pillar', 2]] as const) {
+          const g = new THREE.Group(), q = at(m, lx, 0); g.position.set(q.x, 0, q.z); g.rotation.y = turn;
+          void propGroup(kind).then(model => g.add(model)).catch(() => {});
+          this.caveBits.add(g);
+        }
+        if (m === c.entrance) {
+          const g = new THREE.Group(), q = at(m, -7.5, 6.5); g.position.set(q.x, 0, q.z); g.rotation.y = turn + Math.PI / 2;
+          void propGroup('hw_crypt').then(model => {
+            const box = new THREE.Box3().setFromObject(model), sz = box.getSize(new THREE.Vector3()), k = 4.4 / Math.max(sz.x, sz.z);
+            model.scale.setScalar(k); model.position.set(-(box.min.x + sz.x / 2) * k, -box.min.y * k, -(box.min.z + sz.z / 2) * k);
+            g.add(model);
+          }).catch(() => {});
+          this.caveBits.add(g);
+        }
+        for (const lx of [-2.6, 2.6]) { const q = at(m, lx, 0.8); torch(q.x, q.z); }
       }
       return;
     }
     for (const m of [c.entrance, c.exit]) {
-      // A dark arch of an opening with rocks heaped round and behind it (kept low so the opening shows).
-      const g = new THREE.Group(); g.position.set(m.x, 0, m.z - 0.6);
-      const hole = new THREE.Mesh(new THREE.CircleGeometry(1.9, 28, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x020101 }));
-      hole.scale.set(1, 1.15, 1); hole.position.set(0, 0, -0.5); g.add(hole);
-      const dark = pool(2.6, 0x000000, 0.9); (dark.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; dark.position.set(0, 0.03, 0.9); g.add(dark);
+      // Rocks heaped either side of the way in, rising behind; the passage beyond fading into the dark.
+      const g = new THREE.Group(); g.position.set(m.x, 0, m.z); g.rotation.y = turn;
+      const dark = pool(3.4, 0x000000, 0.6); (dark.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; dark.position.set(0, 0.03, -4); g.add(dark);
       void propGroup('rock_b').then(rock => {
         const box = new THREE.Box3().setFromObject(rock), sz = box.getSize(new THREE.Vector3());
-        // Each rock sized exactly (width, height, depth), all behind or beside the opening.
-        for (const [x, z, w, h, d] of [[-2.7, -0.7, 1.8, 2.0, 1.5], [2.7, -0.7, 1.8, 1.8, 1.5], [-1.4, -1.7, 1.8, 2.8, 1.4], [1.4, -1.8, 1.8, 2.7, 1.4],
-          [0, -2.2, 2.6, 3.3, 1.4], [-3.8, -1.1, 1.5, 1.3, 1.4], [3.8, -1.0, 1.5, 1.2, 1.4]] as const) {
-          const r = rock.clone(true); r.scale.set(w / sz.x, h / sz.y, d / sz.z); r.position.set(x - (box.min.x + sz.x / 2) * w / sz.x, -box.min.y * h / sz.y, z - (box.min.z + sz.z / 2) * d / sz.z);
+        // Each rock sized exactly (width, height, depth), all clear of the 4 m passage.
+        for (const [x, z, w, h, d] of [[-3, -0.6, 1.8, 2.2, 1.6], [3, -0.6, 1.8, 2.0, 1.6], [-3.2, -2.4, 2, 2.8, 1.6], [3.2, -2.5, 2, 2.7, 1.6],
+          [-4.5, -1.2, 1.5, 1.4, 1.4], [4.5, -1.0, 1.5, 1.3, 1.4], [-3.1, -4.3, 2, 2.4, 1.6], [3.1, -4.3, 2, 2.4, 1.6]] as const) {
+          const hh = c.side * x > 0 ? Math.min(h, 1.1) : h; // (low on the side towards the camera, so the way in shows)
+          const r = rock.clone(true); r.scale.set(w / sz.x, hh / sz.y, d / sz.z); r.position.set(x - (box.min.x + sz.x / 2) * w / sz.x, -box.min.y * hh / sz.y, z - (box.min.z + sz.z / 2) * d / sz.z);
           g.add(r);
         }
       }).catch(() => {});
       this.caveBits.add(g);
-      torch(m.x - 2.2, m.z + 0.6); torch(m.x + 2.2, m.z + 0.6);
+      for (const lx of [-2.2, 2.2]) { const q = at(m, lx, 0.8); torch(q.x, q.z); }
     }
   }
 

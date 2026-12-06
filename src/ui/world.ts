@@ -103,25 +103,28 @@ export class WorldView {
         .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D detail;')
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(detail, vMapUv * 90.0).rgb * 1.6;');
     };
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(ZONE.half * 2, size), mat); // (east and west of it are the areas, with floors of their own)
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.group.add(ground);
     // Underground floors: rough dark stone in the cave, cold grey flagstones under the crypt's tiles; black rock
     // elsewhere, with soft edges.
     for (const dg of zone(seed).dungeons) {
-      const W = 22, H = 48, PX = 24, c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX;
-      const g = c.getContext('2d')!, { cx: X0, cz: Z0 } = dg.cell0;
+      // Each area's floor covers its box (and on past it, away from the forest and the other area on that side).
+      const b = dg.box, X0 = dg.side > 0 ? b.cx0 : b.cx0 - 4, X1 = dg.side > 0 ? b.cx1 + 4 : b.cx1;
+      const Z0 = b.cz0 - (b.cz0 < -10 ? 8 : 0), Z1 = b.cz1 + (b.cz1 > 10 ? 8 : 0);
+      const W = X1 - X0 + 1, H = Z1 - Z0 + 1, PX = 24, c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX;
+      const g = c.getContext('2d')!;
       g.fillStyle = dg.kind === 'cave' ? '#1e1610' : dg.kind === 'swamp' ? '#141c10' : dg.kind === 'desert' ? '#7a5a38' : '#141c22'; g.fillRect(0, 0, c.width, c.height);
       g.filter = 'blur(6px)'; g.fillStyle = dg.kind === 'cave' ? '#6e5a46' : dg.kind === 'swamp' ? '#4c4630' : dg.kind === 'desert' ? '#c09a64' : '#56606a'; // (the swamp: brown mud)
-      for (const k of dg.open) { const [cx, cz] = k.split(',').map(Number); g.fillRect((cx - X0 + 2) * PX - 3, (cz - Z0 + 1) * PX - 3, PX + 6, PX + 6); }
+      for (const k of dg.open) { const [cx, cz] = k.split(',').map(Number); g.fillRect((cx - X0) * PX - 3, (cz - Z0) * PX - 3, PX + 6, PX + 6); }
       g.filter = 'none';
       let s2 = 5; const rr = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
       for (let k = 0; k < 5000; k++) { g.fillStyle = rr() < 0.5 ? '#00000022' : '#ffffff10'; g.fillRect(rr() * c.width, rr() * c.height, 1 + rr() * 4, 1 + rr() * 4); }
       const tex = baked(c); tex.colorSpace = THREE.SRGBColorSpace;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
       floor.rotation.x = -Math.PI / 2;
-      floor.position.set((X0 - 2 + W / 2) * CELL, dg.kind === 'crypt' ? -0.06 : 0, (Z0 - 1 + H / 2) * CELL); // (under the crypt's tiles, so they don't flicker against it)
+      floor.position.set((X0 + W / 2) * CELL, dg.kind === 'crypt' ? -0.06 : 0, (Z0 + H / 2) * CELL); // (under the crypt's tiles, so they don't flicker against it)
       floor.receiveShadow = true;
       this.group.add(floor);
     }

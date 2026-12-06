@@ -1,3 +1,4 @@
+export type DungeonKindName = 'cave' | 'crypt' | 'swamp' | 'desert';
 import type { QuestId } from './talents';
 import type { RageAbility } from './tuning';
 import type { Item } from './loot';
@@ -70,6 +71,7 @@ export interface State {
   /** Items lying on the ground (walk over one to pick it up), and those picked up this run. */
   loot: { id: number; pos: Vec; item: Item }[]; found: Item[];
   player: Player; enemies: Enemy[]; nextId: number;
+  place: DungeonKindName | null; // the area you're in (named as you walk in), or null in the forest
 }
 
 export interface Input {
@@ -109,7 +111,7 @@ export type GameEvent =
   | { type: 'xp'; amount: number; pos: Vec }
   | { type: 'levelUp'; level: number }
   | { type: 'shrine'; id: number; kind: ShrineKind }
-  | { type: 'cave'; enter: boolean; at: Vec; name: string } // went through a mouth (into the cave or crypt, or out), arriving at `at` in `name`
+  | { type: 'cave'; enter: boolean; at: Vec; name: string } // walked into an area (`name`) or back out to the forest
   | { type: 'drop'; id: number; from: Vec; pos: Vec; item: Item } // flies from `from` (the camp or the Chieftain) to `pos`
   | { type: 'pickup'; id: number; item: Item }
   | { type: 'buffEnd'; kind: ShrineKind }

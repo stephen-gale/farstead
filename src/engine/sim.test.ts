@@ -207,8 +207,9 @@ describe('the world', () => {
   });
 
   it('you can\'t leave the zone', () => {
-    const s = sleep(newGame(1));
-    s.player.pos = { x: 92, z: 0 };
+    const s = sleep(newGame(1)), mouths = zone(s.worldSeed).dungeons.flatMap(d => [d.entrance, d.exit]).filter(m => m.x > 0);
+    let z0 = 0; while (mouths.some(m => Math.abs(m.z - z0) < 8)) z0 += 5; // (away from the mouths, where you walk on into the areas)
+    s.player.pos = { x: 92, z: z0 };
     const after = run(s, secs(3), { move: { x: 1, z: 0 } }).s;
     expect(after.player.pos.x).toBeLessThanOrEqual(96);
   });
@@ -581,7 +582,10 @@ describe('caves', () => {
     const seed = 7, z = zone(seed), crypt = z.dungeons[1];
     const camp = z.camps.find(k => k.cave && dungeonAt(z, k) === crypt)!;
     const s = newGame(seed, seed);
-    s.player.pos = { x: camp.x, z: camp.z + CAMP.wake - 2 };
+    // Somewhere open, near enough to wake the camp but not to stir it.
+    const spot = [...crypt.open].map(k => k.split(',').map(Number)).map(([cx, cz]) => ({ x: (cx + 0.5) * 4, z: (cz + 0.5) * 4 }))
+      .find(p => { const d = Math.hypot(p.x - camp.x, p.z - camp.z); return d > AWAKEN.range + 5 && d < CAMP.wake - 2; })!;
+    s.player.pos = spot;
     s.enemies = [];
     let r = run(s, 2);
     const mine = r.s.enemies.filter(e => e.camp === camp.id);
@@ -627,15 +631,14 @@ describe('caves', () => {
     }
   });
 
-  it('walking into the entrance takes you to the first room; its mouth inside brings you back out', () => {
+  it('you walk from the forest into an area along its passage, and back out (its name comes up each way)', () => {
     const s = newGame(1); s.shrines.forEach(sh => { sh.used = true; });
     const c = zone(7).cave;
-    s.player.pos = { x: c.entrance.x, z: c.entrance.z + 1 };
-    let r = run(s, 2);
-    expect(r.events.some(e => e.type === 'cave' && e.enter)).toBe(true);
+    s.player.pos = { x: c.entrance.x - 8, z: c.entrance.z };
+    let r = run(s, secs(4), { move: { x: 1, z: 0 } });
+    expect(r.events.some(e => e.type === 'cave' && e.enter && e.name === c.name)).toBe(true);
     expect(inCave(r.s.player.pos)).toBe(true);
-    r.s.player.pos = { x: c.start.x, z: c.start.z + 2 };
-    r = run(r.s, 2);
+    r = run(r.s, secs(4), { move: { x: -1, z: 0 } });
     expect(r.events.some(e => e.type === 'cave' && !e.enter)).toBe(true);
     expect(inCave(r.s.player.pos)).toBe(false);
   });

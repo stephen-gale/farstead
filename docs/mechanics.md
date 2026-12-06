@@ -85,7 +85,7 @@ down.
 - **The arrow** is a guide, as in Diablo III, sitting at the edge of the screen on the side the target is (clear of the
   bars at the top and the buttons at the bottom): it shows at the start, and again once you've gone **20 s**
   without hitting one of the quest's mobs, pointing to the nearest of them (one already up, or the nearest camp of
-  them, by way of the cave or crypt mouths if they're above ground and you're below or the other way round). Hitting
+  them, by way of an area's mouths if they're in an area and you're not, or the other way round). Hitting
   one hides it. While the Chieftain is up it always points to him. Hidden once the target's on screen, or within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
 - **Dying ends the run** (summary: XP gained, kills, time, greens found), back to the home screen. You keep the XP and
@@ -105,32 +105,35 @@ down.
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
   camp comes back **45 s** later, once you're 30 m away (out of sight).
 
-## Away from the forest: the cave (The Hollows), the crypt (The Ashen Crypt), the swamp (Blackwater Mire) and the desert (The Searing Sands)
-- Every map has all four. **The desert**'s way in is a patch of sand running into the trees between boulders and
-  cacti, a brazier either side, off the path's second leg; its way out another off the eighth. Inside: the same rooms
-  and tunnels on open sand under a hard sun and a pale dusty haze, walled by sandstone boulders and cacti (low rocks
+## Round the forest: the cave (The Hollows), the crypt (The Ashen Crypt), the swamp (Blackwater Mire) and the desert (The Searing Sands)
+- Every map has all four, **joined to the forest**: they lie just past its east and west edges (x = ±100 m), two to a
+  side: the **cave** south-east, the **crypt** north-east, the **swamp** south-west and the **desert** north-west. Each
+  has two ways in, at its south and north ends, so it's a way through: a **trail** leaves the path at its nearest point
+  and wanders out through the trees to a **mouth** at the forest's edge, where the edge mountains part, and a passage
+  (one 4 m cell wide) carries on into the first or last room. **Nothing moves you**: you walk in and out. The forest's
+  edge holds you in except at the mouths, which funnel you into their passages.
+- As you walk in, the light and haze change over the first **10 m** from the forest's dusk to the area's own, and its
+  name comes up once you're 3 m in (the forest's name 3 m back out). Whatever was chasing you goes home when you cross
+  (the Chieftain too), and the camps inside don't follow you out.
+- The mouths: the **cave**'s is an opening between heaps of rock, torches either side, the passage beyond fading into
+  the dark. The **crypt**'s is an arched gate in a stretch of stone wall with pillars and green-burning torches, its
+  entrance in a **graveyard** (graves, gravestones, a broken fence, dead trees, lantern posts, about 12 m across, with a
+  mausoleum). The **swamp**'s is the trail running into the reeds between two lantern posts. The **desert**'s is sand
+  running out over the forest floor between boulders and cacti, with a brazier either side.
+- **The desert**: open sand under a hard sun and a pale dusty haze, walled by sandstone boulders and cacti (low rocks
   and dry grass on the side facing the camera, tall cacti and big boulders to the north), with dry grass, small cacti,
-  bleached bones and pebbles on the sand, and braziers. Bandits, pricklings and thornhulks. **The swamp**'s way in is a muddy trail into the reeds between two lantern posts, off the
-  path's fourth leg; its way out another off the sixth (each mouth kept at least 17 m from the others). Inside: the same
-  five rooms and tunnels, walled by jungle (low berry bushes and reeds on the side facing the camera, bamboo and bushes
-  at the sides, palms and tall bamboo to the north), with shallow pools of murky water you can wade through (never where
-  you arrive or round a camp), reeds round the water, grass, flowers, vines and mushrooms on the mud, and glowing
-  toadstools; a dim green haze under a dull sky. Frogs, wasps and snakes.
-- The **cave**'s entrance is a dark opening in a heap of rocks, with a torch either side, at the end
-  of a short trail off the path's third leg; its exit is another off the seventh leg. The **crypt**'s entrance is a
-  mausoleum in a **graveyard** (graves, gravestones, a broken fence, dead trees, lantern posts, about 12 m across) off
-  the fifth leg; its exit is a second mausoleum off the eighth. Exits are further north, so each is a way through; every
-  mouth is on the side away from that leg's camp.
-- **Walk into a mouth** (within 1.6 m) and you go through, with a quick fade and the place's name: an entrance leads to
-  the first room, an exit to the last; walking back into either end brings you out by that mouth. Projectiles stay
-  behind, and nothing follows you: whatever was chasing you (the Chieftain too) goes home.
-- Inside each, laid out afresh each run: **five rooms** going north, joined by winding tunnels (one 4 m cell wide), plus
-  a **side room** off one of the middle three. The first and last rooms are empty; the middle three and the side room
+  bleached bones and pebbles, and braziers. Bandits, pricklings and thornhulks. **The swamp**: walled by jungle (low
+  berry bushes and reeds on the side facing the camera, bamboo and bushes at the sides, palms and tall bamboo to the
+  north), with shallow pools of murky water you can wade through (never by the passages or round a camp), reeds round
+  the water, grass, flowers, vines and mushrooms on the mud, and glowing toadstools; a dim green haze under a dull sky.
+  Frogs, wasps and snakes.
+- Inside each, laid out afresh each run: **five rooms** going north (3 × 3 cells at the ends, up to 6 wide in the
+  middle), joined by winding tunnels (one 4 m cell wide), plus a **side room** off one of the middle three. The first and last rooms are empty; the middle three and the side room
   each hold a **camp**. Camps are a tier harder past the second room.
 - Walls are solid (they come from each place's grid) and kept low on the side facing the camera. Both are **well lit,
   like WoW's caves and dungeons** (bright coloured light, a tinted haze, not darkness): the cave warm amber, the crypt
   cool blue-green, with **torches** along the walls (warm flames in the cave, ghostly green in the crypt) and daylight at
-  the ways out.
+  the passages in.
 - **The cave** is the goblins' mine gone to the vermin: rock walls, ore, stone and old timber; rats (in swarms) and cave spiders, with goblins and hobgoblins in some rooms. **The crypt** is dressed
   stone: tiled floor, stone walls, pillars, coffins, bones, skulls and candles; the dead (skeletons, skeleton archers,
   skeleton mages, skeleton brutes, and zombies). The forest keeps woodland things (goblins, wolves, hobgoblins).

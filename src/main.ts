@@ -27,7 +27,7 @@ import { View } from './ui/view';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
-const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff'), fadeEl = $('fade');
+const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
@@ -420,8 +420,7 @@ async function start() {
               setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(); }, 2600);
             }
             if (e.type === 'cave') {
-              // Through a cave mouth: a quick fade to black and back, and the place's name.
-              fadeEl.classList.add('on'); setTimeout(() => fadeEl.classList.remove('on'), 120);
+              // Walked into an area (or back out to the forest): its name.
               showBanner(e.name);
             }
             if (e.type === 'noRage') { bClap.classList.remove('nope'); void bClap.offsetWidth; bClap.classList.add('nope'); }

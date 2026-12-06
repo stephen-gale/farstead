@@ -1,6 +1,6 @@
 # Working on warrior (the game is called Last Stand)
 
-A mobile 3D hack-and-slash prototype, played **one-handed in portrait**, in one open world (Gloomwood, laid out afresh each run and streamed in chunks).
+A mobile 3D hack-and-slash prototype, played **one-handed in portrait**, in one open world (Gloomwood, laid out afresh each run and streamed in chunks, with a cave, crypt, swamp and desert round its edges, walked into along trails).
 Progression is early-WoW: a character kept between runs (levels to 30, a talent point per level; talents change the abilities), green gear with suffix stats, and run levels (difficulty tiers) picked on the home screen. In a run, quests follow one after another (collect items from one kind of mob, or slay some to summon the Chieftain and defeat him) and give most of the XP and the gear; a run goes on until you fall or quit. Shrines buff you when you walk up to them. Warrior only for now: the Mage is recorded in `docs/mage.md`.
 **No time pressure:** nothing the player has earned may run out with time (no buff timers, no draining bars, no countdowns); end things by kills or actions instead (`docs/design.md`).
 One thumb handles everything: Strike (auto-aimed), Block (parry on the NOW cue), Charge

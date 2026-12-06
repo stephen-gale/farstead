@@ -7,7 +7,7 @@ import {
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
-import { MOUTH, WORLD_SEED, ZONE, collide, dungeonAt, inCave, standable, zone } from './world';
+import { WORLD_SEED, ZONE, collide, dungeonAt, inCave, standable, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, z: a.z - b.z });
@@ -32,7 +32,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
     level, xp: build.xp, xpRun: 0, runLevel, rageAbility: build.rageAbility ?? 'thunderclap', talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
     kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null, guide: QUEST.guide, // (the arrow shows the way from the start)
-    shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0 };
+    shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: null };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
   s.quest = takeQuest(s);
   return s;
@@ -82,31 +82,17 @@ function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[]) {
   if (s.level >= MAX_LEVEL) s.xp = 0;
 }
 
-/** The cave's mouths: walk into one and you go through, the entrance to the cave's first room and the exit to its
- *  last (and back the same ways), arriving a few steps clear so you don't go straight back. Projectiles stay behind. */
+/** Walking into an area or back out to the forest: its name comes up (nothing moves you: the areas are joined to the
+ *  forest by their passages). */
 function updateCave(s: State, ev: GameEvent[]) {
-  const p = s.player, z = zone(s.worldSeed);
-  const near = (m: Vec) => Math.hypot(p.pos.x - m.x, p.pos.z - m.z) < MOUTH;
-  const go = (to: Vec, enter: boolean, name: string) => {
-    p.pos = { ...to }; p.vel = { x: 0, z: 0 };
-    if (p.action.kind === 'charge') p.action = { kind: 'none' };
-    s.shots = [];
-    ev.push({ type: 'cave', enter, at: { ...to }, name });
-  };
-  if (!inCave(p.pos)) {
-    for (const c of z.dungeons) {
-      if (near(c.entrance)) return go(c.start, true, c.name);
-      if (near(c.exit)) return go(c.end, true, c.name);
-    }
-  } else {
-    // The mouths inside are a step beyond where you arrive: the first room's south wall, the last room's north.
-    const c = dungeonAt(z, p.pos);
-    if (!c) return;
-    if (near({ x: c.start.x, z: c.start.z + 2.6 })) go({ x: c.entrance.x, z: c.entrance.z + 3.2 }, false, ZONE.name);
-    else if (near({ x: c.end.x, z: c.end.z - 2.6 })) go({ x: c.exit.x, z: c.exit.z + 3.2 }, false, ZONE.name);
-  }
+  const z = zone(s.worldSeed), here = dungeonAt(z, s.player.pos)?.kind ?? null;
+  if (here === s.place) return;
+  // Named once you're a few steps in (or out), so wavering at the edge doesn't flash it back and forth.
+  const d = Math.abs(s.player.pos.x) - (ZONE.half);
+  if (here ? d < 3 : d > -3) return;
+  s.place = here;
+  ev.push({ type: 'cave', enter: !!here, at: { ...s.player.pos }, name: here ? z.dungeons.find(g => g.kind === here)!.name : ZONE.name });
 }
-
 /** Drop an item on the ground near `at`: a green, or (the Chieftain's, sometimes) a blue. */
 function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0) {
   let item, a: number, b: number;
@@ -453,9 +439,7 @@ export function objective(s: State): Vec | null {
     if (c.status === 'cleared' || !d.enemies.some(e => q.from.includes(e))) continue;
     const there = d.cave ? dungeonAt(z, d) : undefined;
     // The way: straight there if it's in the same place; else out of here (the nearer way out), or into its dungeon.
-    const via = there === here ? { x: d.x, z: d.z }
-      : here ? [here.start, here.end].reduce((a, b) => (dist(a) < dist(b) ? a : b))
-      : [there!.entrance, there!.exit].reduce((a, b) => (dist(a) < dist(b) ? a : b));
+    const via = there === here ? { x: d.x, z: d.z } : [...(here ? [here.entrance, here.exit] : []), ...(there ? [there.entrance, there.exit] : [])].reduce((a, b) => (dist(a) < dist(b) ? a : b));
     const far = there === here ? dist(via) : dist(via) + Math.hypot(d.x - via.x, d.z - via.z);
     if (far < bd) { bd = far; best = { ...via }; }
   }

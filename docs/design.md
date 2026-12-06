@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | No more teleporting into areas: the cave, crypt, swamp and desert are walked into, lying round the forest's edges (cave SE, crypt NE, swamp SW, desert NW), each reached by trails off the path to mouths at the edge, with two ways in (a way through). The cave and crypt carry on behind their mouths, the light changing as you walk in. |
 | 2026-12-06 | A desert (The Searing Sands), a fourth area off the forest: sand, boulders and cacti (Nature Crops Pack), with Dune Bandits (the character pack's sand ninja), Pricklings and Thornhulks (Quaternius's cactus monsters), and Bandit Colours, Cactus Spines and Sand and Steel quests. Zombies join the crypt's dead (Rotting Hearts quest). |
 | 2026-12-06 | A swamp (Blackwater Mire), its own area off the forest like the cave and crypt: jungle walls and reeds from Quaternius's Nature Crops Pack, murky pools, glowing toadstools; frogs, wasps and snakes from the Easy Enemy pack, with Wasp Stingers, Venom Fangs and Cold Blood quests. |
 | 2026-12-06 | Quaternius's Easy Animated Enemy Pack (CC0): rats and spiders in the cave (with Rat Tails and Spider Silk quests); the wasp, snake and frog are kept for a swamp or jungle. |

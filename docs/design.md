@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | XP pops are gold, to match the XP bar (the quest sword stays quest-yellow). |
 | 2026-12-06 | XP pops up in XP purple over each kill, and bigger over you when a quest's turned in. The pause menu shows the run level (and its mob levels) between Paused and the buttons. |
 | 2026-12-06 | The crypt's gates are open gateways with nothing across them, kept low on its south side (facing the camera), so a gate never looks like a solid wall you can walk through. |
 | 2026-12-06 | A boss for each kind of ground: who rises depends on where you finish a boss quest's kills (forest Chieftain, cave Sporeking, crypt Lich, swamp Bog Tyrant, desert Sand Reaver, snowfields Rime Fiend), each fighting his own way, with two of that ground's toughest as escort. A fifth area, the snowfields (The Frostmarch: snowlings, ice wolves, frost raiders, yetis; two new quests and a boss quest). A run can start in the forest or just inside any area (one in six each). |

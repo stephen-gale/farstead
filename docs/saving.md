@@ -8,6 +8,7 @@ repo, so progress survives a cleared browser and moves between devices, a run in
 | The character: level, XP, talents, gear worn, bag, run level, rage ability, the upgrade dot | `warrior-character` | `src/ui/profile.ts` |
 | Lifetime stats | `warrior-stats` | `src/ui/stats.ts` |
 | The run in progress (the engine's whole state, run time, greens left behind) | `warrior-run` | `src/ui/runSave.ts` |
+| The other characters (each one's character, stats and run in progress): `{ active, chars }` | `warrior-roster` | `src/ui/roster.ts` |
 | Save counter, time of the last save and of the last upload | `warrior-save-rev`, `warrior-saved-at`, `warrior-pushed-at` | `src/ui/cloud.ts` |
 | GitHub token (this device only, never uploaded) | `warrior-github-token` | `src/ui/github.ts` |
 | Sound on or off (this device only) | `warrior-muted` | `src/ui/audio.ts` |
@@ -35,3 +36,12 @@ repo, so progress survives a cleared browser and moves between devices, a run in
   save counter, not the clock, decides), then restarts once. **Load from GitHub** (tap twice) replaces this device's
   save. Linking a token when GitHub already has a newer save offers that save rather than overwriting it.
 - The service worker never caches GitHub (it only handles the game's own files).
+
+## Characters
+
+The character being played lives in `warrior-character`, `warrior-stats` and `warrior-run`; the others wait in
+`warrior-roster`. Home → **Characters** lists them all (level, average item level of what's worn, time played), the one
+in play edged in gold. **New character** puts the current one away and starts a level-1; tapping a row swaps to that
+character; **Delete character** puts a bin on each row, and a bin asks **Are you sure?** first. Deleting the character
+in play brings in the oldest other, or a new level-1 if it was the only one. Each swap reloads the game. The roster is
+part of the GitHub save bundle.

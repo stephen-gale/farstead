@@ -1,5 +1,5 @@
 // Saving progress to GitHub, so it carries across devices. Everything the game keeps in this browser (the character,
-// the lifetime stats and any run in progress) goes into one file, progress.json, on the repo's `saves` branch. With a
+// the lifetime stats, any run in progress and the other characters) goes into one file, progress.json, on the repo's `saves` branch. With a
 // token linked, the game uploads when you pause, leave the app, finish a quest or a run, or change your character, and
 // when opened it loads the GitHub copy if that's newer than this device's. "Newer" is a save counter that goes up with
 // every save, so a wrong clock on one device can't decide it.
@@ -7,10 +7,10 @@ import { AuthError, getFile, getToken, putFile } from './github';
 
 export const FILE = 'progress.json';
 /** The browser keys that make up a save. */
-const KEYS = { character: 'warrior-character', stats: 'warrior-stats', run: 'warrior-run' } as const;
+const KEYS = { character: 'warrior-character', stats: 'warrior-stats', run: 'warrior-run', roster: 'warrior-roster' } as const;
 const REV = 'warrior-save-rev', SAVED_AT = 'warrior-saved-at', PUSHED_AT = 'warrior-pushed-at';
 
-export interface Bundle { v: 1; rev: number; savedAt: string; character: string | null; stats: string | null; run: string | null }
+export interface Bundle { v: 1; rev: number; savedAt: string; character: string | null; stats: string | null; run: string | null; /** The other characters. */ roster?: string | null }
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {
@@ -22,7 +22,7 @@ export const lastPushedAt = () => read(PUSHED_AT);
 
 /** This device's save, as one bundle. */
 export const localBundle = (): Bundle => ({ v: 1, rev: localRev(), savedAt: read(SAVED_AT) ?? new Date(0).toISOString(),
-  character: read(KEYS.character), stats: read(KEYS.stats), run: read(KEYS.run) });
+  character: read(KEYS.character), stats: read(KEYS.stats), run: read(KEYS.run), roster: read(KEYS.roster) });
 
 /** A bundle from GitHub's copy, or null if it isn't one. */
 export function parseBundle(text: string): Bundle | null {
@@ -30,13 +30,14 @@ export function parseBundle(text: string): Bundle | null {
     const b = JSON.parse(text) as Bundle;
     if (b?.v !== 1 || typeof b.savedAt !== 'string') return null;
     const str = (x: unknown) => (typeof x === 'string' ? x : null);
-    return { v: 1, rev: typeof b.rev === 'number' ? b.rev : 0, savedAt: b.savedAt, character: str(b.character), stats: str(b.stats), run: str(b.run) };
+    return { v: 1, rev: typeof b.rev === 'number' ? b.rev : 0, savedAt: b.savedAt, character: str(b.character), stats: str(b.stats), run: str(b.run), roster: str(b.roster) };
   } catch { return null; }
 }
 
 /** Replace this device's save with a bundle (the caller reloads the game afterwards). */
 export function applyBundle(b: Bundle) {
   write(KEYS.character, b.character); write(KEYS.stats, b.stats); write(KEYS.run, b.run);
+  if (b.roster !== undefined) write(KEYS.roster, b.roster);
   write(SAVED_AT, b.savedAt); write(REV, String(b.rev));
 }
 

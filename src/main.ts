@@ -27,6 +27,7 @@ import { View } from './ui/view';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
 import { checkToken, getToken, setToken } from './ui/github';
 import { clearRun, loadRun, saveRun, type RunSave } from './ui/runSave';
+import { characters, deleteCharacter, newCharacter, selectCharacter } from './ui/roster';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
@@ -198,11 +199,13 @@ async function start() {
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
-      <div class="row homerow"><button id="charbtn" class="alt half${profile.upgrade ? ' dot' : ''}">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>`, false, swap);
+      <div class="row homerow"><button id="charbtn" class="alt half${profile.upgrade ? ' dot' : ''}">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>
+      <button id="chars" class="alt">Characters</button>`, false, swap);
     if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(true); } });
     if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(true); } });
     $('charbtn').addEventListener('click', () => characterScreen());
     $('talbtn').addEventListener('click', () => talentScreen());
+    $('chars').addEventListener('click', () => charactersScreen());
     document.body.classList.add('menu');
     $('mute').addEventListener('click', toggleMute);
     $('go').addEventListener('click', startRun);
@@ -395,6 +398,37 @@ async function start() {
     $('gunlink').addEventListener('click', () => { setToken(null); githubScreen(from); });
   };
   let confirmLoad = false;
+  /** Characters: New character, then a row each (level, average item level, time played; tap one to play it), then
+   *  Delete character, which puts a bin on each row; a bin asks first. */
+  const charactersScreen = (deleting = false, asking: string | null = null, refresh = false) => {
+    statsBtn.classList.add('hidden');
+    saveStats(); // (so the one in play shows its time so far)
+    const rows = characters();
+    show(`<h1>Characters</h1><button id="cnew">New character</button>
+      <div class="chars">${rows.map(r => `<button class="charrow alt${r.active ? ' on' : ''}" data-id="${r.id}">
+        <b>Level ${r.level}</b><span>Item level ${r.itemLevel ?? '—'}</span><span>${formatTime(r.played)}</span>
+        ${deleting ? `<i class="bin" data-id="${r.id}" aria-label="Delete">${gameIcon('trash')}</i>` : ''}</button>`).join('')}</div>
+      <button id="cdel" class="alt">${deleting ? 'Done' : 'Delete character'}</button><button id="back">Back</button>
+      ${asking ? `<div class="confirm"><div><h2>Are you sure?</h2><button id="cyes" class="danger">Delete</button><button id="cno" class="alt">Cancel</button></div></div>` : ''}`, true, refresh);
+    const reload = () => { freezeStats(); location.reload(); };
+    $('back').addEventListener('click', () => title());
+    $('cnew').addEventListener('click', () => { saveStats(); newCharacter(); reload(); });
+    $('cdel').addEventListener('click', () => charactersScreen(!deleting, null, true));
+    for (const el of overlay.querySelectorAll<HTMLElement>('.charrow')) el.addEventListener('click', e => {
+      const id = el.dataset.id!;
+      if (deleting) { if ((e.target as HTMLElement).closest('.bin')) charactersScreen(true, id, true); return; }
+      if (el.classList.contains('on')) { title(); return; }
+      saveStats(); selectCharacter(id); reload();
+    });
+    if (asking) {
+      $('cno').addEventListener('click', () => charactersScreen(true, null, true));
+      $('cyes').addEventListener('click', () => {
+        const wasActive = rows.find(r => r.id === asking)?.active;
+        saveStats(); deleteCharacter(asking);
+        if (wasActive) reload(); else charactersScreen(rows.length > 2, null, true);
+      });
+    }
+  };
   onSync(() => {});
   const statsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');

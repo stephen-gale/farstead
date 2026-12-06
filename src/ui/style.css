@@ -363,3 +363,17 @@ body.menu #guide { display: none; }
 /* The loading card's bar while a new map is laid out: a band of gold sweeping across. */
 #overlay .bar i.busy { width: 40%; animation: busy 0.9s ease-in-out infinite alternate; }
 @keyframes busy { from { transform: translateX(-10%); } to { transform: translateX(160%); } }
+/* Characters: a row each (level, average item level, time played), the one in play edged in gold; a bin on each while
+   deleting, and the confirmation over it all. */
+#overlay .chars { display: flex; flex-direction: column; gap: 8px; width: 300px; }
+#overlay button.charrow { position: relative; width: 100%; min-height: 56px; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: center; gap: 6px;
+  padding: 0 12px; text-transform: none; letter-spacing: 0; font: 500 14px var(--body); text-align: left; }
+#overlay button.charrow b { font: 700 15px var(--title); color: var(--gold); }
+#overlay button.charrow span:last-of-type { text-align: right; }
+#overlay button.charrow.on { border-color: var(--gold); box-shadow: 0 0 0 1px #000, 0 0 10px #e3c07a55; }
+#overlay .charrow .bin { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000a; border-radius: 3px; }
+#overlay .charrow .bin svg { width: 30px; height: 30px; fill: #ff6a5a; }
+#overlay .confirm { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: #000c; }
+#overlay .confirm > div { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 24px; background: #17141a; border: 1px solid var(--bronze-hi); border-radius: 4px; }
+#overlay .confirm h2 { margin: 0 0 6px; font: 700 20px var(--title); color: var(--gold); letter-spacing: .08em; }
+#overlay button.danger { color: #fff0ea; background: linear-gradient(#a8261a, #5c0e08); border-color: #ff7a5a; }

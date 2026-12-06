@@ -1,0 +1,78 @@
+// Characters. The one being played lives in the usual browser keys (`warrior-character`, `warrior-stats`,
+// `warrior-run`); the others wait in `warrior-roster` as `{ active, chars: { id: { character, stats, run, created } } }`.
+// New, select and delete swap saves between them; the caller reloads the game afterwards so everything starts from the
+// character now in play.
+import { markSaved } from './cloud';
+
+export const ROSTER_KEY = 'warrior-roster';
+const LIVE = { character: 'warrior-character', stats: 'warrior-stats', run: 'warrior-run' } as const;
+
+interface Stored { character: string | null; stats: string | null; run: string | null; created: string }
+interface Roster { active: string; created: string; chars: Record<string, Stored> }
+
+const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k: string, v: string | null) => {
+  try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* storage unavailable */ }
+};
+const newId = () => `c${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`;
+
+function load(): Roster {
+  try {
+    const r = JSON.parse(read(ROSTER_KEY) ?? 'null') as Roster | null;
+    if (r?.active && r.chars) return { ...r, created: r.created ?? new Date().toISOString() };
+  } catch { /* a fresh roster below */ }
+  return { active: newId(), created: new Date().toISOString(), chars: {} };
+}
+const save = (r: Roster) => { write(ROSTER_KEY, JSON.stringify(r)); markSaved(true); };
+
+/** What a character row shows. */
+export interface CharacterRow { id: string; active: boolean; level: number; itemLevel: number | null; played: number }
+
+function summary(id: string, active: boolean, character: string | null, stats: string | null): CharacterRow {
+  let level = 1, itemLevel: number | null = null, played = 0;
+  try {
+    const p = JSON.parse(character ?? '{}') as { level?: number; worn?: Record<string, { level: number }> };
+    level = p.level ?? 1;
+    const items = Object.values(p.worn ?? {});
+    if (items.length) itemLevel = Math.round(items.reduce((a, it) => a + it.level, 0) / items.length);
+  } catch { /* defaults */ }
+  try { played = (JSON.parse(stats ?? '{}') as { timePlayed?: number }).timePlayed ?? 0; } catch { /* none */ }
+  return { id, active, level, itemLevel, played };
+}
+
+/** Every character, the one in play first, then oldest first. */
+export function characters(): CharacterRow[] {
+  const r = load();
+  const others = Object.entries(r.chars).sort(([, a], [, b]) => a.created.localeCompare(b.created))
+    .map(([id, c]) => summary(id, false, c.character, c.stats));
+  return [summary(r.active, true, read(LIVE.character), read(LIVE.stats)), ...others];
+}
+
+/** Put the character in play away into the roster. */
+const stash = (r: Roster) => {
+  r.chars[r.active] = { character: read(LIVE.character), stats: read(LIVE.stats), run: read(LIVE.run), created: r.created };
+};
+/** Bring a stored character into play (or, with none, a new one at level 1). */
+const bring = (r: Roster, id: string | null) => {
+  const c = id ? r.chars[id] : undefined;
+  write(LIVE.character, c?.character ?? null); write(LIVE.stats, c?.stats ?? null); write(LIVE.run, c?.run ?? null);
+  if (id && c) { r.active = id; r.created = c.created; delete r.chars[id]; } else { r.active = newId(); r.created = new Date().toISOString(); }
+};
+
+/** Start a new level-1 character (the current one is kept). */
+export function newCharacter() { const r = load(); stash(r); bring(r, null); save(r); }
+
+/** Play another character. */
+export function selectCharacter(id: string) {
+  const r = load();
+  if (id === r.active || !r.chars[id]) return;
+  stash(r); bring(r, id); save(r);
+}
+
+/** Delete a character. Deleting the one in play brings in the oldest other, or a new level-1 if it was the only one. */
+export function deleteCharacter(id: string) {
+  const r = load();
+  if (id !== r.active) { delete r.chars[id]; save(r); return; }
+  const next = Object.entries(r.chars).sort(([, a], [, b]) => a.created.localeCompare(b.created))[0]?.[0] ?? null;
+  bring(r, next); save(r);
+}

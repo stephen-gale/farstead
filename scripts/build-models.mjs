@@ -34,6 +34,7 @@ const crop = n => `${process.env.CROPS ?? 'nature_crops/glb'}/${n}.glb`;
 const mk = n => `${process.env.MEGA ?? 'props_megakit'}/${n}.gltf`;
 // Quaternius's Ultimate Nature Pack (CC0): the forest's oaks, birches, pines and willows, dead trees, a stump and a
 // log, on the `models` branch as ultimate_nature/ (FBX converted with FBX2glTF): point NATURE at ultimate_nature/glb.
+const town = n => `${process.env.TOWN ?? 'medieval_hexagon'}/gltf/buildings/${n}.gltf`, townDeco = n => `${process.env.TOWN ?? 'medieval_hexagon'}/gltf/decoration/props/${n}.gltf`;
 const nat = n => `${process.env.NATURE ?? 'ultimate_nature/glb'}/${n}.glb`;
 const nats = (key, n, count) => Object.fromEntries(Array.from({ length: count }, (_, k) => [`${key}_${k + 1}`, nat(`${n}_${k + 1}`)]));
 const crops = (key, n, count) => Object.fromEntries(Array.from({ length: count }, (_, k) => [`${key}_${k + 1}`, crop(`${n}_${k + 1}`)]));
@@ -90,6 +91,13 @@ const PROPS = {
   // The forest's trees (Ultimate Nature Pack).
   ...nats('un_oak', 'CommonTree', 5), ...nats('un_birch', 'BirchTree', 5), ...nats('un_pine', 'PineTree', 5), ...nats('un_willow', 'Willow', 5),
   un_dead_1: nat('CommonTree_Dead_1'), un_dead_2: nat('CommonTree_Dead_2'), un_willow_dead: nat('Willow_Dead_1'), un_stump: nat('TreeStump_Moss'), un_log: nat('WoodLog_Moss'),
+  // The town you set out from (the Medieval Hexagon pack's buildings, from the zip on the models branch: `medieval_hexagon/`),
+  // in each of its four roof colours, and its walls, gate (doors swung open), corner towers and clutter.
+  ...Object.fromEntries(['blue', 'red', 'green', 'yellow'].flatMap(c => [
+    ['home_A', 'home_a'], ['home_B', 'home_b'], ['tavern', 'tavern'], ['blacksmith', 'blacksmith'], ['church', 'church'], ['market', 'market'], ['well', 'well'], ['windmill', 'windmill'], ['tower_base', 'tower'], ['lumbermill', 'lumbermill'],
+  ].map(([n, k]) => [`t_${k}_${c}`, town(`${c}/building_${n}_${c}`)]).concat([[`t_flag_${c}`, townDeco(`flag_${c}`)]]))),
+  t_wall: town('neutral/wall_straight'), t_gate: town('neutral/wall_straight_gate'), t_fence: town('neutral/fence_wood_straight'), t_stage: town('neutral/building_stage_A'),
+  t_barrel: townDeco('barrel'), t_crate: townDeco('crate_A_big'), t_crate_b: townDeco('crate_B_small'), t_sack: townDeco('sack'), t_bucket: townDeco('bucket_water'), t_lumber: townDeco('resource_lumber'), t_crates_long: townDeco('crate_long_A'), t_wheelbarrow: townDeco('wheelbarrow'),
   // The snowfields: the same pack's snowy pines, oaks, birches, dead trees, rocks, bushes, a stump and a log.
   ...nats('sn_pine', 'PineTree_Snow', 5), sn_oak_1: nat('CommonTree_Snow_1'), sn_oak_3: nat('CommonTree_Snow_3'), sn_birch_1: nat('BirchTree_Snow_1'), sn_birch_2: nat('BirchTree_Snow_2'),
   sn_dead_1: nat('CommonTree_Dead_Snow_1'), sn_dead_3: nat('CommonTree_Dead_Snow_3'), ...nats('sn_rock', 'Rock_Snow', 4), ...nats('sn_bush', 'Bush_Snow', 2), sn_stump: nat('TreeStump_Snow'), sn_log: nat('WoodLog_Snow'),
@@ -169,6 +177,11 @@ for (const [key, src] of Object.entries(PROPS)) {
   if (!existsSync(src)) throw new Error(`${key}: ${src} not found`);
   const doc = await io.read(src);
   for (const a of doc.getRoot().listAnimations()) a.dispose();
+  // The town gate's doors stand open (swung in, a little past square), so the way out reads at a glance.
+  if (key === 't_gate') for (const n of doc.getRoot().listNodes()) {
+    const s = /door_left/.test(n.getName()) ? 1 : /door_right/.test(n.getName()) ? -1 : 0, a = s * 1.9 / 2;
+    if (s) n.setRotation([0, Math.sin(a), 0, Math.cos(a)]);
+  }
   // The FBX-converted nature models come out part metal (dull and dark under our light): matte, a little brighter.
   // Their leaves made a touch greener (closer to the KayKit trees beside them), and their meshes simplified to about half
   // (1,600–2,900 triangles a tree is a lot for a phone with a forest of them).

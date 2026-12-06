@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | Every run starts in a small walled medieval town (random name, roof colour and layout, from KayKit's Medieval Hexagon pack), just inside its gate with buildings round you; you run out of the gate to begin (it opens onto the forest or the start area's way in). Kill XP pops hold for about 2 s so the number can be read. |
 | 2026-12-06 | XP pops are gold, to match the XP bar (the quest sword stays quest-yellow). |
 | 2026-12-06 | XP pops up in XP purple over each kill, and bigger over you when a quest's turned in. The pause menu shows the run level (and its mob levels) between Paused and the buttons. |
 | 2026-12-06 | The crypt's gates are open gateways with nothing across them, kept low on its south side (facing the camera), so a gate never looks like a solid wall you can walk through. |

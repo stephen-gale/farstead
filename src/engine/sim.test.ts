@@ -3,8 +3,9 @@ import { newGame, objective, step, threat } from './sim';
 import { route } from './nav';
 import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
-import { CHUNKS, WORLD, caveOpenAt, collide, dungeonAt, inCave, zone } from './world';
-import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
+import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
+import { inTown } from './town';
+import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, rageAbility: false };
@@ -167,26 +168,41 @@ describe('the world', () => {
   const near = (s: State, id: number, d: number) => { const c = zone(s.worldSeed).camps.find(x => x.id === id)!; s.player.pos = { x: c.x, z: c.z + d }; return c; };
   const sleep = (s: State) => { for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; } return s; };
 
-  it('starts at the forest\'s south end or just inside any of the areas, with every camp asleep', () => {
+  it('starts in a town in the first chunk, just inside its main gate, which opens onto the forest or any of the areas', () => {
     const s = newGame(3);
     expect(s.player.pos).toEqual(zone(s.worldSeed).start);
     expect(s.enemies).toHaveLength(0);
     expect(s.camps.every(c => c.status === 'dormant')).toBe(true);
-    const seen = new Set<string>();
+    const seen = new Set<string>(), names = new Set<string>(), colours = new Set<string>();
     for (let seed = 1; seed < 80; seed++) {
-      const z = zone(seed * 31);
-      seen.add(z.startIn);
-      if (z.startIn === 'forest') { expect(z.start.z).toBeGreaterThan(70); expect(dungeonAt(z, z.start)).toBeUndefined(); }
-      else {
-        expect(dungeonAt(z, z.start)?.kind).toBe(z.startIn);
-        expect(caveOpenAt(z, z.start)).toBe(true);
-        // No camp in sight of where you start, and the camps round you the easiest.
-        for (const c of z.camps) expect(Math.hypot(c.x - z.start.x, c.z - z.start.z)).toBeGreaterThan(10);
-        const d = dungeonAt(z, z.start)!;
+      const z = zone(seed * 31), t = z.town, g = t.gates[0];
+      seen.add(z.startIn); names.add(t.name); colours.add(t.colour);
+      // Inside the walls, a few steps from the main gate, on open ground, with buildings in sight (within 12 m).
+      expect(inTown(t, z.start)).toBe(true);
+      expect(Math.hypot(z.start.x - g.at.x, z.start.z - g.at.z)).toBeLessThan(5);
+      const v = { ...z.start }; collide(seed * 31, v, PLAYER.radius); expect(Math.hypot(v.x - z.start.x, v.z - z.start.z)).toBeLessThan(0.01);
+      expect(t.pieces.filter(p => /^t_(home|tavern|blacksmith|church|market|well|windmill|lumbermill)/.test(p.kind) && Math.hypot(p.x - z.start.x, p.z - z.start.z) < 12).length).toBeGreaterThanOrEqual(2);
+      expect(t.pieces.filter(p => /^t_(home|tavern)/.test(p.kind)).length).toBeGreaterThanOrEqual(4);
+      // No camp in the town, and none near it.
+      for (const c of z.camps) expect(inTown(t, c, 6)).toBe(false);
+      if (z.startIn !== 'forest') {
+        // The main gate looks onto that area's first way in, a short walk off.
+        const d = z.dungeons.find(dg => dg.kind === z.startIn)!;
+        expect(Math.hypot(d.mouths[0].at.x - g.at.x, d.mouths[0].at.z - g.at.z)).toBeLessThan(14);
         expect(z.camps.filter(c => dungeonAt(z, c) === d).every(c => c.tier <= 1)).toBe(true);
       }
     }
     expect(seen.size).toBe(6); // the forest and all five areas
+    expect(names.size).toBeGreaterThan(10); expect(colours.size).toBe(4); // a different town each time
+  });
+
+  it('walking straight out of the main gate leaves the town', () => {
+    for (const ws of [7, 101, 202, 303]) {
+      const z = zone(ws), g = z.town.gates[0], o = { n: { x: 0, z: -1 }, s: { x: 0, z: 1 }, e: { x: 1, z: 0 }, w: { x: -1, z: 0 } }[g.side];
+      const s = newGame(1, ws); s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; });
+      const r = run(s, 150, { move: o });
+      expect(inTown(z.town, r.s.player.pos, 1), `${ws}`).toBe(false);
+    }
   });
 
   it('a camp wakes as you approach: its enemies rise and wait until you come close, then all of them come', () => {
@@ -345,7 +361,7 @@ describe('a run', () => {
       for (const c of z.camps) if (!c.cave) { expect(Math.abs(c.x)).toBeLessThan(WORLD.hw - 7); expect(Math.abs(c.z)).toBeLessThan(WORLD.hh - 7); expect(dungeonAt(z, c)).toBeUndefined(); }
       // The areas are somewhere new each run.
       expect(a.dungeons.map(d => d.box)).not.toEqual(b.dungeons.map(d => d.box));
-      expect(z.startIn === 'forest' ? z.start.z > 70 : dungeonAt(z, z.start)?.kind === z.startIn).toBe(true);
+      expect(inTown(z.town, z.start)).toBe(true);
     }
   });
 });

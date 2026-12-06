@@ -173,8 +173,9 @@ async function start() {
     seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1; state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); view.setWeapon(profile.worn.weapon); runTime = 0; cued = -1;
     trackRunStart();
     overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false;
-    // The first quest, and where (Run II and up).
-    questBanner(state.runLevel > 1 ? ` · Run ${roman(state.runLevel)}` : '');
+    // The town you're setting out from, then the first quest, and where (Run II and up).
+    showBanner(zone(state.worldSeed).town.name);
+    setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(state.runLevel > 1 ? ` · Run ${roman(state.runLevel)}` : ''); }, 2400);
   };
   /** The quest you're on, in a banner: its name and what it asks. */
   const questBanner = (extra = '') => {

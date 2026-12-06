@@ -5,6 +5,7 @@ import { rand } from './rng';
 import type { ShrineKind } from './talents';
 import type { EnemyType } from './tuning';
 import type { Vec } from './types';
+import { TOWN, inTown, layTown, type Side, type Town } from './town';
 
 export const ZONE = { name: 'Gloomwood' };
 /** The default world seed (tests use it); each run in the game picks its own, so the map is new every time. */
@@ -33,8 +34,11 @@ export interface Zone {
   ruins: { x: number; z: number; r: number };
   shrines: { id: number; x: number; z: number; kind: ShrineKind }[];
   dungeons: Cave[]; // the cave, the crypt, the swamp, the desert and the snowfields
-  /** Where the run starts: the forest, or just inside one of the areas. */
+  /** Where the adventure starts: the town's main gate opens onto the forest, or onto the way into one of the areas. */
   startIn: DungeonKind | 'forest';
+  /** The town you set out from, in the first chunk (and its pieces by cell). */
+  town: Town;
+  townCells: Map<string, Prop[]>;
   cave: Cave; // (the first of them)
   /** Which chunk is which ('forest' or an area), [column][row], and the borders between forest chunks that aren't
    *  open: ridges of rock (with a gap in the middle when `gap`). */
@@ -275,14 +279,42 @@ export function zone(seed: number): Zone {
     const m = chunkMid(i, j), still = (i === far[0] && j === far[1]) || isHome(i, j);
     node.set(`${i},${j}`, still ? m : { x: m.x + (r() - 0.5) * 14, z: m.z + (r() - 0.5) * 14 });
   }
-  const startNode = node.get(`${hi},${hj}`)!;
-  let start = homeSeg ? { ...startNode } : { x: startNode.x + (r() - 0.5) * 8, z: SOUTH - 6 }; // (in an area: set once it's laid out)
-  const paths: Vec[][] = homeSeg ? [] : [[start, startNode]];
+  // The town, in the first chunk (on the forest's south edge, against its north side; or the chunk outside the start
+  // area's way in, in its middle): a gate toward each open edge, and one toward the area, which is where you start.
+  const borders = new Map<string, Vec>();
   for (const k of [...openE].sort()) {
     const [a, b] = k.split('|').map(x => x.split(',').map(Number));
-    const na = node.get(`${a}`)!, nb = node.get(`${b}`)!;
-    const border = a[0] !== b[0] ? { x: chunkAt(Math.max(a[0], b[0]), 0).x, z: chunkMid(0, a[1]).z + (r() - 0.5) * 16 } : { x: chunkMid(a[0], 0).x + (r() - 0.5) * 16, z: chunkAt(0, Math.max(a[1], b[1])).z };
-    paths.push([na, border, nb]);
+    borders.set(k, a[0] !== b[0] ? { x: chunkAt(Math.max(a[0], b[0]), 0).x, z: chunkMid(0, a[1]).z + (r() - 0.5) * 16 } : { x: chunkMid(a[0], 0).x + (r() - 0.5) * 16, z: chunkAt(0, Math.max(a[1], b[1])).z });
+  }
+  const sideTo = (i: number, j: number): Side => (i > hi ? 'e' : i < hi ? 'w' : j > hj ? 's' : 'n');
+  const hm = chunkMid(hi, hj), townC = { x: hm.x + CELL / 2, z: hj < H - 1 ? hm.z + CELL / 2 : chunkAt(0, hj).z + 2 + TOWN.deep / 2 }; // (on the south edge: kept north, in sight; its gates on cell middles, across from an area's way in)
+  node.set(`${hi},${hj}`, townC);
+  const gateSides: { side: Side; toward: Vec }[] = [];
+  if (homeSeg) gateSides.push({ side: sideTo(homeSeg.i, homeSeg.j), toward: chunkMid(homeSeg.i, homeSeg.j) });
+  const homeEdges = [...borders.keys()].filter(k => k.split('|').includes(`${hi},${hj}`));
+  for (const k of homeEdges) {
+    const o = k.split('|').find(x => x !== `${hi},${hj}`)!.split(',').map(Number), side = sideTo(o[0], o[1]);
+    if (!gateSides.some(g => g.side === side)) gateSides.push({ side, toward: borders.get(k)! });
+  }
+  // (An area that needs the town's chunk for one of its two ways in gets a gate toward it too.)
+  for (const k of kinds) {
+    if (k === startIn) continue;
+    const adj = forestAdj(grid, blocks[k].i, blocks[k].j), mine = adj.filter(sg => isHome(sg.fi, sg.fj));
+    const others = adj.filter(sg => !isHome(sg.fi, sg.fj) && !(sg.fi === far[0] && sg.fj === far[1]));
+    if (mine.length && others.length < 2) { const side = sideTo(mine[0].i, mine[0].j); if (!gateSides.some(g => g.side === side)) gateSides.push({ side, toward: chunkMid(mine[0].i, mine[0].j) }); }
+  }
+  if (!homeSeg) gateSides.sort((a, b) => (a.side === 'n' ? -1 : 0) - (b.side === 'n' ? -1 : 0)); // (on the forest's edge: the north gate first)
+  const town = layTown(r, townC, gateSides);
+  const start = { ...town.start };
+  const gateOn = (side: Side) => town.gates.find(g => g.side === side)!.at;
+  const paths: Vec[][] = [];
+  for (const k of [...openE].sort()) {
+    const [a, b] = k.split('|').map(x => x.split(',').map(Number));
+    const na = node.get(`${a}`)!, nb = node.get(`${b}`)!, border = borders.get(k)!;
+    // (Out of the town, through its gate.)
+    if (isHome(a[0], a[1])) paths.push([na, gateOn(sideTo(b[0], b[1])), border, nb]);
+    else if (isHome(b[0], b[1])) paths.push([na, border, gateOn(sideTo(a[0], a[1])), nb]);
+    else paths.push([na, border, nb]);
   }
   // The ruins, camps (harder further from the start) and shrines.
   const ruinsAt = node.get(`${far}`)!, ruins = { x: ruinsAt.x, z: ruinsAt.z, r: 17 };
@@ -312,8 +344,10 @@ export function zone(seed: number): Zone {
   const dungeons: Cave[] = [], trails: Vec[][] = [];
   for (const k of kinds) {
     const { i, j } = blocks[k], c0 = chunkAt(i, j), box = { cx0: c0.x / CELL, cx1: c0.x / CELL + 19, cz0: c0.z / CELL, cz1: c0.z / CELL + 19 };
-    // (Not into the ruins' chunk, whose walls would stand in the way, if there are others.)
-    const all = forestAdj(grid, i, j), clear = all.filter(sg => !(sg.fi === far[0] && sg.fj === far[1])), segs = clear.length >= 2 ? clear : all;
+    // (Not into the ruins' chunk, whose walls would stand in the way, if there are others; nor the town's, but for the way
+    // in it looks onto or one it has a gate for.)
+    const hasGate = (sg: { fi: number; fj: number; i: number; j: number }) => isHome(sg.fi, sg.fj) && town.gates.some(g => g.side === sideTo(sg.i, sg.j));
+    const all = forestAdj(grid, i, j).filter(sg => !isHome(sg.fi, sg.fj) || hasGate(sg) && (k !== startIn || sg.i === homeSeg!.i && sg.j === homeSeg!.j)), clear = all.filter(sg => !(sg.fi === far[0] && sg.fj === far[1])), segs = clear.length >= 2 ? clear : all;
     let best = [segs[0], segs[1]], bd = -1;
     for (let a = 0; a < segs.length; a++) for (let b = a + 1; b < segs.length; b++) {
       const d = Math.hypot(segs[a].fi - segs[b].fi, segs[a].fj - segs[b].fj);
@@ -333,10 +367,14 @@ export function zone(seed: number): Zone {
     }
     best.sort((a, b) => (depth.get(`${a.fi},${a.fj}`) ?? 0) - (depth.get(`${b.fi},${b.fj}`) ?? 0)); // the entrance nearer the start
     const slots = best.map(sg => {
-      const cc = chunkAt(sg.i, sg.j), along = 3 + Math.floor(r() * 4); // a few cells from the chunk's corners
+      const cc = chunkAt(sg.i, sg.j);
+      let along = 3 + Math.floor(r() * 4); // a few cells from the chunk's corners
+      // (The way in from the town: across from its gate.)
+      const home = isHome(sg.fi, sg.fj);
+      if (home) { const g = gateOn(sideTo(sg.i, sg.j)); along = Math.max(2, Math.min(7, Math.floor(((sg.dir.x ? g.z - cc.z : g.x - cc.x)) / CELL))); }
       const cx = sg.dir.x === 1 ? box.cx0 : sg.dir.x === -1 ? box.cx1 : cc.x / CELL + along;
       const cz = sg.dir.z === 1 ? box.cz0 : sg.dir.z === -1 ? box.cz1 : cc.z / CELL + along;
-      return { cx, cz, dir: sg.dir, from: node.get(`${sg.fi},${sg.fj}`)!, tier: tierOf(sg.fi, sg.fj) };
+      return { cx, cz, dir: sg.dir, from: home ? gateOn(sideTo(sg.i, sg.j)) : node.get(`${sg.fi},${sg.fj}`)!, tier: tierOf(sg.fi, sg.fj) };
     });
     const laid = layCave(r, k, box, slots);
     dungeons.push(laid.cave);
@@ -345,9 +383,9 @@ export function zone(seed: number): Zone {
       trails.push([slots[n].from, { x: (slots[n].from.x + out.x) / 2 + (r() - 0.5) * 6, z: (slots[n].from.z + out.z) / 2 + (r() - 0.5) * 6 }, out, { x: m.at.x + m.dir.x * 1, z: m.at.z + m.dir.z * 1 }]);
     });
     const list = { cave: MINE_TIERS, crypt: CRYPT_TIERS, swamp: SWAMP_TIERS, desert: DESERT_TIERS, snow: SNOW_TIERS }[k];
-    // Starting here: just inside its first way in, with no camp in the room beside you.
-    if (k === startIn) start = { ...laid.cave.start };
-    const beside = k === startIn ? laid.camps.reduce((a, c) => (Math.hypot(c.x - start.x, c.z - start.z) < Math.hypot(a.x - start.x, a.z - start.z) ? c : a)) : null;
+    // The area the town looks onto: no camp in the room by its way in from the town.
+    const inAt = laid.cave.start;
+    const beside = k === startIn ? laid.camps.reduce((a, c) => (Math.hypot(c.x - inAt.x, c.z - inAt.z) < Math.hypot(a.x - inAt.x, a.z - inAt.z) ? c : a)) : null;
     for (const c of laid.camps) {
       if (c === beside) continue;
       const deep = laid.cave.mouths.every(m => Math.hypot(c.x - m.at.x, c.z - m.at.z) > 30) ? 1 : 0;
@@ -355,7 +393,9 @@ export function zone(seed: number): Zone {
       camps.push({ id: camps.length + 1, ...c, enemies: pickOf(list[tier]), tier });
     }
   }
-  const z: Zone = { start, startIn, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
+  const townCells = new Map<string, Prop[]>();
+  for (const p of town.pieces) { const key = `${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`; townCells.set(key, [...(townCells.get(key) ?? []), p]); }
+  const z: Zone = { start, startIn, town, townCells, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;
@@ -374,6 +414,7 @@ export function openness(z: Zone, p: Vec): number {
   for (const c of z.camps) if (!c.cave) d = Math.min(d, Math.hypot(p.x - c.x, p.z - c.z) - (c.boss ? 10 : 7));
   if (z.dungeons) for (const g of z.dungeons) for (const m of [g.entrance, g.exit]) d = Math.min(d, Math.hypot(p.x - m.x, p.z - m.z) - (g.kind === 'crypt' && m === g.entrance ? GRAVEYARD : 6.5));
   d = Math.min(d, Math.hypot(p.x - z.ruins.x, p.z - z.ruins.z) - z.ruins.r);
+  if (z.town) d = Math.min(d, Math.hypot(p.x - z.town.x, p.z - z.town.z) - 4.5); // (the town square)
   d = Math.min(d, Math.hypot(p.x - z.start.x, p.z - z.start.z) - 5); // a clearing round the start
   return Math.max(0, d);
 }
@@ -417,6 +458,8 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
   const z = zone(seed), rnd = cellRng(seed, cx, cz), out: Prop[] = [];
   const x0 = cx * CELL, z0 = cz * CELL;
   if (dungeonAt(z, { x: x0 + CELL / 2, z: z0 + CELL / 2 })) { const c = caveProps(z, cx, cz, rnd); propCache.set(key, c); return c; }
+  // The town (and a strip round its walls): its own pieces only.
+  if (inTown(z.town, { x: x0 + CELL / 2, z: z0 + CELL / 2 }, 3)) { const c = z.townCells.get(`${cx},${cz}`) ?? []; propCache.set(key, c); return c; }
   const p = { x: x0 + CELL / 2 + (rnd() - 0.5) * CELL * 0.7, z: z0 + CELL / 2 + (rnd() - 0.5) * CELL * 0.7 };
   const rot = rnd() * Math.PI * 2;
   // The world's edge (not the south, behind the camera) and the areas' walls are ringed with mountains.

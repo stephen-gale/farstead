@@ -70,7 +70,7 @@ export interface State {
   /** Items lying on the ground (walk over one to pick it up), and those picked up this run. */
   loot: { id: number; pos: Vec; item: Item }[]; found: Item[];
   player: Player; enemies: Enemy[]; nextId: number;
-  place: DungeonKindName | null; // the area you're in (named as you walk in), or null in the forest
+  place: DungeonKindName | 'town' | null; // the area you're in (named as you walk in), the town, or null in the forest
 }
 
 export interface Input {

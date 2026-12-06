@@ -8,6 +8,7 @@ import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from 
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
 import { along, route } from './nav';
+import { inTown } from './town';
 import { WORLD_SEED, ZONE, collide, depthIn, dungeonAt, inCave, standable, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
@@ -33,7 +34,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
     level, xp: build.xp, xpRun: 0, runLevel, rageAbility: build.rageAbility ?? 'thunderclap', talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
     kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null,
-    shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: null };
+    shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: 'town' };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
   s.quest = takeQuest(s);
   return s;
@@ -86,13 +87,14 @@ function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[], quest = fals
 /** Walking into an area or back out to the forest: its name comes up (nothing moves you: the areas are joined to the
  *  forest by their passages). */
 function updateCave(s: State, ev: GameEvent[]) {
-  const z = zone(s.worldSeed), here = dungeonAt(z, s.player.pos)?.kind ?? null;
+  const z = zone(s.worldSeed), here = dungeonAt(z, s.player.pos)?.kind ?? (inTown(z.town, s.player.pos) ? 'town' : null);
   if (here === s.place) return;
   // Named once you're a few steps in (or out), so wavering at the edge doesn't flash it back and forth.
   const p = s.player.pos, inside = dungeonAt(z, p);
   if (inside ? depthIn(inside, p) < 3 : z.dungeons.some(d => d.mouths.some(m => Math.hypot(p.x - m.at.x, p.z - m.at.z) < 3))) return;
+  if (here !== 'town' && inTown(z.town, p, 2.5)) return; // (just out of the gate: a few steps more)
   s.place = here;
-  ev.push({ type: 'cave', enter: !!here, at: { ...s.player.pos }, name: here ? z.dungeons.find(g => g.kind === here)!.name : ZONE.name });
+  ev.push({ type: 'cave', enter: !!here, at: { ...s.player.pos }, name: here === 'town' ? z.town.name : here ? z.dungeons.find(g => g.kind === here)!.name : ZONE.name });
 }
 /** Drop an item on the ground near `at`: a green, or (the Chieftain's, sometimes) a blue. */
 function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0, clear = false) {

@@ -42,8 +42,9 @@ coloured by how the band's middle compares with your level) and drops better gre
 down.
 
 ## A run
-- You start at the south end of Gloomwood **or just inside one of the five areas** (one in six each, picked with the
-  map), at full health, with your level, talents and gear.
+- You start in **a town**, just inside its main gate, at full health, with your level, talents and gear; its name comes
+  up, then your first quest. Its main gate opens onto the forest or onto the way into one of the five areas (one in
+  six each, picked with the map).
 - **Quests**, one after another for as long as the run goes on: a new one is taken up as soon as one's done (its name
   and what it asks show in a banner). Each is picked at random from those the map has enough of the right
   mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running;
@@ -116,9 +117,22 @@ down.
 - The five areas (cave, crypt, swamp, desert, snowfields) each take a **2 × 2 block of chunks**, somewhere new every
   run (never on the forest's south start chunk or the chunk north of it), placed so the forest left over stays in one
   piece and each area meets it on at least two edges. The rest (about 22 chunks) is forest.
-- **Where you start** is picked with the map: the forest's south edge, or just inside one of the areas, at the passage
-  from one of its ways in (no camp in the room beside you). Starting in an area, the forest chunk outside that way in
-  counts as the start for everything that grows harder further off.
+- **The town** you set out from fills the first chunk: on the forest's south edge (its main gate the north one), or the
+  forest chunk outside one of the areas' ways in (its main gate straight across from it; no camp in the room by that
+  way in). That chunk counts as the start for everything that grows harder further off. Each run's town is new: a
+  name (one of 24), a roof colour (blue, red, green or yellow, on its towers, banners and every building) and its own
+  layout.
+  - Walls 32 × 24 m in 8 m sections (KayKit Medieval Hexagon, drawn 4× size) with a tower at each corner; the south
+    side, facing the camera, low. A gate (doors standing open, a banner either side) toward every open edge of its
+    chunk, and toward an area that needs the chunk for one of its two ways in; a gate in the south wall is a plain gap.
+    The paths run out through the gates; streets from each gate meet at a square in the middle.
+  - Its buildings are set down where they fit, clear of the streets, walls and each other, each facing the nearest
+    street: two homes first near the main gate (so the town is round you from the start), a well (or a market) by the
+    square, a tavern, then homes and perhaps a blacksmith, church, lumber mill or windmill; barrels, crates, sacks and
+    buckets by their doors, and lumber, long crates and wheelbarrows by the walls. You bump into the walls, towers and
+    buildings, not the clutter.
+  - No camps, shrines or mobs inside or near it. Leaving it (a few steps out of a gate) names Gloomwood, and coming
+    back names the town.
 - The forest's chunks are joined like a maze: a random spanning tree from the start gives the **open** edges (a path
   crosses each), and about two in three of the others open too (`OPEN_EDGES`); the rest are **ridges** of rock and trees along the border, half
   of them with a gap in the middle. Each forest chunk has a node near its middle (nudged up to 7 m); paths join the

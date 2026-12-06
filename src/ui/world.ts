@@ -174,7 +174,7 @@ export class WorldView {
     this.chunks.set(key, chunk);
     const per = CHUNK / CELL, list: Prop[] = [];
     for (let i = 0; i < per; i++) for (let j = 0; j < per; j++) list.push(...cellProps(this.seed, cx * per + i, cz * per + j));
-    const kinds = [...new Set(list.map(p => p.kind))];
+    const kinds = [...new Set(list.map(p => p.kind))].filter(k => !k.startsWith('_')); // (`_`: invisible, the town walls' collision)
     void Promise.all(kinds.map(k => loadProp(k).then(g => [k, g] as const))).then(loaded => {
       if (this.chunks.get(key) !== chunk) return; // dropped while loading
       const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);

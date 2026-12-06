@@ -14,8 +14,8 @@
 // animals/): point the ANIMALS environment variable at it.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, resample, textureCompress, weld } from '@gltf-transform/functions';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { dedup, meshopt, prune, resample, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { statSync } from 'node:fs';
 
@@ -32,6 +32,10 @@ const crop = n => `${process.env.CROPS ?? 'nature_crops/glb'}/${n}.glb`;
 // glTF, their .bin and the trim sheets' base colours; the normal and ORM maps are left out, too heavy for a phone):
 // point MEGA at it. Its trim sheets are big, so they're cut to 256 px, lossy.
 const mk = n => `${process.env.MEGA ?? 'props_megakit'}/${n}.gltf`;
+// Quaternius's Ultimate Nature Pack (CC0): the forest's oaks, birches, pines and willows, dead trees, a stump and a
+// log, on the `models` branch as ultimate_nature/ (FBX converted with FBX2glTF): point NATURE at ultimate_nature/glb.
+const nat = n => `${process.env.NATURE ?? 'ultimate_nature/glb'}/${n}.glb`;
+const nats = (key, n, count) => Object.fromEntries(Array.from({ length: count }, (_, k) => [`${key}_${k + 1}`, nat(`${n}_${k + 1}`)]));
 const crops = (key, n, count) => Object.fromEntries(Array.from({ length: count }, (_, k) => [`${key}_${k + 1}`, crop(`${n}_${k + 1}`)]));
 // KayKit Resource Bits (the zip is on this repo's `models` branch): point RESOURCE at the unzipped folder.
 // KayKit Halloween Bits and Fantasy Weapons Bits (zips on the `models` branch): HALLOWEEN and WEAPONS point at them.
@@ -83,6 +87,9 @@ const PROPS = {
   mk_crate: mk('Crate_Wooden'), mk_barrel: mk('Barrel'), mk_weaponstand: mk('WeaponStand'), mk_lantern: mk('Lantern_Wall'), mk_anvil: mk('Anvil'),
   mk_chain: mk('Chain_Coil'), mk_cage: mk('Cage_Small'), mk_candles: mk('CandleStick_Stand'), mk_chest: mk('Chest_Wood'), mk_banner: mk('Banner_1'),
   mk_cauldron: mk('Cauldron'), mk_pot: mk('Pot_1'),
+  // The forest's trees (Ultimate Nature Pack).
+  ...nats('un_oak', 'CommonTree', 5), ...nats('un_birch', 'BirchTree', 5), ...nats('un_pine', 'PineTree', 5), ...nats('un_willow', 'Willow', 5),
+  un_dead_1: nat('CommonTree_Dead_1'), un_dead_2: nat('CommonTree_Dead_2'), un_willow_dead: nat('Willow_Dead_1'), un_stump: nat('TreeStump_Moss'), un_log: nat('WoodLog_Moss'),
   // The desert: cacti and dry grass (wheat).
   ...crops('ds_cactus', 'Cactus', 4), ds_cactus_5: crop('Cactus_Crop'), ...crops('ds_grass', 'Wheat', 4), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
 };
@@ -147,6 +154,21 @@ for (const [key, src] of Object.entries(PROPS)) {
   if (!existsSync(src)) throw new Error(`${key}: ${src} not found`);
   const doc = await io.read(src);
   for (const a of doc.getRoot().listAnimations()) a.dispose();
+  // The FBX-converted nature models come out part metal (dull and dark under our light): matte, a little brighter.
+  // Their leaves made a touch greener (closer to the KayKit trees beside them), and their meshes simplified to about half
+  // (1,600–2,900 triangles a tree is a lot for a phone with a forest of them).
+  if (key.startsWith('un_')) {
+    for (const m of doc.getRoot().listMaterials()) {
+      m.setMetallicFactor(0); m.setRoughnessFactor(0.95);
+      const [r, g, b, a] = m.getBaseColorFactor(), leaf = /green/i.test(m.getName());
+      m.setBaseColorFactor(leaf ? [Math.min(1, r * 1.3), Math.min(1, g * 2.1), Math.min(1, b * 1.2), a] : [Math.min(1, r * 1.35), Math.min(1, g * 1.35), Math.min(1, b * 1.35), a]);
+    }
+    // (Faceted models split every corner by its normal, so nothing would merge: the normals go, the game draws them
+    // flat-shaded, and the shared corners can then be simplified.)
+    for (const mesh of doc.getRoot().listMeshes()) for (const prim of mesh.listPrimitives()) prim.setAttribute('NORMAL', null);
+    await MeshoptSimplifier.ready;
+    await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: 0.45, error: 0.015 }));
+  }
   const big = key.startsWith('mk_'); // (the MegaKit's trim sheets)
   await doc.transform(prune(), dedup(), weld(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: big ? [256, 256] : [512, 512], lossless: !big, quality: 80 }), prune());
   await doc.transform(meshopt({ encoder: MeshoptEncoder }));

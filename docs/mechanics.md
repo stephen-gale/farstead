@@ -110,8 +110,8 @@ down.
   how far the chunk is from the start along the paths: goblins and wolves near the start, then more wolves and
   hobgoblins. Shrines go in four forest chunks, by the node, across from its camp.
 - Mountains ring the world's edge (not the south, behind the camera) and the areas' outer walls, leaving gaps where
-  the trails come through. The forest is pines (two kinds of low-poly pine) in open glades near the paths and
-  camps (the odd tree within 3 m of them), thickening further off; trees and rocks block movement,
+  the trails come through. The forest is oaks, birches and pines (with the odd dead tree, mossy stump or fallen log) where
+  you'd see them, and lighter pines deep in the woods, in open glades near the paths and camps (the odd tree within 3 m of them), thickening further off; trees and rocks block movement,
   bushes and grass don't.
 - **Camps:** a camp wakes when you come within **26 m** (its enemies rise from the ground and wait). They notice you
   within **8.5 m**, and once one notices you (or is hit) the whole camp comes. Chase them more than **22 m** from their

@@ -366,12 +366,15 @@ const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73, RB = 0.9, HW = 0.9, CRYP
 // The Forest Nature Pack's models (public/models/props/f_*), made for KayKit's characters at their own size: our knight
 // is 0.73 of that, so everything here is scaled to match (FOREST).
 const letters = (base: string, n: number) => Array.from({ length: n }, (_, k) => `${base}_${String.fromCharCode(97 + k)}`);
-// The trees: the Forest Nature Pack's pines (the blob- and box-topped broadleaves looked like placeholders) and Medieval
-// Hexagon's faceted pines; the tallest pine now and then. (TREE_SCALE sizes each to the forest.)
+// The trees. Where you'd see them (glades and the edge of the woods): the Ultimate Nature Pack's oaks, birches and pines.
+// Deep in the woods (two to a cell, so many more of them): the lighter Forest Nature Pack and Medieval Hexagon pines,
+// the tallest now and then. (The pack's blob- and box-topped broadleaves looked like placeholders.) TREE_SCALE sizes
+// each to the forest.
+const NEAR_TREES = [...Array.from({ length: 5 }, (_, k) => `un_oak_${k + 1}`), ...Array.from({ length: 5 }, (_, k) => `un_birch_${k + 1}`), ...Array.from({ length: 5 }, (_, k) => `un_pine_${k + 1}`)];
 const TREES = ['f_tree_4_a', 'f_tree_4_b', 'f_tree_4_a', 'f_tree_4_b', 'f_tree_4_c', 'tree_a', 'tree_b', 'tree_b'];
 const TREE_SCALE: Record<string, number> = { tree_a: 3.6 / FOREST, tree_b: 3.6 / FOREST, f_tree_4_c: 0.8 };
-const tree = (kind: string, k: number) => FOREST * k * (TREE_SCALE[kind] ?? 1);
-const BARE = [...letters('f_tree_bare_1', 3), ...letters('f_tree_bare_2', 3)];
+const tree = (kind: string, k: number) => (kind.startsWith('un_') ? 2 * k : FOREST * k * (TREE_SCALE[kind] ?? 1));
+const BARE = ['un_dead_1', 'un_dead_2']; // (dead trees, now and then)
 const BUSHES = [...letters('f_bush_1', 7), ...letters('f_bush_2', 6), ...letters('f_bush_3', 3), ...letters('f_bush_4', 6)];
 const ROCKS = [...letters('f_rock_1', 17), ...letters('f_rock_3', 18)];
 const PEBBLES = letters('f_rock_2', 8);
@@ -434,8 +437,8 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     const k = rnd();
     if (k < density) {
       const bare = rnd() < 0.07;
-      const kind = pick(rnd(), bare ? BARE : TREES);
-      out.push({ kind, x: p.x, z: p.z, rot, scale: bare ? FOREST * (1.3 + rnd() * 0.35) : tree(kind, 0.9 + rnd() * 0.35), r: 0.7 });
+      const kind = pick(rnd(), bare ? BARE : open < 10 ? NEAR_TREES : TREES);
+      out.push({ kind, x: p.x, z: p.z, rot, scale: tree(kind, 0.9 + rnd() * 0.35), r: 0.7 });
       if (open > 14 && rnd() < 0.6) {
         const q = { x: x0 + rnd() * CELL, z: z0 + rnd() * CELL };
         const k2 = pick(rnd(), TREES); out.push({ kind: k2, x: q.x, z: q.z, rot: rnd() * 6.28, scale: tree(k2, 0.85 + rnd() * 0.35), r: 0.7 });
@@ -444,6 +447,8 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
       out.push({ kind: pick(rnd(), BUSHES), x: p.x, z: p.z, rot, scale: FOREST * (1.3 + rnd() * 0.8), r: 0 });
     } else if (k < density + 0.18) {
       out.push({ kind: pick(rnd(), ROCKS), x: p.x, z: p.z, rot, scale: FOREST * (0.8 + rnd() * 0.9), r: 0.6 });
+    } else if (k < density + 0.2) {
+      out.push({ kind: pick(rnd(), ['un_stump', 'un_log']), x: p.x, z: p.z, rot, scale: 2 * (0.9 + rnd() * 0.3), r: 0.5 }); // (a mossy stump or a fallen log)
     }
   }
   // Grass tufts everywhere there's grass (not on the path or in the ruins): two or three to a cell.
@@ -576,8 +581,8 @@ function swampProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[]
     for (let k = 0; k < 3; k++) {
       const kind = camSide ? pick(rnd(), ['sw_bush_3', 'sw_bush_4', 'sw_reed_4', 'sw_reed_3'])
         : beside ? pick(rnd(), ['sw_bush_4', 'sw_bamboo_3', 'sw_bush_4', 'sw_palm_3'])
-        : pick(rnd(), ['sw_palm_4', 'sw_bamboo_4', 'sw_palm_4', 'sw_bush_4', 'sw_bamboo_4']);
-      out.push({ kind, ...at(), rot: rnd() * 6.28, scale: SWAMP_SCALE[kind] * (camSide ? 0.75 : 0.9 + rnd() * 0.3), r: 0 });
+        : pick(rnd(), ['sw_palm_4', 'sw_bamboo_4', 'un_willow_1', 'un_willow_2', 'un_willow_4', 'sw_bush_4', 'un_willow_dead']);
+      out.push({ kind, ...at(), rot: rnd() * 6.28, scale: (SWAMP_SCALE[kind] ?? 2.1) * (camSide ? 0.75 : 0.9 + rnd() * 0.3), r: 0 }); // (willows: 2.1)
     }
     return out;
   }

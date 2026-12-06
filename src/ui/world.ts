@@ -30,7 +30,11 @@ function parts(kind: string, g: GLTF) {
   const list: { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4 }[] = [];
   g.scene.traverse(o => {
     const m = o as THREE.Mesh;
-    if (m.isMesh) list.push({ geometry: m.geometry, material: m.material as THREE.Material, matrix: m.matrixWorld.clone() });
+    if (!m.isMesh) return;
+    let material = m.material as THREE.Material;
+    // Models shipped without normals (the simplified nature trees) are drawn flat-shaded: faceted, as made.
+    if (!m.geometry.attributes.normal) { material = material.clone(); (material as THREE.MeshStandardMaterial).flatShading = true; }
+    list.push({ geometry: m.geometry, material, matrix: m.matrixWorld.clone() });
   });
   partsCache.set(kind, list);
   return list;

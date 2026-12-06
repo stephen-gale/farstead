@@ -56,13 +56,14 @@ function pickQuest(s: State, not?: string): QuestId {
   return can[Math.floor(r * can.length)].id;
 }
 
-/** A quest's finished: its XP, its reward (where you stand: a blue now and then), and the next quest straight away. */
-function finishQuest(s: State, ev: GameEvent[]) {
+/** A quest's finished: its XP, its reward (flung from the last mob it needed, like any drop, so you see it land and
+ *  whether it's a blue: one now and then), and the next quest straight away. */
+function finishQuest(s: State, ev: GameEvent[], from: Vec) {
   const ql = questLevel(s.runLevel), q = questOf(s), xp = Math.round(q.xp * mobScale(ql).xp * xpFor(ql, s.level, true));
   s.quests++;
   ev.push({ type: 'questDone', id: q.id, xp });
   gainXp(s, xp, s.player.pos, ev);
-  for (let k = 0; k < LOOT.quest; k++) dropItem(s, s.player.pos, ev, LOOT.blueChance);
+  for (let k = 0; k < LOOT.quest; k++) dropItem(s, from, ev, LOOT.blueChance, true);
   s.quest = takeQuest(s, q.id);
   s.guide = QUEST.guide; // (the arrow shows the way to the new quest's mobs)
   ev.push({ type: 'questStart', id: s.quest.id });
@@ -94,12 +95,19 @@ function updateCave(s: State, ev: GameEvent[]) {
   ev.push({ type: 'cave', enter: !!here, at: { ...s.player.pos }, name: here ? z.dungeons.find(g => g.kind === here)!.name : ZONE.name });
 }
 /** Drop an item on the ground near `at`: a green, or (the Chieftain's, sometimes) a blue. */
-function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0) {
+function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0, clear = false) {
   let item, a: number, b: number;
   [b, s.seed] = rand(s.seed);
   [item, s.seed] = rollItem(s.seed, s.runLevel, s.nextId++, b < blueChance ? 'blue' : 'green');
   [a, s.seed] = rand(s.seed);
-  const pos = { x: at.x + Math.sin(a * 6.283) * 2.5, z: at.z + Math.cos(a * 6.283) * 2.5 };
+  let pos = { x: at.x + Math.sin(a * 6.283) * 2.5, z: at.z + Math.cos(a * 6.283) * 2.5 };
+  // `clear`: land it out of your reach (on the far side of the mob from you), so it's picked up by walking over it, not
+  // the moment it drops.
+  const p = s.player.pos;
+  if (clear && Math.hypot(pos.x - p.x, pos.z - p.z) < LOOT.reach + 1.2) {
+    const dx = at.x - p.x, dz = at.z - p.z, l = Math.hypot(dx, dz) || 1, far = LOOT.reach + 1.6;
+    pos = { x: p.x + dx / l * far + (a - 0.5) * 1.5, z: p.z + dz / l * far + (b - 0.5) * 1.5 };
+  }
   collide(s.worldSeed, pos, 0.3);
   s.loot.push({ id: item.id, pos, item });
   ev.push({ type: 'drop', id: item.id, from: { x: at.x, z: at.z }, pos: { ...pos }, item });
@@ -580,14 +588,14 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
       if (r < q.chance) {
         s.quest.have++;
         if (q.kind === 'collect') ev.push({ type: 'questItem', id: q.id, pos: { ...e.pos }, have: s.quest.have, need: q.need });
-        if (s.quest.have >= q.need) { if (q.kind === 'collect') finishQuest(s, ev); else spawnBoss(s, ev); }
+        if (s.quest.have >= q.need) { if (q.kind === 'collect') finishQuest(s, ev, e.pos); else spawnBoss(s, ev); }
       }
     }
     // The Chieftain: a strong mob like any other (his quest gives the reward).
     if (e.type === 'chieftain' && e.id === s.boss) {
       s.boss = null;
       ev.push({ type: 'bossDown', pos: { ...e.pos } });
-      finishQuest(s, ev);
+      finishQuest(s, ev, e.pos);
     }
     return;
   }

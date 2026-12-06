@@ -838,3 +838,17 @@ describe('the ways into the areas', () => {
     }
   });
 });
+
+describe('quest rewards', () => {
+  it('drop from the last mob the quest needed, landing out of reach (walk over it to pick it up)', () => {
+    const s = arena(['goblin', 0, -1.2]);
+    s.quest = { id: 'ears', have: QUESTS.find(q => q.id === 'ears')!.need - 1 };
+    const goblin = { ...s.enemies[0].pos };
+    let r = kill(s);
+    for (let k = 0; k < 40 && !r.events.some(e => e.type === 'questDone'); k++) { r.s.enemies = [{ ...s.enemies[0], id: 800 + k, hp: 1, pos: { ...goblin }, state: 'idle' }]; r = kill(r.s); }
+    const drop = r.events.find(e => e.type === 'drop');
+    expect(drop && drop.type === 'drop' && Math.hypot(drop.from.x - goblin.x, drop.from.z - goblin.z)).toBeLessThan(1.5);
+    expect(r.events.some(e => e.type === 'pickup')).toBe(false);
+    expect(r.s.loot).toHaveLength(1);
+  });
+});

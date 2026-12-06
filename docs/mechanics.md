@@ -73,8 +73,9 @@ down.
   **Chieftain** rises about 9 m from you on open ground with **two bodyguards** either side of him (in a narrow tunnel
   or room, in front of and behind him; always on open ground, never in a wall; 480 health each at level 1, by their level), and they come straight for you; the bar shows his health. He's a strong mob like any other (60 XP, no drop
   of his own); defeating him finishes the quest.
-- **A finished quest** gives its XP (by its level, as below) and a **reward**: an item at your feet, a **blue 10%** of
-  the time, else a green.
+- **A finished quest** gives its XP (by its level, as below) and a **reward**: an item flung from the last mob the
+  quest needed (or the Chieftain), landing out of your reach so you see it fall, its colour showing what it is: a **blue
+  10%** of the time, else a green. Walk over it to pick it up.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
 - **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light

@@ -860,8 +860,13 @@ export class View {
     if (c.kind === 'crypt') {
       for (const mo of c.mouths) {
         const { turn, at } = this.frame(mo), m = mo.at;
-        for (const [kind, lx] of [['wall_arched', 0], ['wall', -4], ['wall', 4], ['pillar', -2], ['pillar', 2]] as const) {
+        // An open gateway, nothing across it: gateposts either side of the 4 m way through and wall beyond. A gate on the
+        // crypt's south side faces the camera, so it's kept low (broken walls, short posts), as the crypt's own south
+        // walls are, and you can see the way through and yourself in it.
+        const low = mo.dir.z < -0.5;
+        for (const [kind, lx] of [[low ? 'wall_broken' : 'wall', -4.2], [low ? 'wall_broken' : 'wall', 4.2], ['pillar', -2.2], ['pillar', 2.2]] as const) {
           const g = new THREE.Group(), q = at(lx, 0); g.position.set(q.x, 0, q.z); g.rotation.y = turn;
+          if (low) g.scale.y = kind === 'pillar' ? 0.5 : 0.35;
           void propGroup(kind).then(model => g.add(model)).catch(() => {});
           this.caveBits.add(g);
         }

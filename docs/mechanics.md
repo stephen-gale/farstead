@@ -147,7 +147,7 @@ down.
   name comes up once you're 3 m in (the forest's name once you're 3 m back out from a mouth). Whatever was chasing you goes home when you cross
   (a boss too), and the camps inside don't follow you out.
 - The mouths: the **cave**'s is an opening between heaps of rock, torches either side, the passage beyond fading into
-  the dark. The **crypt**'s is an arched gate in a stretch of stone wall with pillars and green-burning torches, its
+  the dark. The **crypt**'s is an open gateway (gateposts either side, nothing across it; kept low when it's on the crypt's south side, facing the camera) in a stretch of stone wall with green-burning torches, its
   entrance in a **graveyard** (graves, gravestones, a broken fence, dead trees, lantern posts, about 12 m across, with a
   mausoleum). The **swamp**'s is the trail running into the reeds between two lantern posts. The **desert**'s is sand
   running out over the forest floor between boulders and cacti, with a brazier either side. The **snowfields**' is snow

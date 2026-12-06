@@ -15,7 +15,7 @@ ICONS = {
   # Gear slots
   'weapon': 'lorc/broadsword', 'head': 'lorc/visored-helm', 'chest': 'lorc/breastplate', 'hands': 'delapouite/gauntlet', 'legs': 'delapouite/leg-armor', 'feet': 'lorc/boots',
   # Menus
-  'settings': 'lorc/cog', 'stats': 'delapouite/histogram', 'sound': 'delapouite/speaker', 'muted': 'delapouite/speaker-off', 'start': 'lorc/crossed-swords',
+  'settings': 'lorc/cog', 'stats': 'delapouite/histogram', 'sound': 'delapouite/speaker', 'muted': 'delapouite/speaker-off', 'start': 'lorc/crossed-swords', 'cloud': 'delapouite/cloud-upload', 'credits': 'delapouite/scroll-quill',
 }
 out, authors = {}, set()
 for key, path in ICONS.items():

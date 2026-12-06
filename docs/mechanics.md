@@ -111,7 +111,8 @@ down.
   has two ways in, at its south and north ends, so it's a way through: a **trail** leaves the path at its nearest point
   and wanders out through the trees to a **mouth** at the forest's edge, where the edge mountains part, and a passage
   (one 4 m cell wide) carries on into the first or last room. **Nothing moves you**: you walk in and out. The forest's
-  edge holds you in except at the mouths, which funnel you into their passages.
+  edge holds you in (4 m short of it) except at the mouths: a funnel as wide as the gap in the mountains (10 m either
+  side of the way in, narrowing to the passage at the edge) slides you into the passage wherever you walk at the edge.
 - As you walk in, the light and haze change over the first **10 m** from the forest's dusk to the area's own, and its
   name comes up once you're 3 m in (the forest's name 3 m back out). Whatever was chasing you goes home when you cross
   (the Chieftain too), and the camps inside don't follow you out.

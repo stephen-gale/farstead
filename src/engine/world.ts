@@ -50,8 +50,8 @@ export interface Box { cx0: number; cx1: number; cz0: number; cz1: number }
 /** The forest ends at x = ±EDGE; past it, east and west, are the areas, two to a side (south and north halves). */
 export const EDGE = 100;
 export const AREA_BOX: Record<DungeonKind, Box> = {
-  cave: { cx0: 25, cx1: 46, cz0: -2, cz1: 21 }, crypt: { cx0: 25, cx1: 46, cz0: -28, cz1: -3 },
-  swamp: { cx0: -47, cx1: -26, cz0: -2, cz1: 21 }, desert: { cx0: -47, cx1: -26, cz0: -28, cz1: -3 },
+  cave: { cx0: 25, cx1: 46, cz0: -2, cz1: 21 }, crypt: { cx0: 25, cx1: 46, cz0: -23, cz1: -3 },
+  swamp: { cx0: -47, cx1: -26, cz0: -2, cz1: 21 }, desert: { cx0: -47, cx1: -26, cz0: -23, cz1: -3 },
 };
 /** Whether a point is in one of the areas (past the forest's edge). */
 export const inCave = (p: Vec) => Math.abs(p.x) > EDGE;
@@ -60,6 +60,8 @@ const inBox = (b: Box, p: Vec) => p.x >= b.cx0 * CELL && p.x < (b.cx1 + 1) * CEL
 export const dungeonAt = (z: Zone, p: Vec) => (inCave(p) ? z.dungeons.find(d => inBox(d.box, p)) : undefined);
 /** How far into its area a point is (0 at the forest's edge): for the light and haze, which change as you walk in. */
 export const depthIn = (p: Vec) => Math.max(0, Math.abs(p.x) - EDGE);
+/** The funnel into each mouth from the forest: its half-width where it starts (4 m short of the edge) and at the edge. */
+export const FUNNEL = { open: 10, passage: 1.6 };
 
 let cached: { seed: number; zone: Zone } | null = null;
 
@@ -538,6 +540,7 @@ function graveyardProps(z: Zone, p: Vec, rnd: () => number): Prop[] {
   const c = z.dungeons.find(g => g.kind === 'crypt')!, m = c.entrance, dx = p.x - m.x, dz = p.z - m.z, d = Math.hypot(dx, dz);
   if (d > GRAVEYARD + 1.5 || d < 3.5) return [];
   if (Math.abs(dz) < 2.6 && dx * c.side < 0) return []; // the way in, along the trail from the forest
+  if (d < 7 && dx * c.side < 0) return []; // and clear in front of the gate (the funnel into it)
   const out: Prop[] = [], rot = (rnd() - 0.5) * 0.4;
   if (d > GRAVEYARD - 1) {
     // The fence round the edge (with gaps), and dead trees outside it.
@@ -596,12 +599,19 @@ export function collide(seed: number, v: Vec, r: number) {
     const dx = v.x - o.x, dz = v.z - o.z, d = Math.hypot(dx, dz), min = o.r + r;
     if (d < min && d > 1e-6) { v.x = o.x + dx / d * min; v.z = o.z + dz / d * min; }
   }
-  // The forest's edge holds you in, but for a funnel at each mouth that lets you walk on into its area's passage.
-  let lim = ZONE.half - 4;
-  for (const d of zone(seed).dungeons) for (const m of [d.entrance, d.exit]) {
-    const dz = Math.abs(v.z - m.z);
-    if (Math.sign(v.x) === d.side && dz < 3.5) lim = Math.max(lim, ZONE.half - 4 + 8 * Math.min(1, (3.5 - dz) / 1.6));
-  }
-  v.x = Math.max(-lim, Math.min(lim, v.x));
+  // The forest's edge holds you in (4 m short of it), but for a funnel at each mouth, as wide as the gap in the edge's
+  // mountains: its sides slant in from 10 m either side of the way in, 4 m short of the edge, to the passage's width at
+  // the edge, so walking at the edge anywhere in the gap slides you along a side into the passage.
+  const lim = ZONE.half - 4, ax = Math.abs(v.x), sx = Math.sign(v.x) || 1;
+  const mouth = ax > lim ? zone(seed).dungeons.filter(d => d.side === sx).flatMap(d => [d.entrance, d.exit]).find(m => Math.abs(v.z - m.z) < FUNNEL.open) : undefined;
+  if (mouth) {
+    const dz = v.z - mouth.z, sz = Math.sign(dz) || 1, w = ax >= EDGE ? FUNNEL.passage : FUNNEL.open - (ax - lim) / (EDGE - lim) * (FUNNEL.open - FUNNEL.passage);
+    if (Math.abs(dz) > w) {
+      // Onto the nearest point of that side: the segment from (lim, open) to (EDGE, passage) in (|x|, |dz|).
+      const ax0 = lim, dz0 = FUNNEL.open, ex = EDGE - lim, ez = FUNNEL.passage - FUNNEL.open, l2 = ex * ex + ez * ez;
+      const f = Math.max(0, Math.min(1, ((ax - ax0) * ex + (Math.abs(dz) - dz0) * ez) / l2));
+      v.x = sx * (ax0 + ex * f); v.z = mouth.z + sz * (dz0 + ez * f);
+    }
+  } else v.x = Math.max(-lim, Math.min(lim, v.x));
   v.z = Math.max(-lim, Math.min(SOUTH, v.z));
 }

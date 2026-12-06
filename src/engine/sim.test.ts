@@ -208,7 +208,7 @@ describe('the world', () => {
 
   it('you can\'t leave the zone', () => {
     const s = sleep(newGame(1)), mouths = zone(s.worldSeed).dungeons.flatMap(d => [d.entrance, d.exit]).filter(m => m.x > 0);
-    let z0 = 0; while (mouths.some(m => Math.abs(m.z - z0) < 8)) z0 += 5; // (away from the mouths, where you walk on into the areas)
+    let z0 = 0; while (mouths.some(m => Math.abs(m.z - z0) < 12)) z0 += 5; // (away from the mouths, where you walk on into the areas)
     s.player.pos = { x: 92, z: z0 };
     const after = run(s, secs(3), { move: { x: 1, z: 0 } }).s;
     expect(after.player.pos.x).toBeLessThanOrEqual(96);
@@ -811,5 +811,19 @@ describe('saving a run', () => {
     expect(copy).toEqual(s);
     const a = run(s, secs(10), k => input(k + 1200)).s, b = run(copy, secs(10), k => input(k + 1200)).s;
     expect(JSON.stringify(b)).toEqual(JSON.stringify(a));
+  });
+});
+
+describe('the ways into the areas', () => {
+  it('walking at the forest edge anywhere across a mouth\'s gap takes you in (both mouths of every area, on several maps)', () => {
+    for (const ws of [7, 101, 202]) {
+      const z = zone(ws);
+      for (const d of z.dungeons) for (const m of [d.entrance, d.exit]) for (const off of [-4, 0, 4]) {
+        const s = newGame(1, ws); s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; });
+        s.player.pos = { x: m.x - d.side * 9, z: m.z + off };
+        const r = run(s, 300, { move: { x: d.side, z: 0 } });
+        expect(inCave(r.s.player.pos), `${ws} ${d.kind} ${m.z} ${off}`).toBe(true);
+      }
+    }
   });
 });

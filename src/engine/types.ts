@@ -63,7 +63,6 @@ export interface State {
   quest: { id: QuestId; have: number }; // the quest you're on, and how many of its items (or kills) you have
   quests: number; // quests finished this run
   boss: number | null; // the Chieftain's id while he's up (a Chieftain quest's kills are done)
-  guide: number; // seconds since you last hit one of the quest's mobs (the arrow shows the way after QUEST.guide)
   /** This run's shrines (where they are comes from the zone) and the buff from the last one used. */
   shrines: { id: number; kind: ShrineKind; used: boolean }[];
   buff: { kind: ShrineKind; kills: number } | null; // kills left before it wears off

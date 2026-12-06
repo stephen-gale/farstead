@@ -31,7 +31,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
     level, xp: build.xp, xpRun: 0, runLevel, rageAbility: build.rageAbility ?? 'thunderclap', talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
-    kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null, guide: QUEST.guide, // (the arrow shows the way from the start)
+    kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null,
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: null };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
   s.quest = takeQuest(s);
@@ -65,7 +65,6 @@ function finishQuest(s: State, ev: GameEvent[], from: Vec) {
   gainXp(s, xp, s.player.pos, ev);
   for (let k = 0; k < LOOT.quest; k++) dropItem(s, from, ev, LOOT.blueChance, true);
   s.quest = takeQuest(s, q.id);
-  s.guide = QUEST.guide; // (the arrow shows the way to the new quest's mobs)
   ev.push({ type: 'questStart', id: s.quest.id });
 }
 
@@ -188,7 +187,6 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   const s: State = structuredClone(prev);
   const ev: GameEvent[] = [];
   s.tick++;
-  s.guide += TICK; // (reset by hitting one of the quest's mobs)
   if (s.phase !== 'fight') return { state: s, events: ev }; // run over
   const p = s.player;
   updatePlayer(s, p, input, ev);
@@ -431,7 +429,6 @@ function updateShots(s: State, ev: GameEvent[]) {
 export function objective(s: State): Vec | null {
   const boss = s.boss === null ? undefined : s.enemies.find(e => e.id === s.boss && alive(e));
   if (boss) return { ...boss.pos };
-  if (s.guide < QUEST.guide) return null;
   const q = questOf(s), z = zone(s.worldSeed), p = s.player.pos, here = inCave(p) ? dungeonAt(z, p) : undefined;
   const dist = (v: Vec) => Math.hypot(v.x - p.x, v.z - p.z);
   // One of them already up, in the same place as you.
@@ -555,7 +552,6 @@ function addRage(s: State, amount: number) {
 function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number, heavy: boolean, kind: HitKind, hitstop: number, ev: GameEvent[]) {
   const d = ENEMIES[e.type], m = mods(s);
   aggroCamp(s, e.camp);
-  if (questOf(s).from.includes(e.type)) s.guide = 0; // on the quest's trail: no need for the arrow
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
   const crit = kind !== 'thorns' && r < m.crit;

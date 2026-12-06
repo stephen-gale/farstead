@@ -706,7 +706,7 @@ describe('levelling pace', () => {
     expect(kills * XP.goblin).toBeLessThan(q.xp / 2);
   });
 
-  it('every map\'s first quest is one it has the mobs for, and the guide arrow only shows once you\'ve gone a while without hitting one', () => {
+  it('every map\'s first quest is one it has the mobs for, and the guide arrow always points to the nearest of its mobs', () => {
     for (const seed of [7, 101, 202, 303]) {
       const s = newGame(seed, seed), z = zone(seed), q = QUESTS.find(x => x.id === s.quest.id)!;
       expect(z.camps.flatMap(c => c.enemies).filter(e => q.from.includes(e)).length).toBeGreaterThanOrEqual(q.need / q.chance * QUEST.supply);
@@ -715,9 +715,7 @@ describe('levelling pace', () => {
     const s = arena(['goblin', 0, -1.4]); s.quest = { id: 'ears', have: 0 };
     s.enemies[0].hp = 999; s.enemies[0].maxHp = 999; s.enemies[0].cd = 99;
     let r = run(s, secs(0.3), { strike: true });
-    expect(r.s.guide).toBeLessThan(1); expect(objective(r.s)).toBeNull(); // on their trail: no arrow
-    r = run(r.s, secs(QUEST.guide + 0.5));
-    expect(objective(r.s)).toEqual(r.s.enemies[0].pos); // a while without: it points to the goblin
+    expect(objective(r.s)).toEqual(r.s.enemies[0].pos); // fighting one: it still points to it (the screen hides it when it's in view)
   });
 
   it('mob levels, as in WoW: the gap to yours colours its level and changes the fight both ways (and the XP)', () => {

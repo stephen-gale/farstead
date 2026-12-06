@@ -105,7 +105,7 @@ export class Fx {
     el.style.top = `${(-v.y * 0.5 + 0.5) * 100}%`;
     el.style.setProperty('--dx', `${(Math.random() - 0.5) * 40}px`);
     this.layer.appendChild(el);
-    setTimeout(() => el.remove(), 900);
+    el.addEventListener('animationend', () => el.remove()); setTimeout(() => el.remove(), 2500); // (each lasts as long as its animation)
   }
 
   /** The level-up "ding": a golden pillar of light round the warrior, a burst ring and sparks drifting up. */

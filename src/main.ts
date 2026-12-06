@@ -450,7 +450,8 @@ async function start() {
   });
   function pauseMenu() {
     const free = pointsAt(profile.level) - spent(profile.talents);
-    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1><button id="resume">Resume</button>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1>
+      <div class="runlevel"><div><b>Run ${roman(state.runLevel)}</b><small class="con ${con(questLevel(state.runLevel), state.level)}">Level ${RUN.level(state.runLevel)}–${RUN.level(state.runLevel) + MOB.band}</small></div></div><button id="resume">Resume</button>
       <button id="charbtn" class="alt${profile.upgrade ? ' dot' : ''}">Character</button>
       <button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>
       <button id="quit" class="alt">Exit run</button>`);

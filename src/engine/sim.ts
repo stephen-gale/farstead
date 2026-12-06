@@ -63,16 +63,16 @@ function finishQuest(s: State, ev: GameEvent[], from: Vec) {
   const ql = questLevel(s.runLevel), q = questOf(s), xp = Math.round(q.xp * mobScale(ql).xp * xpFor(ql, s.level, true));
   s.quests++;
   ev.push({ type: 'questDone', id: q.id, xp });
-  gainXp(s, xp, s.player.pos, ev);
+  gainXp(s, xp, s.player.pos, ev, true);
   for (let k = 0; k < LOOT.quest; k++) dropItem(s, from, ev, LOOT.blueChance, true);
   s.quest = takeQuest(s, q.id);
   ev.push({ type: 'questStart', id: s.quest.id });
 }
 
 /** XP goes to the character; each level (the ding) makes it a little stronger and heals it fully. */
-function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[]) {
+function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[], quest = false) {
   s.xpRun += amount;
-  ev.push({ type: 'xp', amount, pos: { ...at } });
+  ev.push({ type: 'xp', amount, pos: { ...at }, ...(quest ? { quest: true as const } : {}) });
   if (s.level >= MAX_LEVEL) return;
   s.xp += amount;
   while (s.level < MAX_LEVEL && s.xp >= xpToNext(s.level)) {

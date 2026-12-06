@@ -675,7 +675,10 @@ export class View {
           hitstop = Math.max(hitstop, 0.08); slowmo = true;
           break;
         case 'campCleared': sfx.clear(); this.cheer = true; break;
-        case 'xp': this.fx.text(at(e.pos.x, e.pos.z, 0.6), `+${e.amount} XP`, 'xp'); break;
+        // (Its own class names: a pop classed 'xp' picked up the XP bar's 3 px height and vanished.)
+        // A kill's XP comes up a little below the other pops over the mob (a quest item, say); a quest's over you, higher,
+        // a moment later, so the two don't land on each other.
+        case 'xp': if (e.quest) { const q = at(e.pos.x, e.pos.z, 1.6); setTimeout(() => this.fx.text(q, `+${e.amount} XP`, 'xpquest'), 350); } else this.fx.text(at(e.pos.x, e.pos.z, -0.5), `+${e.amount} XP`, 'xpgain'); break;
         case 'levelUp': sfx.ding(); buzz([30, 40, 30, 40, 80]); this.fx.levelUp(at(p.pos.x, p.pos.z, 0)); this.cheer = true; break;
         case 'bossRises': sfx.bossRises(); buzz([80, 60, 120]); this.fx.kick(0.6); this.fx.ring(at(e.pos.x, e.pos.z), 3, 0x8a2aff, 1, 0.3); break;
         case 'bossDown': this.fx.kick(0.8); this.fx.ring(at(e.pos.x, e.pos.z), 3.5, 0xffd040, 0.9, 0.35); break;

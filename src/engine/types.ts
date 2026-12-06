@@ -107,7 +107,7 @@ export type GameEvent =
   | { type: 'noRage' } // a rage ability pressed without enough rage
   | { type: 'spawn'; id: number }
   | { type: 'campCleared'; id: number; boss: boolean }
-  | { type: 'xp'; amount: number; pos: Vec }
+  | { type: 'xp'; amount: number; pos: Vec; quest?: true } // (quest: a quest's reward XP)
   | { type: 'levelUp'; level: number }
   | { type: 'shrine'; id: number; kind: ShrineKind }
   | { type: 'cave'; enter: boolean; at: Vec; name: string } // walked into an area (`name`) or back out to the forest

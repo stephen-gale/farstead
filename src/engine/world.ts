@@ -366,9 +366,11 @@ const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73, RB = 0.9, HW = 0.9, CRYP
 // The Forest Nature Pack's models (public/models/props/f_*), made for KayKit's characters at their own size: our knight
 // is 0.73 of that, so everything here is scaled to match (FOREST).
 const letters = (base: string, n: number) => Array.from({ length: n }, (_, k) => `${base}_${String.fromCharCode(97 + k)}`);
-// The lighter variants of each tree (the leafiest ones, 1,400–2,200 triangles each, were nearly half of everything
-// drawn): f_tree_1_c, 2_d, 2_e and 3_c are left out for the frame rate. Each tree shape is still there.
-const TREES = [...letters('f_tree_1', 2), ...letters('f_tree_2', 3), ...letters('f_tree_3', 2), ...letters('f_tree_4', 3)];
+// The trees: the Forest Nature Pack's pines (the blob- and box-topped broadleaves looked like placeholders) and Medieval
+// Hexagon's faceted pines; the tallest pine now and then. (TREE_SCALE sizes each to the forest.)
+const TREES = ['f_tree_4_a', 'f_tree_4_b', 'f_tree_4_a', 'f_tree_4_b', 'f_tree_4_c', 'tree_a', 'tree_b', 'tree_b'];
+const TREE_SCALE: Record<string, number> = { tree_a: 3.6 / FOREST, tree_b: 3.6 / FOREST, f_tree_4_c: 0.8 };
+const tree = (kind: string, k: number) => FOREST * k * (TREE_SCALE[kind] ?? 1);
 const BARE = [...letters('f_tree_bare_1', 3), ...letters('f_tree_bare_2', 3)];
 const BUSHES = [...letters('f_bush_1', 7), ...letters('f_bush_2', 6), ...letters('f_bush_3', 3), ...letters('f_bush_4', 6)];
 const ROCKS = [...letters('f_rock_1', 17), ...letters('f_rock_3', 18)];
@@ -401,7 +403,7 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
   } else if (ridge && open > 1.5) {
     // A ridge between two forest chunks that aren't joined: a wall of rock (with a gap in the middle, sometimes).
     out.push({ kind: pick(rnd(), ['rock_a', 'rock_b', 'rock_c', 'rock_d', 'rock_e']), x: p.x, z: p.z, rot, scale: PROP_SCALE * (0.75 + rnd() * 0.4), r: 1.7 });
-    if (rnd() < 0.5) out.push({ kind: pick(rnd(), TREES), x: x0 + rnd() * CELL, z: z0 + rnd() * CELL, rot: rnd() * 6.28, scale: FOREST * (0.9 + rnd() * 0.3), r: 0.7 });
+    if (rnd() < 0.5) { const kind = pick(rnd(), TREES); out.push({ kind, x: x0 + rnd() * CELL, z: z0 + rnd() * CELL, rot: rnd() * 6.28, scale: tree(kind, 0.9 + rnd() * 0.3), r: 0.7 }); }
   } else if (ruin < z.ruins.r + 3 && ruin > z.ruins.r - 4) {
     // The ruins' broken outer wall, with gaps.
     const a = Math.atan2(p.x - z.ruins.x, p.z - z.ruins.z);
@@ -432,10 +434,11 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     const k = rnd();
     if (k < density) {
       const bare = rnd() < 0.07;
-      out.push({ kind: pick(rnd(), bare ? BARE : TREES), x: p.x, z: p.z, rot, scale: FOREST * ((bare ? 1.3 : 0.9) + rnd() * 0.35), r: 0.7 });
+      const kind = pick(rnd(), bare ? BARE : TREES);
+      out.push({ kind, x: p.x, z: p.z, rot, scale: bare ? FOREST * (1.3 + rnd() * 0.35) : tree(kind, 0.9 + rnd() * 0.35), r: 0.7 });
       if (open > 14 && rnd() < 0.6) {
         const q = { x: x0 + rnd() * CELL, z: z0 + rnd() * CELL };
-        out.push({ kind: pick(rnd(), TREES), x: q.x, z: q.z, rot: rnd() * 6.28, scale: FOREST * (0.85 + rnd() * 0.35), r: 0.7 });
+        const k2 = pick(rnd(), TREES); out.push({ kind: k2, x: q.x, z: q.z, rot: rnd() * 6.28, scale: tree(k2, 0.85 + rnd() * 0.35), r: 0.7 });
       }
     } else if (k < density + 0.12) {
       out.push({ kind: pick(rnd(), BUSHES), x: p.x, z: p.z, rot, scale: FOREST * (1.3 + rnd() * 0.8), r: 0 });

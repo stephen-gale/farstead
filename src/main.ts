@@ -10,7 +10,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
-import { WORLD_SEED, zone } from './engine/world';
+import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellTrash, worn } from './ui/profile';
@@ -96,7 +96,7 @@ async function start() {
   let cued = -1;
   let acc = 0, hitstop = 0, slowmo = 0, paused = true;
   view.reset(state);
-  if (location.hash.includes('autotest')) { window.__game = () => state; (window as unknown as { __view: unknown; __THREE: unknown }).__view = view; (window as unknown as { __THREE: unknown }).__THREE = THREE; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed);
+  if (location.hash.includes('autotest')) { window.__game = () => state; (window as unknown as { __view: unknown; __THREE: unknown }).__view = view; (window as unknown as { __THREE: unknown }).__THREE = THREE; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed); (window as unknown as { __props: unknown }).__props = (cx: number, cz: number) => cellProps(state.worldSeed, cx, cz);
     // A green dropping 6 m ahead of the warrior, to see its flight.
     window.__doll = (k: string) => { dollKey = k as ModelKey; characterScreen(); };
     window.__drop = () => { const p = state.player.pos, to = { x: p.x + 2, z: p.z - 3 }; state.loot.push({ id: 990, pos: to, item: { id: 990, slot: 'feet', name: 'Padded Boots of the Wolf', level: 3, stats: { agi: 1, spi: 1 } } }); prev = state; view.launch(990, p.x - 2, p.z - 7, to.x, to.z); }; }
@@ -319,7 +319,7 @@ async function start() {
   const creditsScreen = (from: 'home' | 'pause') => {
     const who = (title: string, lines: string[]) => `<div class="credit"><h2>${title}</h2>${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
     show(`<h1>Credits</h1>
-      ${who('Models', ['KayKit by Kay Lousberg: Adventurers, Skeletons, Dungeon, Medieval Hexagon, Forest Nature, Resource Bits, Halloween Bits, Fantasy Weapons Bits (CC0)', 'Quaternius: goblin, Ultimate Animated Animals, Ultimate Animated Character Pack, Ultimate Monsters, Easy Animated Enemy Pack, Nature Crops Pack (CC0)'])}
+      ${who('Models', ['KayKit by Kay Lousberg: Adventurers, Skeletons, Dungeon, Medieval Hexagon, Forest Nature, Resource Bits, Halloween Bits, Fantasy Weapons Bits (CC0)', 'Quaternius: goblin, Ultimate Animated Animals, Ultimate Animated Character Pack, Ultimate Monsters, Fantasy Props MegaKit, Easy Animated Enemy Pack, Nature Crops Pack (CC0)'])}
       ${who('Sound', ['Kenney: Impact Sounds, RPG Audio (CC0)'])}
       ${who('Icons', [`game-icons.net by ${ICON_AUTHORS.map(a => a[0].toUpperCase() + a.slice(1)).join(', ')} (CC BY 3.0)`])}
       ${who('Fonts', ['Cinzel by Natanael Gama, Alegreya Sans by Huerta Tipográfica (SIL Open Font License)'])}

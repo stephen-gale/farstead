@@ -274,6 +274,7 @@ function cellRng(seed: number, cx: number, cz: number) {
 
 /** How far the graveyard round the crypt's mausoleum reaches. */
 export const GRAVEYARD = 12;
+const MK = 1.1; // the Props MegaKit's models (real-world metres)
 const PROP_SCALE = 5, RUIN_SCALE = 0.75, FOREST = 0.73, RB = 0.9, HW = 0.9, CRYPT_WALL = 1; // RB: Resource Bits (the cave's ore, stone and timber)
 // The Forest Nature Pack's models (public/models/props/f_*), made for KayKit's characters at their own size: our knight
 // is 0.73 of that, so everything here is scaled to match (FOREST).
@@ -364,8 +365,8 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     if (c.boss || c.cave || byMouth) continue;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
     if (d > 4.5 && d < 7.5 && rnd() < 0.45) {
-      const kind = pick(rnd(), ['tent', 'tent', 'crate', 'barrel', 'sack', 'weaponrack', 'lumber']); // no flags: they looked like objectives
-      out.push({ kind, x: p.x, z: p.z, rot: Math.atan2(c.x - p.x, c.z - p.z), scale: PROP_SCALE, r: kind === 'tent' ? 1.3 : kind === 'flag' || kind === 'sack' ? 0 : 0.5 });
+      const kind = pick(rnd(), ['tent', 'tent', 'crate', 'barrel', 'sack', 'weaponrack', 'lumber', 'mk_crate', 'mk_barrel', 'mk_weaponstand']); // no flags: they looked like objectives
+      out.push({ kind, x: p.x, z: p.z, rot: Math.atan2(c.x - p.x, c.z - p.z), scale: kind.startsWith('mk_') ? MK : PROP_SCALE, r: kind === 'tent' ? 1.3 : kind === 'flag' || kind === 'sack' ? 0 : 0.5 });
     }
   }
   propCache.set(key, out);
@@ -397,7 +398,11 @@ function caveProps(z: Zone, cx: number, cz: number, rnd: () => number): Prop[] {
   }
   // Against a wall: ore glinting in the rock, a heap of stone chunks, or old mine timber.
   const wall = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dz]) => !has(cx + dx, cz + dz));
-  if (wall && rnd() < 0.3) {
+  if (wall && dg.torches.every(t => Math.floor(t.x / CELL) !== cx || Math.floor(t.z / CELL) !== cz) && rnd() < 0.1) {
+    // A lantern hung on the wall, facing into the room.
+    const [dx, dz] = wall;
+    out.push({ kind: 'mk_lantern', x: x0 + CELL / 2 + dx * 1.9, z: z0 + CELL / 2 + dz * 1.9, rot: Math.atan2(-dx, -dz), scale: MK, r: 0 });
+  } else if (wall && rnd() < 0.3) {
     const [dx, dz] = wall, w = rnd();
     const kind = w < 0.45 ? pick(rnd(), ['rb_gold', 'rb_silver', 'rb_iron', 'rb_copper', 'rb_gold_l', 'rb_iron_l']) : w < 0.8 ? pick(rnd(), ['rb_stone_l', 'rb_stone_s']) : pick(rnd(), ['rb_logs', 'rb_planks', 'rb_pallet']);
     out.push({ kind, x: x0 + CELL / 2 + dx * 1.3 + (rnd() - 0.5) * 1.5, z: z0 + CELL / 2 + dz * 1.3 + (rnd() - 0.5) * 1.5, rot: rnd() * 6.28, scale: RB * (0.8 + rnd() * 0.5), r: 0 });
@@ -410,6 +415,8 @@ function caveProps(z: Zone, cx: number, cz: number, rnd: () => number): Prop[] {
   else if (k < 0.26) put(pick(rnd(), ['rb_iron', 'rb_copper', 'rb_silver']), RB * 0.6);
   else if (k < 0.29) put('rb_planks', RB * 0.8);
   else if (k < 0.33) put('rubble_half', RUIN_SCALE * 0.5);
+  else if (k < 0.37) put(pick(rnd(), ['mk_crate', 'mk_barrel', 'mk_crate']), MK);
+  else if (k < 0.39) put(pick(rnd(), ['mk_chain', 'mk_anvil']), MK);
   for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
   return out;
 }
@@ -436,6 +443,9 @@ function cryptProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[]
   else if (k < 0.31) put('hw_coffin', HW * 0.45);
   else if (k < 0.35) put('bones_sword', 0.6);
   else if (k < 0.39) put('rubble_half', RUIN_SCALE * 0.4);
+  else if (k < 0.42) put('mk_cage', MK);
+  else if (k < 0.44) put('mk_candles', MK);
+  else if (k < 0.46) put('mk_chain', MK);
   // A pillar in a room corner now and then (corners: two walls meet).
   if (!has(cx - 1, cz) && !has(cx, cz - 1) && rnd() < 0.5) out.push({ kind: 'pillar', x: x0 + 0.6, z: z0 + 0.6, rot: 0, scale: CRYPT_WALL, r: 0 });
   for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
@@ -475,6 +485,7 @@ function swampProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[]
   } else if (k < 0.48) {
     const kind = pick(rnd(), ['sw_mush_3', 'sw_mush_4']); out.push({ kind, ...at(), rot: rnd() * 6.28, scale: SWAMP_SCALE[kind], r: 0 });
   } else if (k < 0.53) out.push({ kind: 'sw_vine', ...at(), rot: rnd() * 6.28, scale: SWAMP_SCALE.sw_vine, r: 0 });
+  else if (k < 0.56) out.push({ kind: pick(rnd(), ['mk_cauldron', 'mk_pot', 'mk_pot']), ...at(), rot: rnd() * 6.28, scale: MK, r: 0 }); // (someone lives out here)
   // Glowing toadstools stand where the cave has torches (the swamp's only light besides the sky).
   for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'sw_mush_4', x: t.x, z: t.z, rot: rnd() * 6.28, scale: SWAMP_SCALE.sw_mush_4 * 1.3, r: 0 });
   return out;
@@ -493,7 +504,7 @@ function desertProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[
     const camSide = has(cx, cz - 1) || has(cx - 1, cz - 1) || has(cx + 1, cz - 1), beside = has(cx - 1, cz) || has(cx + 1, cz);
     for (let k = 0; k < 3; k++) {
       const w = rnd();
-      if (camSide) { if (w < 0.5) put(pick(rnd(), ['rock_a', 'rock_c', 'rock_e']), PROP_SCALE * (0.45 + rnd() * 0.25)); else { const kind = pick(rnd(), ['ds_grass_3', 'ds_grass_4', 'ds_cactus_1']); put(kind, DESERT_SCALE[kind]); } }
+      if (camSide) { if (w < 0.5) put(pick(rnd(), ['rock_a', 'rock_c', 'rock_e']), PROP_SCALE * (0.28 + rnd() * 0.14)); else { const kind = pick(rnd(), ['ds_grass_3', 'ds_grass_4', 'ds_cactus_1']); put(kind, DESERT_SCALE[kind]); } }
       else if (beside) { if (w < 0.55) put(pick(rnd(), ['rock_a', 'rock_b', 'rock_d']), PROP_SCALE * (0.6 + rnd() * 0.3)); else { const kind = pick(rnd(), ['ds_cactus_2', 'ds_cactus_3', 'ds_cactus_5']); put(kind, DESERT_SCALE[kind]); } }
       else if (w < 0.6) put(pick(rnd(), ['rock_a', 'rock_b', 'rock_c', 'rock_d', 'rock_e']), PROP_SCALE * (1.0 + rnd() * 0.6));
       else { const kind = pick(rnd(), ['ds_cactus_4', 'ds_cactus_3', 'ds_cactus_4']); put(kind, DESERT_SCALE[kind] * (0.9 + rnd() * 0.3)); }
@@ -505,6 +516,7 @@ function desertProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[
   else if (k < 0.3) { const kind = pick(rnd(), ['ds_cactus_1', 'ds_cactus_2', 'ds_cactus_5']); put(kind, DESERT_SCALE[kind], 0.8); }
   else if (k < 0.37) put(pick(rnd(), ['hw_bone_a', 'hw_bone_b', 'hw_ribcage', 'hw_skull']), HW);
   else if (k < 0.45) put(pick(rnd(), PEBBLES), FOREST * 1.6);
+  else if (k < 0.5) put(pick(rnd(), ['mk_crate', 'mk_barrel', 'mk_weaponstand', 'mk_crate']), MK); // (the bandits' stores)
   for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
   return out;
 }

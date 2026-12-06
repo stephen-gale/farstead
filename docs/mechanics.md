@@ -122,10 +122,10 @@ down.
   running out over the forest floor between boulders and cacti, with a brazier either side.
 - **The desert**: open sand under a hard sun and a pale dusty haze, walled by sandstone boulders and cacti (low rocks
   and dry grass on the side facing the camera, tall cacti and big boulders to the north), with dry grass, small cacti,
-  bleached bones and pebbles, and braziers. Bandits, pricklings and thornhulks. **The swamp**: walled by jungle (low
+  bleached bones and pebbles, the bandits' crates, barrels and weapon stands, and braziers. Bandits, pricklings and thornhulks. **The swamp**: walled by jungle (low
   berry bushes and reeds on the side facing the camera, bamboo and bushes at the sides, palms and tall bamboo to the
   north), with shallow pools of murky water you can wade through (never by the passages or round a camp), reeds round
-  the water, grass, flowers, vines and mushrooms on the mud, and glowing toadstools; a dim green haze under a dull sky.
+  the water, grass, flowers, vines and mushrooms on the mud, now and then a cauldron or pots, and glowing toadstools; a dim green haze under a dull sky.
   Frogs, wasps and snakes.
 - Inside each, laid out afresh each run: **five rooms** going north (3 × 3 cells at the ends, up to 6 wide in the
   middle), joined by winding tunnels (one 4 m cell wide), plus a **side room** off one of the middle three. The first and last rooms are empty; the middle three and the side room
@@ -134,8 +134,8 @@ down.
   like WoW's caves and dungeons** (bright coloured light, a tinted haze, not darkness): the cave warm amber, the crypt
   cool blue-green, with **torches** along the walls (warm flames in the cave, ghostly green in the crypt) and daylight at
   the passages in.
-- **The cave** is the goblins' mine gone to the vermin: rock walls, ore, stone and old timber; rats (in swarms) and cave spiders, with goblins and hobgoblins in some rooms. **The crypt** is dressed
-  stone: tiled floor, stone walls, pillars, coffins, bones, skulls and candles; the dead (skeletons, skeleton archers,
+- **The cave** is the goblins' mine gone to the vermin: rock walls, ore, stone and old timber, lanterns on the walls, crates, barrels, chains and the odd anvil; rats (in swarms) and cave spiders, with goblins and hobgoblins in some rooms. **The crypt** is dressed
+  stone: tiled floor, stone walls, pillars, coffins, bones, skulls and candles, iron cages and candle stands; the dead (skeletons, skeleton archers,
   skeleton mages, skeleton brutes, and zombies). The forest keeps woodland things (goblins, wolves, hobgoblins).
 - **The crypt's dead lie on the floor** (skeletons as heaps of bones, zombies where they fell) until you come within **9.5 m** of one, then the whole
   camp gets up (**1.5 s**, up to 0.45 s apart) before fighting. Lying or getting up, they can't be hit.

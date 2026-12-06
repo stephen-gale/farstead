@@ -28,6 +28,10 @@ const easy = n => `${process.env.EASY ?? 'easy_enemy/glb'}/${n}.glb`;
 // Quaternius's Nature Crops Pack (CC0), the models the swamp uses, on the `models` branch as nature_crops/ (converted
 // the same way): point CROPS at nature_crops/glb.
 const crop = n => `${process.env.CROPS ?? 'nature_crops/glb'}/${n}.glb`;
+// Quaternius's Fantasy Props MegaKit (CC0): the props the game uses are on the `models` branch as props_megakit/ (the
+// glTF, their .bin and the trim sheets' base colours; the normal and ORM maps are left out, too heavy for a phone):
+// point MEGA at it. Its trim sheets are big, so they're cut to 256 px, lossy.
+const mk = n => `${process.env.MEGA ?? 'props_megakit'}/${n}.gltf`;
 const crops = (key, n, count) => Object.fromEntries(Array.from({ length: count }, (_, k) => [`${key}_${k + 1}`, crop(`${n}_${k + 1}`)]));
 // KayKit Resource Bits (the zip is on this repo's `models` branch): point RESOURCE at the unzipped folder.
 // KayKit Halloween Bits and Fantasy Weapons Bits (zips on the `models` branch): HALLOWEEN and WEAPONS point at them.
@@ -74,6 +78,11 @@ const PROPS = {
   // The swamp: reeds (rice), bamboo, berry bushes, mushrooms, palms, grass, flowers and a vine.
   ...crops('sw_reed', 'Rice', 4), ...crops('sw_bamboo', 'Bamboo', 4), ...crops('sw_bush', 'BushBerries', 4), ...crops('sw_mush', 'Mushroom', 4),
   ...crops('sw_palm', 'PalmTree', 4), ...crops('sw_grass', 'Grass', 4), ...crops('sw_flower', 'Flower', 4), sw_vine: crop('Pumpkin_Crop'),
+  // Dressing from the Props MegaKit: crates, barrels and a weapon stand for camps, the cave's wall lanterns, an anvil
+  // and chains, the crypt's cages, candle stands and chests, a banner, and a cauldron and pot for the swamp.
+  mk_crate: mk('Crate_Wooden'), mk_barrel: mk('Barrel'), mk_weaponstand: mk('WeaponStand'), mk_lantern: mk('Lantern_Wall'), mk_anvil: mk('Anvil'),
+  mk_chain: mk('Chain_Coil'), mk_cage: mk('Cage_Small'), mk_candles: mk('CandleStick_Stand'), mk_chest: mk('Chest_Wood'), mk_banner: mk('Banner_1'),
+  mk_cauldron: mk('Cauldron'), mk_pot: mk('Pot_1'),
   // The desert: cacti and dry grass (wheat).
   ...crops('ds_cactus', 'Cactus', 4), ds_cactus_5: crop('Cactus_Crop'), ...crops('ds_grass', 'Wheat', 4), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
 };
@@ -138,7 +147,8 @@ for (const [key, src] of Object.entries(PROPS)) {
   if (!existsSync(src)) throw new Error(`${key}: ${src} not found`);
   const doc = await io.read(src);
   for (const a of doc.getRoot().listAnimations()) a.dispose();
-  await doc.transform(prune(), dedup(), weld(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], lossless: true }), prune());
+  const big = key.startsWith('mk_'); // (the MegaKit's trim sheets)
+  await doc.transform(prune(), dedup(), weld(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: big ? [256, 256] : [512, 512], lossless: !big, quality: 80 }), prune());
   await doc.transform(meshopt({ encoder: MeshoptEncoder }));
   await io.write(`public/models/props/${key}.glb`, doc);
   console.log('prop', key.padEnd(14), `${(statSync(`public/models/props/${key}.glb`).size / 1024).toFixed(0)} KB`);

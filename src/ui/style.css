@@ -283,6 +283,8 @@ body.menu #hud, body.menu #buttons, body.menu #pause, body.menu #vitals, body.me
 /* Home: the title and level, a big Start run with crossed swords, the run level only when there's a choice, and
    Character and Talents set apart below. */
 .home { display: grid; gap: 8px; justify-items: center; margin-bottom: 26px; }
+/* The app icon's art, on home and the first loading card, so the game and its icon feel one. */
+.logo { width: 124px; height: 124px; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .6)); margin-bottom: 4px; }
 #overlay button.start { min-width: 270px; min-height: 68px; display: flex; align-items: center; justify-content: center; gap: 12px;
   font-size: 21px; letter-spacing: .14em; color: #fbe8b4; background: linear-gradient(#5a3e1e, #2a1a0a); border-color: #e0b874;
   box-shadow: 0 0 0 1px #000, 0 0 0 4px #1a120a, 0 0 0 5px #8a6c3e, inset 0 1px 0 #ffffff30, inset 0 -14px 22px #0007, 0 8px 22px #000c; }

@@ -1,37 +1,31 @@
-# Renders public/icons/* from the Strike button's sword (game-icons.net "broadsword" by Lorc, CC BY 3.0, the same glyph
-# as in src/ui/gameIcons.ts), on the Strike button's red, so the app icon matches the biggest button in the game.
+# Renders public/icons/* and the home screen's logo (public/logo.webp) from Steve's icon art (art/icon.png: a sword
+# swung through a red arc on black, a rounded square on white), so the app icon and the home screen match.
 # Run from the repo root: python3 scripts/make-icon.py
-import os, re
-from playwright.sync_api import sync_playwright
-from PIL import Image
+from PIL import Image, ImageDraw
 
-path = re.search(r"strike: '([^']+)'", open('src/ui/gameIcons.ts').read()).group(1)
+src = Image.open('art/icon.png').convert('RGB')
+N = src.size[0]
+# The art's rounded square: corners of about a sixth of its width, a little inside the edge (the white beyond it goes).
+INSET, RADIUS = N * 0.003, N * 0.175
 
-def svg(glyph: float) -> str:
-    """The icon as SVG, the sword taking `glyph` of the width."""
-    s = 512 * glyph; o = (512 - s) / 2
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <defs>
-    <radialGradient id="bg" cx="50%" cy="30%" r="75%"><stop offset="0" stop-color="#9a3022"/><stop offset="1" stop-color="#2e0a08"/></radialGradient>
-    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="{s * 0.02:.1f}" stdDeviation="{s * 0.012:.1f}" flood-color="#000" flood-opacity="0.75"/></filter>
-  </defs>
-  <rect width="512" height="512" fill="url(#bg)"/>
-  <g transform="translate({o:.1f} {o:.1f}) scale({s / 512:.4f})" filter="url(#sh)"><path d="{path}" fill="#efe2c4"/></g>
-</svg>'''
+def rounded(size: int) -> Image.Image:
+    """The art as a rounded square with transparent corners (for "any" icons and the home screen)."""
+    big = 4  # (drawn large and scaled down, for smooth corners)
+    mask = Image.new('L', (N * big, N * big), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([INSET * big, INSET * big, (N - INSET) * big, (N - INSET) * big], RADIUS * big, fill=255)
+    out = src.convert('RGBA'); out.putalpha(mask.resize((N, N), Image.LANCZOS))
+    return out.resize((size, size), Image.LANCZOS)
 
-def render(glyph: float) -> Image.Image:
-    with sync_playwright() as p:
-        b = p.chromium.launch()
-        pg = b.new_page(viewport={'width': 512, 'height': 512})
-        pg.set_content(f'<html><body style="margin:0">{svg(glyph)}</body></html>')
-        pg.screenshot(path='/tmp/icon-render.png', clip={'x': 0, 'y': 0, 'width': 512, 'height': 512})
-        b.close()
-    return Image.open('/tmp/icon-render.png').convert('RGB')
+def full(size: int) -> Image.Image:
+    """The art filling the square (its corners the art's own near-black), for maskable and Apple icons, which the
+    phone rounds or masks itself."""
+    bg = Image.new('RGBA', (N, N), (20, 20, 20, 255))
+    bg.alpha_composite(rounded(N))
+    return bg.convert('RGB').resize((size, size), Image.LANCZOS)
 
-os.makedirs('public/icons', exist_ok=True)
-im = render(0.72)
-im.save('public/icons/icon-512.png')
-im.resize((192, 192), Image.LANCZOS).save('public/icons/icon-192.png')
-im.resize((180, 180), Image.LANCZOS).save('public/icons/apple-touch-icon.png')
-# Maskable: the sword kept well inside the 80% safe zone (launchers crop to a circle or squircle).
-render(0.56).save('public/icons/maskable-512.png')
+rounded(192).save('public/icons/icon-192.png', optimize=True)
+rounded(512).save('public/icons/icon-512.png', optimize=True)
+full(512).save('public/icons/maskable-512.png', optimize=True)
+full(180).save('public/icons/apple-touch-icon.png', optimize=True)
+rounded(360).save('public/logo.webp', quality=88)
+print('icons and logo written')

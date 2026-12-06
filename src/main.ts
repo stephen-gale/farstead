@@ -86,7 +86,7 @@ declare global { interface Window { __game?: () => State; __set?: (fn: (s: State
 
 async function start() {
   overlay.classList.add('on');
-  overlay.innerHTML = '<h1>Last Stand</h1><div class="bar"><i id="load"></i></div>';
+  overlay.innerHTML = `<img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Last Stand</h1><div class="bar"><i id="load"></i></div>`;
   // Progress saved to GitHub from another device: if it's newer than this one's, take it and start again with it.
   if (getToken()) {
     const remote = await Promise.race([pullBundle().catch(() => null), new Promise<null>(r => setTimeout(() => r(null), 5000))]);
@@ -205,7 +205,7 @@ async function start() {
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level);
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
-    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><h1>Last Stand</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Last Stand</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>

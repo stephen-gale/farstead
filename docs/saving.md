@@ -23,12 +23,12 @@ repo, so progress survives a cleared browser and moves between devices, a run in
 
 ## GitHub
 
-- **Link a token** in Settings → GitHub save: a fine-grained token with repository access to `stephen-gale/warrior`
+- **Link a token** in Settings → Cloud save: a fine-grained token with repository access to `stephen-gale/warrior`
   and **Contents: Read and write**. The game checks it can write to the repo before keeping it.
 - Saves go to **`progress.json` on the `saves` branch** (created from `main` the first time), one bundle of the three
   saves above plus the save counter. The `saves` branch never deploys.
 - **Uploads**: when you pause or leave the app, finish a quest or a run, and a few seconds after the character changes
-  (talents, gear, run level); nothing is sent if nothing has changed. Settings → GitHub save also has **Save now**.
+  (talents, gear, run level); nothing is sent if nothing has changed. Settings → Cloud save also has **Save now**.
   Uploads go one at a time; each write remembers the file's new version (sha), and on a conflict it re-reads and
   retries up to 3 times.
 - **Loading**: when the game opens it loads GitHub's copy if that has been saved more times than this device's (the

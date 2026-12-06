@@ -334,7 +334,7 @@ async function start() {
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const settingsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
-    show(`<h1>Settings</h1><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">GitHub save</button><button id="scredits" class="alt">Credits</button><button id="back">Back</button>`);
+    show(`<h1>Settings</h1><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">Cloud save</button><button id="scredits" class="alt">Credits</button><button id="back">Back</button>`);
     $('sstats').addEventListener('click', () => statsScreen(from));
     $('sgit').addEventListener('click', () => githubScreen(from));
     $('scredits').addEventListener('click', () => creditsScreen(from));
@@ -356,7 +356,7 @@ async function start() {
     statsBtn.classList.add('hidden');
     const at = lastPushedAt(), when = at ? new Date(at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     const linked = !!getToken();
-    show(`<h1>GitHub save</h1>${linked
+    show(`<h1>Cloud save</h1>${linked
       ? `<div class="statlist"><span>Last saved</span><b>${when || '—'}</b></div><button id="gsave">Save now</button><button id="gload" class="alt">Load from GitHub</button><button id="gunlink" class="alt">Unlink</button>`
       : `<input id="gtoken" type="password" placeholder="GitHub token" autocomplete="off"><button id="glink">Link</button>`}
       ${note ? `<small class="hint">${note}</small>` : ''}<button id="back">Back</button>`);

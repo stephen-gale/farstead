@@ -13,7 +13,7 @@ import { newGame, objective, questName, questOf, step, threat } from './engine/s
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
-import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellTrash, worn } from './ui/profile';
+import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, worn } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
 import { Portrait } from './ui/portrait';
@@ -225,7 +225,7 @@ async function start() {
 
   // Character (home screen and pause menu): a paper doll with the six slots round the warrior, stats under it, then
   // the inventory as a grid of icons, each with a green up or red down arrow for a higher or lower item level than
-  // what's worn. Tap an item to compare it and put it on; Sell trash gets rid of everything with a lower item level.
+  // what's worn. Tap an item to compare it and put it on; Sell all empties it (after an "Are you sure?").
   let charFrom: 'home' | 'pause' = 'home';
   let dollKey: ModelKey = 'knight'; // (autotest can show another model here, to check proportions)
   /** Gear changed mid-run: the run picks it up straight away. */
@@ -246,7 +246,6 @@ async function start() {
     for (const it of worn(profile)) for (const [k, v] of Object.entries(it.stats)) tot[k as Stat] += v as number;
     const b = buildOf(profile), s = { fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}), b.gear ?? {}), level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
     const slot = (sl: GearSlot) => { const it = profile.worn[sl]; return `<button class="slot" ${it ? `data-worn="${sl}"` : 'disabled'} aria-label="${SLOT_NAMES[sl]}">${it ? itemIcon(it, 60) : slotIcon(sl, 60)}</button>`; };
-    const trash = profile.bag.filter(it => it.rarity !== 'blue' && compare(profile, it) === 'down').length;
     show(`<h1>Character</h1>
       <div class="doll"><div class="col">${LEFT.map(slot).join('')}</div>
         <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
@@ -257,11 +256,18 @@ async function start() {
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
         : ''}
-      <div class="row"><button id="trash" class="alt half" ${trash ? '' : 'disabled'}>Sell trash${trash ? ` · ${trash}` : ''}</button><button id="back" class="half">Back</button></div>`, true, refresh);
+      <div class="row"><button id="sellall" class="alt half" ${profile.bag.length ? '' : 'disabled'}>Sell all</button><button id="back" class="half">Back</button></div>`, true, refresh);
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemTip(el, Number(el.dataset.item))));
     portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey, profile.worn.weapon);
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornTip(el, el.dataset.worn as GearSlot)));
-    $('trash').addEventListener('click', () => { if (sellTrash(profile)) sfx.sell(); characterScreen(charFrom, true); });
+    // Sell all: everything in the inventory goes (blues too), once you've said you're sure.
+    $('sellall').addEventListener('click', () => {
+      const box = document.createElement('div'); box.className = 'confirm';
+      box.innerHTML = `<div><h2>Are you sure?</h2><button id="syes" class="danger">Sell all</button><button id="sno" class="alt">Cancel</button></div>`;
+      overlay.appendChild(box);
+      $('syes').addEventListener('click', () => { if (sellAll(profile)) sfx.sell(); characterScreen(charFrom, true); });
+      $('sno').addEventListener('click', () => box.remove());
+    });
     $('back').addEventListener('click', () => {
       // Leaving the Character screen: whatever was new has been seen, so the dot goes.
       if (profile.upgrade) { profile.upgrade = false; saveProfile(profile); }

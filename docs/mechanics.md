@@ -29,8 +29,8 @@ stats. Everything is saved in the browser (`warrior-character`).
   on the left; legs, feet and weapon on the right), level and XP under him, then stats (health, damage bonus, crit,
   Strength, Stamina, Agility, Spirit), then the **inventory** of **24**: a grid of item icons, each with a green ▲ or
   red ▼ when its item level is higher or lower than what's worn in its slot (none when equal; ▲ for an empty slot).
-  Tap one to compare it with what's worn and Equip or Discard it; tap a worn piece to see it. **Sell trash** gets rid
-  of everything marked ▼. Changes made from the pause menu work straight away.
+  Tap one to compare it with what's worn and Equip or Discard it; tap a worn piece to see it. **Sell all** empties the
+  inventory, blues too (what's worn stays), after an "Are you sure?" (Sell all / Cancel). Changes made from the pause menu work straight away.
 - Greens go into the inventory **the moment you pick them up**: on if their slot is empty (working at once),
   otherwise into the inventory; with it full they're lost ("Bag full"; the summary says how many).
 
@@ -324,7 +324,7 @@ A quest's reward is a **blue** (rare) **10%** of the time instead of a green. Th
 one per slot, each with its own name and stats; which six depends on the run level, and the item level follows it
 like a green's, and it has **1.5×** a green's stat
 points (weapons ×1.6 on top), split by the weights below. Blues show in blue (names, icon frames, beam, sky trail)
-and Sell trash never sells them.
+and go only if you Sell all.
 
 | Blue | Run | Slot | Stats (weights) |
 |---|---|---|---|

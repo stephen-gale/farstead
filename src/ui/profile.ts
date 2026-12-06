@@ -76,11 +76,10 @@ export const compare = (p: Profile, it: Item): 'up' | 'down' | 'same' => {
   return !w || it.level > w.level ? 'up' : it.level < w.level ? 'down' : 'same';
 };
 
-/** Sell trash: get rid of every green in the bag with a lower item level than what's worn in its slot (blues are
- *  kept). Returns how many went. */
-export function sellTrash(p: Profile): number {
+/** Sell all: empty the inventory (everything in it, blues too; what's worn stays). Returns how many went. */
+export function sellAll(p: Profile): number {
   const before = p.bag.length;
-  p.bag = p.bag.filter(it => it.rarity === 'blue' || compare(p, it) !== 'down');
+  p.bag = [];
   saveProfile(p);
   return before - p.bag.length;
 }

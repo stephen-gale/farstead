@@ -259,17 +259,19 @@ body.menu #hud, body.menu #buttons, body.menu #pause, body.menu #vitals, body.me
 .cell i.up { color: #3ee03a; } .cell i.down { color: #e04a3a; }
 
 /* Talents: a tree of icons, four across (the fourth is rage), tiers opening downwards. */
-.tree { display: grid; gap: 5px; }
-.tier { display: grid; grid-template-columns: repeat(4, 64px); gap: 14px; justify-content: center; }
-.tier > :nth-child(4) { margin-left: 8px; } /* the rage column, set a little apart */
+.tree { display: grid; gap: 2px; }
+/* Rows of three: offence, defence, movement. A strong row (take one of the three) sits in a gold frame. */
+.tier { position: relative; display: grid; grid-template-columns: repeat(3, 48px); gap: 24px; justify-content: center; padding: 2px 0; }
+.tier.strong { border: 1px solid #c9a86288; border-radius: 6px; background: #c9a86212; padding: 2px 10px; margin: 0 -11px; }
 .tier.locked { opacity: .35; }
-#overlay button.tal { min-width: 0; min-height: 0; width: 64px; height: 64px; padding: 6px; position: relative; background: #121014; border: 1px solid var(--edge);
+#overlay button.tal.out { opacity: .35; } /* (another of this strong row's taken) */
+#overlay button.tal { min-width: 0; min-height: 0; width: 48px; height: 48px; padding: 3px; position: relative; background: #121014; border: 1px solid var(--edge);
   box-shadow: 0 0 0 1px #000; border-radius: 4px; filter: grayscale(.85) brightness(.8); }
 #overlay button.tal.has, #overlay button.tal.can { filter: none; }
 #overlay button.tal.can { border-color: #2eae2a; }
 #overlay button.tal.max { border-color: var(--gold); }
 #overlay button.tal.sel { outline: 2px solid var(--text); outline-offset: 2px; }
-#overlay button.tal .picon { width: 50px !important; height: 50px !important; }
+#overlay button.tal .picon { width: 40px !important; height: 40px !important; }
 #overlay button.tal i { position: absolute; right: -6px; bottom: -6px; font: 700 11px var(--body); font-style: normal; letter-spacing: 0; background: #0b0a0c;
   border: 1px solid var(--edge); border-radius: 2px; padding: 1px 4px; color: var(--text); }
 #overlay button.tal.max i { color: var(--gold); border-color: var(--gold); }

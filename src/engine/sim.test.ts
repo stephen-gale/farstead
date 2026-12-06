@@ -247,11 +247,11 @@ describe('the world', () => {
     // Stopping resets the count.
     r = run(open(), secs(2), away); r = run(r.s, secs(0.3)); r = run(r.s, secs(2), away);
     expect(r.s.player.mounted).toBe(false);
-    // Eager Spurs ×2: a second sooner; Swift Steed ×3: +45% on top.
-    const t = open(); t.talents = { spurs: 2, steed: 3 }; t.fx = talentFx(t.talents);
-    r = run(t, secs(2.1), away);
+    // Eager Spurs ×3: 1.2 s sooner; Swift Steed ×3: +30% on top.
+    const t = open(); t.talents = { spurs: 3, steed: 3 }; t.fx = talentFx(t.talents);
+    r = run(t, secs(1.9), away);
     expect(r.s.player.mounted).toBe(true);
-    expect(mods(r.s).mountSpeed).toBeCloseTo(1 + 0.6 + 0.45);
+    expect(mods(r.s).mountSpeed).toBeCloseTo(1 + 0.6 + 0.3);
   });
 
   it('walking straight out of the main gate leaves the town', () => {
@@ -506,37 +506,43 @@ describe('rage and Thunderclap', () => {
     expect(r.s.player.rage).toBeLessThanOrEqual(134);
   });
 
-  it('rage talents: Unbridled Wrath gives more, Focused Rage cuts the cost, Fervour heals, Rampage refunds', () => {
-    const s = arena(['minion', 0, -1.4]); s.fx = talentFx({ wrath: 5 });
-    expect(run(s, secs(0.4), k => ({ strike: k === 0 })).s.player.rage).toBeCloseTo(COMBO[0].damage / ENEMIES.minion.hp * RAGE.perEnemy * 1.5);
-    const f = arena(); f.fx = talentFx({ focus: 3 });
-    expect(mods(f).clapCost).toBe(THUNDERCLAP.cost - 12);
-    const h = arena(['goblin', 0, -2]); h.fx = talentFx({ fervour: 2 }); h.player.rage = 60; h.player.hp = 50;
-    expect(run(h, 2, k => ({ rageAbility: k === 0 })).s.player.hp).toBeCloseTo(50 + 100 * 0.12, 0);
-    const p = arena(['goblin', 0, -2], ['goblin', 2, 0], ['goblin', -2, 0]); p.fx = talentFx({ rampage: 1 }); p.player.rage = THUNDERCLAP.cost;
-    p.enemies.forEach(e => { e.hp = 999; });
-    expect(run(p, secs(THUNDERCLAP.windup + 0.1), k => ({ rageAbility: k === 0 })).s.player.rage).toBeCloseTo(15, 0);
+  it('Fervour (level 20): a rage ability heals 15% of max health', () => {
+    const h = arena(['goblin', 0, -2]); h.fx = talentFx({ fervour: 1 }); h.player.rage = 60; h.player.hp = 50;
+    expect(run(h, 2, k => ({ rageAbility: k === 0 })).s.player.hp).toBeCloseTo(50 + 100 * 0.15, 0);
   });
 
   it('Battle Fury adds damage only at half rage or more', () => {
-    const s = arena(); s.fx = talentFx({ battleFury: 3 });
+    const s = arena(); s.fx = talentFx({ battleFury: 1 });
     s.player.rage = 49; const low = mods(s).out;
-    s.player.rage = 50; expect(mods(s).out).toBeCloseTo(low * 1.12);
+    s.player.rage = 50; expect(mods(s).out).toBeCloseTo(low * 1.15);
   });
 });
 
 describe('talents', () => {
-  it('a point per level past the first; a tier opens after 3 points per tier above it; ranks stop at the max', () => {
-    expect(canLearn({}, 1, 'cruelty')).toBe(false); // no points at level 1
-    expect(canLearn({}, 2, 'cruelty')).toBe(true);
-    expect(canLearn({}, 10, 'cleave')).toBe(false); // tier 2 needs 6 points above
-    expect(canLearn({ cruelty: 5, toughness: 1 }, 10, 'cleave')).toBe(true);
+  it('a point per level; rows of three, each opening after 5 points per row above in the rows above; strong rows take one of three; some talents need every rank of one above', () => {
+    expect(TALENTS.every(x => TALENTS.filter(y => y.tier === x.tier).length === 3)).toBe(true);
+    expect(canLearn({}, 1, 'cruelty')).toBe(true); // a point at level 1
+    expect(canLearn({ cruelty: 1 }, 1, 'toughness')).toBe(false); // (no more points)
+    expect(canLearn({ cruelty: 4 }, 5, 'flurry')).toBe(false); // row 2 needs 5 points above
+    expect(canLearn({ cruelty: 2, toughness: 3 }, 6, 'flurry')).toBe(true); // (any of the rows above count)
+    // The first strong row: 10 points above; one of the three.
+    expect(canLearn({ cruelty: 5, flurry: 4 }, 12, 'cleave')).toBe(false);
+    expect(canLearn({ cruelty: 5, flurry: 5 }, 11, 'cleave')).toBe(true);
+    expect(canLearn({ cruelty: 5, flurry: 5, cleave: 1 }, 12, 'shockwave')).toBe(false);
+    // Impale needs every rank of Cruelty.
+    const base = { toughness: 5, flurry: 5, cleave: 1, shieldMastery: 4 };
+    expect(canLearn({ ...base, cruelty: 4 }, 21, 'impale')).toBe(false);
+    expect(canLearn({ ...base, cruelty: 5 }, 21, 'impale')).toBe(true);
+    // The last row: 25 points above.
+    const full = { cruelty: 5, toughness: 5, flurry: 5, cleave: 1, impale: 5, battleFury: 1, shieldMastery: 3 };
+    expect(canLearn(full, 30, 'executioner')).toBe(true);
+    expect(canLearn({ ...full, shieldMastery: 2 }, 30, 'executioner')).toBe(false);
     expect(canLearn({ cruelty: 5 }, 10, 'cruelty')).toBe(false);
-    expect(validTalents({ cleave: 1, cruelty: 2 }, 10)).toEqual({ cruelty: 2 });
+    expect(validTalents({ cleave: 1, cruelty: 2, shockwave: 1 }, 10)).toEqual({ cruelty: 2 });
   });
 
   it('there are more ranks than points, so the tree is a choice', () => {
-    expect(TALENTS.reduce((a, t) => a + t.max, 0)).toBeGreaterThan(29);
+    expect(TALENTS.reduce((a, t) => a + t.max, 0)).toBeGreaterThan(30);
   });
 
   it('talents do what they say', () => {

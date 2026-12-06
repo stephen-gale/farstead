@@ -331,14 +331,17 @@ async function start() {
     show(`<h1>Talents</h1>
       <div class="rages">${RAGE_ABILITIES.map(r => `<button class="rage${r === rage ? ' on' : ''}${picked === `rage:${r}` ? ' sel' : ''}" data-rage="${r}" aria-label="${RAGE_INFO[r].name}">${RAGE_INFO[r].icon}<span>${RAGE_INFO[r].name}</span></button>`).join('')}</div>
       <small class="hint">${free} point${free === 1 ? '' : 's'} to spend</small>
-      <div class="tree">${tiers.map(tier => `<div class="tier${tierOpen(t, tier) ? '' : ' locked'}">${[0, 1, 2, 3].map(col => {
+      <div class="tree">${tiers.map(tier => {
+        // A row of three; a strong row (take one of the three) framed in gold. What can't be had yet is greyed out.
+        const strong = TALENTS.some(y => y.tier === tier && y.strong), taken = strong ? TALENTS.find(y => y.tier === tier && (t[y.id] ?? 0) > 0) : undefined;
+        return `<div class="tier${tierOpen(t, tier) ? '' : ' locked'}${strong ? ' strong' : ''}">${[0, 1, 2].map(col => {
         const x = TALENTS.find(y => y.tier === tier && y.col === col);
         if (!x) return '<span></span>';
         const r = t[x.id] ?? 0;
-        return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id) ? ' can' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 52)}<i>${r}/${x.max}</i></button>`;
-      }).join('')}</div>`).join('')}</div>
+        return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id) ? ' can' : ''}${taken && taken !== x ? ' out' : ''}${x.req ? ' req' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 46)}<i>${r}/${x.max}</i></button>`;
+      }).join('')}</div>`; }).join('')}</div>
       ${info ? `<div class="talinfo${refresh ? ' swap' : ''}"><b>${info.name}</b><span>${info.text}</span><small>Rage ability · costs ${Math.round(mods(newGame(1, 1, buildOf({ ...profile, rageAbility: picked.slice(5) as RageAbility }))).clapCost)} rage</small></div>`
-        : `<div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}${tierOpen(t, d.tier) ? '' : ` · needs ${d.tier * 3} points above`}</small></div>`}
+        : `<div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}</small></div>`}
       <button id="learn" ${!info && canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
       <div class="row"><button id="reset" class="alt half" ${spent(t) ? '' : 'disabled'}>Reset</button><button id="back" class="alt half">Back</button></div>`, true, refresh);
     overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(from, true); }));
@@ -596,7 +599,7 @@ async function start() {
     bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
     bClap.classList.toggle('ready', p.rage >= m0.clapCost);
     $('clapcost').textContent = String(Math.round(m0.clapCost));
-    // The rage bar in sections, one per use of the rage ability (three at full cost; more with Focused Rage).
+    // The rage bar in sections, one per use of the rage ability (three on the base bar; four with Deep Reserves).
     const rageStep = `${m0.clapCost / m0.rageMax * 100}%`;
     if (rageFill.parentElement!.style.getPropertyValue('--step') !== rageStep) rageFill.parentElement!.style.setProperty('--step', rageStep);
     bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));

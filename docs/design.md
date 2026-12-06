@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | Talent overhaul: rows of three (offence, defence, movement), a row opens after 5 points per row above (any above count); strong rows (rows 3, 5, 6), take one of three; rows unlock by points spent above only (no level needed), what can't be had greyed out with no explanation; Impale needs 5 in Cruelty, Swift Steed 5 in Eager Spurs. A point every level (30 in all). The old rage column, Improved Charge, Improved Overpower, Spiked Shield and Second Wind went. |
 | 2026-12-06 | The horse: run 3 s (moving, not fighting) and you're instantly mounted, 60% faster; fighting or being hurt puts you on foot. Talents: Eager Spurs (mount sooner), Swift Steed (ride faster). The knight sits the horse in his chair pose (there's no riding animation in the packs). |
 | 2026-12-06 | Sell trash is now Sell all: it empties the inventory (blues too), after an "Are you sure?". |
 | 2026-12-06 | Steve's sword-and-red-arc art is the app icon, and sits above the title on home and the first loading card. |

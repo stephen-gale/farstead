@@ -20,15 +20,14 @@ stats. Everything is saved in the browser (`warrior-character`).
   one run level to the next), so at the level meant for a run level a fight takes the same number of hits whichever
   run it is. A camp mob takes about **eight hits** of the combo there; one or two only when you go back down a run
   level or two.
-- **Talents** (home screen, between runs): one point per level past the first (29 at level 30). The tree has six
-  tiers in four columns (the sixth for the horse) (the fourth for rage); a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
-  in tiers 1–2, …). The single-point talents in the middle of the tree change an ability. Reset is free.
+- **Talents** (home screen, between runs): **one point per level** (30 at level 30), spent in a tree of six rows of
+  three (below); Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
 - **The horse**: run for **3 s** (moving, not attacking or blocking, not hurt) and you're instantly mounted: a horse
   under you, **60% faster**. You stay up standing still; Strike, Block, Charge, Overpower or the rage ability, or
   being hurt, puts you straight back on foot (and stopping before you're up starts the count again). Eager Spurs
-  brings it 0.5 s sooner per rank (never under 1 s), Swift Steed +15% speed per rank (MOUNT in tuning.ts). No timer
+  brings it 0.4 s sooner per rank (never under 1 s), Swift Steed +10% speed per rank, Windrider both and more (MOUNT in tuning.ts). No timer
   takes it away.
 - **Character** (home screen and pause menu): a paper doll with the six slots round the warrior (head, chest and hands
   on the left; legs, feet and weapon on the right), level and XP under him, then stats (health, damage bonus, crit,
@@ -249,50 +248,52 @@ down.
 - It **never drains**: what you build stays for the rest of the run (no time pressure).
 - None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. There are two, and you choose
   one at the top of the Talents screen (any time, the pause menu too); it sits in the fourth slot of the cluster.
-  Thunderclap until you choose. Rage talents (cost, heal, Rampage) work for either.
+  Thunderclap until you choose. Rage talents (Battle Fury, Fervour, Deep Reserves) work for either.
 - **Rage** runs from 0 to your **max rage**: 100, or 134 with Deep Reserves (talents and other effects can raise it).
   **The rage bar** (under the health bar, over the warrior) shows it in sections, one per use of the rage ability:
-  three on the base bar, a fourth with Deep Reserves, more as Focused Rage makes it cheaper. Unbridled Wrath and the
-  other rage talents raise how fast it fills.
-- **Thunderclap:** costs **33 rage** (a third of the base bar; less with Focused Rage). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
+  three on the base bar, a fourth with Deep Reserves.
+- **Thunderclap:** costs **33 rage** (a third of the base bar). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
   within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
   and glows when it's ready; pressed without enough rage it shakes and nothing happens.
-- **Whirlwind:** costs **33 rage** (a third of the base bar; less with Focused Rage). A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
+- **Whirlwind:** costs **33 rage** (a third of the base bar). A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
   **32** damage to everything within **3.4 m**. No stun, but the Chieftain takes all of it. You can steer while you spin
-  (at 55% speed). Rampage refunds if the first hit catches 3+ enemies.
+  (at 55% speed).
 
 ## Talents
-| Talent | Tier | Effect per rank | Max |
+| Talent | Row | Effect per rank | Max |
 |---|---|---|---|
 | Cruelty | 1 | +2% chance to crit | 5 |
-| Unbridled Wrath | 1 | +10% rage from everything | 5 |
-| Focused Rage | 2 | Rage abilities cost 4 less | 3 |
-| Battle Fury | 3 | +4% damage while at half rage or more | 3 |
-| Fervour | 4 | Rage abilities heal 6% of max health | 2 |
-| Rampage | 5 | A rage ability that hits 3+ enemies refunds 15 rage | 1 |
-| Deep Reserves | 5 | +34 max rage: a fourth rage ability banked | 1 |
 | Toughness | 1 | +8 max health | 5 |
-| Improved Charge | 1 | Charge: 10% shorter cooldown, +25% damage | 2 |
-| Blood Craze | 2 | Heal 1 per hit | 3 |
+| Fleet Foot | 1 | +3% move speed | 5 |
+| Flurry | 2 | +4% attack speed | 5 |
 | Shield Mastery | 2 | Parry window +0.03 s, block 3% more | 5 |
-| Improved Overpower | 2 | Overpower: +20% damage | 3 |
-| Flurry | 3 | +4% attack speed | 5 |
+| Eager Spurs | 2 | Mount 0.4 s sooner | 5 |
 | Cleave | 3 | Strike swings much wider and further | 1 |
-| Spiked Shield | 3 | Blocked hits deal 10 back | 3 |
-| Impale | 4 | Crits deal +20% more | 3 |
-| Shockwave | 4 | Charge stuns everything near where you land | 1 |
-| Second Wind | 4 | Health comes back 20% faster and sooner | 3 |
-| Fleet Foot | 5 | +6% move speed | 2 |
-| Sweeping Strikes | 5 | Overpower hits everything around you | 1 |
-| Eager Spurs | 6 | Mount 0.5 s sooner | 2 |
-| Swift Steed | 6 | +15% mount speed | 3 |
+| Shockwave | 3 | Charge stuns everything near where you land | 1 |
+| Sweeping Strikes | 3 | Overpower hits everything around you | 1 |
+| Impale | 4 | Crits deal +20% more | 5 |
+| Blood Craze | 4 | Heal 1 per hit | 5 |
+| Swift Steed | 4 | +10% mount speed | 5 |
+| Battle Fury | 5 | +15% damage while at half rage or more | 1 |
+| Fervour | 5 | Rage abilities heal 15% of max health | 1 |
+| Deep Reserves | 5 | +34 max rage: a fourth rage ability banked | 1 |
+| Executioner | 6 | +20% damage | 1 |
+| Unbreakable | 6 | +50 max health, block 15% more | 1 |
+| Windrider | 6 | Mount after 1 s of running, +30% mount speed, +10% move speed | 1 |
 
-- The tree is four columns; the fourth is the **rage column** (the first five above), for rage and whichever rage
-  ability you use. A rage ability never costs less than 10.
+- **Rows of three**, one talent in each column for a way to play: offence (left), defence and health (middle),
+  movement and the rest (right).
+- A **row opens once 5 points per row above it** are spent in the rows above (any of their talents count): row 2
+  needs 5, row 4 needs 15.
+- **Strong rows** (3, 5 and 6, gold-framed; 10, 20 and 25 points above) are one point each, and you take **one** of
+  their three: what Strike, Charge or Overpower becomes, what rage does for you, and the way you play made great.
+- **Impale** needs all 5 ranks of Cruelty first, and **Swift Steed** all 5 of Eager Spurs.
+- What can't be had yet is greyed out. A save from before the tree changed keeps what still fits and gives the rest back
+  as points.
 - **Cleave:** swings 75% wider and 0.9 m longer. **Shockwave:** stuns everything within 3.5 m of where you land for
-  1.5 s. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. **Second Wind:** each rank also brings
-  regeneration 0.48 s sooner (never sooner than 1.5 s). Block can't stop more than 95%; Charge's cooldown can't drop
-  more than 60%. All talent damage, like everything you deal, is then multiplied by your level and gear bonus.
+  1.5 s. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. **Windrider:** the mount after 1 s (the
+  soonest it can be). Block can't stop more than 95%. All talent damage, like everything you deal, is then multiplied
+  by your level and gear bonus.
 
 ## Gear
 **Green** items, and quests' occasional **blues** (below); epic and legendary items and set bonuses later. A green has a slot, an item

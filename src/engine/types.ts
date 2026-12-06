@@ -70,7 +70,7 @@ export interface State {
   /** Items lying on the ground (walk over one to pick it up), and those picked up this run. */
   loot: { id: number; pos: Vec; item: Item }[]; found: Item[];
   player: Player; enemies: Enemy[]; nextId: number;
-  place: DungeonKindName | 'town' | null; // the area you're in (named as you walk in), the town, or null in the forest
+  place: string | null; // where you are, named as you walk in: an area's kind, 'town', or `forest:N` (a stretch of forest)
 }
 
 export interface Input {
@@ -110,7 +110,7 @@ export type GameEvent =
   | { type: 'xp'; amount: number; pos: Vec; quest?: true } // (quest: a quest's reward XP)
   | { type: 'levelUp'; level: number }
   | { type: 'shrine'; id: number; kind: ShrineKind }
-  | { type: 'cave'; enter: boolean; at: Vec; name: string } // walked into an area (`name`) or back out to the forest
+  | { type: 'cave'; enter: boolean; at: Vec; name: string; label: string } // walked into somewhere new: its name, and what kind of place (`label`)
   | { type: 'drop'; id: number; from: Vec; pos: Vec; item: Item } // flies from `from` (the camp or the Chieftain) to `pos`
   | { type: 'pickup'; id: number; item: Item }
   | { type: 'buffEnd'; kind: ShrineKind }

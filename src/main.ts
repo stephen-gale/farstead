@@ -181,7 +181,7 @@ async function start() {
     trackRunStart();
     overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false;
     // The town you're setting out from, then the first quest, and where (Run II and up).
-    showBanner(zone(state.worldSeed).town.name);
+    showBanner(zone(state.worldSeed).town.name, 'Town');
     setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(state.runLevel > 1 ? ` · Run ${roman(state.runLevel)}` : ''); }, 2400);
   };
   /** The quest you're on, in a banner: its name and what it asks. */
@@ -547,8 +547,8 @@ async function start() {
               setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(); }, 2600);
             }
             if (e.type === 'cave') {
-              // Walked into an area (or back out to the forest): its name.
-              showBanner(e.name);
+              // Walked into somewhere new: its name, and what kind of place it is.
+              showBanner(e.name, e.label);
             }
             if (e.type === 'noRage') { bClap.classList.remove('nope'); void bClap.offsetWidth; bClap.classList.add('nope'); }
             if (e.type === 'pickup') {

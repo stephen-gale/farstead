@@ -9,7 +9,8 @@ import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, c
 import { LOOT, rollItem } from './loot';
 import { along, route } from './nav';
 import { inTown } from './town';
-import { WORLD_SEED, ZONE, collide, depthIn, dungeonAt, inCave, standable, zone } from './world';
+import { BIOME_LABEL } from './names';
+import { CHUNKS, WORLD, WORLD_SEED, woodAt, collide, depthIn, dungeonAt, inCave, standable, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, z: a.z - b.z });
@@ -87,14 +88,18 @@ function gainXp(s: State, amount: number, at: Vec, ev: GameEvent[], quest = fals
 /** Walking into an area or back out to the forest: its name comes up (nothing moves you: the areas are joined to the
  *  forest by their passages). */
 function updateCave(s: State, ev: GameEvent[]) {
-  const z = zone(s.worldSeed), here = dungeonAt(z, s.player.pos)?.kind ?? (inTown(z.town, s.player.pos) ? 'town' : null);
+  const z = zone(s.worldSeed), here: string = dungeonAt(z, s.player.pos)?.kind ?? (inTown(z.town, s.player.pos) ? 'town' : `forest:${woodAt(z, s.player.pos)}`);
   if (here === s.place) return;
   // Named once you're a few steps in (or out), so wavering at the edge doesn't flash it back and forth.
   const p = s.player.pos, inside = dungeonAt(z, p);
   if (inside ? depthIn(inside, p) < 3 : z.dungeons.some(d => d.mouths.some(m => Math.hypot(p.x - m.at.x, p.z - m.at.z) < 3))) return;
   if (here !== 'town' && inTown(z.town, p, 2.5)) return; // (just out of the gate: a few steps more)
+  // (Between two stretches of forest: named once you're a few steps into the new one's chunk.)
+  if (here.startsWith('forest:') && s.place?.startsWith('forest:')) { const C = CHUNKS.size, fx = (((p.x + WORLD.hw) % C) + C) % C, fz = (((p.z + WORLD.hh) % C) + C) % C; if (Math.min(fx, C - fx, fz, C - fz) < 3) return; }
   s.place = here;
-  ev.push({ type: 'cave', enter: !!here, at: { ...s.player.pos }, name: here === 'town' ? z.town.name : here ? z.dungeons.find(g => g.kind === here)!.name : ZONE.name });
+  const forest = here.startsWith('forest:'), kind = forest ? 'forest' : here as keyof typeof BIOME_LABEL;
+  const name = forest ? z.woods[woodAt(z, p)].name : here === 'town' ? z.town.name : z.dungeons.find(g => g.kind === here)!.name;
+  ev.push({ type: 'cave', enter: !forest && here !== 'town', at: { ...s.player.pos }, name, label: BIOME_LABEL[kind] });
 }
 /** Drop an item on the ground near `at`: a green, or (the Chieftain's, sometimes) a blue. */
 function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0, clear = false) {

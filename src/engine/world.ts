@@ -6,8 +6,14 @@ import type { ShrineKind } from './talents';
 import type { EnemyType } from './tuning';
 import type { Vec } from './types';
 import { TOWN, inTown, layTown, type Side, type Town } from './town';
+import { namer } from './names';
+const SIDE: Record<Side, [number, number]> = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
 
-export const ZONE = { name: 'Gloomwood' };
+/** Which stretch of forest a point is in (its index in zone.woods), by its chunk. */
+export function woodAt(z: Zone, p: Vec): number {
+  const i = Math.floor((p.x + WORLD.hw) / CHUNKS.size), j = Math.floor((p.z + WORLD.hh) / CHUNKS.size);
+  return z.woodOf.get(`${Math.max(0, Math.min(CHUNKS.w - 1, i))},${Math.max(0, Math.min(CHUNKS.h - 1, j))}`) ?? 0;
+}
 /** The default world seed (tests use it); each run in the game picks its own, so the map is new every time. */
 export const WORLD_SEED = 7;
 /** Size of one scenery cell in metres. */
@@ -39,6 +45,10 @@ export interface Zone {
   /** The town you set out from, in the first chunk (and its pieces by cell). */
   town: Town;
   townCells: Map<string, Prop[]>;
+  /** The separate stretches of forest (chunks touching side to side, the town's chunk with the one its main gate opens
+   *  onto), each with its own name; `woodOf` is each forest chunk's (`i,j`) stretch. */
+  woods: { name: string }[];
+  woodOf: Map<string, number>;
   cave: Cave; // (the first of them)
   /** Which chunk is which ('forest' or an area), [column][row], and the borders between forest chunks that aren't
    *  open: ridges of rock (with a gap in the middle when `gap`). */
@@ -177,7 +187,7 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
       if (r() < 0.45) water.add(k);
     }
   }
-  return { cave: { kind, name: { cave: 'The Hollows', crypt: 'The Ashen Crypt', swamp: 'Blackwater Mire', desert: 'The Searing Sands', snow: 'The Frostmarch' }[kind], box, mouths,
+  return { cave: { kind, name: '' /* (named in zone) */, box, mouths,
     entrance: mouths[0].at, exit: mouths[1].at, start: inner[0], end: inner[1], rooms, open, torches, water }, camps };
 }
 
@@ -393,9 +403,30 @@ export function zone(seed: number): Zone {
       camps.push({ id: camps.length + 1, ...c, enemies: pickOf(list[tier]), tier });
     }
   }
+  // Names: each area, and each separate stretch of forest.
+  const nameNext = namer(r);
+  for (const d of dungeons) d.name = nameNext(d.kind);
+  const woodOf = new Map<string, number>(), woods: { name: string }[] = [];
+  for (const [i0, j0] of F) {
+    if (isHome(i0, j0) || woodOf.has(`${i0},${j0}`)) continue;
+    const n = woods.length; woods.push({ name: nameNext('forest') });
+    const q = [[i0, j0]]; woodOf.set(`${i0},${j0}`, n);
+    while (q.length) {
+      const [i, j] = q.pop()!;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + di, b = j + dj;
+        if (grid[a]?.[b] !== 'forest' || isHome(a, b) || woodOf.has(`${a},${b}`)) continue;
+        woodOf.set(`${a},${b}`, n); q.push([a, b]);
+      }
+    }
+  }
+  { // (the town's chunk: with the stretch its main gate opens onto, else its first neighbour's)
+    const o = SIDE[town.gates[0].side], near = [[hi + o[0], hj + o[1]], [hi + 1, hj], [hi - 1, hj], [hi, hj + 1], [hi, hj - 1]].find(([a, b]) => woodOf.has(`${a},${b}`));
+    woodOf.set(`${hi},${hj}`, near ? woodOf.get(`${near[0]},${near[1]}`)! : woods.push({ name: nameNext('forest') }) - 1);
+  }
   const townCells = new Map<string, Prop[]>();
   for (const p of town.pieces) { const key = `${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`; townCells.set(key, [...(townCells.get(key) ?? []), p]); }
-  const z: Zone = { start, startIn, town, townCells, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
+  const z: Zone = { start, startIn, town, townCells, woods, woodOf, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;

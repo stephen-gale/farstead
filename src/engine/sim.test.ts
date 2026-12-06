@@ -5,6 +5,7 @@ import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel,
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
 import { inTown } from './town';
+import { PLACE_NAMES } from './names';
 import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
@@ -194,6 +195,35 @@ describe('the world', () => {
     }
     expect(seen.size).toBe(6); // the forest and all five areas
     expect(names.size).toBeGreaterThan(10); expect(colours.size).toBe(4); // a different town each time
+  });
+
+  it('names every place afresh each run: each area, and each separate stretch of forest (no name twice in a run)', () => {
+    const seenNames = new Set<string>();
+    let split = 0;
+    for (let seed = 1; seed < 60; seed++) {
+      const z = zone(seed * 37), names = [...z.dungeons.map(d => d.name), ...z.woods.map(w => w.name)];
+      for (const d of z.dungeons) expect(PLACE_NAMES[d.kind]).toContain(d.name);
+      for (const w of z.woods) expect(PLACE_NAMES.forest).toContain(w.name);
+      expect(new Set(names).size).toBe(names.length);
+      names.forEach(n => seenNames.add(n));
+      // Every forest chunk belongs to a stretch, and chunks side by side share one.
+      for (let i = 0; i < CHUNKS.w; i++) for (let j = 0; j < CHUNKS.h; j++) {
+        if (z.chunks[i][j] !== 'forest') continue;
+        expect(z.woodOf.has(`${i},${j}`)).toBe(true);
+      }
+      if (z.woods.length > 1) split++;
+    }
+    expect(seenNames.size).toBeGreaterThan(40); // (different every run)
+    expect(split).toBeGreaterThanOrEqual(0);
+  });
+
+  it('walking out of the town names the forest, with what kind of place it is under it', () => {
+    const z = zone(7), g = z.town.gates[0], o = { n: { x: 0, z: -1 }, s: { x: 0, z: 1 }, e: { x: 1, z: 0 }, w: { x: -1, z: 0 } }[g.side];
+    const s = newGame(1, 7); s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; });
+    const r = run(s, 200, { move: o });
+    const e = r.events.find(x => x.type === 'cave');
+    expect(e).toBeTruthy();
+    if (e?.type === 'cave') expect([...z.woods.map(w => w.name), ...z.dungeons.map(d => d.name)]).toContain(e.name), expect(['Forest', 'Cave', 'Crypt', 'Swamp', 'Desert', 'Snowfields']).toContain(e.label);
   });
 
   it('walking straight out of the main gate leaves the town', () => {

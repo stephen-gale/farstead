@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | Every place gets a random name each run (each area, each separate stretch of forest, the town), with its kind under the name when it comes up (e.g. Sludgemire / Swamp). |
 | 2026-12-06 | The loading card names the town, and stays up until the town's scenery and folk are ready (nothing pops in). Quaternius's people get skin tones (they shipped with black skin). |
 | 2026-12-06 | The town has townsfolk (guards at the gate, people at doors and by the square, a few walking the streets) who look round at you and wave; only for show. |
 | 2026-12-06 | Every run starts in a small walled medieval town (random name, roof colour and layout, from KayKit's Medieval Hexagon pack), just inside its gate with buildings round you; you run out of the gate to begin (it opens onto the forest or the start area's way in). Kill XP pops hold for about 2 s so the number can be read. |

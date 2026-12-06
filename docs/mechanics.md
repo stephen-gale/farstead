@@ -111,6 +111,12 @@ down.
   enemy type over all runs (it also tracks greens found and shrines used).
 
 ## The world: Gloomwood
+- **Place names**, new every run: each area, and each separate stretch of forest (forest chunks touching side to side;
+  the town's chunk goes with the stretch its main gate opens onto), gets a name from its kind's list (`src/engine/names.ts`:
+  20 for the forest, 12 for each area; the town has its own 24), shuffled, never the same name twice in a run. About
+  half of runs have the forest in two or more stretches, cut apart by the areas and the town. Walking into somewhere
+  new (a few steps in) brings up its name with what kind of place it is under it (Forest, Cave, Crypt, Swamp, Desert,
+  Snowfields, Town).
 - **Laid out afresh every run** from the run's seed, as Torchlight II lays out its overworlds: a grid of **7 × 6
   chunks**, each 40 m square (280 × 240 m in all). The forest's south edge stays out of sight: you can't go further south than
   near it.
@@ -135,7 +141,7 @@ down.
     loading card, which names the town, with its scenery, so nothing pops in; a range of skin tones): two guards inside the main gate, either side of the street; someone at a few of the doors; two chatting
     by the square; two or three walking the streets between the gates and the square, pausing at each end. Those
     standing turn to look at you within 6 m and wave the first time you come within 3.5 m (again after 12 s).
-  - No camps, shrines or mobs inside or near it. Leaving it (a few steps out of a gate) names Gloomwood, and coming
+  - No camps, shrines or mobs inside or near it. Leaving it (a few steps out of a gate) names the forest outside, and coming
     back names the town.
 - The forest's chunks are joined like a maze: a random spanning tree from the start gives the **open** edges (a path
   crosses each), and about two in three of the others open too (`OPEN_EDGES`); the rest are **ridges** of rock and trees along the border, half
@@ -154,7 +160,7 @@ down.
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
   camp comes back **45 s** later, once you're 30 m away (out of sight).
 
-## The areas: the cave (The Hollows), the crypt (The Ashen Crypt), the swamp (Blackwater Mire), the desert (The Searing Sands) and the snowfields (The Frostmarch)
+## The areas: the cave, the crypt, the swamp, the desert and the snowfields
 - Every map has all five, each walled in within its block of chunks and **joined to the forest** by **two to four mouths** on
   its edges facing the forest (the furthest-apart pair, then any other edge facing another forest chunk not next to one
   taken, never into the ruins' chunk if it can help it; the **entrance** is the one nearer the start), so it's a way

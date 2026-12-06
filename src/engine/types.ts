@@ -59,7 +59,7 @@ export interface State {
    *  with gear's. Then this run's kills, its quest and the Chieftain. */
   level: number; xp: number; xpRun: number; runLevel: number; rageAbility: RageAbility; talents: Talents; gear: Effects; fx: Effects; kills: number;
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
-  quest: { id: QuestId; have: number; name: number }; // the quest you're on, how many of its items (or kills) you have, and which of its names it goes by
+  quest: { id: QuestId; have: number }; // the quest you're on, and how many of its items (or kills) you have
   quests: number; // quests finished this run
   boss: number | null; // the Chieftain's id while he's up (a Chieftain quest's kills are done)
   guide: number; // seconds since you last hit one of the quest's mobs (the arrow shows the way after QUEST.guide)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, objective, questName, step, threat } from './sim';
+import { newGame, objective, step, threat } from './sim';
 import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
 import { dungeonAt, inCave, zone } from './world';
@@ -261,12 +261,9 @@ describe('a run', () => {
     expect(s.level).toBe(5); expect(s.xp).toBe(120);
     expect(s.player.maxHp).toBe(116);
   });
-  it('quests go by one of several names, picked at random (the Chieftain\'s aren\'t all "The Chieftain\'s …")', () => {
-    for (const q of QUESTS) expect(q.names.length).toBeGreaterThanOrEqual(2);
-    expect(QUESTS.filter(q => q.kind === 'chieftain').flatMap(q => q.names).every(n => !n.startsWith('The Chieftain'))).toBe(true);
-    const seen = new Set<string>();
-    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) { const s = newGame(seed, 7); s.quest = { id: 'ears', have: 0, name: s.quest.name }; seen.add(questName(s)); }
-    expect(seen.size).toBeGreaterThan(1);
+  it('quest names are each their own (the Chieftain\'s aren\'t all "The Chieftain\'s …")', () => {
+    expect(new Set(QUESTS.map(q => q.name.split(' ')[0])).size).toBeGreaterThan(QUESTS.length / 2);
+    expect(QUESTS.filter(q => q.kind === 'chieftain').every(q => !q.name.startsWith('The Chieftain'))).toBe(true);
   });
 
   it('a collect quest: its last item gives its XP and a reward, and the next quest is taken up', () => {
@@ -274,7 +271,7 @@ describe('a run', () => {
     let r!: ReturnType<typeof run>;
     for (let seed = 1; seed < 60; seed++) {
       const s = arena(['goblin', 0, -1.2]); s.seed = seed;
-      s.quest = { id: 'ears', have: q.need - 1, name: 0 };
+      s.quest = { id: 'ears', have: q.need - 1 };
       r = kill(s);
       if (r.events.some(e => e.type === 'questDone')) break;
     }
@@ -290,7 +287,7 @@ describe('a run', () => {
 
   it('a Chieftain quest: slay its mobs and he rises nearby with two guards; defeating him finishes it like any other, and the run goes on', () => {
     const q = QUESTS.find(x => x.id === 'chiefGoblins')!;
-    const s = arena(['goblin', 0, -1.2]); s.quest = { id: q.id, have: q.need - 1, name: 0 };
+    const s = arena(['goblin', 0, -1.2]); s.quest = { id: q.id, have: q.need - 1 };
     let r = kill(s);
     expect(r.events.some(e => e.type === 'bossRises')).toBe(true);
     expect(r.events.some(e => e.type === 'questDone')).toBe(false);
@@ -502,7 +499,7 @@ describe('gear', () => {
   it('a quest\'s reward is a blue about one time in ten; the Chieftain drops nothing himself', () => {
     let blues = 0, n = 0;
     for (let seed = 1; seed <= 300; seed++) {
-      const s = arena(['chieftain', 0, -1.8]); s.seed = seed; s.enemies[0].hp = 1; s.boss = s.enemies[0].id; s.quest = { id: 'chiefGoblins', have: 15, name: 0 };
+      const s = arena(['chieftain', 0, -1.8]); s.seed = seed; s.enemies[0].hp = 1; s.boss = s.enemies[0].id; s.quest = { id: 'chiefGoblins', have: 15 };
       const r = run(s, secs(0.5), { strike: true });
       const drops = r.events.filter(e => e.type === 'drop');
       if (!drops.length) continue;
@@ -655,7 +652,7 @@ describe('caves', () => {
     let r!: ReturnType<typeof run>;
     for (let seed = 1; seed < 60; seed++) {
     const s = newGame(1); s.shrines.forEach(sh => { sh.used = true; }); s.seed = seed;
-    s.quest = { id: 'chiefDead', have: QUESTS.find(q => q.id === 'chiefDead')!.need - 1, name: 0 };
+    s.quest = { id: 'chiefDead', have: QUESTS.find(q => q.id === 'chiefDead')!.need - 1 };
     s.player.pos = { x: camp.x, z: camp.z + 1.2 };
     s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
     const st = s.camps.find(c => c.id === camp.id)!; st.status = 'awake';
@@ -700,7 +697,7 @@ describe('levelling pace', () => {
       expect(z.camps.flatMap(c => c.enemies).filter(e => q.from.includes(e)).length).toBeGreaterThanOrEqual(q.need / q.chance * QUEST.supply);
       expect(objective(s)).not.toBeNull(); // (shown from the start, to find them)
     }
-    const s = arena(['goblin', 0, -1.4]); s.quest = { id: 'ears', have: 0, name: 0 };
+    const s = arena(['goblin', 0, -1.4]); s.quest = { id: 'ears', have: 0 };
     s.enemies[0].hp = 999; s.enemies[0].maxHp = 999; s.enemies[0].cd = 99;
     let r = run(s, secs(0.3), { strike: true });
     expect(r.s.guide).toBeLessThan(1); expect(objective(r.s)).toBeNull(); // on their trail: no arrow

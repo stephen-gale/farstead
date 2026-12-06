@@ -31,7 +31,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
     level, xp: build.xp, xpRun: 0, runLevel, rageAbility: build.rageAbility ?? 'thunderclap', talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
-    kills: 0, killsBy: {}, quest: { id: 'ears', have: 0, name: 0 }, quests: 0, boss: null, guide: QUEST.guide, // (the arrow shows the way from the start)
+    kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null, guide: QUEST.guide, // (the arrow shows the way from the start)
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0 };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
   s.quest = takeQuest(s);
@@ -40,14 +40,10 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
 
 export const questOf = (s: State) => QUESTS.find(q => q.id === s.quest.id)!;
 
-/** The next quest, under one of its names (picked at random). */
-function takeQuest(s: State, not?: string): State['quest'] {
-  const id = pickQuest(s, not);
-  let r: number; [r, s.seed] = rand(s.seed);
-  return { id, have: 0, name: Math.floor(r * QUESTS.find(q => q.id === id)!.names.length) };
-}
-/** The name the quest you're on goes by. */
-export const questName = (s: State) => { const n = questOf(s).names; return n[(s.quest.name ?? 0) % n.length]; };
+/** The next quest. */
+const takeQuest = (s: State, not?: string): State['quest'] => ({ id: pickQuest(s, not), have: 0 });
+/** The name of the quest you're on. */
+export const questName = (s: State) => questOf(s).name;
 
 /** A quest this map has enough of the right mobs for (not the one just done, if there's a choice). */
 function pickQuest(s: State, not?: string): QuestId {

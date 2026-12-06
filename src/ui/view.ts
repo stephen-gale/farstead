@@ -81,6 +81,8 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
   archer: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   skelmage: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   wolf: { idle: 'Idle', run: 'Gallop', hurt: 'Idle_HitReact_Left', stun: 'Idle_HitReact_Left', death: 'Death', runScale: 0.6 },
+  rat: { idle: 'Rat_Idle', run: 'Rat_Run', hurt: 'Rat_Jump', stun: 'Rat_Idle', death: 'Rat_Death', runScale: 0.7 },
+  spider: { idle: 'Spider_Idle', run: 'Spider_Walk', hurt: 'Spider_Jump', stun: 'Spider_Idle', death: 'Spider_Death', runScale: 0.9 },
   hobgoblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 0.8 },
   goblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.1 },
   minion: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_B', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },

@@ -53,6 +53,8 @@ down.
   | Rattling Bones | collect | 10 skeleton bones | the crypt's skeletons (any kind) | 65% | 260 |
   | Goblin Trophies | collect | 12 goblin ears | goblins | 45% | 260 |
   | Grey Pelts | collect | 8 wolf pelts | wolves | 50% | 260 |
+  | Rat Tails | collect | 10 rat tails | the cave's rats | 65% | 260 |
+  | Spider Silk | collect | 5 silk glands | the cave's spiders | 70% | 260 |
   | Hobgoblin Tusks | collect | 6 hobgoblin tusks | hobgoblins | 60% | 260 |
   | Thin the Rabble | Chieftain | slay 15 goblins, then him | goblins | every kill | 200 |
   | Wolves at the Door | Chieftain | slay 10 wolves, then him | wolves | every kill | 200 |
@@ -112,7 +114,7 @@ down.
   like WoW's caves and dungeons** (bright coloured light, a tinted haze, not darkness): the cave warm amber, the crypt
   cool blue-green, with **torches** along the walls (warm flames in the cave, ghostly green in the crypt) and daylight at
   the ways out.
-- **The cave is a goblin mine:** rock walls, ore, stone and old timber; goblins and hobgoblins. **The crypt** is dressed
+- **The cave** is the goblins' mine gone to the vermin: rock walls, ore, stone and old timber; rats (in swarms) and cave spiders, with goblins and hobgoblins in some rooms. **The crypt** is dressed
   stone: tiled floor, stone walls, pillars, coffins, bones, skulls and candles; the dead (skeletons, skeleton archers,
   skeleton mages, skeleton brutes). The forest keeps woodland things (goblins, wolves, hobgoblins).
 - **The crypt's skeletons lie on the floor** as heaps of bones until you come within **9.5 m** of one, then the whole
@@ -289,6 +291,8 @@ and Sell trash never sells them.
 |---|---|---|---|---|---|
 | Goblin | 84 | 6 | 0.85 s | 2 | Fast, in packs. Hitting it interrupts its swing |
 | Wolf | 66 | 5 | 0.7 s | 2 | The forest's: very fast, in packs, a short bite. Hitting it interrupts it |
+| Rat | 45 | 4 | 0.6 s | 1 | The cave's: quick, in swarms, a nip. Hitting it interrupts it |
+| Cave Spider | 200 | 14 | 1 s | 4 | The cave's heavy: a slow venomous lunge. Can't be interrupted |
 | Hobgoblin | 360 | 22 | 1.25 s | 5 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
 | Skeleton | 120 | 9 | 0.95 s | 2 | Rises from the ground. Hitting it interrupts its swing |
 | Brute | 390 | 24 | 1.3 s | 5 | Can't be interrupted: block, parry or charge it |

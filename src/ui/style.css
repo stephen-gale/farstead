@@ -54,7 +54,7 @@ button { font-family: var(--body); }
 #pause { display: flex; align-items: center; justify-content: center; gap: 6px; }
 #pause i { width: 5px; height: 16px; border-radius: 1px; background: var(--text); }
 #pause.hidden, #statsbtn.hidden { display: none; }
-#statsbtn { display: grid; place-items: center; z-index: 2; }
+#statsbtn { display: grid; place-items: center; z-index: 11; } /* (the home and pause Settings gear: above the menu overlay, which it sits over) */
 #statsbtn svg { width: 24px; height: 24px; fill: var(--text); }
 /* A talent point waiting: a gold dot on the pause button (Talents is in the pause menu). */
 #pause.dot::after { content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold);

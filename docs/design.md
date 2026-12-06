@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | Quaternius's Easy Animated Enemy Pack (CC0): rats and spiders in the cave (with Rat Tails and Spider Silk quests); the wasp, snake and frog are kept for a swamp or jungle. |
 | 2026-12-06 | Quest names are each their own, fixed so you can tell at a glance what to do (the Chieftain quests: Thin the Rabble, Wolves at the Door, Lay Them to Rest, Break the Warband). Banners draw above the health and rage bars. |
 | 2026-12-05 | Rage is points again with a max that can differ (100 base; Deep Reserves, a new tier-5 talent, +34): an ability costs 33 rage (a third of the base bar) unless talents cut it; the bar's sections follow the cost against your max. |
 | 2026-12-05 | Rage abilities cost a third of the rage bar, which is drawn in sections (one per use) so you can see when one's ready. |

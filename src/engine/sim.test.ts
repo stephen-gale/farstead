@@ -597,7 +597,7 @@ describe('caves', () => {
     expect(r.s.enemies.filter(e => e.camp === camp.id).every(e => e.state !== 'lying' && e.state !== 'spawn')).toBe(true);
   });
 
-  it('every map has a cave (a goblin mine) and a crypt: two mouths each in the forest, rooms joined by tunnels, four camps inside', () => {
+  it('every map has a cave (rats, spiders and a goblin mine) and a crypt: two mouths each in the forest, rooms joined by tunnels, four camps inside', () => {
     for (const seed of [7, 101, 202, 303]) {
       const z = zone(seed);
       expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt']);
@@ -616,7 +616,7 @@ describe('caves', () => {
         expect(seen.has(key(c.end))).toBe(true);
         for (const k of inside) expect(seen.has(key(k))).toBe(true);
         expect(c.torches.length).toBeGreaterThan(5);
-        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin'] : ['minion', 'archer', 'skelmage', 'brute'];
+        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin', 'rat', 'spider'] : ['minion', 'archer', 'skelmage', 'brute'];
         expect(inside.flatMap(k => k.enemies).every(e => mobs.includes(e)), c.kind).toBe(true);
       }
       expect(z.camps.filter(k => !k.cave).flatMap(k => k.enemies).every(e => ['goblin', 'wolf', 'hobgoblin'].includes(e))).toBe(true);

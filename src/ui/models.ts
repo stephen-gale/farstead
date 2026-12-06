@@ -5,11 +5,11 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-export type ModelKey = 'knight' | 'goblin' | 'wolf' | 'minion' | 'brute' | 'archer' | 'skelmage' | 'blade' | 'axe' | 'crossbow' | 'staff' | 'arrow';
+export type ModelKey = 'knight' | 'goblin' | 'wolf' | 'rat' | 'spider' | 'minion' | 'brute' | 'archer' | 'skelmage' | 'blade' | 'axe' | 'crossbow' | 'staff' | 'arrow';
 // (The Mage's model, models/mage.glb, is kept but not loaded while she's out of the game: docs/mage.md.)
-const KEYS: ModelKey[] = ['knight', 'goblin', 'wolf', 'minion', 'brute', 'archer', 'skelmage', 'blade', 'axe', 'crossbow', 'staff', 'arrow'];
+const KEYS: ModelKey[] = ['knight', 'goblin', 'wolf', 'rat', 'spider', 'minion', 'brute', 'archer', 'skelmage', 'blade', 'axe', 'crossbow', 'staff', 'arrow'];
 /** Height in metres each model is scaled to. */
-const HEIGHT: Partial<Record<ModelKey, number>> = { wolf: 1.15, archer: 1.8, skelmage: 1.85, knight: 1.9, goblin: 1.9, minion: 1.8, brute: 2.4 };
+const HEIGHT: Partial<Record<ModelKey, number>> = { wolf: 1.15, rat: 0.75, spider: 0.85, archer: 1.8, skelmage: 1.85, knight: 1.9, goblin: 1.9, minion: 1.8, brute: 2.4 };
 
 const loaded = new Map<ModelKey, GLTF>();
 
@@ -62,6 +62,7 @@ export function makeFigure(key: ModelKey, height?: number): Figure {
   const want = height ?? HEIGHT[key];
   const root = new THREE.Group();
   if (want) {
+    body.updateMatrixWorld(true); // (so a skinned mesh is measured posed by its bones: the FBX-converted vermin's skeletons carry a ×0.01 scale)
     const box = new THREE.Box3().setFromObject(body, true), tall = box.getSize(new THREE.Vector3()).y || 1;
     const k = want / tall, ky = k * (shape ? PROPORTIONS.tall : 1), kxz = k * (shape ? PROPORTIONS.slim : 1);
     body.scale.set(body.scale.x * kxz, body.scale.y * ky, body.scale.z * kxz);

@@ -63,11 +63,12 @@ const TIERS: EnemyType[][][] = [
   [['hobgoblin', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin'], ['wolf', 'wolf', 'wolf', 'wolf']],
   [['hobgoblin', 'hobgoblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'wolf', 'goblin', 'hobgoblin'], ['hobgoblin', 'hobgoblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
 ];
+// The cave: rats and spiders in the dark, and the goblins working their mine.
 const MINE_TIERS: EnemyType[][][] = [
-  [['goblin', 'goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'goblin', 'goblin', 'goblin']],
-  [['hobgoblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'goblin', 'goblin'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
-  [['hobgoblin', 'goblin', 'goblin', 'goblin'], ['hobgoblin', 'hobgoblin', 'goblin'], ['goblin', 'goblin', 'goblin', 'goblin', 'goblin', 'goblin']],
-  [['hobgoblin', 'hobgoblin', 'goblin', 'goblin'], ['hobgoblin', 'hobgoblin', 'hobgoblin'], ['hobgoblin', 'goblin', 'goblin', 'goblin', 'goblin']],
+  [['rat', 'rat', 'rat', 'rat', 'rat'], ['rat', 'rat', 'rat', 'rat', 'spider'], ['goblin', 'goblin', 'goblin', 'rat', 'rat']],
+  [['rat', 'rat', 'rat', 'rat', 'spider'], ['spider', 'spider', 'rat', 'rat', 'rat'], ['goblin', 'goblin', 'goblin', 'rat', 'rat'], ['hobgoblin', 'goblin', 'goblin']],
+  [['spider', 'spider', 'spider', 'rat', 'rat'], ['rat', 'rat', 'rat', 'rat', 'rat', 'rat'], ['hobgoblin', 'goblin', 'goblin', 'rat', 'rat'], ['spider', 'spider', 'goblin', 'goblin']],
+  [['spider', 'spider', 'spider', 'rat', 'rat', 'rat'], ['hobgoblin', 'hobgoblin', 'spider'], ['rat', 'rat', 'rat', 'rat', 'rat', 'spider'], ['hobgoblin', 'goblin', 'goblin', 'spider']],
 ];
 const CRYPT_TIERS: EnemyType[][][] = [
   [['minion', 'minion', 'minion'], ['minion', 'minion', 'archer'], ['minion', 'archer', 'archer']],

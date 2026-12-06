@@ -100,7 +100,7 @@ export const talentFx = (t: Talents): Effects =>
 export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; gear?: Effects }
 
 /** XP for each kill, and how much each character level takes. */
-export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 60, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5, rat: 1, spider: 4 }; // (little: the quest gives most of a run's XP)
+export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 60, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5, rat: 1, spider: 4, wasp: 2, snake: 4, frog: 1 }; // (little: the quest gives most of a run's XP)
 export const MAX_LEVEL = 30;
 /** A grind between levels: a pair of quests (one of each) at the run level meant for you gives about 580 XP on Run I
  *  (260 + 200, the Chieftain 60, the kills the rest), so a level takes about one and a half pairs up to level 11 (the amount needed grows at the
@@ -155,7 +155,7 @@ export const runOpen = (n: number, level: number) => n >= 1 && n <= RUN.max && l
  *  for so many of something from one kind of mob (each kill has `chance` to give one); a **Chieftain** quest asks you
  *  to slay so many of one kind of mob, then he rises, and defeating him finishes it. Each finished quest gives its XP
  *  (× the run level's XP) and a reward item (a blue `LOOT.blueChance` of the time). */
-export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'tails' | 'silk' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs';
+export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'tails' | 'silk' | 'stingers' | 'fangs' | 'chiefSnakes' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs';
 export interface QuestDef {
   id: QuestId; kind: 'collect' | 'chieftain'; name: string;
   item: string; items: string; // what's collected (collect) or what the count says (Chieftain: "Goblins slain")
@@ -168,10 +168,13 @@ export const QUESTS: QuestDef[] = [
   { id: 'pelts', kind: 'collect', name: 'Grey Pelts', item: 'Wolf pelt', items: 'Wolf pelts', need: 8, chance: 0.5, from: ['wolf'], xp: 260 },
   { id: 'tails', kind: 'collect', name: 'Rat Tails', item: 'Rat tail', items: 'Rat tails', need: 10, chance: 0.65, from: ['rat'], xp: 260 },
   { id: 'silk', kind: 'collect', name: 'Spider Silk', item: 'Silk gland', items: 'Silk glands', need: 5, chance: 0.7, from: ['spider'], xp: 260 },
+  { id: 'stingers', kind: 'collect', name: 'Wasp Stingers', item: 'Stinger', items: 'Stingers', need: 10, chance: 0.6, from: ['wasp'], xp: 260 },
+  { id: 'fangs', kind: 'collect', name: 'Venom Fangs', item: 'Snake fang', items: 'Snake fangs', need: 6, chance: 0.6, from: ['snake'], xp: 260 },
   { id: 'tusks', kind: 'collect', name: 'Hobgoblin Tusks', item: 'Hobgoblin tusk', items: 'Hobgoblin tusks', need: 6, chance: 0.6, from: ['hobgoblin'], xp: 260 },
   { id: 'chiefGoblins', kind: 'chieftain', name: 'Thin the Rabble', item: 'Goblin slain', items: 'Goblins slain', need: 15, chance: 1, from: ['goblin'], xp: 200 },
   { id: 'chiefWolves', kind: 'chieftain', name: 'Wolves at the Door', item: 'Wolf slain', items: 'Wolves slain', need: 10, chance: 1, from: ['wolf'], xp: 200 },
   { id: 'chiefDead', kind: 'chieftain', name: 'Lay Them to Rest', item: 'Skeleton slain', items: 'Skeletons slain', need: 12, chance: 1, from: SKELETONS, xp: 200 },
+  { id: 'chiefSnakes', kind: 'chieftain', name: 'Cold Blood', item: 'Snake slain', items: 'Snakes slain', need: 8, chance: 1, from: ['snake'], xp: 200 },
   { id: 'chiefHobs', kind: 'chieftain', name: 'Break the Warband', item: 'Hobgoblin slain', items: 'Hobgoblins slain', need: 6, chance: 1, from: ['hobgoblin'], xp: 200 },
 ];
 /** How many of a quest's mobs a map needs before it can be given (× need / chance; under 1 as cleared camps come

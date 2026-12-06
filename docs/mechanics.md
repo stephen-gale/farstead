@@ -55,10 +55,13 @@ down.
   | Grey Pelts | collect | 8 wolf pelts | wolves | 50% | 260 |
   | Rat Tails | collect | 10 rat tails | the cave's rats | 65% | 260 |
   | Spider Silk | collect | 5 silk glands | the cave's spiders | 70% | 260 |
+  | Wasp Stingers | collect | 10 stingers | the swamp's wasps | 60% | 260 |
+  | Venom Fangs | collect | 6 snake fangs | the swamp's snakes | 60% | 260 |
   | Hobgoblin Tusks | collect | 6 hobgoblin tusks | hobgoblins | 60% | 260 |
   | Thin the Rabble | Chieftain | slay 15 goblins, then him | goblins | every kill | 200 |
   | Wolves at the Door | Chieftain | slay 10 wolves, then him | wolves | every kill | 200 |
   | Lay Them to Rest | Chieftain | slay 12 skeletons, then him | the crypt's skeletons | every kill | 200 |
+  | Cold Blood | Chieftain | slay 8 snakes, then him | the swamp's snakes | every kill | 200 |
   | Break the Warband | Chieftain | slay 6 hobgoblins, then him | hobgoblins | every kill | 200 |
 
   A collect quest's items float up in quest yellow from the kill with a chime; the bar at the top counts them
@@ -98,8 +101,14 @@ down.
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
   camp comes back **45 s** later, once you're 30 m away (out of sight).
 
-## Underground: the cave (The Hollows) and the crypt (The Ashen Crypt)
-- Every map has both. The **cave**'s entrance is a dark opening in a heap of rocks, with a torch either side, at the end
+## Away from the forest: the cave (The Hollows), the crypt (The Ashen Crypt) and the swamp (Blackwater Mire)
+- Every map has all three. **The swamp**'s way in is a muddy trail into the reeds between two lantern posts, off the
+  path's fourth leg; its way out another off the sixth (each mouth kept at least 17 m from the others). Inside: the same
+  five rooms and tunnels, walled by jungle (low berry bushes and reeds on the side facing the camera, bamboo and bushes
+  at the sides, palms and tall bamboo to the north), with shallow pools of murky water you can wade through (never where
+  you arrive or round a camp), reeds round the water, grass, flowers, vines and mushrooms on the mud, and glowing
+  toadstools; a dim green haze under a dull sky. Frogs, wasps and snakes.
+- The **cave**'s entrance is a dark opening in a heap of rocks, with a torch either side, at the end
   of a short trail off the path's third leg; its exit is another off the seventh leg. The **crypt**'s entrance is a
   mausoleum in a **graveyard** (graves, gravestones, a broken fence, dead trees, lantern posts, about 12 m across) off
   the fifth leg; its exit is a second mausoleum off the eighth. Exits are further north, so each is a way through; every
@@ -293,6 +302,9 @@ and Sell trash never sells them.
 | Wolf | 66 | 5 | 0.7 s | 2 | The forest's: very fast, in packs, a short bite. Hitting it interrupts it |
 | Rat | 45 | 4 | 0.6 s | 1 | The cave's: quick, in swarms, a nip. Hitting it interrupts it |
 | Cave Spider | 200 | 14 | 1 s | 4 | The cave's heavy: a slow venomous lunge. Can't be interrupted |
+| Bog Frog | 70 | 6 | 0.7 s | 1 | The swamp's: hops in, a tongue-lash. Hitting it interrupts it |
+| Marsh Wasp | 50 | 5 | 0.55 s | 2 | The swamp's: very fast and fragile, a sting. Hitting it interrupts it |
+| Mire Snake | 140 | 13 | 0.95 s | 4 | The swamp's: a long lunge with a clear wind-up. Hitting it interrupts it |
 | Hobgoblin | 360 | 22 | 1.25 s | 5 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
 | Skeleton | 120 | 9 | 0.95 s | 2 | Rises from the ground. Hitting it interrupts its swing |
 | Brute | 390 | 24 | 1.3 s | 5 | Can't be interrupted: block, parry or charge it |

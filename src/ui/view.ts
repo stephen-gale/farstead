@@ -6,7 +6,7 @@ import type { Item } from '../engine/loot';
 import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, OVERPOWER, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
-import { dungeonAt, inCave, zone, type Cave } from '../engine/world';
+import { CELL, dungeonAt, inCave, zone, type Cave, type DungeonKind } from '../engine/world';
 import { QUESTS, con, type Con } from '../engine/talents';
 import { GAME_ICONS } from './gameIcons';
 import type { Rarity } from '../engine/loot';
@@ -82,6 +82,9 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
   skelmage: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
   wolf: { idle: 'Idle', run: 'Gallop', hurt: 'Idle_HitReact_Left', stun: 'Idle_HitReact_Left', death: 'Death', runScale: 0.6 },
   rat: { idle: 'Rat_Idle', run: 'Rat_Run', hurt: 'Rat_Jump', stun: 'Rat_Idle', death: 'Rat_Death', runScale: 0.7 },
+  wasp: { idle: 'Wasp_Flying', run: 'Wasp_Flying', hurt: 'Wasp_Flying', stun: 'Wasp_Flying', death: 'Wasp_Death', runScale: 1 },
+  snake: { idle: 'Snake_Idle', run: 'Snake_Walk', hurt: 'Snake_Jump', stun: 'Snake_Idle', death: 'Snake_Jump', runScale: 0.8 },
+  frog: { idle: 'Frog_Idle', run: 'Frog_Jump', hurt: 'Frog_Jump', stun: 'Frog_Idle', death: 'Frog_Death', runScale: 0.8 },
   spider: { idle: 'Spider_Idle', run: 'Spider_Walk', hurt: 'Spider_Jump', stun: 'Spider_Idle', death: 'Spider_Death', runScale: 0.9 },
   hobgoblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 0.8 },
   goblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.1 },
@@ -121,7 +124,7 @@ export class View {
   private shrineViews = new Map<number, { g: THREE.Group; gem: THREE.Group; glow: THREE.Sprite; light: THREE.Mesh; motes: THREE.Sprite[]; gemMat: THREE.MeshStandardMaterial }>();
   private aura: THREE.Mesh;
   private hemi: THREE.HemisphereLight;
-  private under: 'cave' | 'crypt' | null = null; // underground (darker light, black fog), and where
+  private under: DungeonKind | null = null; // in the cave, crypt or swamp (their own light and haze), and which
   private caveBits = new THREE.Group(); // torch flames and their glow, the cave mouths, the lantern
   private flames: { s: THREE.Sprite; pool: THREE.Mesh; k: number }[] = [];
   private lantern!: THREE.Mesh;
@@ -676,13 +679,14 @@ export class View {
   }
 
   /** Underground or not: the cave is lit only by torches (dim cool light, black fog close in); the forest by its dusk. */
-  private caveMode(under: 'cave' | 'crypt' | null) {
+  private caveMode(under: DungeonKind | null) {
     if (under === this.under) return;
     this.under = under;
     const fog = this.scene.fog as THREE.Fog, bg = this.scene.background as THREE.Color;
     // Lit like WoW's caves and dungeons rather than Diablo's: bright, coloured ambient light so every room reads, a
     // tinted haze at the edges instead of black, the torches as warm accents. (The camera sits about 29 m away.)
-    if (under === 'crypt') { fog.color.setHex(0x1c2830); bg.setHex(0x1c2830); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.9; this.hemi.color.setHex(0x9cc4d4); this.sun.intensity = 2.0; this.sun.color.setHex(0xc8e4f0); }
+    if (under === 'swamp') { fog.color.setHex(0x1f2c22); bg.setHex(0x1f2c22); fog.near = 30; fog.far = 66; this.hemi.intensity = 1.25; this.hemi.color.setHex(0xc8d4b8); this.sun.intensity = 1.6; this.sun.color.setHex(0xf0ecd0); } // (a green murk under a dull sky)
+    else if (under === 'crypt') { fog.color.setHex(0x1c2830); bg.setHex(0x1c2830); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.9; this.hemi.color.setHex(0x9cc4d4); this.sun.intensity = 2.0; this.sun.color.setHex(0xc8e4f0); }
     else if (under) { fog.color.setHex(0x2a2018); bg.setHex(0x2a2018); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.8; this.hemi.color.setHex(0xe0c49c); this.sun.intensity = 2.2; this.sun.color.setHex(0xffd8a8); }
     else { fog.color.setHex(0x27323a); bg.setHex(0x27323a); fog.near = 24; fog.far = 50; this.hemi.intensity = 1.0; this.hemi.color.setHex(0x9fb4d0); this.sun.intensity = 2.7; this.sun.color.setHex(0xffc48a); }
     this.lantern.visible = !!under;
@@ -704,6 +708,47 @@ export class View {
     m.rotation.x = -Math.PI / 2; return m;
   }
 
+  /** The swamp's own bits: murky water over its wet cells, a soft glow round each glowing toadstool, and its ways in
+   *  from the forest (a trail into the reeds between two lantern posts). */
+  private buildSwamp(c: Cave) {
+    // Water: one instanced square a cell wide per wet cell, dark and glossy, just over the mud.
+    const cells = [...c.water];
+    if (cells.length) {
+      const g = new THREE.PlaneGeometry(CELL + 0.6, CELL + 0.6); g.rotateX(-Math.PI / 2);
+      const water = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x1a3a44, emissive: 0x0c2026, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.94 }), cells.length);
+      const m = new THREE.Matrix4();
+      cells.forEach((k, i) => { const [cx, cz] = k.split(',').map(Number); m.makeTranslation((cx + 0.5) * CELL, 0.05, (cz + 0.5) * CELL); water.setMatrixAt(i, m); });
+      water.receiveShadow = true; water.computeBoundingSphere();
+      this.caveBits.add(water);
+    }
+    // The toadstools' glow.
+    for (const t of c.torches) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0x9affd0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      s.position.set(t.x, 0.9, t.z); s.scale.setScalar(1.4);
+      const p = this.pool(3.6, 0x6affb0, 0.32); p.position.set(t.x, 0.06, t.z);
+      this.caveBits.add(s, p); this.flames.push({ s, pool: p, k: Math.random() * 10 });
+    }
+    // The ways in: a muddy trail into the reeds, a lantern post either side.
+    for (const mo of [c.entrance, c.exit]) {
+      const dark = this.pool(2.2, 0x0a120c, 0.85); (dark.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; dark.position.set(mo.x, 0.04, mo.z - 0.4);
+      this.caveBits.add(dark);
+      for (const side of [-1, 1]) {
+        const g = new THREE.Group(); g.position.set(mo.x + side * 2.2, 0, mo.z + 0.2);
+        void propGroup('hw_post_lantern').then(model => { model.scale.setScalar(1.1); g.add(model); }).catch(() => {});
+        const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        f.position.set(0, 1.9, 0); f.scale.setScalar(0.8); g.add(f);
+        const p = this.pool(3, 0xffa050, 0.35); p.position.set(0, 0.05, 0); g.add(p);
+        this.caveBits.add(g);
+      }
+      for (let k = 0; k < 7; k++) {
+        const a = Math.PI * (0.15 + 0.7 * (k / 6)), r = 3.2 + (k % 2) * 0.8, g = new THREE.Group();
+        g.position.set(mo.x + Math.cos(a) * r * (k % 2 ? 1 : -1), 0, mo.z - Math.sin(a) * r * 0.6 - 0.8);
+        void propGroup(k % 3 ? 'sw_reed_4' : 'sw_bush_4').then(model => { model.scale.setScalar(k % 3 ? 1.8 : 1.4); model.rotation.y = k; g.add(model); }).catch(() => {});
+        this.caveBits.add(g);
+      }
+    }
+  }
+
   private buildDungeonBits(c: Cave) {
     const pool = (r: number, colour: number, opacity: number) => this.pool(r, colour, opacity);
     const flame = c.kind === 'crypt' ? 0x9fe0c8 : 0xffa040, glow = c.kind === 'crypt' ? 0x6ad0b0 : 0xff9a40; // the crypt's torches burn a ghostly green
@@ -713,6 +758,7 @@ export class View {
       const p = pool(4.2, glow, 0.4); p.position.set(x, 0.05, z);
       this.caveBits.add(f, p); this.flames.push({ s: f, pool: p, k: Math.random() * 10 });
     };
+    if (c.kind === 'swamp') { this.buildSwamp(c); return; }
     for (const t of c.torches) torch(t.x, t.z);
     // Daylight spilling in at the two ways out.
     for (const at of [{ x: c.start.x, z: c.start.z + 3 }, { x: c.end.x, z: c.end.z - 3 }]) { const d = pool(3.2, 0xbcd4ff, 0.5); d.position.set(at.x, 0.05, at.z); this.caveBits.add(d); }

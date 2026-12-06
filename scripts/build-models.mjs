@@ -25,6 +25,10 @@ const animal = n => `${process.env.ANIMALS ?? 'animals'}/glTF/${n}.gltf`;
 // Quaternius's Easy Animated Enemy Pack (CC0), on this repo's `models` branch as easy_enemy/ (FBX, plus glb converted
 // with FBX2glTF: npm i fbx2gltf, then FBX2glTF --binary --input X.fbx --output X): point EASY at easy_enemy/glb.
 const easy = n => `${process.env.EASY ?? 'easy_enemy/glb'}/${n}.glb`;
+// Quaternius's Nature Crops Pack (CC0), the models the swamp uses, on the `models` branch as nature_crops/ (converted
+// the same way): point CROPS at nature_crops/glb.
+const crop = n => `${process.env.CROPS ?? 'nature_crops/glb'}/${n}.glb`;
+const crops = (key, n, count) => Object.fromEntries(Array.from({ length: count }, (_, k) => [`${key}_${k + 1}`, crop(`${n}_${k + 1}`)]));
 // KayKit Resource Bits (the zip is on this repo's `models` branch): point RESOURCE at the unzipped folder.
 // KayKit Halloween Bits and Fantasy Weapons Bits (zips on the `models` branch): HALLOWEEN and WEAPONS point at them.
 const hw = n => `${process.env.HALLOWEEN ?? 'halloween'}/KayKit_HalloweenBits_1.0_FREE/Assets/gltf/${n}.gltf`;
@@ -66,7 +70,10 @@ const PROPS = {
   // Weapons the warrior can wield (shown in his hand by the weapon he has on).
   fw_sword_a: fw('sword_A'), fw_sword_b: fw('sword_B'), fw_sword_c: fw('sword_C'), fw_sword_d: fw('sword_D'), fw_sword_e: fw('sword_E'),
   fw_axe_a: fw('axe_A'), fw_axe_b: fw('axe_B'), fw_axe_c: fw('axe_C'), fw_hammer_a: fw('hammer_A'), fw_hammer_b: fw('hammer_B'), fw_hammer_c: fw('hammer_C'),
-  hw_dirt_grave: hw('floor_dirt_grave'), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
+  hw_dirt_grave: hw('floor_dirt_grave'),
+  // The swamp: reeds (rice), bamboo, berry bushes, mushrooms, palms, grass, flowers and a vine.
+  ...crops('sw_reed', 'Rice', 4), ...crops('sw_bamboo', 'Bamboo', 4), ...crops('sw_bush', 'BushBerries', 4), ...crops('sw_mush', 'Mushroom', 4),
+  ...crops('sw_palm', 'PalmTree', 4), ...crops('sw_grass', 'Grass', 4), ...crops('sw_flower', 'Flower', 4), sw_vine: crop('Pumpkin_Crop'), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
 };
 // The Forest Nature Pack: every model except the bare grass meshes and single-sided duplicates.
 import { readdirSync } from 'node:fs';
@@ -93,6 +100,10 @@ const MODELS = {
   wolf: { src: animal('Wolf'), clips: ['Idle', 'Walk', 'Gallop', 'Attack', 'Idle_HitReact_Left', 'Death'] },
   // The cave's vermin.
   rat: { src: easy('Rat'), clips: ['Rat_Idle', 'Rat_Run', 'Rat_Attack', 'Rat_Jump', 'Rat_Death'] },
+  // The swamp's creatures.
+  wasp: { src: easy('Wasp'), clips: ['Wasp_Flying', 'Wasp_Attack', 'Wasp_Death'] },
+  snake: { src: easy('Snake'), clips: ['Snake_Idle', 'Snake_Walk', 'Snake_Attack', 'Snake_Jump'] },
+  frog: { src: easy('Frog'), clips: ['Frog_Idle', 'Frog_Jump', 'Frog_Attack', 'Frog_Death'] },
   spider: { src: easy('Spider'), clips: ['Spider_Idle', 'Spider_Walk', 'Spider_Attack', 'Spider_Jump', 'Spider_Death'] },
   goblin: { src: raw('char__Goblin_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   mage: {

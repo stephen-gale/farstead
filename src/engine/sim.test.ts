@@ -597,10 +597,10 @@ describe('caves', () => {
     expect(r.s.enemies.filter(e => e.camp === camp.id).every(e => e.state !== 'lying' && e.state !== 'spawn')).toBe(true);
   });
 
-  it('every map has a cave (rats, spiders and a goblin mine) and a crypt: two mouths each in the forest, rooms joined by tunnels, four camps inside', () => {
+  it('every map has a cave (rats, spiders and a goblin mine), a crypt and a swamp: two mouths each in the forest, rooms joined by tunnels, four camps inside', () => {
     for (const seed of [7, 101, 202, 303]) {
       const z = zone(seed);
-      expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt']);
+      expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt', 'swamp']);
       for (const c of z.dungeons) {
         expect(inCave(c.entrance)).toBe(false); expect(inCave(c.exit)).toBe(false);
         expect(c.exit.z).toBeLessThan(c.entrance.z); // the exit is further north: a way through
@@ -615,8 +615,9 @@ describe('caves', () => {
         }
         expect(seen.has(key(c.end))).toBe(true);
         for (const k of inside) expect(seen.has(key(k))).toBe(true);
-        expect(c.torches.length).toBeGreaterThan(5);
-        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin', 'rat', 'spider'] : ['minion', 'archer', 'skelmage', 'brute'];
+        expect(c.torches.length).toBeGreaterThan(c.kind === 'swamp' ? 2 : 5);
+        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin', 'rat', 'spider'] : c.kind === 'swamp' ? ['wasp', 'snake', 'frog'] : ['minion', 'archer', 'skelmage', 'brute'];
+        if (c.kind === 'swamp') { expect(c.water.size).toBeGreaterThan(5); for (const k of c.water) expect(c.open.has(k)).toBe(true); } // (water only on open ground: you can wade it)
         expect(inside.flatMap(k => k.enemies).every(e => mobs.includes(e)), c.kind).toBe(true);
       }
       expect(z.camps.filter(k => !k.cave).flatMap(k => k.enemies).every(e => ['goblin', 'wolf', 'hobgoblin'].includes(e))).toBe(true);

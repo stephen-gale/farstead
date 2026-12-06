@@ -215,6 +215,9 @@ for (const [key, m] of Object.entries(MODELS)) {
   const doc = await io.read(m.src);
   const root = doc.getRoot();
   for (const n of root.listNodes()) if (m.drop?.includes(n.getName())) n.dispose();
+  // Quaternius's people ship with their skin left near black (to be set): a warm mid tone (the townsfolk get their
+  // own tones in the game).
+  for (const mat of root.listMaterials()) if (mat.getName() === 'Skin' && Math.max(...mat.getBaseColorFactor().slice(0, 3)) < 0.02) mat.setBaseColorFactor([0.7, 0.42, 0.25, 1]);
   const short = a => a.getName().replace(/^.*\|/, '');
   const anims = root.listAnimations();
   const kept = [];

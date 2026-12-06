@@ -309,6 +309,9 @@ export class View {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Everything round the start ready to show (the town's scenery and its folk), so nothing pops in. */
+  prepare(s: State) { return Promise.all([this.world.whenReady(s.player.pos.x, s.player.pos.z), this.folk.loaded]).then(() => {}); }
+
   /** A fresh room: drop the old enemies' models. */
   reset(s: State) {
     // Each run has its own map: rebuild the world when the seed changes.

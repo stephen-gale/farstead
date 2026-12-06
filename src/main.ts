@@ -10,7 +10,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
-import { WORLD_SEED, ZONE, cellProps, zone } from './engine/world';
+import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellTrash, worn } from './ui/profile';
@@ -162,15 +162,22 @@ async function start() {
   const startRun = () => {
     if (starting) return;
     starting = true; unlockAudio();
-    show(`<h1>${ZONE.name}</h1><div class="bar"><i class="busy"></i></div>`);
-    requestAnimationFrame(() => setTimeout(() => { starting = false; beginRun(); }, 0));
+    // (Then the map's laid out, and the card names the town you'll set out from while its scenery and folk load.)
+    show(`<h1 id="loadname">&nbsp;</h1><div class="bar"><i class="busy"></i></div>`);
+    requestAnimationFrame(() => setTimeout(() => {
+      seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1;
+      $('loadname').textContent = zone(seed).town.name;
+      requestAnimationFrame(() => setTimeout(() => { void beginRun().finally(() => { starting = false; }); }, 0));
+    }, 0));
   };
-  const beginRun = () => {
+  const beginRun = async () => {
     live = true;
     statsBtn.classList.add('hidden');
     // A new map every run: the world's seed is the run's seed.
     ended = false; runLost = 0;
-    seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1; state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); view.setWeapon(profile.worn.weapon); runTime = 0; cued = -1;
+    state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); view.setWeapon(profile.worn.weapon); runTime = 0; cued = -1;
+    paused = true;
+    await view.prepare(state); // (the town's scenery and folk, so nothing pops in)
     trackRunStart();
     overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false;
     // The town you're setting out from, then the first quest, and where (Run II and up).

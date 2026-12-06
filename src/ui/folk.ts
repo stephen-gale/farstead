@@ -7,6 +7,8 @@ import { loadFolk, loop, makeFigure, once, type Figure, type FolkKey } from './m
 
 /** How they move: walking pace, a pause at each end of a walk, how near you come before they look round and wave. */
 const FOLK = { walk: 1.2, pause: 2.5, look: 6, wave: 3.5, waveAgain: 12 };
+/** Skin tones (linear colour), pale to dark. */
+const SKIN: [number, number, number][] = [[0.88, 0.6, 0.42], [0.8, 0.5, 0.32], [0.7, 0.42, 0.25], [0.52, 0.28, 0.15], [0.34, 0.17, 0.08], [0.2, 0.09, 0.04]];
 
 interface One { fig: Figure; at: Vec; face: number; walk?: Vec[]; leg: number; dir: 1 | -1; wait: number; waved: number; yaw: number }
 
@@ -18,14 +20,21 @@ export class Folk {
   constructor(scene: THREE.Scene) { scene.add(this.group); }
 
   /** A new run's town: its folk come in once their models have loaded. */
+  private ready: Promise<void> = Promise.resolve();
+  /** Resolves once the current town's folk are standing in it. */
+  get loaded() { return this.ready; }
+
   reset(town: Town) {
     this.town = town;
     for (const o of this.list) this.group.remove(o.fig.root);
     this.list = [];
-    void loadFolk(import.meta.env.BASE_URL).then(() => {
+    this.ready = loadFolk(import.meta.env.BASE_URL).then(() => {
       if (this.town !== town) return; // (another run started meanwhile)
       for (const f of town.folk) {
-        const fig = makeFigure(f.kind as FolkKey, f.kind === 'v_guard' ? 1.9 : 1.6 + ((f.at.x * 7.3 + f.at.z * 3.1) % 1 + 1) % 1 * 0.2);
+        const h = ((f.at.x * 7.3 + f.at.z * 3.1) % 1 + 1) % 1, fig = makeFigure(f.kind as FolkKey, f.kind === 'v_guard' ? 1.9 : 1.6 + h * 0.2);
+        // (The models' skin is left near black, to be set: a range of skin tones.)
+        const tone = SKIN[Math.floor(h * 997) % SKIN.length];
+        for (const m of fig.materials) if (m.name === 'Skin') m.color.setRGB(tone[0], tone[1], tone[2]);
         fig.root.position.set(f.at.x, 0, f.at.z); fig.root.rotation.y = f.face;
         this.group.add(fig.root);
         loop(fig, f.walk ? 'Walk' : 'Idle', 0);

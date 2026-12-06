@@ -166,6 +166,17 @@ export class WorldView {
     }
   }
 
+  /** Build the chunks round a point and resolve once those within `near` m are ready (or after a few seconds anyway). */
+  whenReady(x: number, z: number, near = 34): Promise<void> {
+    this.last = ''; this.update(x, z);
+    const mine = [...this.chunks.entries()].filter(([k]) => { const [cx, cz] = k.split(':').map(Number); return Math.hypot((cx + 0.5) * CHUNK - x, (cz + 0.5) * CHUNK - z) < near; }).map(([, c]) => c);
+    return new Promise(res => {
+      const t0 = performance.now();
+      const check = () => (mine.every(c => c.ready) || performance.now() - t0 > 6000 ? res() : setTimeout(check, 40));
+      check();
+    });
+  }
+
   /** How many chunks are loaded and built (for checks). */
   get loaded() { return [...this.chunks.values()].filter(c => c.ready).length; }
 

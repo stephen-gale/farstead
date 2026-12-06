@@ -29,7 +29,7 @@ function clipTime(t: number, windup: number, rest: number, from: number, impact:
 interface EnemyView {
   fig: Figure; type: EnemyType; shadow: THREE.Mesh;
   zone: THREE.Group; zoneFill: THREE.Mesh;
-  stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh; lvl: THREE.Mesh; lvlKey: string;
+  stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh; lvl: THREE.Mesh; lvlKey: string; quest: THREE.Mesh; // quest: the sword by its level (one of the quest's mobs)
   flashT: number; last: string; lastPos: THREE.Vector2; deadT: number; spawnT: number; lain: boolean; // lain: was lying on the crypt floor (so it gets up rather than climbing out)
 }
 
@@ -198,6 +198,15 @@ export class View {
   }
 
   private lvlGeo = new THREE.PlaneGeometry(LEVEL_TAG, LEVEL_TAG);
+  /** The quest-yellow sword shown beside the level of a mob the quest you're on asks for (drawn once). */
+  private questMat = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d')!, path = new Path2D(GAME_ICONS.strike);
+    g.translate(6, 6); g.scale(52 / 512, 52 / 512);
+    g.lineWidth = 60; g.lineJoin = 'round'; g.strokeStyle = '#000'; g.stroke(path); g.fillStyle = '#ffd24a'; g.fill(path);
+    const tex = baked(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false });
+  })();
   private tags = new Map<string, THREE.Texture>();
   /** A mob's level as a little picture (made once per level and colour): the number in its colour with a dark edge, or
    *  a red skull for one 10+ levels above you. */
@@ -359,11 +368,13 @@ export class View {
     bg.renderOrder = 10; barFill.renderOrder = 11;
     const lvl = new THREE.Mesh(this.lvlGeo, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }));
     lvl.position.set(-0.4 - LEVEL_TAG / 2, 0, 0.002); lvl.renderOrder = 12;
-    bar.add(bg, barFill, lvl);
+    const quest = new THREE.Mesh(this.lvlGeo, this.questMat);
+    quest.scale.setScalar(0.8); quest.position.set(-0.4 - LEVEL_TAG * 1.25, 0, 0.002); quest.renderOrder = 12; quest.visible = false;
+    bar.add(bg, barFill, lvl, quest);
     bar.position.y = stars.position.y + 0.25;
     bar.visible = false;
     fig.root.add(bar);
-    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false, lvl, lvlKey: '' };
+    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false, lvl, lvlKey: '', quest };
     this.enemies.set(e.id, v);
     return v;
   }
@@ -405,7 +416,7 @@ export class View {
     this.playerFlash = Math.max(0, this.playerFlash - realDt);
     flash(this.player, this.playerFlash > 0 ? 0.9 : 0, 0xff2020);
 
-    const seen = new Set<number>();
+    const seen = new Set<number>(), wanted = cur.boss === null ? QUESTS.find(q => q.id === cur.quest.id)?.from ?? [] : []; // (with the Chieftain up, he alone)
     for (const e of cur.enemies) {
       seen.add(e.id);
       const v = this.enemies.get(e.id) ?? this.addEnemy(e);
@@ -420,6 +431,7 @@ export class View {
       flash(v.fig, v.flashT > 0 ? 0.55 : e.state === 'staggered' ? 0.25 + Math.sin(this.time * 18) * 0.15 : 0, e.state === 'staggered' && v.flashT <= 0 ? 0xffd040 : 0xffffff);
       v.bar.visible = e.state !== 'dead' && e.state !== 'lying';
       v.barFill.scale.x = Math.max(0.001, e.hp / e.maxHp);
+      v.quest.visible = wanted.includes(e.type) || e.id === cur.boss; // one the quest needs (or the Chieftain, while he's up)
       const c = con(e.level, cur.level), key = `${e.level}|${c}`;
       if (key !== v.lvlKey) { v.lvlKey = key; (v.lvl.material as THREE.MeshBasicMaterial).map = this.levelTag(e.level, c); (v.lvl.material as THREE.MeshBasicMaterial).needsUpdate = true; }
       v.bar.quaternion.copy(this.camera.quaternion);

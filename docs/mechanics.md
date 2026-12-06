@@ -331,7 +331,8 @@ and Sell trash never sells them.
 - **Mob levels**, as in WoW. A camp's mobs are its run level's first level near the start of the map up to 4 above
   for the toughest camps (heavies one more, within the band); the Chieftain's guards are the band's top and he's one
   above it. Each level gives ×1.5 health, ×1.35 damage and ×1.6 XP every six levels. The level shows to the left of the
-  health bar (always shown while it's up), coloured by the gap to yours, and the gap changes the fight both ways by
+  health bar (always shown while it's up; a quest-yellow sword beside it marks the mobs the quest you're on asks for, or
+  the Chieftain while he's up), coloured by the gap to yours, and the gap changes the fight both ways by
   **12% a level** (your damage × 1.12^(you − it), its damage to you × 1.12^(it − you)):
 
   | Colour | Its level | Your damage | Its damage | XP |

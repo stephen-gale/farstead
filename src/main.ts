@@ -10,7 +10,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
-import { WORLD_SEED, cellProps, zone } from './engine/world';
+import { WORLD_SEED, ZONE, cellProps, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellTrash, worn } from './ui/profile';
@@ -153,8 +153,16 @@ async function start() {
     document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden');
     paused = true; pauseMenu();
   };
+  /** Start Run: a loading card first (the new map takes a moment to lay out), painted before the work begins. */
+  let starting = false;
   const startRun = () => {
-    unlockAudio(); live = true;
+    if (starting) return;
+    starting = true; unlockAudio();
+    show(`<h1>${ZONE.name}</h1><div class="bar"><i class="busy"></i></div>`);
+    requestAnimationFrame(() => setTimeout(() => { starting = false; beginRun(); }, 0));
+  };
+  const beginRun = () => {
+    live = true;
     statsBtn.classList.add('hidden');
     // A new map every run: the world's seed is the run's seed.
     ended = false; runLost = 0;

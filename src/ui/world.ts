@@ -51,24 +51,29 @@ export async function propGroup(kind: string): Promise<THREE.Group> {
 }
 
 /** The ground: grass, worn to dirt along the paths and in clearings, stone in the ruins. */
+/** The forest floor: grass, worn to soil along the paths, round the camps and in the ruins. Worked out at about 0.8 m a
+ *  pixel (a million openness checks at full size took seconds on a phone; the paths are 5 m wide and the detail
+ *  texture adds the grain), stretched smoothly over the forest's ground: x ±ZONE.half, z ±(ZONE.half + 20). */
+export const GROUND = { w: ZONE.half * 2, h: ZONE.half * 2 + 40 };
 function groundTexture(seed: number): THREE.Texture {
-  const z = zone(seed), N = 1024, size = ZONE.half * 2 + 40, c = document.createElement('canvas');
-  c.width = c.height = N;
-  const g = c.getContext('2d')!, img = g.createImageData(N, N);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const x = -size / 2 + (i + 0.5) / N * size, zz = -size / 2 + (j + 0.5) / N * size;
+  const z = zone(seed), NX = 256, NZ = Math.round(256 * GROUND.h / GROUND.w), c = document.createElement('canvas');
+  c.width = NX; c.height = NZ;
+  const g = c.getContext('2d')!, img = g.createImageData(NX, NZ);
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+    const x = -GROUND.w / 2 + (i + 0.5) / NX * GROUND.w, zz = -GROUND.h / 2 + (j + 0.5) / NZ * GROUND.h;
     const open = openness(z, { x, z: zz });
     const ruin = Math.hypot(x - z.ruins.x, zz - z.ruins.z) < z.ruins.r;
     const n = (Math.sin(x * 0.37 + zz * 0.21) + Math.sin(x * 0.11 - zz * 0.29) * 1.4) * 0.5;
     const dirt = ruin ? 1 : Math.max(0, Math.min(1, 1 - open / 1.6 + n * 0.15));
     const grass = [74 + n * 10, 104 + n * 14, 52 + n * 6], soil = ruin ? [96, 92, 98] : [122 + n * 8, 98 + n * 6, 70 + n * 4];
-    const k = (j * N + i) * 4;
+    const k = (j * NX + i) * 4;
     for (let ch = 0; ch < 3; ch++) img.data[k + ch] = grass[ch] * (1 - dirt) + soil[ch] * dirt;
     img.data[k + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   const t = baked(c);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter;
   t.anisotropy = 4;
   return t;
 }
@@ -94,16 +99,15 @@ export class WorldView {
 
   constructor(scene: THREE.Scene, private seed: number) {
     scene.add(this.group);
-    const size = ZONE.half * 2 + 40;
     const mat = new THREE.MeshStandardMaterial({ map: groundTexture(seed), roughness: 1 });
     const detail = detailTexture();
     mat.onBeforeCompile = sh => {
       sh.uniforms.detail = { value: detail };
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D detail;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(detail, vMapUv * 90.0).rgb * 1.6;');
+        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(detail, vMapUv * vec2(75.0, 90.0)).rgb * 1.6;');
     };
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(ZONE.half * 2, size), mat); // (east and west of it are the areas, with floors of their own)
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND.w, GROUND.h), mat); // (east and west of it are the areas, with floors of their own)
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.group.add(ground);
@@ -113,14 +117,19 @@ export class WorldView {
       // Each area's floor covers its box (and on past it, away from the forest and the other area on that side).
       const b = dg.box, X0 = dg.side > 0 ? b.cx0 : b.cx0 - 4, X1 = dg.side > 0 ? b.cx1 + 4 : b.cx1;
       const Z0 = b.cz0 - (b.cz0 < -10 ? 8 : 0), Z1 = b.cz1 + (b.cz1 > 10 ? 8 : 0);
-      const W = X1 - X0 + 1, H = Z1 - Z0 + 1, PX = 24, c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX;
+      // The open ground drawn a few pixels to the cell, then scaled up smoothly for soft edges (a canvas blur filter
+      // per cell took seconds on a phone), with a scatter of specks for grain.
+      const W = X1 - X0 + 1, H = Z1 - Z0 + 1, PX = 16, LO = 4;
+      const small = document.createElement('canvas'); small.width = W * LO; small.height = H * LO;
+      const s = small.getContext('2d')!;
+      s.fillStyle = dg.kind === 'cave' ? '#1e1610' : dg.kind === 'swamp' ? '#141c10' : dg.kind === 'desert' ? '#7a5a38' : '#141c22'; s.fillRect(0, 0, small.width, small.height);
+      s.fillStyle = dg.kind === 'cave' ? '#6e5a46' : dg.kind === 'swamp' ? '#4c4630' : dg.kind === 'desert' ? '#c09a64' : '#56606a'; // (the swamp: brown mud)
+      for (const k of dg.open) { const [cx, cz] = k.split(',').map(Number); s.fillRect((cx - X0) * LO, (cz - Z0) * LO, LO, LO); }
+      const c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX;
       const g = c.getContext('2d')!;
-      g.fillStyle = dg.kind === 'cave' ? '#1e1610' : dg.kind === 'swamp' ? '#141c10' : dg.kind === 'desert' ? '#7a5a38' : '#141c22'; g.fillRect(0, 0, c.width, c.height);
-      g.filter = 'blur(6px)'; g.fillStyle = dg.kind === 'cave' ? '#6e5a46' : dg.kind === 'swamp' ? '#4c4630' : dg.kind === 'desert' ? '#c09a64' : '#56606a'; // (the swamp: brown mud)
-      for (const k of dg.open) { const [cx, cz] = k.split(',').map(Number); g.fillRect((cx - X0) * PX - 3, (cz - Z0) * PX - 3, PX + 6, PX + 6); }
-      g.filter = 'none';
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, c.width, c.height);
       let s2 = 5; const rr = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
-      for (let k = 0; k < 5000; k++) { g.fillStyle = rr() < 0.5 ? '#00000022' : '#ffffff10'; g.fillRect(rr() * c.width, rr() * c.height, 1 + rr() * 4, 1 + rr() * 4); }
+      for (let k = 0; k < 2200; k++) { g.fillStyle = rr() < 0.5 ? '#00000022' : '#ffffff10'; g.fillRect(rr() * c.width, rr() * c.height, 1 + rr() * 3, 1 + rr() * 3); }
       const tex = baked(c); tex.colorSpace = THREE.SRGBColorSpace;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
       floor.rotation.x = -Math.PI / 2;

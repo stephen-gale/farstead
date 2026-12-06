@@ -5,7 +5,7 @@ import { baked } from './bake';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { CELL, ZONE, cellProps, openness, zone, type Prop } from '../engine/world';
+import { CELL, WORLD, cellProps, openness, zone, type Prop } from '../engine/world';
 
 const CHUNK = 24; // metres; 6 × 6 scenery cells (bigger chunks, fewer draw calls)
 /** Props shorter than this (metres) don't cast shadows. */
@@ -38,7 +38,7 @@ function parts(kind: string, g: GLTF) {
 
 /** One prop as an ordinary group of meshes (for the odd piece placed by hand, such as a shrine's plinth). */
 /** Flat things lifted a hair off the ground, so they don't flicker against it as the camera moves. */
-const LIFT: Record<string, number> = { hw_dirt_grave: 0.04, floor_tile: 0.01 };
+const LIFT: Record<string, number> = { hw_dirt_grave: 0.04, floor_tile: 0.09 }; // (the crypt's tiles sit over its floor, which sits over the forest's ground)
 
 export async function propGroup(kind: string): Promise<THREE.Group> {
   const g = await loadProp(kind), out = new THREE.Group();
@@ -51,12 +51,12 @@ export async function propGroup(kind: string): Promise<THREE.Group> {
 }
 
 /** The ground: grass, worn to dirt along the paths and in clearings, stone in the ruins. */
-/** The forest floor: grass, worn to soil along the paths, round the camps and in the ruins. Worked out at about 0.8 m a
+/** The forest floor: grass, worn to soil along the paths, round the camps and in the ruins. Worked out at about 1 m a
  *  pixel (a million openness checks at full size took seconds on a phone; the paths are 5 m wide and the detail
- *  texture adds the grain), stretched smoothly over the forest's ground: x ±ZONE.half, z ±(ZONE.half + 20). */
-export const GROUND = { w: ZONE.half * 2, h: ZONE.half * 2 + 40 };
+ *  texture adds the grain), stretched smoothly over the whole world (the areas have floors of their own over it). */
+export const GROUND = { w: WORLD.hw * 2, h: WORLD.hh * 2 };
 function groundTexture(seed: number): THREE.Texture {
-  const z = zone(seed), NX = 256, NZ = Math.round(256 * GROUND.h / GROUND.w), c = document.createElement('canvas');
+  const z = zone(seed), NX = 280, NZ = Math.round(280 * GROUND.h / GROUND.w), c = document.createElement('canvas');
   c.width = NX; c.height = NZ;
   const g = c.getContext('2d')!, img = g.createImageData(NX, NZ);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -115,8 +115,8 @@ export class WorldView {
     // elsewhere, with soft edges.
     for (const dg of zone(seed).dungeons) {
       // Each area's floor covers its box (and on past it, away from the forest and the other area on that side).
-      const b = dg.box, X0 = dg.side > 0 ? b.cx0 : b.cx0 - 4, X1 = dg.side > 0 ? b.cx1 + 4 : b.cx1;
-      const Z0 = b.cz0 - (b.cz0 < -10 ? 8 : 0), Z1 = b.cz1 + (b.cz1 > 10 ? 8 : 0);
+      const b = dg.box, X0 = b.cx0, X1 = b.cx1;
+      const Z0 = b.cz0, Z1 = b.cz1;
       // The open ground drawn a few pixels to the cell, then scaled up smoothly for soft edges (a canvas blur filter
       // per cell took seconds on a phone), with a scatter of specks for grain.
       const W = X1 - X0 + 1, H = Z1 - Z0 + 1, PX = 16, LO = 4;
@@ -133,7 +133,7 @@ export class WorldView {
       const tex = baked(c); tex.colorSpace = THREE.SRGBColorSpace;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
       floor.rotation.x = -Math.PI / 2;
-      floor.position.set((X0 + W / 2) * CELL, dg.kind === 'crypt' ? -0.06 : 0, (Z0 + H / 2) * CELL); // (under the crypt's tiles, so they don't flicker against it)
+      floor.position.set((X0 + W / 2) * CELL, 0.02, (Z0 + H / 2) * CELL); // (over the forest's ground; the crypt's tiles are lifted over it) // (under the crypt's tiles, so they don't flicker against it)
       floor.receiveShadow = true;
       this.group.add(floor);
     }

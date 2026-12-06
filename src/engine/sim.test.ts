@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, objective, step, threat } from './sim';
 import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
-import { dungeonAt, inCave, zone } from './world';
+import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
 import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, OVERPOWER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
@@ -202,16 +202,25 @@ describe('the world', () => {
     expect(c.status).toBe('cleared');
     c.timer = 0.01;
     expect(run(cleared.s, 3).s.camps[2].status).toBe('cleared'); // still in sight
-    const away = cleared.s; away.player.pos = { x: O.x, z: O.z + 50 };
+    const away = cleared.s; away.player.pos = { x: O.x, z: O.z - 50 };
     expect(run(away, 3).s.camps[2].status).toBe('dormant');
   });
 
   it('you can\'t leave the zone', () => {
-    const s = sleep(newGame(1)), mouths = zone(s.worldSeed).dungeons.flatMap(d => [d.entrance, d.exit]).filter(m => m.x > 0);
-    let z0 = 0; while (mouths.some(m => Math.abs(m.z - z0) < 12)) z0 += 5; // (away from the mouths, where you walk on into the areas)
-    s.player.pos = { x: 92, z: z0 };
-    const after = run(s, secs(3), { move: { x: 1, z: 0 } }).s;
-    expect(after.player.pos.x).toBeLessThanOrEqual(96);
+    for (const seed of [7, 101, 202]) {
+      const z = zone(seed);
+      // Forest chunks on the east edge of the world: walking east stops 4 m short of it.
+      for (let j = 0; j < CHUNKS.h; j++) if (z.chunks[CHUNKS.w - 1][j] === 'forest') {
+        const v = { x: WORLD.hw - 1, z: -WORLD.hh + (j + 0.5) * CHUNKS.size }; collide(seed, v, 0.45);
+        expect(v.x).toBeLessThanOrEqual(WORLD.hw - 4);
+      }
+      // And walking into an area's wall anywhere but a mouth puts you back outside.
+      for (const d of z.dungeons) {
+        const v = { x: d.box.cx0 * 4 + 0.3, z: (d.box.cz0 + 10) * 4 + 2 }, i = (d.box.cx0 * 4 + WORLD.hw) / CHUNKS.size - 1, j = (d.box.cz0 * 4 + WORLD.hh) / CHUNKS.size + 1;
+        if (i < 0 || z.chunks[i][j] !== 'forest' || d.mouths.some(m => Math.hypot(m.at.x - v.x, m.at.z - v.z) < 8)) continue; // (forest to its west)
+        collide(seed, v, 0.45); expect(dungeonAt(z, v)).toBeUndefined();
+      }
+    }
   });
 
   it('health comes back after a few seconds out of the fight', () => {
@@ -317,7 +326,9 @@ describe('a run', () => {
     expect(a2.camps).toEqual(a.camps);
     for (const z of [a, b]) {
       expect(z.camps.length).toBeGreaterThanOrEqual(10);
-      for (const c of z.camps) if (!c.cave) expect(Math.max(Math.abs(c.x), Math.abs(c.z))).toBeLessThan(92);
+      for (const c of z.camps) if (!c.cave) { expect(Math.abs(c.x)).toBeLessThan(WORLD.hw - 7); expect(Math.abs(c.z)).toBeLessThan(WORLD.hh - 7); expect(dungeonAt(z, c)).toBeUndefined(); }
+      // The areas are somewhere new each run.
+      expect(a.dungeons.map(d => d.box)).not.toEqual(b.dungeons.map(d => d.box));
       expect(z.start.z).toBeGreaterThan(70);
     }
   });
@@ -607,7 +618,7 @@ describe('caves', () => {
       expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt', 'swamp', 'desert']);
       for (const c of z.dungeons) {
         expect(inCave(c.entrance)).toBe(false); expect(inCave(c.exit)).toBe(false);
-        expect(c.exit.z).toBeLessThan(c.entrance.z); // the exit is further north: a way through
+        expect(Math.hypot(c.exit.x - c.entrance.x, c.exit.z - c.entrance.z)).toBeGreaterThan(20); // two ways in, apart
         const inside = z.camps.filter(k => k.cave && dungeonAt(z, k) === c);
         expect(inside).toHaveLength(4);
         // Everything inside is reachable from where you arrive.
@@ -633,12 +644,12 @@ describe('caves', () => {
 
   it('you walk from the forest into an area along its passage, and back out (its name comes up each way)', () => {
     const s = newGame(1); s.shrines.forEach(sh => { sh.used = true; });
-    const c = zone(7).cave;
-    s.player.pos = { x: c.entrance.x - 8, z: c.entrance.z };
-    let r = run(s, secs(4), { move: { x: 1, z: 0 } });
+    const c = zone(7).cave, { at, dir } = c.mouths[0];
+    s.player.pos = { x: at.x - dir.x * 8, z: at.z - dir.z * 8 };
+    let r = run(s, secs(4), { move: { x: dir.x, z: dir.z } });
     expect(r.events.some(e => e.type === 'cave' && e.enter && e.name === c.name)).toBe(true);
     expect(inCave(r.s.player.pos)).toBe(true);
-    r = run(r.s, secs(4), { move: { x: -1, z: 0 } });
+    r = run(r.s, secs(5), { move: { x: -dir.x, z: -dir.z } });
     expect(r.events.some(e => e.type === 'cave' && !e.enter)).toBe(true);
     expect(inCave(r.s.player.pos)).toBe(false);
   });
@@ -815,14 +826,14 @@ describe('saving a run', () => {
 });
 
 describe('the ways into the areas', () => {
-  it('walking at the forest edge anywhere across a mouth\'s gap takes you in (both mouths of every area, on several maps)', () => {
+  it('walking up the trail into a mouth takes you in (both mouths of every area, on several maps)', () => {
     for (const ws of [7, 101, 202]) {
       const z = zone(ws);
-      for (const d of z.dungeons) for (const m of [d.entrance, d.exit]) for (const off of [-4, 0, 4]) {
+      for (const d of z.dungeons) for (const { at, dir } of d.mouths) for (const off of [-1.2, 0, 1.2]) {
         const s = newGame(1, ws); s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; });
-        s.player.pos = { x: m.x - d.side * 9, z: m.z + off };
-        const r = run(s, 300, { move: { x: d.side, z: 0 } });
-        expect(inCave(r.s.player.pos), `${ws} ${d.kind} ${m.z} ${off}`).toBe(true);
+        s.player.pos = { x: at.x - dir.x * 9 + dir.z * off, z: at.z - dir.z * 9 + dir.x * off };
+        const r = run(s, 300, { move: { x: dir.x, z: dir.z } });
+        expect(dungeonAt(z, r.s.player.pos), `${ws} ${d.kind} ${at.x},${at.z} ${off}`).toBe(d);
       }
     }
   });

@@ -89,14 +89,15 @@ with sync_playwright() as p:
     pg.evaluate(f"__tp({pos['x']}, {pos['z'] + 5})"); pg.wait_for_timeout(1200); pg.screenshot(path='shots/shrine.png')
     pg.evaluate(f"__tp({pos['x']}, {pos['z'] + 1})"); pg.wait_for_timeout(700); pg.screenshot(path='shots/shrine-used.png')
     # The cave: its mouth at the forest's edge, then walking in (the first room, a camp room, a tunnel).
-    cv = pg.evaluate("(() => { const c = window.__zone().cave; return { e: c.entrance, s: c.start, rooms: c.rooms, open: [...c.open].slice(0, 3) }; })()")
-    pg.evaluate(f"__tp({cv['e']['x'] - 7}, {cv['e']['z']})"); pg.wait_for_timeout(1500); pg.screenshot(path='shots/cave-mouth.png')
-    pg.evaluate(f"__tp({cv['e']['x'] - 2}, {cv['e']['z']})"); pg.keyboard.down('KeyD'); pg.wait_for_timeout(1500); pg.keyboard.up('KeyD'); pg.wait_for_timeout(1200); pg.screenshot(path='shots/cave-in.png')
+    cv = pg.evaluate("(() => { const c = window.__zone().cave; return { e: c.entrance, d: c.mouths[0].dir, s: c.start, rooms: c.rooms, open: [...c.open].slice(0, 3) }; })()")
+    pg.evaluate(f"__tp({cv['e']['x'] - cv['d']['x'] * 7}, {cv['e']['z'] - cv['d']['z'] * 7})"); pg.wait_for_timeout(1500); pg.screenshot(path='shots/cave-mouth.png')
+    key = {(1, 0): 'KeyD', (-1, 0): 'KeyA', (0, 1): 'KeyS', (0, -1): 'KeyW'}[(round(cv['d']['x']), round(cv['d']['z']))]
+    pg.evaluate(f"__tp({cv['e']['x'] - cv['d']['x'] * 2}, {cv['e']['z'] - cv['d']['z'] * 2})"); pg.keyboard.down(key); pg.wait_for_timeout(1500); pg.keyboard.up(key); pg.wait_for_timeout(1200); pg.screenshot(path='shots/cave-in.png')
     r1 = cv['rooms'][1]
     pg.evaluate(f"__tp({(r1['x'] + r1['w'] / 2) * 4}, {(r1['z'] + r1['h']) * 4 + 3})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/cave-room.png')
     # The graveyard and its mausoleum, then inside the crypt.
-    cr = pg.evaluate("(() => { const c = window.__zone().dungeons[1]; return { e: c.entrance, rooms: c.rooms, start: c.start }; })()")
-    pg.evaluate(f"__tp({cr['e']['x'] - 9}, {cr['e']['z'] + 2})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/graveyard.png')
+    cr = pg.evaluate("(() => { const c = window.__zone().dungeons[1]; return { e: c.entrance, d: c.mouths[0].dir, rooms: c.rooms, start: c.start }; })()")
+    pg.evaluate(f"__tp({cr['e']['x'] - cr['d']['x'] * 9}, {cr['e']['z'] - cr['d']['z'] * 9 + 2})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/graveyard.png')
     q = cr['rooms'][1]
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h']) * 4 + 3})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/crypt.png')
     # A crypt camp: the skeletons lying among the bones, then getting up as you walk in.
@@ -109,13 +110,13 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     pg.keyboard.press('KeyU'); pg.wait_for_timeout(450); pg.screenshot(path='shots/whirlwind.png')
     # The swamp: its way in, and a room inside.
-    sw = pg.evaluate("(() => { const c = window.__zone().dungeons[2]; return { e: c.entrance, rooms: c.rooms }; })()")
-    pg.evaluate(f"__tp({sw['e']['x'] + 7}, {sw['e']['z']})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/swamp-way.png')
+    sw = pg.evaluate("(() => { const c = window.__zone().dungeons[2]; return { e: c.entrance, d: c.mouths[0].dir, rooms: c.rooms }; })()")
+    pg.evaluate(f"__tp({sw['e']['x'] - sw['d']['x'] * 7}, {sw['e']['z'] - sw['d']['z'] * 7})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/swamp-way.png')
     q = sw['rooms'][1]
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h'] / 2) * 4})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/swamp.png')
     # The desert: its way in, and a room inside.
-    ds = pg.evaluate("(() => { const c = window.__zone().dungeons[3]; return { e: c.entrance, rooms: c.rooms }; })()")
-    pg.evaluate(f"__tp({ds['e']['x'] + 7}, {ds['e']['z']})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/desert-way.png')
+    ds = pg.evaluate("(() => { const c = window.__zone().dungeons[3]; return { e: c.entrance, d: c.mouths[0].dir, rooms: c.rooms }; })()")
+    pg.evaluate(f"__tp({ds['e']['x'] - ds['d']['x'] * 7}, {ds['e']['z'] - ds['d']['z'] * 7})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/desert-way.png')
     q = ds['rooms'][1]
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h'] / 2) * 4})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/desert.png')
     pg.evaluate("__tp(0, 60)"); pg.wait_for_timeout(600)

@@ -7,7 +7,7 @@ import {
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
-import { WORLD_SEED, ZONE, collide, dungeonAt, inCave, standable, zone } from './world';
+import { WORLD_SEED, ZONE, collide, depthIn, dungeonAt, inCave, standable, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, z: a.z - b.z });
@@ -88,8 +88,8 @@ function updateCave(s: State, ev: GameEvent[]) {
   const z = zone(s.worldSeed), here = dungeonAt(z, s.player.pos)?.kind ?? null;
   if (here === s.place) return;
   // Named once you're a few steps in (or out), so wavering at the edge doesn't flash it back and forth.
-  const d = Math.abs(s.player.pos.x) - (ZONE.half);
-  if (here ? d < 3 : d > -3) return;
+  const p = s.player.pos, inside = dungeonAt(z, p);
+  if (inside ? depthIn(inside, p) < 3 : z.dungeons.some(d => d.mouths.some(m => Math.hypot(p.x - m.at.x, p.z - m.at.z) < 3))) return;
   s.place = here;
   ev.push({ type: 'cave', enter: !!here, at: { ...s.player.pos }, name: here ? z.dungeons.find(g => g.kind === here)!.name : ZONE.name });
 }

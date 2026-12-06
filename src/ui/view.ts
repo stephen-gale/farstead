@@ -6,7 +6,7 @@ import type { Item } from '../engine/loot';
 import * as THREE from 'three';
 import { swingFor, type ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, OVERPOWER, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
-import { CELL, depthIn, dungeonAt, inCave, zone, type Cave, type DungeonKind } from '../engine/world';
+import { CELL, depthIn, dungeonAt, zone, type Cave, type DungeonKind } from '../engine/world';
 import { QUESTS, con, type Con } from '../engine/talents';
 import { GAME_ICONS } from './gameIcons';
 import type { Rarity } from '../engine/loot';
@@ -387,7 +387,7 @@ export class View {
     const jump = Math.hypot(p1.pos.x - p0.pos.x, p1.pos.z - p0.pos.z) > 8;
     const px = jump ? p1.pos.x : lerp(p0.pos.x, p1.pos.x, alpha), pz = jump ? p1.pos.z : lerp(p0.pos.z, p1.pos.z, alpha);
     if (jump || Math.hypot(this.camPos.x - px, this.camPos.z - pz) > 30) this.camPos.set(px, 0, pz);
-    { const pos = { x: px, z: pz }; this.caveMode(inCave(pos) ? dungeonAt(zone(cur.worldSeed), pos)?.kind ?? null : null, depthIn(pos)); }
+    { const pos = { x: px, z: pz }, dg = dungeonAt(zone(cur.worldSeed), pos); this.caveMode(dg?.kind ?? null, dg ? depthIn(dg, pos) : 0); }
     this.drawCave(px, pz, realDt);
     this.player.root.position.set(px, 0, pz);
     this.player.root.rotation.y = lerpAngle(p0.facing, p1.facing, alpha);
@@ -743,6 +743,12 @@ export class View {
     m.rotation.x = -Math.PI / 2; return m;
   }
 
+  /** A mouth's frame: its turn, and a point in it (x across the way in, z out from the area: −z goes in). */
+  private frame(m: { at: Vec; dir: Vec }) {
+    const turn = Math.atan2(-m.dir.x, -m.dir.z), c = Math.cos(turn), s = Math.sin(turn);
+    return { turn, at: (lx: number, lz: number) => ({ x: m.at.x + lx * c + lz * s, z: m.at.z - lx * s + lz * c }) };
+  }
+
   /** The swamp's own bits: murky water over its wet cells, a soft glow round each glowing toadstool, and its ways in
    *  from the forest (a trail into the reeds between two lantern posts). */
   private buildSwamp(c: Cave) {
@@ -764,9 +770,10 @@ export class View {
       this.caveBits.add(s, p); this.flames.push({ s, pool: p, k: Math.random() * 10 });
     }
     // The ways in: the trail runs into the reeds between two lantern posts.
-    for (const mo of [c.entrance, c.exit]) {
+    for (const mo of c.mouths) {
+      const { at } = this.frame(mo);
       for (const side of [-1, 1]) {
-        const g = new THREE.Group(); g.position.set(mo.x - c.side * 1.2, 0, mo.z + side * 2.6);
+        const g = new THREE.Group(), q = at(side * 2.6, 1.2); g.position.set(q.x, 0, q.z);
         void propGroup('hw_post_lantern').then(model => { model.scale.setScalar(1.1); g.add(model); }).catch(() => {});
         const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xffc070, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
         f.position.set(0, 1.9, 0); f.scale.setScalar(0.8); g.add(f);
@@ -775,7 +782,7 @@ export class View {
       }
       for (let k = 0; k < 6; k++) {
         const g = new THREE.Group(), across = (k % 2 ? 1 : -1) * (3.6 + (k >> 1) * 0.9), along = -2.5 + (k >> 1) * 1.6;
-        g.position.set(mo.x + c.side * along, 0, mo.z + across);
+        const q = at(across, -along); g.position.set(q.x, 0, q.z);
         void propGroup(k % 3 ? 'sw_reed_4' : 'sw_bush_4').then(model => { model.scale.setScalar(k % 3 ? 1.8 : 1.4); model.rotation.y = k; g.add(model); }).catch(() => {});
         this.caveBits.add(g);
       }
@@ -786,16 +793,17 @@ export class View {
    *  running into the trees between boulders and cacti, a brazier either side). */
   private buildDesert(c: Cave, torch: (x: number, z: number) => void) {
     for (const t of c.torches) torch(t.x, t.z);
-    for (const mo of [c.entrance, c.exit]) {
+    for (const mo of c.mouths) {
+      const { at } = this.frame(mo);
       // Sand running out over the forest floor, boulders and cacti either side of the way in.
-      const sand = this.pool(4, 0xc09a64, 0.85); (sand.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; sand.position.set(mo.x - c.side * 2, 0.02, mo.z);
+      const sp = at(0, 2), sand = this.pool(4, 0xc09a64, 0.85); (sand.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; sand.position.set(sp.x, 0.03, sp.z);
       this.caveBits.add(sand);
       for (const [along, across, kind, s] of [[-1, -3.4, 'rock_b', 0.9], [-0.6, 3.5, 'rock_d', 0.8], [-3, -4.2, 'ds_cactus_3', 2.4], [-2.6, 4.4, 'ds_cactus_4', 2.0], [-4.6, -3.2, 'ds_grass_4', 2.2], [-4.4, 3.4, 'ds_cactus_2', 2.4]] as const) {
-        const g = new THREE.Group(); g.position.set(mo.x + c.side * along, 0, mo.z + across);
+        const g = new THREE.Group(), q = at(across, -along); g.position.set(q.x, 0, q.z);
         void propGroup(kind).then(model => { model.scale.setScalar(s); model.rotation.y = along; g.add(model); }).catch(() => {});
         this.caveBits.add(g);
       }
-      torch(mo.x - c.side * 1.4, mo.z - 2.4); torch(mo.x - c.side * 1.4, mo.z + 2.4);
+      for (const lx of [-2.4, 2.4]) { const q = at(lx, 1.4); torch(q.x, q.z); }
     }
   }
 
@@ -816,16 +824,17 @@ export class View {
     // The mouths at the forest's edge, each facing the trail: the crypt's are arched gates in a stretch of wall (a
     // mausoleum in the graveyard outside), the cave's openings between heaps of rock. (In a mouth's own frame, x runs
     // across the way in and -z goes in.)
-    const turn = -c.side * Math.PI / 2, at = (m: Vec, lx: number, lz: number) => ({ x: m.x - c.side * lz, z: m.z + c.side * lx });
+
     if (c.kind === 'crypt') {
-      for (const m of [c.entrance, c.exit]) {
+      for (const mo of c.mouths) {
+        const { turn, at } = this.frame(mo), m = mo.at;
         for (const [kind, lx] of [['wall_arched', 0], ['wall', -4], ['wall', 4], ['pillar', -2], ['pillar', 2]] as const) {
-          const g = new THREE.Group(), q = at(m, lx, 0); g.position.set(q.x, 0, q.z); g.rotation.y = turn;
+          const g = new THREE.Group(), q = at(lx, 0); g.position.set(q.x, 0, q.z); g.rotation.y = turn;
           void propGroup(kind).then(model => g.add(model)).catch(() => {});
           this.caveBits.add(g);
         }
         if (m === c.entrance) {
-          const g = new THREE.Group(), q = at(m, -7.5, 6.5); g.position.set(q.x, 0, q.z); g.rotation.y = turn + Math.PI / 2;
+          const g = new THREE.Group(), q = at(-7.5, 6.5); g.position.set(q.x, 0, q.z); g.rotation.y = turn + Math.PI / 2;
           void propGroup('hw_crypt').then(model => {
             const box = new THREE.Box3().setFromObject(model), sz = box.getSize(new THREE.Vector3()), k = 4.4 / Math.max(sz.x, sz.z);
             model.scale.setScalar(k); model.position.set(-(box.min.x + sz.x / 2) * k, -box.min.y * k, -(box.min.z + sz.z / 2) * k);
@@ -833,11 +842,12 @@ export class View {
           }).catch(() => {});
           this.caveBits.add(g);
         }
-        for (const lx of [-2.6, 2.6]) { const q = at(m, lx, 0.8); torch(q.x, q.z); }
+        for (const lx of [-2.6, 2.6]) { const q = at(lx, 0.8); torch(q.x, q.z); }
       }
       return;
     }
-    for (const m of [c.entrance, c.exit]) {
+    for (const mo of c.mouths) {
+      const { turn, at } = this.frame(mo), m = mo.at;
       // Rocks heaped either side of the way in, rising behind; the passage beyond fading into the dark.
       const g = new THREE.Group(); g.position.set(m.x, 0, m.z); g.rotation.y = turn;
       const dark = pool(3.4, 0x000000, 0.6); (dark.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; dark.position.set(0, 0.03, -4); g.add(dark);
@@ -846,13 +856,13 @@ export class View {
         // Each rock sized exactly (width, height, depth), all clear of the 4 m passage.
         for (const [x, z, w, h, d] of [[-3, -0.6, 1.8, 2.2, 1.6], [3, -0.6, 1.8, 2.0, 1.6], [-3.2, -2.4, 2, 2.8, 1.6], [3.2, -2.5, 2, 2.7, 1.6],
           [-4.5, -1.2, 1.5, 1.4, 1.4], [4.5, -1.0, 1.5, 1.3, 1.4], [-3.1, -4.3, 2, 2.4, 1.6], [3.1, -4.3, 2, 2.4, 1.6]] as const) {
-          const hh = c.side * x > 0 ? Math.min(h, 1.1) : h; // (low on the side towards the camera, so the way in shows)
+          const hh = at(x, z).z - m.z > 0.5 ? Math.min(h, 1.1) : h; // (low on the side towards the camera, so the way in shows)
           const r = rock.clone(true); r.scale.set(w / sz.x, hh / sz.y, d / sz.z); r.position.set(x - (box.min.x + sz.x / 2) * w / sz.x, -box.min.y * hh / sz.y, z - (box.min.z + sz.z / 2) * d / sz.z);
           g.add(r);
         }
       }).catch(() => {});
       this.caveBits.add(g);
-      for (const lx of [-2.2, 2.2]) { const q = at(m, lx, 0.8); torch(q.x, q.z); }
+      for (const lx of [-2.2, 2.2]) { const q = at(lx, 0.8); torch(q.x, q.z); }
     }
   }
 

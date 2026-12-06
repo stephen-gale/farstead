@@ -94,27 +94,36 @@ down.
   enemy type over all runs (it also tracks greens found and shrines used).
 
 ## The world: Gloomwood
-- One zone, 200 × 200 m, **laid out afresh every run** from the run's seed. You can't go further south than the start.
-- A path winds north from the start in eight legs (wandering east and west) with a camp beside each bend, ending at
-  ruins with a camp inside; up to four side trails branch off east or west, each to a camp (11–12 camps).
-- What a camp holds depends on how far north it is: goblins near the start, then skeletons and archers, then brutes
-  and skeleton mages near the ruins.
-- The forest thins near open ground and thickens further in; trees and rocks block movement, bushes and grass don't.
+- **Laid out afresh every run** from the run's seed, as Torchlight II lays out its overworlds: a grid of **7 × 6
+  chunks**, each 40 m square (280 × 240 m in all). You start in a chunk on the south edge and can't go further south
+  than near the start.
+- The four areas (cave, crypt, swamp, desert) each take a **2 × 2 block of chunks**, somewhere new every run (never on
+  the start or the chunk north of it), placed so the forest left over stays in one piece and each area meets it on at
+  least two edges. The rest (about 26 chunks) is forest.
+- The forest's chunks are joined like a maze: a random spanning tree from the start gives the **open** edges (a path
+  crosses each), and a fifth of the others open too; the rest are **ridges** of rock and trees along the border, half
+  of them with a gap in the middle. Each forest chunk has a node near its middle (nudged up to 7 m); paths join the
+  nodes across the open edges, crossing each border at a random point.
+- **Camps:** the ruins sit in the forest chunk furthest from the start, with a camp inside; most other forest chunks
+  (all the dead ends) have a camp beside their node, within 12 m of the chunk's middle. What a camp holds depends on
+  how far the chunk is from the start along the paths: goblins and wolves near the start, then more wolves and
+  hobgoblins. Shrines go in four forest chunks, by the node, across from its camp.
+- Mountains ring the world's edge (not the south, behind the camera) and the areas' outer walls, leaving gaps where
+  the trails come through. The forest thins near open ground and thickens further in; trees and rocks block movement,
+  bushes and grass don't.
 - **Camps:** a camp wakes when you come within **26 m** (its enemies rise from the ground and wait). They notice you
   within **8.5 m**, and once one notices you (or is hit) the whole camp comes. Chase them more than **22 m** from their
   camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
   camp comes back **45 s** later, once you're 30 m away (out of sight).
 
-## Round the forest: the cave (The Hollows), the crypt (The Ashen Crypt), the swamp (Blackwater Mire) and the desert (The Searing Sands)
-- Every map has all four, **joined to the forest**: they lie just past its east and west edges (x = ±100 m), two to a
-  side: the **cave** south-east, the **crypt** north-east, the **swamp** south-west and the **desert** north-west. Each
-  has two ways in, at its south and north ends, so it's a way through: a **trail** leaves the path at its nearest point
-  and wanders out through the trees to a **mouth** at the forest's edge, where the edge mountains part, and a passage
-  (one 4 m cell wide) carries on into the first or last room. **Nothing moves you**: you walk in and out. The forest's
-  edge holds you in (4 m short of it) except at the mouths: a funnel as wide as the gap in the mountains (10 m either
-  side of the way in, narrowing to the passage at the edge) slides you into the passage wherever you walk at the edge.
+## The areas: the cave (The Hollows), the crypt (The Ashen Crypt), the swamp (Blackwater Mire) and the desert (The Searing Sands)
+- Every map has all four, each walled in within its block of chunks and **joined to the forest** by two **mouths** on
+  its edges facing the forest (the furthest-apart pair; the **entrance** is the one nearer the start), so it's a way
+  through. A **trail** runs to each mouth from the node of the forest chunk it faces, and a passage (one 4 m cell wide)
+  carries on inside to the room of that chunk. **Nothing moves you**: you walk in and out. Walking into an area's wall
+  anywhere else puts you back outside; at a mouth, open ground up to 1.6 m away wins, so it's forgiving.
 - As you walk in, the light and haze change over the first **10 m** from the forest's dusk to the area's own, and its
-  name comes up once you're 3 m in (the forest's name 3 m back out). Whatever was chasing you goes home when you cross
+  name comes up once you're 3 m in (the forest's name once you're 3 m back out from a mouth). Whatever was chasing you goes home when you cross
   (the Chieftain too), and the camps inside don't follow you out.
 - The mouths: the **cave**'s is an opening between heaps of rock, torches either side, the passage beyond fading into
   the dark. The **crypt**'s is an arched gate in a stretch of stone wall with pillars and green-burning torches, its
@@ -128,9 +137,10 @@ down.
   north), with shallow pools of murky water you can wade through (never by the passages or round a camp), reeds round
   the water, grass, flowers, vines and mushrooms on the mud, now and then a cauldron or pots, and glowing toadstools; a dim green haze under a dull sky.
   Frogs, wasps and snakes.
-- Inside each, laid out afresh each run: **five rooms** going north (3 × 3 cells at the ends, up to 6 wide in the
-  middle), joined by winding tunnels (one 4 m cell wide), plus a **side room** off one of the middle three. The first and last rooms are empty; the middle three and the side room
-  each hold a **camp**. Camps are a tier harder past the second room.
+- Inside each, laid out afresh each run: a **room in each of its four chunks** (4–6 cells wide, 4–5 deep), joined by
+  winding tunnels round the block (one link left out half the time), each holding a **camp**; the passages from the
+  mouths lead to their chunks' rooms. Camps are a tier harder than the forest at the entrance, one more if they're over
+  30 m from both mouths.
 - Walls are solid (they come from each place's grid) and kept low on the side facing the camera. Both are **well lit,
   like WoW's caves and dungeons** (bright coloured light, a tinted haze, not darkness): the cave warm amber, the crypt
   cool blue-green, with **torches** along the walls (warm flames in the cave, ghostly green in the crypt) and daylight at

@@ -6,7 +6,7 @@ import type { State } from '../engine/types';
 import { markSaved } from './cloud';
 
 const KEY = 'warrior-run';
-export const RUN_VERSION = 2; // 2: the north areas moved (an older run's map would no longer match)
+export const RUN_VERSION = 3; // 3: the world became a chunk grid (an older run's map would no longer match)
 
 export interface RunSave { v: number; state: State; runTime: number; runLost: number }
 

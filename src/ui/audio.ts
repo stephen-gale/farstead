@@ -126,6 +126,10 @@ export const sfx = {
   hurt() { play('punch', 1.1, { rate: 0.75 }); play('cloth', 0.5); },
   /** A footstep on grass (the view calls this as the warrior walks). */
   step() { play('step', 0.35, { vary: 0.1, wet: 0.05 }); },
+  /** Hooves: the footstep, heavier and lower. */
+  hoof() { play('step', 0.55, { rate: 0.6, vary: 0.08, wet: 0.05 }); play('wood', 0.12, { rate: 1.6 }); },
+  mount() { play('leather', 0.9); play('cloth', 0.5, { delay: 0.04 }); play('belt', 0.5, { delay: 0.08 }); },
+  dismount() { play('cloth', 0.6); play('step', 0.5, { rate: 0.8, delay: 0.06 }); },
   /** Menus: putting an item on, learning a talent, a button. */
   equip() { play('belt', 0.6); play('cloth', 0.35, { delay: 0.05 }); },
   sell() { play('coins', 0.8); play('leather', 1); },

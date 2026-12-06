@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | The horse: run 3 s (moving, not fighting) and you're instantly mounted, 60% faster; fighting or being hurt puts you on foot. Talents: Eager Spurs (mount sooner), Swift Steed (ride faster). The knight sits the horse in his chair pose (there's no riding animation in the packs). |
 | 2026-12-06 | Sell trash is now Sell all: it empties the inventory (blues too), after an "Are you sure?". |
 | 2026-12-06 | Steve's sword-and-red-arc art is the app icon, and sits above the title on home and the first loading card. |
 | 2026-12-06 | Every place gets a random name each run (each area, each separate stretch of forest, the town), with its kind under the name when it comes up (e.g. Sludgemire / Swamp). |

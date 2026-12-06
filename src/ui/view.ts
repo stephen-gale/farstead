@@ -118,6 +118,10 @@ export class View {
   private worldSeed: number;
   private arrow: HTMLElement;
   private player: Figure;
+  /** The warrior's horse, under him once he's mounted; how high he sits in the saddle. */
+  private horse: Figure;
+  private standY = 0;
+  private seat = { y: 0.9, z: 0.38 };
   private playerShadow: THREE.Mesh;
   private enemies = new Map<number, EnemyView>();
   private camPos = new THREE.Vector3();
@@ -184,6 +188,11 @@ export class View {
     this.fx.warm(this.renderer);
     this.player = makeFigure('knight');
     this.scene.add(this.player.root);
+    this.horse = makeFigure('horse');
+    this.horse.root.visible = false;
+    this.player.root.add(this.horse.root);
+    this.standY = this.player.body.position.y;
+    loop(this.horse, 'Idle');
     this.playerShadow = this.blob(0.55);
     loop(this.player, 'Idle');
     this.trail = new SwordTrail(this.player.body.getObjectByName('1H_Sword')!); // (still tracks the hand when another weapon is shown)
@@ -419,11 +428,12 @@ export class View {
       if (d > 3) this.lastStep = { x: px, z: pz, walked: 0 }; // a teleport or a new run
       else if (p1.action.kind !== 'charge') {
         this.lastStep.walked += d; this.lastStep.x = px; this.lastStep.z = pz;
-        if (this.lastStep.walked > 1.4) { this.lastStep.walked = 0; sfx.step(); }
+        if (this.lastStep.walked > (p1.mounted ? 1.1 : 1.4)) { this.lastStep.walked = 0; if (p1.mounted) sfx.hoof(); else sfx.step(); } // (hooves on the horse)
       } else { this.lastStep.x = px; this.lastStep.z = pz; }
     } else this.lastStep = { x: px, z: pz, walked: 0 };
     this.animatePlayer(cur);
     this.player.mixer.update(dt);
+    if (this.horse.root.visible) this.horse.mixer.update(dt);
     this.folk.update(dt, { x: px, z: pz }, this.time);
     // The swoosh follows the blade from just before the hit through the follow-through (the Warrior's sword only).
     const a = p1.action;
@@ -474,6 +484,16 @@ export class View {
 
   private animatePlayer(s: State) {
     const p = s.player, a = p.action, f = this.player;
+    // On the horse: up in the saddle, the horse galloping (or standing) under him; his shadow grows to the horse's.
+    this.horse.root.visible = p.mounted;
+    f.body.position.set(0, this.standY + (p.mounted ? this.seat.y : 0), p.mounted ? this.seat.z : 0);
+    this.playerShadow.scale.setScalar(p.mounted ? 2 : 1);
+    if (p.mounted) {
+      const speed = Math.hypot(p.vel.x, p.vel.z);
+      loop(f, 'Sit_Chair_Pose', 0.08);
+      if (speed > 0.6) loop(this.horse, 'Gallop', 0.15, Math.max(0.7, speed / 9)); else loop(this.horse, 'Idle', 0.2);
+      return;
+    }
     if (s.phase === 'dead') { if (!this.dead) { this.dead = true; once(f, 'Death_A', 0.1); } return; }
     if (a.kind === 'swing') {
       const sw = swingFor(s, a.step);
@@ -619,6 +639,15 @@ export class View {
           this.fx.sparksAt(at(e.pos.x, e.pos.z, 0.4), new THREE.Vector3(0, 0.8, 0), 18, 0xffe0a0);
           break;
         case 'zap': sfx.zap(); for (const to of e.to) this.fx.bolt(at(e.from.x, e.from.z, 1.2), at(to.x, to.z, 1)); break;
+        case 'mount': {
+          // Up onto the horse (or down): a puff of dust and the creak of the saddle.
+          const pos = this.player.root.position;
+          this.fx.ring(new THREE.Vector3(pos.x, 0.05, pos.z), e.on ? 1.6 : 1.1, 0xd8c8a0, 0.45, 0.25, 0.6);
+          this.fx.sparksAt(new THREE.Vector3(pos.x, 0.3, pos.z), new THREE.Vector3(0, 0.6, 0), e.on ? 14 : 8, 0xc8b890);
+          if (e.on) sfx.mount(); else sfx.dismount();
+          buzz(e.on ? 18 : 10);
+          break;
+        }
         case 'shrine': {
           sfx.shrine(); buzz([20, 30, 40]);
           const v = this.shrineViews.get(e.id), c = SHRINE_COLOUR[e.kind];

@@ -20,11 +20,16 @@ stats. Everything is saved in the browser (`warrior-character`).
   one run level to the next), so at the level meant for a run level a fight takes the same number of hits whichever
   run it is. A camp mob takes about **eight hits** of the combo there; one or two only when you go back down a run
   level or two.
-- **Talents** (home screen, between runs): one point per level past the first (29 at level 30). The tree has five
-  tiers in four columns (the fourth for rage); a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
+- **Talents** (home screen, between runs): one point per level past the first (29 at level 30). The tree has six
+  tiers in four columns (the sixth for the horse) (the fourth for rage); a tier opens once **3 points per tier** above it are spent (tier 2 needs 3 points in tier 1, tier 3 needs 6
   in tiers 1–2, …). The single-point talents in the middle of the tree change an ability. Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
+- **The horse**: run for **3 s** (moving, not attacking or blocking, not hurt) and you're instantly mounted: a horse
+  under you, **60% faster**. You stay up standing still; Strike, Block, Charge, Overpower or the rage ability, or
+  being hurt, puts you straight back on foot (and stopping before you're up starts the count again). Eager Spurs
+  brings it 0.5 s sooner per rank (never under 1 s), Swift Steed +15% speed per rank (MOUNT in tuning.ts). No timer
+  takes it away.
 - **Character** (home screen and pause menu): a paper doll with the six slots round the warrior (head, chest and hands
   on the left; legs, feet and weapon on the right), level and XP under him, then stats (health, damage bonus, crit,
   Strength, Stamina, Agility, Spirit), then the **inventory** of **24**: a grid of item icons, each with a green ▲ or
@@ -279,6 +284,8 @@ down.
 | Second Wind | 4 | Health comes back 20% faster and sooner | 3 |
 | Fleet Foot | 5 | +6% move speed | 2 |
 | Sweeping Strikes | 5 | Overpower hits everything around you | 1 |
+| Eager Spurs | 6 | Mount 0.5 s sooner | 2 |
+| Swift Steed | 6 | +15% mount speed | 3 |
 
 - The tree is four columns; the fourth is the **rage column** (the first five above), for rage and whichever rage
   ability you use. A rage ability never costs less than 10.

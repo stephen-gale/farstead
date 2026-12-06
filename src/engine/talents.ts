@@ -2,7 +2,7 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has a quest (its items summon the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { BLOCK, CHARGE, COMBO, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, WHIRLWIND, type EnemyType, type RageAbility, type Swing } from './tuning';
+import { BLOCK, CHARGE, COMBO, MOUNT, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, WHIRLWIND, type EnemyType, type RageAbility, type Swing } from './tuning';
 import type { State } from './types';
 import { BASE_STATS, STAT_FX, levelFx } from './loot';
 
@@ -31,6 +31,8 @@ export interface Effects {
   rageDamage?: number; // +fraction damage while you have at least half your rage
   rageHeal?: number; // a rage ability heals this fraction of max health
   rampage?: number; // 1: a rage ability that hits three or more enemies gives some rage back
+  mountTime?: number; // −seconds of running before you mount
+  mountSpeed?: number; // +fraction speed on the horse (on top of MOUNT.speed)
 }
 export type Effect = keyof Effects;
 
@@ -64,6 +66,9 @@ export const TALENTS: Talent[] = [
   { id: 'secondWind', name: 'Second Wind', text: 'Health comes back 20% faster and sooner', max: 3, tier: 3, col: 2, fx: { regen: 0.2 } },
   { id: 'fleet', name: 'Fleet Foot', text: '+6% move speed', max: 2, tier: 4, col: 0, fx: { move: 0.06 } },
   { id: 'sweep', name: 'Sweeping Strikes', text: 'Overpower hits everything around you', max: 1, tier: 4, col: 1, fx: { sweep: 1 } },
+  // The horse: mounting sooner, riding faster.
+  { id: 'spurs', name: 'Eager Spurs', text: 'Mount 0.5 s sooner', max: 2, tier: 5, col: 0, fx: { mountTime: 0.5 } },
+  { id: 'steed', name: 'Swift Steed', text: '+15% mount speed', max: 3, tier: 5, col: 1, fx: { mountSpeed: 0.15 } },
 ];
 export const TIER_POINTS = 3;
 export type Talents = Record<string, number>;
@@ -222,6 +227,8 @@ export const mods = (s: State) => {
       * ((s.player?.rage ?? 0) >= (RAGE.max + f(s, 'rageMax')) / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
     speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),
+    mountAfter: Math.max(MOUNT.soonest, MOUNT.after - f(s, 'mountTime')), // seconds of running before you mount
+    mountSpeed: 1 + MOUNT.speed + f(s, 'mountSpeed'), // × move speed on the horse
     move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
     maxHp: Math.round(PLAYER.hp + f(s, 'hp') + lv(s, 'hp')),
     crit: f(s, 'crit') + lv(s, 'crit'), critMult: 2 + f(s, 'critDamage'),

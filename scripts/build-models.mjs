@@ -116,7 +116,7 @@ const MODELS = {
   knight: {
     src: adv('Knight'), drop: ['1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield', 'Spike_Shield', '2H_Sword'],
     clips: ['Idle', 'Running_A', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop',
-      '1H_Melee_Attack_Stab', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer'],
+      '1H_Melee_Attack_Stab', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer', 'Sit_Chair_Pose'], // (Sit_Chair_Pose: in the saddle)
   },
   minion: {
     src: skel('Skeleton_Minion'),
@@ -143,6 +143,8 @@ const MODELS = {
   // The snowfields' creatures: snowlings (Ultimate Monsters' little yeti), ice wolves (the animals pack's husky), frost
   // raiders (the character pack's viking) and yetis.
   snowling: { src: raw('blob__Yeti.gltf'), clips: ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death'] },
+  // The warrior's horse (the animals pack's), mounted after a few seconds' running.
+  horse: { src: animal('Horse'), clips: ['Idle', 'Walk', 'Gallop'] },
   icewolf: { src: animal('Husky'), clips: ['Idle', 'Walk', 'Gallop', 'Attack', 'Idle_HitReact_Left', 'Death'] },
   raider: { src: raw('char__Viking_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   yeti: { src: raw('big__Yeti.gltf'), clips: ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] },

@@ -9,6 +9,7 @@ import { PLACE_NAMES } from './names';
 import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
+const MOUNT_SPEED = (s: State) => mods(s).mountSpeed * mods(s).move;
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, rageAbility: false };
 
 /** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
@@ -224,6 +225,33 @@ describe('the world', () => {
     const e = r.events.find(x => x.type === 'cave');
     expect(e).toBeTruthy();
     if (e?.type === 'cave') expect([...z.woods.map(w => w.name), ...z.dungeons.map(d => d.name)]).toContain(e.name), expect(['Forest', 'Cave', 'Crypt', 'Swamp', 'Desert', 'Snowfields']).toContain(e.label);
+  });
+
+  it('running 3 s mounts the horse (60% faster); striking or being hurt puts you back on foot; talents mount sooner and ride faster', () => {
+    const open = () => { const s = newGame(1, 7); s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; }); s.player.pos = { x: 0, z: 0 }; return s; };
+    const away = { move: { x: 1, z: 0 } };
+    // (Out in the open, so nothing gets in the way: measure the speed with collision taken out of it.)
+    let r = run(open(), secs(2.9), away);
+    expect(r.s.player.mounted).toBe(false);
+    r = run(r.s, secs(0.2), away);
+    expect(r.s.player.mounted).toBe(true);
+    expect(r.events.filter(e => e.type === 'mount' && e.on)).toHaveLength(1);
+    r = run(r.s, secs(1), away);
+    expect(Math.hypot(r.s.player.vel.x, r.s.player.vel.z)).toBeCloseTo(PLAYER.speed * MOUNT_SPEED(r.s), 1);
+    // Standing still, you stay up; a Strike puts you down.
+    r = run(r.s, secs(0.5));
+    expect(r.s.player.mounted).toBe(true);
+    r = run(r.s, 2, { strike: true });
+    expect(r.s.player.mounted).toBe(false);
+    expect(r.events.some(e => e.type === 'mount' && !e.on)).toBe(true);
+    // Stopping resets the count.
+    r = run(open(), secs(2), away); r = run(r.s, secs(0.3)); r = run(r.s, secs(2), away);
+    expect(r.s.player.mounted).toBe(false);
+    // Eager Spurs ×2: a second sooner; Swift Steed ×3: +45% on top.
+    const t = open(); t.talents = { spurs: 2, steed: 3 }; t.fx = talentFx(t.talents);
+    r = run(t, secs(2.1), away);
+    expect(r.s.player.mounted).toBe(true);
+    expect(mods(r.s).mountSpeed).toBeCloseTo(1 + 0.6 + 0.45);
   });
 
   it('walking straight out of the main gate leaves the town', () => {

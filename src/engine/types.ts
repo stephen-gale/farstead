@@ -34,6 +34,7 @@ export interface Player {
   chargeCd: number; overpowerT: number; invuln: number;
   queued: boolean; grace: number; lastStep: number;
   rage: number; // kept for the whole run: it never drains
+  mounted: boolean; runT: number; // on the horse; seconds run (moving, not fighting) toward mounting
 }
 
 export type EnemyState = 'lying' | 'spawn' | 'idle' | 'home' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';
@@ -110,6 +111,7 @@ export type GameEvent =
   | { type: 'xp'; amount: number; pos: Vec; quest?: true } // (quest: a quest's reward XP)
   | { type: 'levelUp'; level: number }
   | { type: 'shrine'; id: number; kind: ShrineKind }
+  | { type: 'mount'; on: boolean } // onto the horse (on) or back on foot
   | { type: 'cave'; enter: boolean; at: Vec; name: string; label: string } // walked into somewhere new: its name, and what kind of place (`label`)
   | { type: 'drop'; id: number; from: Vec; pos: Vec; item: Item } // flies from `from` (the camp or the Chieftain) to `pos`
   | { type: 'pickup'; id: number; item: Item }

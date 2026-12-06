@@ -11,7 +11,7 @@ ICONS = {
   'shieldMastery': 'delapouite/armor-upgrade', 'impOverpower': 'lorc/sword-slice', 'flurry': 'lorc/sword-spin', 'cleave': 'lorc/axe-swing',
   'spiked': 'delapouite/spiked-shield', 'impale': 'lorc/piercing-sword', 'shockwave': 'lorc/heavy-fall', 'secondWind': 'delapouite/heart-beats',
   'fleet': 'lorc/run', 'sweep': 'lorc/whirlwind', 'wrath': 'delapouite/angry-eyes', 'focus': 'delapouite/crosshair', 'battleFury': 'lorc/muscle-up',
-  'fervour': 'lorc/heartburn', 'rampage': 'delapouite/barbarian', 'reserves': 'lorc/fire-bottle',
+  'fervour': 'lorc/heartburn', 'rampage': 'delapouite/barbarian', 'reserves': 'lorc/fire-bottle', 'spurs': 'delapouite/horseshoe', 'steed': 'delapouite/horse-head',
   # Gear slots
   'weapon': 'lorc/broadsword', 'head': 'lorc/visored-helm', 'chest': 'lorc/breastplate', 'hands': 'delapouite/gauntlet', 'legs': 'delapouite/leg-armor', 'feet': 'lorc/boots',
   # Menus

@@ -23,7 +23,7 @@ const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn' && e.state !== 
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
-    blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1, rage: 0 };
+    blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1, rage: 0, mounted: false, runT: 0 };
 }
 
 /** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
@@ -360,10 +360,18 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     speed = PLAYER.speed * m.move * (p.blocking ? PLAYER.blockSpeed : 1);
   }
 
+  // The horse: run a while (moving, not fighting) and you're mounted; fighting or being hurt puts you back on foot.
+  const fighting = p.action.kind !== 'none' || p.blocking, hurt = p.calm < TICK * 1.5;
+  if (p.mounted && (fighting || hurt || s.phase !== 'fight')) { p.mounted = false; p.runT = 0; ev.push({ type: 'mount', on: false }); }
+  else if (!p.mounted) {
+    p.runT = moving && !fighting && !hurt ? p.runT + TICK : 0;
+    if (p.runT >= m.mountAfter) { p.mounted = true; ev.push({ type: 'mount', on: true }); }
+  }
   // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. He only moves when you drag.
   const go = mv, going = moving;
   if (p.action.kind === 'none') {
-    const want = { x: go.x * speed, z: go.z * speed };
+    const ride = p.mounted ? m.mountSpeed : 1;
+    const want = { x: go.x * speed * ride, z: go.z * speed * ride };
     const dv = sub(want, p.vel), dl = len(dv);
     const rate = (going ? PLAYER.accel : PLAYER.decel) * TICK;
     if (dl <= rate) p.vel = want; else p.vel = { x: p.vel.x + dv.x / dl * rate, z: p.vel.z + dv.z / dl * rate };

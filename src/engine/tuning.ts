@@ -183,3 +183,8 @@ export const SLOWED = 0.55;
 
 /** Projectiles: how fast a reflected shot flies back, and how hard it hits. */
 export const SHOT = { reflectSpeed: 20, reflectDamage: 2.5, radius: 0.35, life: 3 };
+
+/** The horse: run (moving, not fighting) for `after` seconds and you're instantly mounted, `speed` faster (a fraction);
+ *  attacking, blocking or being hurt puts you back on foot. Talents bring the mount sooner (never under `soonest`) and
+ *  make it faster. */
+export const MOUNT = { after: 3, soonest: 1, speed: 0.6 };

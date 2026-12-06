@@ -73,7 +73,9 @@ const PROPS = {
   hw_dirt_grave: hw('floor_dirt_grave'),
   // The swamp: reeds (rice), bamboo, berry bushes, mushrooms, palms, grass, flowers and a vine.
   ...crops('sw_reed', 'Rice', 4), ...crops('sw_bamboo', 'Bamboo', 4), ...crops('sw_bush', 'BushBerries', 4), ...crops('sw_mush', 'Mushroom', 4),
-  ...crops('sw_palm', 'PalmTree', 4), ...crops('sw_grass', 'Grass', 4), ...crops('sw_flower', 'Flower', 4), sw_vine: crop('Pumpkin_Crop'), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
+  ...crops('sw_palm', 'PalmTree', 4), ...crops('sw_grass', 'Grass', 4), ...crops('sw_flower', 'Flower', 4), sw_vine: crop('Pumpkin_Crop'),
+  // The desert: cacti and dry grass (wheat).
+  ...crops('ds_cactus', 'Cactus', 4), ds_cactus_5: crop('Cactus_Crop'), ...crops('ds_grass', 'Wheat', 4), hw_pumpkin: hw('pumpkin_orange_jackolantern'), hw_pine_o: hw('tree_pine_orange_medium'), hw_pine_y: hw('tree_pine_yellow_medium'),
 };
 // The Forest Nature Pack: every model except the bare grass meshes and single-sided duplicates.
 import { readdirSync } from 'node:fs';
@@ -105,6 +107,12 @@ const MODELS = {
   snake: { src: easy('Snake'), clips: ['Snake_Idle', 'Snake_Walk', 'Snake_Attack', 'Snake_Jump'] },
   frog: { src: easy('Frog'), clips: ['Frog_Idle', 'Frog_Jump', 'Frog_Attack', 'Frog_Death'] },
   spider: { src: easy('Spider'), clips: ['Spider_Idle', 'Spider_Walk', 'Spider_Attack', 'Spider_Jump', 'Spider_Death'] },
+  // From Quaternius's Ultimate Animated Character Pack (raw on the healer repo's models branch): the crypt's zombies and
+  // the desert's bandits; and from his Ultimate Monsters, the desert's cactus creatures.
+  zombie: { src: raw('char__Zombie_Male.gltf'), clips: ['Idle', 'Walk', 'Punch', 'RecieveHit', 'Death'] },
+  bandit: { src: raw('char__Ninja_Sand.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
+  thornhulk: { src: raw('big__Cactoro.gltf'), clips: ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] },
+  prickling: { src: raw('blob__Cactoro.gltf'), clips: ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death'] },
   goblin: { src: raw('char__Goblin_Male.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   mage: {
     src: adv('Mage'), drop: ['Spellbook', 'Spellbook_open', '1H_Wand'],

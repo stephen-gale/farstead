@@ -85,6 +85,10 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
   wasp: { idle: 'Wasp_Flying', run: 'Wasp_Flying', hurt: 'Wasp_Flying', stun: 'Wasp_Flying', death: 'Wasp_Death', runScale: 1 },
   snake: { idle: 'Snake_Idle', run: 'Snake_Walk', hurt: 'Snake_Jump', stun: 'Snake_Idle', death: 'Snake_Jump', runScale: 0.8 },
   frog: { idle: 'Frog_Idle', run: 'Frog_Jump', hurt: 'Frog_Jump', stun: 'Frog_Idle', death: 'Frog_Death', runScale: 0.8 },
+  zombie: { idle: 'Idle', run: 'Walk', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 0.9 },
+  bandit: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.0 },
+  prickling: { idle: 'Idle', run: 'Walk', hurt: 'HitRecieve', stun: 'HitRecieve', death: 'Death', runScale: 1.0 },
+  thornhulk: { idle: 'Idle', run: 'Walk', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.9 },
   spider: { idle: 'Spider_Idle', run: 'Spider_Walk', hurt: 'Spider_Jump', stun: 'Spider_Idle', death: 'Spider_Death', runScale: 0.9 },
   hobgoblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 0.8 },
   goblin: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.1 },
@@ -315,6 +319,7 @@ export class View {
   private addEnemy(e: Enemy): EnemyView {
     // The Chieftain is a brute twice as tall; his guards are brutes a little taller than usual, with swords.
     const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : e.type === 'guard' ? makeFigure('brute', 2.8) : e.type === 'hobgoblin' ? makeFigure('goblin', 2.7) : makeFigure(e.type);
+    if (e.type === 'bandit') attach(fig, 'Fist.R', makeProp('blade'));
     if (e.type === 'minion' || e.type === 'guard') attach(fig, 'handslot.r', makeProp('blade'));
     if (e.type === 'brute' || e.type === 'chieftain') attach(fig, 'handslot.r', makeProp('axe'));
     if (e.type === 'archer') attach(fig, 'handslot.r', makeProp('crossbow'));
@@ -479,7 +484,8 @@ export class View {
       case 'lying':
         // Lying among the bones, still as the rest of them.
         v.lain = true; f.root.scale.setScalar(1);
-        scrub(f, 'Skeletons_Inactive_Floor_Pose', 0, 0);
+        if (f.actions.Skeletons_Inactive_Floor_Pose) scrub(f, 'Skeletons_Inactive_Floor_Pose', 0, 0);
+        else scrub(f, c.death, f.actions[c.death].getClip().duration - 0.01, 0); // (a zombie lies as it fell)
         break;
       case 'spawn': {
         v.spawnT += dt;
@@ -487,6 +493,13 @@ export class View {
           // Getting up off the floor: the whole clip over the time the engine gives it.
           const dur = f.actions.Skeletons_Awaken_Floor.getClip().duration;
           scrub(f, 'Skeletons_Awaken_Floor', Math.min(dur - 0.01, v.spawnT / AWAKEN.time * dur), 0.1);
+          f.root.scale.setScalar(1);
+          break;
+        }
+        if (v.lain) {
+          // A zombie getting up: its death run backwards.
+          const dur = f.actions[c.death].getClip().duration;
+          scrub(f, c.death, Math.max(0, dur - 0.01 - v.spawnT / AWAKEN.time * dur), 0.1);
           f.root.scale.setScalar(1);
           break;
         }
@@ -685,7 +698,8 @@ export class View {
     const fog = this.scene.fog as THREE.Fog, bg = this.scene.background as THREE.Color;
     // Lit like WoW's caves and dungeons rather than Diablo's: bright, coloured ambient light so every room reads, a
     // tinted haze at the edges instead of black, the torches as warm accents. (The camera sits about 29 m away.)
-    if (under === 'swamp') { fog.color.setHex(0x1f2c22); bg.setHex(0x1f2c22); fog.near = 30; fog.far = 66; this.hemi.intensity = 1.25; this.hemi.color.setHex(0xc8d4b8); this.sun.intensity = 1.6; this.sun.color.setHex(0xf0ecd0); } // (a green murk under a dull sky)
+    if (under === 'desert') { fog.color.setHex(0xb89468); bg.setHex(0xb89468); fog.near = 36; fog.far = 80; this.hemi.intensity = 1.2; this.hemi.color.setHex(0xf4e0c0); this.sun.intensity = 2.2; this.sun.color.setHex(0xfff0d0); } // (hard sun, a pale dusty haze)
+    else if (under === 'swamp') { fog.color.setHex(0x1f2c22); bg.setHex(0x1f2c22); fog.near = 30; fog.far = 66; this.hemi.intensity = 1.25; this.hemi.color.setHex(0xc8d4b8); this.sun.intensity = 1.6; this.sun.color.setHex(0xf0ecd0); } // (a green murk under a dull sky)
     else if (under === 'crypt') { fog.color.setHex(0x1c2830); bg.setHex(0x1c2830); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.9; this.hemi.color.setHex(0x9cc4d4); this.sun.intensity = 2.0; this.sun.color.setHex(0xc8e4f0); }
     else if (under) { fog.color.setHex(0x2a2018); bg.setHex(0x2a2018); fog.near = 32; fog.far = 70; this.hemi.intensity = 1.8; this.hemi.color.setHex(0xe0c49c); this.sun.intensity = 2.2; this.sun.color.setHex(0xffd8a8); }
     else { fog.color.setHex(0x27323a); bg.setHex(0x27323a); fog.near = 24; fog.far = 50; this.hemi.intensity = 1.0; this.hemi.color.setHex(0x9fb4d0); this.sun.intensity = 2.7; this.sun.color.setHex(0xffc48a); }
@@ -749,6 +763,22 @@ export class View {
     }
   }
 
+  /** The desert's own bits: braziers where the cave has torches, and its ways in from the forest (a patch of sand
+   *  running into the trees between boulders and cacti, a brazier either side). */
+  private buildDesert(c: Cave, torch: (x: number, z: number) => void) {
+    for (const t of c.torches) torch(t.x, t.z);
+    for (const mo of [c.entrance, c.exit]) {
+      const sand = this.pool(3.2, 0xc8a46a, 0.9); (sand.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; sand.position.set(mo.x, 0.04, mo.z - 0.6);
+      this.caveBits.add(sand);
+      for (const [x, z, kind, s] of [[-3, -1.2, 'rock_b', 0.9], [3.1, -1.0, 'rock_d', 0.8], [-1.6, -2.6, 'ds_cactus_4', 2.2], [1.8, -2.4, 'ds_cactus_3', 2.4], [-4.1, -0.2, 'ds_cactus_2', 2.4], [4.2, 0, 'ds_grass_4', 2.2], [0.2, -3.4, 'rock_a', 1.1]] as const) {
+        const g = new THREE.Group(); g.position.set(mo.x + x, 0, mo.z + z);
+        void propGroup(kind).then(model => { model.scale.setScalar(s); model.rotation.y = x; g.add(model); }).catch(() => {});
+        this.caveBits.add(g);
+      }
+      torch(mo.x - 2.0, mo.z + 0.6); torch(mo.x + 2.0, mo.z + 0.6);
+    }
+  }
+
   private buildDungeonBits(c: Cave) {
     const pool = (r: number, colour: number, opacity: number) => this.pool(r, colour, opacity);
     const flame = c.kind === 'crypt' ? 0x9fe0c8 : 0xffa040, glow = c.kind === 'crypt' ? 0x6ad0b0 : 0xff9a40; // the crypt's torches burn a ghostly green
@@ -759,6 +789,7 @@ export class View {
       this.caveBits.add(f, p); this.flames.push({ s: f, pool: p, k: Math.random() * 10 });
     };
     if (c.kind === 'swamp') { this.buildSwamp(c); return; }
+    if (c.kind === 'desert') { this.buildDesert(c, torch); return; }
     for (const t of c.torches) torch(t.x, t.z);
     // Daylight spilling in at the two ways out.
     for (const at of [{ x: c.start.x, z: c.start.z + 3 }, { x: c.end.x, z: c.end.z - 3 }]) { const d = pool(3.2, 0xbcd4ff, 0.5); d.position.set(at.x, 0.05, at.z); this.caveBits.add(d); }

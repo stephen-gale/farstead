@@ -33,7 +33,7 @@ export interface Zone {
 /** The cave: its two mouths in the forest (`entrance` by the start of the path, `exit` further north), and inside,
  *  far off to the east of the forest, rooms joined by tunnels on the scenery grid. You arrive in the first room from
  *  the entrance and in the last from the exit; walking into a mouth (or the cave end of it) takes you through. */
-export type DungeonKind = 'cave' | 'crypt' | 'swamp';
+export type DungeonKind = 'cave' | 'crypt' | 'swamp' | 'desert';
 export interface Cave {
   kind: DungeonKind; name: string;
   cell0: { cx: number; cz: number }; // its grid's origin (each has its own patch of the world, far east of the forest)
@@ -46,7 +46,7 @@ export interface Cave {
 }
 /** The underground lies east of the forest, past its edge: anything at x > CAVE_X is underground. The cave's grid
  *  starts at x = 400, the crypt's at x = 600. */
-export const CAVE_X = 300, CAVE_CELL0 = { cx: 100, cz: -12 }, CRYPT_CELL0 = { cx: 150, cz: -12 }, SWAMP_CELL0 = { cx: 200, cz: -12 };
+export const CAVE_X = 300, CAVE_CELL0 = { cx: 100, cz: -12 }, CRYPT_CELL0 = { cx: 150, cz: -12 }, SWAMP_CELL0 = { cx: 200, cz: -12 }, DESERT_CELL0 = { cx: 250, cz: -12 };
 export const inCave = (p: Vec) => p.x > CAVE_X;
 /** Which underground place a point is in (if any). */
 export const dungeonAt = (z: Zone, p: Vec) => (p.x > CAVE_X ? z.dungeons.find(d => p.x >= (d.cell0.cx - 2) * CELL && p.x < (d.cell0.cx + 22) * CELL) : undefined);
@@ -78,11 +78,19 @@ const SWAMP_TIERS: EnemyType[][][] = [
   [['snake', 'snake', 'frog', 'frog'], ['wasp', 'wasp', 'wasp', 'wasp', 'snake'], ['snake', 'snake', 'snake']],
   [['snake', 'snake', 'wasp', 'wasp', 'wasp'], ['snake', 'snake', 'snake', 'frog', 'frog'], ['wasp', 'wasp', 'wasp', 'wasp', 'wasp', 'snake']],
 ];
+// The crypt: the dead, bare bones and rotting (skeletons of every kind, and zombies).
 const CRYPT_TIERS: EnemyType[][][] = [
-  [['minion', 'minion', 'minion'], ['minion', 'minion', 'archer'], ['minion', 'archer', 'archer']],
-  [['minion', 'minion', 'archer', 'skelmage'], ['minion', 'minion', 'minion', 'archer'], ['brute', 'minion', 'minion'], ['minion', 'minion', 'skelmage']],
-  [['brute', 'minion', 'minion', 'archer'], ['minion', 'minion', 'skelmage', 'skelmage'], ['brute', 'archer', 'archer'], ['minion', 'minion', 'minion', 'archer', 'skelmage']],
-  [['brute', 'brute', 'skelmage'], ['minion', 'minion', 'archer', 'skelmage', 'brute'], ['brute', 'brute', 'archer'], ['brute', 'minion', 'minion', 'skelmage']],
+  [['minion', 'minion', 'minion'], ['minion', 'minion', 'archer'], ['zombie', 'zombie', 'minion'], ['zombie', 'zombie', 'zombie']],
+  [['minion', 'minion', 'archer', 'skelmage'], ['zombie', 'zombie', 'minion', 'archer'], ['brute', 'minion', 'minion'], ['zombie', 'zombie', 'zombie', 'skelmage']],
+  [['brute', 'minion', 'minion', 'archer'], ['zombie', 'zombie', 'skelmage', 'skelmage'], ['brute', 'zombie', 'zombie'], ['minion', 'minion', 'minion', 'archer', 'skelmage'], ['zombie', 'zombie', 'zombie', 'zombie']],
+  [['brute', 'brute', 'skelmage'], ['zombie', 'zombie', 'archer', 'skelmage', 'brute'], ['brute', 'brute', 'archer'], ['brute', 'zombie', 'zombie', 'zombie']],
+];
+// The desert: bandit gangs, pricklings among the cacti, and thornhulks.
+const DESERT_TIERS: EnemyType[][][] = [
+  [['bandit', 'bandit', 'bandit'], ['prickling', 'prickling', 'prickling', 'prickling'], ['bandit', 'bandit', 'prickling', 'prickling']],
+  [['bandit', 'bandit', 'bandit', 'bandit'], ['thornhulk', 'prickling', 'prickling', 'prickling'], ['bandit', 'bandit', 'bandit', 'prickling']],
+  [['thornhulk', 'bandit', 'bandit', 'bandit'], ['prickling', 'prickling', 'prickling', 'prickling', 'prickling', 'thornhulk'], ['bandit', 'bandit', 'bandit', 'bandit', 'bandit']],
+  [['thornhulk', 'thornhulk', 'prickling', 'prickling'], ['thornhulk', 'bandit', 'bandit', 'bandit', 'bandit'], ['bandit', 'bandit', 'bandit', 'bandit', 'prickling', 'prickling']],
 ];
 
 /** Lay out the cave from the zone's random stream: five rooms going north (the first and last empty, the middle
@@ -145,7 +153,7 @@ function layCave(r: () => number, entrance: Vec, exit: Vec, kind: DungeonKind, c
       if (r() < 0.45) water.add(k);
     }
   }
-  return { cave: { kind, name: kind === 'cave' ? 'The Hollows' : kind === 'crypt' ? 'The Ashen Crypt' : 'Blackwater Mire', cell0, entrance, exit, start, end, rooms, open, torches, water }, camps };
+  return { cave: { kind, name: { cave: 'The Hollows', crypt: 'The Ashen Crypt', swamp: 'Blackwater Mire', desert: 'The Searing Sands' }[kind], cell0, entrance, exit, start, end, rooms, open, torches, water }, camps };
 }
 
 /** Whether a point is open ground underground (on an open cell). */
@@ -198,14 +206,16 @@ export function zone(seed: number): Zone {
   // that leg's camp; then the cave itself.
   const mouths: Vec[] = [];
   const mouthBy = (k: number) => {
-    const a = main[k], b = main[k + 1], m = { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
+    const a = main[k], b = main[k + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1;
     const camp = camps[k - 1] ?? camps[0], sideOf = Math.sign((camp.x - a.x) * (-dz / l) + (camp.z - a.z) * (dx / l)) || 1;
-    // Away from the leg's camp, 11 m off the path; further out, or the other side, if that's too near another mouth.
-    let out = { x: 0, z: 0 };
-    for (const [d, s] of [[11, 1], [16, 1], [11, -1], [16, -1], [21, 1]] as const) {
+    // Away from the leg's camp, 11 m off the middle of the leg; further out, the other side, or further along the leg
+    // if that's too near another mouth.
+    let out = { x: 0, z: 0 }, m = { x: 0, z: 0 };
+    search: for (const f of [0.5, 0.25, 0.75]) for (const [d, s] of [[11, 1], [16, 1], [11, -1], [16, -1], [21, 1], [21, -1]] as const) {
+      m = { x: a.x + dx * f, z: a.z + dz * f };
       out = { x: m.x - (-dz / l) * d * sideOf * s, z: m.z - (dx / l) * d * sideOf * s };
       out.x = Math.max(-lim, Math.min(lim, out.x));
-      if (mouths.every(o => Math.hypot(o.x - out.x, o.z - out.z) > 17)) break;
+      if (mouths.every(o => Math.hypot(o.x - out.x, o.z - out.z) > 17)) break search;
     }
     mouths.push(out);
     return { mouth: out, from: m };
@@ -219,14 +229,17 @@ export function zone(seed: number): Zone {
   // The swamp: a trail off the path's fourth leg into the reeds, its way out off the sixth.
   const sent = mouthBy(3), sext = mouthBy(5);
   const swamp = layCave(r, sent.mouth, sext.mouth, 'swamp', SWAMP_CELL0);
-  for (const [d, list] of [[laid, MINE_TIERS], [crypt, CRYPT_TIERS], [swamp, SWAMP_TIERS]] as const) for (const c of d.camps) {
+  // The desert: a sandy trail between boulders and cacti off the path's second leg, its way out off the eighth.
+  const dent = mouthBy(1), dext = mouthBy(7);
+  const desert = layCave(r, dent.mouth, dext.mouth, 'desert', DESERT_CELL0);
+  for (const [d, list] of [[laid, MINE_TIERS], [crypt, CRYPT_TIERS], [swamp, SWAMP_TIERS], [desert, DESERT_TIERS]] as const) for (const c of d.camps) {
     const tier = Math.min(list.length - 1, tierAt(d.cave.entrance.z) + (c.z < d.cave.rooms[2].z * CELL ? 1 : 0));
     const t2 = list[tier];
     camps.push({ id: camps.length + 1, ...c, enemies: [...t2[Math.floor(r() * t2.length)]], tier });
   }
   const z: Zone = { start: { x: main[0].x + (main[1].x - main[0].x) * 0.25, z: main[0].z - 5 },
-    paths: [main, ...sides, [ent.from, ent.mouth], [ext.from, ext.mouth], [cent.from, cent.mouth], [cext.from, cext.mouth], [sent.from, sent.mouth], [sext.from, sext.mouth]], camps, ruins, shrines,
-    dungeons: [laid.cave, crypt.cave, swamp.cave], cave: laid.cave };
+    paths: [main, ...sides, [ent.from, ent.mouth], [ext.from, ext.mouth], [cent.from, cent.mouth], [cext.from, cext.mouth], [sent.from, sent.mouth], [sext.from, sext.mouth], [dent.from, dent.mouth], [dext.from, dext.mouth]], camps, ruins, shrines,
+    dungeons: [laid.cave, crypt.cave, swamp.cave, desert.cave], cave: laid.cave };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;
@@ -362,6 +375,7 @@ function caveProps(z: Zone, cx: number, cz: number, rnd: () => number): Prop[] {
   if (!dg) return [];
   if (dg.kind === 'crypt') return cryptProps(dg, cx, cz, rnd);
   if (dg.kind === 'swamp') return swampProps(dg, cx, cz, rnd);
+  if (dg.kind === 'desert') return desertProps(dg, cx, cz, rnd);
   const out: Prop[] = [], open = dg.open, has = (i: number, j: number) => open.has(`${i},${j}`);
   if (!has(cx, cz)) {
     let near = false;
@@ -460,6 +474,40 @@ function swampProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[]
   for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'sw_mush_4', x: t.x, z: t.z, rot: rnd() * 6.28, scale: SWAMP_SCALE.sw_mush_4 * 1.3, r: 0 });
   return out;
 }
+
+/** The desert's scenery for one cell. Solid cells next to open ground are sandstone and cactus: low rocks and dry grass
+ *  on the side facing the camera, boulders and cacti at the sides, big boulders and tall cacti to the north. Open sand:
+ *  dry grass, small cacti, sun-bleached bones and pebbles; braziers where the cave has torches. */
+function desertProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[] {
+  const out: Prop[] = [], has = (i: number, j: number) => dg.open.has(`${i},${j}`);
+  const x0 = cx * CELL, z0 = cz * CELL, at = (m = 0.5) => ({ x: x0 + m + rnd() * (CELL - 2 * m), z: z0 + m + rnd() * (CELL - 2 * m) });
+  const put = (kind: string, scale: number, m?: number) => out.push({ kind, ...at(m), rot: rnd() * 6.28, scale, r: 0 });
+  if (!has(cx, cz)) {
+    const near = [-1, 0, 1].some(i => [-1, 0, 1].some(j => has(cx + i, cz + j)));
+    if (!near) return out;
+    const camSide = has(cx, cz - 1) || has(cx - 1, cz - 1) || has(cx + 1, cz - 1), beside = has(cx - 1, cz) || has(cx + 1, cz);
+    for (let k = 0; k < 3; k++) {
+      const w = rnd();
+      if (camSide) { if (w < 0.5) put(pick(rnd(), ['rock_a', 'rock_c', 'rock_e']), PROP_SCALE * (0.45 + rnd() * 0.25)); else { const kind = pick(rnd(), ['ds_grass_3', 'ds_grass_4', 'ds_cactus_1']); put(kind, DESERT_SCALE[kind]); } }
+      else if (beside) { if (w < 0.55) put(pick(rnd(), ['rock_a', 'rock_b', 'rock_d']), PROP_SCALE * (0.6 + rnd() * 0.3)); else { const kind = pick(rnd(), ['ds_cactus_2', 'ds_cactus_3', 'ds_cactus_5']); put(kind, DESERT_SCALE[kind]); } }
+      else if (w < 0.6) put(pick(rnd(), ['rock_a', 'rock_b', 'rock_c', 'rock_d', 'rock_e']), PROP_SCALE * (1.0 + rnd() * 0.6));
+      else { const kind = pick(rnd(), ['ds_cactus_4', 'ds_cactus_3', 'ds_cactus_4']); put(kind, DESERT_SCALE[kind] * (0.9 + rnd() * 0.3)); }
+    }
+    return out;
+  }
+  const k = rnd();
+  if (k < 0.22) { const kind = pick(rnd(), ['ds_grass_2', 'ds_grass_3', 'ds_grass_4']); put(kind, DESERT_SCALE[kind]); }
+  else if (k < 0.3) { const kind = pick(rnd(), ['ds_cactus_1', 'ds_cactus_2', 'ds_cactus_5']); put(kind, DESERT_SCALE[kind], 0.8); }
+  else if (k < 0.37) put(pick(rnd(), ['hw_bone_a', 'hw_bone_b', 'hw_ribcage', 'hw_skull']), HW);
+  else if (k < 0.45) put(pick(rnd(), PEBBLES), FOREST * 1.6);
+  for (const t of dg.torches) if (Math.floor(t.x / CELL) === cx && Math.floor(t.z / CELL) === cz) out.push({ kind: 'torch', x: t.x, z: t.z, rot: 0, scale: 1, r: 0 });
+  return out;
+}
+
+/** Each desert model's size, to match the knight. */
+const DESERT_SCALE: Record<string, number> = {
+  ds_cactus_1: 3, ds_cactus_2: 2.6, ds_cactus_3: 2.4, ds_cactus_4: 2, ds_cactus_5: 2.6, ds_grass_2: 2.6, ds_grass_3: 2.4, ds_grass_4: 2.2,
+};
 
 /** Each swamp model's size, to match the knight (the pack's growth stages are tiny: stage 1 is a sprout). */
 const SWAMP_SCALE: Record<string, number> = {

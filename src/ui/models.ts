@@ -5,11 +5,11 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-export type ModelKey = 'knight' | 'goblin' | 'wolf' | 'rat' | 'spider' | 'wasp' | 'snake' | 'frog' | 'minion' | 'brute' | 'archer' | 'skelmage' | 'blade' | 'axe' | 'crossbow' | 'staff' | 'arrow';
+export type ModelKey = 'knight' | 'goblin' | 'wolf' | 'rat' | 'spider' | 'wasp' | 'snake' | 'frog' | 'zombie' | 'bandit' | 'thornhulk' | 'prickling' | 'minion' | 'brute' | 'archer' | 'skelmage' | 'blade' | 'axe' | 'crossbow' | 'staff' | 'arrow';
 // (The Mage's model, models/mage.glb, is kept but not loaded while she's out of the game: docs/mage.md.)
-const KEYS: ModelKey[] = ['knight', 'goblin', 'wolf', 'rat', 'spider', 'wasp', 'snake', 'frog', 'minion', 'brute', 'archer', 'skelmage', 'blade', 'axe', 'crossbow', 'staff', 'arrow'];
+const KEYS: ModelKey[] = ['knight', 'goblin', 'wolf', 'rat', 'spider', 'wasp', 'snake', 'frog', 'zombie', 'bandit', 'thornhulk', 'prickling', 'minion', 'brute', 'archer', 'skelmage', 'blade', 'axe', 'crossbow', 'staff', 'arrow'];
 /** Height in metres each model is scaled to. */
-const HEIGHT: Partial<Record<ModelKey, number>> = { wolf: 1.15, rat: 0.75, spider: 0.85, wasp: 1.1, snake: 1.0, frog: 0.8, archer: 1.8, skelmage: 1.85, knight: 1.9, goblin: 1.9, minion: 1.8, brute: 2.4 };
+const HEIGHT: Partial<Record<ModelKey, number>> = { wolf: 1.15, rat: 0.75, spider: 0.85, wasp: 1.1, snake: 1.0, frog: 0.8, zombie: 1.85, bandit: 1.85, thornhulk: 2.5, prickling: 0.95, archer: 1.8, skelmage: 1.85, knight: 1.9, goblin: 1.9, minion: 1.8, brute: 2.4 };
 
 const loaded = new Map<ModelKey, GLTF>();
 
@@ -82,7 +82,7 @@ export function makeProp(key: ModelKey): THREE.Object3D {
 }
 
 export function attach(f: Figure, bone: string, prop: THREE.Object3D) {
-  const b = f.body.getObjectByName(bone);
+  const b = f.body.getObjectByName(bone) ?? f.body.getObjectByName(bone.replace('.', '')); // (the loader drops dots from names)
   if (b) b.add(prop);
 }
 

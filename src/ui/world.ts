@@ -112,8 +112,8 @@ export class WorldView {
     for (const dg of zone(seed).dungeons) {
       const W = 22, H = 48, PX = 24, c = document.createElement('canvas'); c.width = W * PX; c.height = H * PX;
       const g = c.getContext('2d')!, { cx: X0, cz: Z0 } = dg.cell0;
-      g.fillStyle = dg.kind === 'cave' ? '#1e1610' : dg.kind === 'swamp' ? '#141c10' : '#141c22'; g.fillRect(0, 0, c.width, c.height);
-      g.filter = 'blur(6px)'; g.fillStyle = dg.kind === 'cave' ? '#6e5a46' : dg.kind === 'swamp' ? '#4c4630' : '#56606a'; // (the swamp: brown mud)
+      g.fillStyle = dg.kind === 'cave' ? '#1e1610' : dg.kind === 'swamp' ? '#141c10' : dg.kind === 'desert' ? '#7a5a38' : '#141c22'; g.fillRect(0, 0, c.width, c.height);
+      g.filter = 'blur(6px)'; g.fillStyle = dg.kind === 'cave' ? '#6e5a46' : dg.kind === 'swamp' ? '#4c4630' : dg.kind === 'desert' ? '#c09a64' : '#56606a'; // (the swamp: brown mud)
       for (const k of dg.open) { const [cx, cz] = k.split(',').map(Number); g.fillRect((cx - X0 + 2) * PX - 3, (cz - Z0 + 1) * PX - 3, PX + 6, PX + 6); }
       g.filter = 'none';
       let s2 = 5; const rr = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };

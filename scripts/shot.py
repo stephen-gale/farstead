@@ -113,6 +113,11 @@ with sync_playwright() as p:
     pg.evaluate(f"__tp({sw['e']['x']}, {sw['e']['z'] + 6})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/swamp-way.png')
     q = sw['rooms'][1]
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h'] / 2) * 4})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/swamp.png')
+    # The desert: its way in, and a room inside.
+    ds = pg.evaluate("(() => { const c = window.__zone().dungeons[3]; return { e: c.entrance, rooms: c.rooms }; })()")
+    pg.evaluate(f"__tp({ds['e']['x']}, {ds['e']['z'] + 6})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/desert-way.png')
+    q = ds['rooms'][1]
+    pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h'] / 2) * 4})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/desert.png')
     pg.evaluate("__tp(0, 60)"); pg.wait_for_timeout(600)
     # Woodland mobs: wolves and a hobgoblin.
     pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, dz, hp, level) => ({ id, type, level, camp: 0, home: { x: p.x + dx, z: p.z + dz }, pos: { x: p.x + dx, z: p.z + dz }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });

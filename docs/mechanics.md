@@ -45,19 +45,19 @@ down.
 - You start at the south end of Gloomwood, at full health, with your level, talents and gear.
 - **Quests**, one after another for as long as the run goes on: a new one is taken up as soon as one's done (its name
   and what it asks show in a banner). Each is picked at random from those the map has enough of the right
-  mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running;
+  mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running, under one of its names (picked at random);
   a Chieftain quest is a quest like any other:
 
   | Quest | Kind | Asks | From | Chance a kill | XP |
   |---|---|---|---|---|---|
-  | Rattling Bones | collect | 10 skeleton bones | the crypt's skeletons (any kind) | 65% | 260 |
-  | Goblin Trophies | collect | 12 goblin ears | goblins | 45% | 260 |
-  | Grey Pelts | collect | 8 wolf pelts | wolves | 50% | 260 |
-  | Hobgoblin Tusks | collect | 6 hobgoblin tusks | hobgoblins | 60% | 260 |
-  | The Chieftain's Rabble | Chieftain | slay 15 goblins, then him | goblins | every kill | 200 |
-  | The Chieftain's Hounds | Chieftain | slay 10 wolves, then him | wolves | every kill | 200 |
-  | The Chieftain's Dead | Chieftain | slay 12 skeletons, then him | the crypt's skeletons | every kill | 200 |
-  | The Chieftain's Brutes | Chieftain | slay 6 hobgoblins, then him | hobgoblins | every kill | 200 |
+  | Rattling Bones / Bone Collector / Dust and Marrow | collect | 10 skeleton bones | the crypt's skeletons (any kind) | 65% | 260 |
+  | Goblin Trophies / Ears for the Bounty / Green Proof | collect | 12 goblin ears | goblins | 45% | 260 |
+  | Grey Pelts / Winter Furs / The Tanner's Order | collect | 8 wolf pelts | wolves | 50% | 260 |
+  | Hobgoblin Tusks / Ivory Hunt / Tusk and Tooth | collect | 6 hobgoblin tusks | hobgoblins | 60% | 260 |
+  | Thin the Rabble / A Riot of Goblins / Drawing Him Out | Chieftain | slay 15 goblins, then him | goblins | every kill | 200 |
+  | Wolves at the Door / Call Off the Pack / Silence the Howling | Chieftain | slay 10 wolves, then him | wolves | every kill | 200 |
+  | Lay Them to Rest / Restless Bones / Quiet the Crypt | Chieftain | slay 12 skeletons, then him | the crypt's skeletons | every kill | 200 |
+  | Break the Warband / Brute Force / Fell the Big Ones | Chieftain | slay 6 hobgoblins, then him | hobgoblins | every kill | 200 |
 
   A collect quest's items float up in quest yellow from the kill with a chime; the bar at the top counts them
   (Skeleton bones 3 / 10), or a Chieftain quest's kills (Goblins slain 4 / 15). With a Chieftain quest's kills done the

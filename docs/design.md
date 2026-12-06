@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-06 | Each quest has three names, one picked at random when it's given (Chieftain quests no longer all "The Chieftain's …"). Banners draw above the health and rage bars. |
 | 2026-12-05 | Rage is points again with a max that can differ (100 base; Deep Reserves, a new tier-5 talent, +34): an ability costs 33 rage (a third of the base bar) unless talents cut it; the bar's sections follow the cost against your max. |
 | 2026-12-05 | Rage abilities cost a third of the rage bar, which is drawn in sections (one per use) so you can see when one's ready. |
 | 2026-12-05 | XP falls away fast below your level (−12% a level, to a tenth; grey none, a grey quest a twentieth) so lower runs and their quests aren't worth farming; a little more for higher (+5% a level, to ×1.3). |

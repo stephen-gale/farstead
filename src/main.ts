@@ -8,7 +8,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
-import { newGame, objective, questOf, step, threat } from './engine/sim';
+import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
 import { WORLD_SEED, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
@@ -142,7 +142,7 @@ async function start() {
   /** The quest you're on, in a banner: its name and what it asks. */
   const questBanner = (extra = '') => {
     const q = questOf(state);
-    showBanner(q.name, `${q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()} to draw out the Chieftain`}${extra}`);
+    showBanner(questName(state), `${q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()}, then the Chieftain`}${extra}`);
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;

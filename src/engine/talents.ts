@@ -157,20 +157,20 @@ export const runOpen = (n: number, level: number) => n >= 1 && n <= RUN.max && l
  *  (× the run level's XP) and a reward item (a blue `LOOT.blueChance` of the time). */
 export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs';
 export interface QuestDef {
-  id: QuestId; kind: 'collect' | 'chieftain'; name: string;
+  id: QuestId; kind: 'collect' | 'chieftain'; names: string[]; // (one picked at random each time it's given, for variety)
   item: string; items: string; // what's collected (collect) or what the count says (Chieftain: "Goblins slain")
   need: number; chance: number; from: EnemyType[]; xp: number;
 }
 const SKELETONS: EnemyType[] = ['minion', 'archer', 'skelmage', 'brute'];
 export const QUESTS: QuestDef[] = [
-  { id: 'bones', kind: 'collect', name: 'Rattling Bones', item: 'Skeleton bone', items: 'Skeleton bones', need: 10, chance: 0.65, from: SKELETONS, xp: 260 },
-  { id: 'ears', kind: 'collect', name: 'Goblin Trophies', item: 'Goblin ear', items: 'Goblin ears', need: 12, chance: 0.45, from: ['goblin'], xp: 260 },
-  { id: 'pelts', kind: 'collect', name: 'Grey Pelts', item: 'Wolf pelt', items: 'Wolf pelts', need: 8, chance: 0.5, from: ['wolf'], xp: 260 },
-  { id: 'tusks', kind: 'collect', name: 'Hobgoblin Tusks', item: 'Hobgoblin tusk', items: 'Hobgoblin tusks', need: 6, chance: 0.6, from: ['hobgoblin'], xp: 260 },
-  { id: 'chiefGoblins', kind: 'chieftain', name: 'The Chieftain\'s Rabble', item: 'Goblin slain', items: 'Goblins slain', need: 15, chance: 1, from: ['goblin'], xp: 200 },
-  { id: 'chiefWolves', kind: 'chieftain', name: 'The Chieftain\'s Hounds', item: 'Wolf slain', items: 'Wolves slain', need: 10, chance: 1, from: ['wolf'], xp: 200 },
-  { id: 'chiefDead', kind: 'chieftain', name: 'The Chieftain\'s Dead', item: 'Skeleton slain', items: 'Skeletons slain', need: 12, chance: 1, from: SKELETONS, xp: 200 },
-  { id: 'chiefHobs', kind: 'chieftain', name: 'The Chieftain\'s Brutes', item: 'Hobgoblin slain', items: 'Hobgoblins slain', need: 6, chance: 1, from: ['hobgoblin'], xp: 200 },
+  { id: 'bones', kind: 'collect', names: ['Rattling Bones', 'Bone Collector', 'Dust and Marrow'], item: 'Skeleton bone', items: 'Skeleton bones', need: 10, chance: 0.65, from: SKELETONS, xp: 260 },
+  { id: 'ears', kind: 'collect', names: ['Goblin Trophies', 'Ears for the Bounty', 'Green Proof'], item: 'Goblin ear', items: 'Goblin ears', need: 12, chance: 0.45, from: ['goblin'], xp: 260 },
+  { id: 'pelts', kind: 'collect', names: ['Grey Pelts', 'Winter Furs', 'The Tanner\'s Order'], item: 'Wolf pelt', items: 'Wolf pelts', need: 8, chance: 0.5, from: ['wolf'], xp: 260 },
+  { id: 'tusks', kind: 'collect', names: ['Hobgoblin Tusks', 'Ivory Hunt', 'Tusk and Tooth'], item: 'Hobgoblin tusk', items: 'Hobgoblin tusks', need: 6, chance: 0.6, from: ['hobgoblin'], xp: 260 },
+  { id: 'chiefGoblins', kind: 'chieftain', names: ['Thin the Rabble', 'A Riot of Goblins', 'Drawing Him Out'], item: 'Goblin slain', items: 'Goblins slain', need: 15, chance: 1, from: ['goblin'], xp: 200 },
+  { id: 'chiefWolves', kind: 'chieftain', names: ['Wolves at the Door', 'Call Off the Pack', 'Silence the Howling'], item: 'Wolf slain', items: 'Wolves slain', need: 10, chance: 1, from: ['wolf'], xp: 200 },
+  { id: 'chiefDead', kind: 'chieftain', names: ['Lay Them to Rest', 'Restless Bones', 'Quiet the Crypt'], item: 'Skeleton slain', items: 'Skeletons slain', need: 12, chance: 1, from: SKELETONS, xp: 200 },
+  { id: 'chiefHobs', kind: 'chieftain', names: ['Break the Warband', 'Brute Force', 'Fell the Big Ones'], item: 'Hobgoblin slain', items: 'Hobgoblins slain', need: 6, chance: 1, from: ['hobgoblin'], xp: 200 },
 ];
 /** How many of a quest's mobs a map needs before it can be given (× need / chance; under 1 as cleared camps come
  *  back), and the guide: after `guide` seconds without hitting one of the quest's mobs, the arrow at the screen edge points

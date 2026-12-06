@@ -101,7 +101,7 @@ with sync_playwright() as p:
     q = cr['rooms'][1]
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h']) * 4 + 3})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/crypt.png')
     # A crypt camp: the skeletons lying among the bones, then getting up as you walk in.
-    cc = pg.evaluate("(() => { const z = window.__zone(); return z.camps.filter(k => k.cave && k.x > 100 && k.z < -8)[0]; })()")
+    cc = pg.evaluate("(() => { const z = window.__zone(); const b = z.dungeons[1].box; return z.camps.filter(k => k.cave && k.x >= b.cx0 * 4 && k.x < (b.cx1 + 1) * 4 && k.z >= b.cz0 * 4 && k.z < (b.cz1 + 1) * 4)[0]; })()")
     pg.evaluate("__set(s => { s.enemies = []; for (const c of s.camps) c.status = 'dormant'; })")
     pg.evaluate(f"__tp({cc['x']}, {cc['z'] + 12})"); pg.wait_for_timeout(1500); pg.screenshot(path='shots/crypt-lying.png')
     pg.evaluate(f"__tp({cc['x']}, {cc['z'] + 8})"); pg.wait_for_timeout(1100); pg.screenshot(path='shots/crypt-awaken.png')

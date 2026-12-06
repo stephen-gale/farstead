@@ -233,14 +233,15 @@ export class View {
 
   /** Point the guide arrow at the objective, from the edge of the screen on its side (clear of the bars at the top and
    *  the buttons at the bottom); hidden when the target's in view or you're close. */
-  pointTo(at: { x: number; z: number } | null, dead: boolean) {
+  /** `goal`: the target (the arrow hides once it's near or on screen) and the point down the way there to point at. */
+  pointTo(goal: { at: { x: number; z: number }; target: { x: number; z: number } } | null, dead: boolean) {
     const p = this.player.root.position, el = this.arrow;
-    const d = at ? Math.hypot(at.x - p.x, at.z - p.z) : 0;
     const hide = () => { if (!el.hidden) el.hidden = true; };
-    if (!at || dead || d < 12) return hide();
+    if (!goal || dead || Math.hypot(goal.target.x - p.x, goal.target.z - p.z) < 12) return hide();
+    const at = goal.at, d = Math.max(0.1, Math.hypot(at.x - p.x, at.z - p.z));
     const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
     const screen = (x: number, z: number) => { const v = new THREE.Vector3(x, 1, z).project(this.camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, behind: v.z > 1 }; };
-    const me = screen(p.x, p.z), there = screen(at.x, at.z);
+    const me = screen(p.x, p.z), there = screen(goal.target.x, goal.target.z);
     const box = { l: GUIDE.side, r: w - GUIDE.side, t: GUIDE.top, b: h - GUIDE.bottom };
     if (!there.behind && there.x > box.l && there.x < box.r && there.y > box.t && there.y < box.b) return hide();
     // From you towards it, out to the edge of that box. The way on screen comes from a point a few metres from you

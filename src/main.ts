@@ -496,6 +496,7 @@ async function start() {
   };
 
   let last = performance.now();
+  let goal: ReturnType<typeof objective> = null, goalAt = 0, goalQuest = '';
   const frame = (now: number) => {
     const realDt = Math.min(0.05, (now - last) / 1000);
     last = now;
@@ -588,7 +589,9 @@ async function start() {
     bBlock.style.setProperty('--k', th ? String(Math.min(1, Math.max(0, (th.total - th.left) / (th.total - win)))) : '0');
     blockLabel.textContent = th?.now ? 'NOW' : '';
     view.marker(th?.id ?? null, !!th?.now);
-    view.pointTo(objective(state), state.phase === 'dead');
+    // The way to the quest's mobs, worked out four times a second (routing over the paths is too much for every frame).
+    if (now - goalAt > 250 || goalQuest !== `${state.quest.id}:${state.boss}`) { goal = objective(state); goalAt = now; goalQuest = `${state.quest.id}:${state.boss}`; }
+    view.pointTo(goal, state.phase === 'dead');
     // The shrine buff and how many kills it has left.
     buffEl.classList.toggle('on', !!state.buff);
     if (state.buff) { buffEl.dataset.kind = state.buff.kind; const k = Math.max(0, state.buff.kills); buffEl.textContent = `${SHRINE_NAMES[state.buff.kind].text} · ${k} kill${k === 1 ? '' : 's'} left`; buffEl.style.setProperty('--left', String(k / SHRINE.kills)); }

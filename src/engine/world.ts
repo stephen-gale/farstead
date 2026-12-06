@@ -174,6 +174,9 @@ export const caveOpenAt = (z: Zone, p: Vec) => !!dungeonAt(z, p)?.open.has(`${Ma
 export const standable = (z: Zone, p: Vec) => (dungeonAt(z, p) ? caveOpenAt(z, p) : openness(z, p) <= 0);
 
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+/** How open the world is: the chance a border between forest chunks off the spanning tree opens too (the rest are
+ *  ridges), and how many mouths an area can have (as many edges as it has facing the forest, apart, up to this). */
+export const OPEN_EDGES = 0.65, MOUTHS = 4;
 
 /** The world, laid out afresh from the seed (as Torchlight II lays out an overworld from its chunks):
  *  1. The start is in a chunk on the south edge. The four areas take a 2 × 2 block of chunks each, anywhere the forest
@@ -244,7 +247,7 @@ export function zone(seed: number): Zone {
   for (const [i, j] of F) for (const [dx, dz] of [[1, 0], [0, 1]]) {
     if (!isF(i + dx, j + dz)) continue;
     const k = ek([i, j], [i + dx, j + dz]);
-    if (!openE.has(k) && r() < 0.2) openE.add(k);
+    if (!openE.has(k) && r() < OPEN_EDGES) openE.add(k);
     if (openE.has(k)) continue;
     const c = chunkAt(i + dx, j + dz); // the border's start: the far chunk's top-left
     ridges.push(dx ? { a: { x: c.x, z: c.z }, b: { x: c.x, z: c.z + CHUNKS.size }, gap: r() < 0.5 } : { a: { x: c.x, z: c.z }, b: { x: c.x + CHUNKS.size, z: c.z }, gap: r() < 0.5 });
@@ -294,11 +297,18 @@ export function zone(seed: number): Zone {
   const dungeons: Cave[] = [], trails: Vec[][] = [];
   for (const k of kinds) {
     const { i, j } = blocks[k], c0 = chunkAt(i, j), box = { cx0: c0.x / CELL, cx1: c0.x / CELL + 19, cz0: c0.z / CELL, cz1: c0.z / CELL + 19 };
-    const segs = forestAdj(grid, i, j);
+    // (Not into the ruins' chunk, whose walls would stand in the way, if there are others.)
+    const all = forestAdj(grid, i, j), clear = all.filter(sg => !(sg.fi === far[0] && sg.fj === far[1])), segs = clear.length >= 2 ? clear : all;
     let best = [segs[0], segs[1]], bd = -1;
     for (let a = 0; a < segs.length; a++) for (let b = a + 1; b < segs.length; b++) {
       const d = Math.hypot(segs[a].fi - segs[b].fi, segs[a].fj - segs[b].fj);
       if (d > bd) { bd = d; best = [segs[a], segs[b]]; }
+    }
+    // More ways in: other edges facing other forest chunks, not next to one already taken, up to MOUTHS.
+    for (const sg of segs) {
+      if (best.length >= MOUTHS) break;
+      if (best.some(b => b === sg || Math.hypot(b.fi - sg.fi, b.fj - sg.fj) < 1.5)) continue;
+      best.push(sg);
     }
     best.sort((a, b) => (depth.get(`${a.fi},${a.fj}`) ?? 0) - (depth.get(`${b.fi},${b.fj}`) ?? 0)); // the entrance nearer the start
     const slots = best.map(sg => {
@@ -416,14 +426,14 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
     // Open ground: now and then a pebble or a tuft at the edge of the path.
     if (rnd() < 0.08) out.push({ kind: pick(rnd(), PEBBLES), x: p.x, z: p.z, rot, scale: FOREST * 1.4, r: 0 });
   } else {
-    // The forest: sparse near open ground, thick further in (two trees to a cell deep in), with bushes, rocks and
-    // the odd dead tree between.
-    const density = Math.min(0.9, 0.14 + open * 0.07);
+    // The forest: open glades near the paths and camps (the odd tree), thickening further off (two trees to a cell deep
+    // in), with bushes, rocks and the odd dead tree between.
+    const density = open < 3 ? 0.04 : Math.min(0.7, 0.04 + (open - 3) * 0.045);
     const k = rnd();
     if (k < density) {
       const bare = rnd() < 0.07;
       out.push({ kind: pick(rnd(), bare ? BARE : TREES), x: p.x, z: p.z, rot, scale: FOREST * ((bare ? 1.3 : 0.9) + rnd() * 0.35), r: 0.7 });
-      if (open > 9 && rnd() < 0.6) {
+      if (open > 14 && rnd() < 0.6) {
         const q = { x: x0 + rnd() * CELL, z: z0 + rnd() * CELL };
         out.push({ kind: pick(rnd(), TREES), x: q.x, z: q.z, rot: rnd() * 6.28, scale: FOREST * (0.85 + rnd() * 0.35), r: 0.7 });
       }

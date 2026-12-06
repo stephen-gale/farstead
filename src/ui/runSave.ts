@@ -6,7 +6,7 @@ import type { State } from '../engine/types';
 import { markSaved } from './cloud';
 
 const KEY = 'warrior-run';
-export const RUN_VERSION = 4; // 4: the guide timer went (3: the world became a chunk grid)
+export const RUN_VERSION = 5; // 5: the map opened up (4: the guide timer went; 3: the world became a chunk grid)
 
 export interface RunSave { v: number; state: State; runTime: number; runLost: number }
 

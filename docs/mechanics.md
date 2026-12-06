@@ -85,8 +85,9 @@ down.
   **15 kills** (no timer), shown under your health with the kills left; a new shrine replaces the buff. Each shrine works once a run.
 - **The arrow** is a guide, as in Diablo III, sitting at the edge of the screen on the side the target is (clear of the
   bars at the top and the buttons at the bottom). It **always** points to the nearest of the quest's mobs (one already
-  up, or the nearest camp of them, by way of an area's mouths if they're in an area and you're not, or the other way
-  round). While the Chieftain is up it points to him. Hidden once the target's on screen, or within 12 m.
+  up, or the nearest camp of them), **down the way you'd walk**: it finds the shortest way along the paths and trails
+  and through the areas' passages and open cells (never across a ridge or an area's wall) and points at a spot 12 m
+  along it, worked out four times a second. While the Chieftain is up it points to him. Hidden once the target's on screen, or within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
 - **Dying ends the run** (summary: XP gained, kills, time, greens found), back to the home screen. You keep the XP and
   the greens.
@@ -101,7 +102,7 @@ down.
   the start or the chunk north of it), placed so the forest left over stays in one piece and each area meets it on at
   least two edges. The rest (about 26 chunks) is forest.
 - The forest's chunks are joined like a maze: a random spanning tree from the start gives the **open** edges (a path
-  crosses each), and a fifth of the others open too; the rest are **ridges** of rock and trees along the border, half
+  crosses each), and about two in three of the others open too (`OPEN_EDGES`); the rest are **ridges** of rock and trees along the border, half
   of them with a gap in the middle. Each forest chunk has a node near its middle (nudged up to 7 m); paths join the
   nodes across the open edges, crossing each border at a random point.
 - **Camps:** the ruins sit in the forest chunk furthest from the start, with a camp inside; most other forest chunks
@@ -109,7 +110,8 @@ down.
   how far the chunk is from the start along the paths: goblins and wolves near the start, then more wolves and
   hobgoblins. Shrines go in four forest chunks, by the node, across from its camp.
 - Mountains ring the world's edge (not the south, behind the camera) and the areas' outer walls, leaving gaps where
-  the trails come through. The forest thins near open ground and thickens further in; trees and rocks block movement,
+  the trails come through. The forest is open glades near the paths and camps (the odd tree within 3 m of them),
+  thickening further off; trees and rocks block movement,
   bushes and grass don't.
 - **Camps:** a camp wakes when you come within **26 m** (its enemies rise from the ground and wait). They notice you
   within **8.5 m**, and once one notices you (or is hit) the whole camp comes. Chase them more than **22 m** from their
@@ -117,8 +119,9 @@ down.
   camp comes back **45 s** later, once you're 30 m away (out of sight).
 
 ## The areas: the cave (The Hollows), the crypt (The Ashen Crypt), the swamp (Blackwater Mire) and the desert (The Searing Sands)
-- Every map has all four, each walled in within its block of chunks and **joined to the forest** by two **mouths** on
-  its edges facing the forest (the furthest-apart pair; the **entrance** is the one nearer the start), so it's a way
+- Every map has all four, each walled in within its block of chunks and **joined to the forest** by **two to four mouths** on
+  its edges facing the forest (the furthest-apart pair, then any other edge facing another forest chunk not next to one
+  taken, never into the ruins' chunk if it can help it; the **entrance** is the one nearer the start), so it's a way
   through. A **trail** runs to each mouth from the node of the forest chunk it faces, and a passage (one 4 m cell wide)
   carries on inside to the room of that chunk. **Nothing moves you**: you walk in and out. Walking into an area's wall
   anywhere else puts you back outside; at a mouth, open ground up to 1.6 m away wins, so it's forgiving.

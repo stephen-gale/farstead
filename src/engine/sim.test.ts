@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, objective, step, threat } from './sim';
+import { route } from './nav';
 import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
@@ -10,13 +11,14 @@ const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTa
 
 /** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
  *  to the warrior, already risen and chasing. Every camp is cleared, so nothing else wakes. */
-const C3 = zone(7).camps[2], O = { x: C3.x, z: C3.z };
+// The test arena: the forest camp nearest the middle of the default world (clear of its edges).
+const C3 = [...zone(7).camps].filter(c => !c.cave).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0], CI = C3.id - 1, O = { x: C3.x, z: C3.z };
 function arena(...placed: [EnemyType, number, number][]): State {
   const s = newGame(1);
   s.shrines.forEach(sh => { sh.used = true; }); // no shrine buffs unless a test wants one
   for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
   s.player.pos = { ...O }; s.player.facing = Math.PI;
-  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, level: s.level, camp: 3, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }));
+  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, level: s.level, camp: C3.id, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }));
   return s;
 }
 
@@ -195,15 +197,15 @@ describe('the world', () => {
 
   it('clearing a camp says so; it comes back a minute later, once you are out of sight', () => {
     const s = arena(['goblin', 0, -1.2]);
-    s.camps[2].status = 'awake'; s.enemies[0].hp = 1;
+    s.camps[CI].status = 'awake'; s.enemies[0].hp = 1;
     const cleared = run(s, secs(0.4), { strike: true });
-    expect(cleared.events.some(e => e.type === 'campCleared' && e.id === 3)).toBe(true);
-    const c = cleared.s.camps[2];
+    expect(cleared.events.some(e => e.type === 'campCleared' && e.id === C3.id)).toBe(true);
+    const c = cleared.s.camps[CI];
     expect(c.status).toBe('cleared');
     c.timer = 0.01;
-    expect(run(cleared.s, 3).s.camps[2].status).toBe('cleared'); // still in sight
-    const away = cleared.s; away.player.pos = { x: O.x, z: O.z - 50 };
-    expect(run(away, 3).s.camps[2].status).toBe('dormant');
+    expect(run(cleared.s, 3).s.camps[CI].status).toBe('cleared'); // still in sight
+    const away = cleared.s; away.player.pos = { x: O.x + (O.x < 0 ? 50 : -50), z: O.z };
+    expect(run(away, 3).s.camps[CI].status).toBe('dormant');
   });
 
   it('you can\'t leave the zone', () => {
@@ -533,7 +535,7 @@ describe('gear', () => {
     let drops = 0;
     for (let seed = 1; seed <= 200; seed++) {
       const s = arena(['goblin', 0, -1.2]); s.seed = seed;
-      s.camps[2].status = 'awake';
+      s.camps[CI].status = 'awake';
       const r = kill(s);
       const d = r.events.find(e => e.type === 'drop');
       if (!d || d.type !== 'drop') continue;
@@ -715,7 +717,7 @@ describe('levelling pace', () => {
     const s = arena(['goblin', 0, -1.4]); s.quest = { id: 'ears', have: 0 };
     s.enemies[0].hp = 999; s.enemies[0].maxHp = 999; s.enemies[0].cd = 99;
     let r = run(s, secs(0.3), { strike: true });
-    expect(objective(r.s)).toEqual(r.s.enemies[0].pos); // fighting one: it still points to it (the screen hides it when it's in view)
+    expect(objective(r.s)!.target).toEqual(r.s.enemies[0].pos); // fighting one: it still points to it (the screen hides it when it's in view)
   });
 
   it('mob levels, as in WoW: the gap to yours colours its level and changes the fight both ways (and the XP)', () => {
@@ -850,3 +852,30 @@ describe('quest rewards', () => {
     expect(r.s.loot).toHaveLength(1);
   });
 });
+
+describe('finding the way', () => {
+  it('routes follow the paths and the areas\' passages: every camp can be reached, and no leg cuts across an area\'s wall or a ridge', () => {
+    for (const seed of [7, 101, 202, 303]) {
+      const z = zone(seed);
+      for (const c of z.camps) {
+        const r = route(z, z.start, [{ x: c.x, z: c.z }]);
+        expect(r, `${seed} camp ${c.id}`).not.toBeNull();
+        let at = z.start;
+        for (const p of r!.way) {
+          // Each leg: sampled along, never inside an area it isn't walking through (on its open cells), never across a
+          // ridge.
+          for (let k = 1; k <= 20; k++) {
+            const q = { x: at.x + (p.x - at.x) * k / 20, z: at.z + (p.z - at.z) * k / 20 }, dg = dungeonAt(z, q);
+            if (dg) expect(dg.open.has(`${Math.floor(q.x / 4)},${Math.floor(q.z / 4)}`), `${seed} ${c.id} in ${dg.kind} at ${q.x},${q.z}`).toBe(true);
+          }
+          for (const rg of z.ridges) if (!rg.gap) expect(crosses(at, p, rg.a, rg.b), `${seed} ${c.id} crosses a ridge`).toBe(false);
+          at = p;
+        }
+      }
+    }
+  });
+});
+function crosses(a: { x: number; z: number }, b: { x: number; z: number }, c: { x: number; z: number }, d: { x: number; z: number }) {
+  const o = (p: typeof a, q: typeof a, r: typeof a) => Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x));
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+}

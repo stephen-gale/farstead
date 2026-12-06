@@ -7,6 +7,7 @@ import {
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, rollItem } from './loot';
+import { along, route } from './nav';
 import { WORLD_SEED, ZONE, collide, depthIn, dungeonAt, inCave, standable, zone } from './world';
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
@@ -423,32 +424,20 @@ function updateShots(s: State, ev: GameEvent[]) {
 }
 
 /** Where the arrow points: the Chieftain while he's up, otherwise the nearest camp you haven't cleared. */
-/** Where the guide arrow (at the edge of the screen) points: always to the Chieftain once he's up; otherwise only once you've gone a while
- *  without hitting one of the quest's mobs (or at the start), to the nearest of them: one up and about, else the
- *  nearest camp holding some, by way of the mouths if it's above ground and you're below or the other way round. */
-export function objective(s: State): Vec | null {
+/** Where the guide arrow points: the Chieftain while he's up, else the nearest of the quest's mobs (one already up, or a
+ *  camp of them that isn't cleared), found along the paths and through the areas' mouths (`route`). Gives the target
+ *  and a point 12 m down the way there (what the arrow points at), or null if there's nothing to find. */
+export function objective(s: State): { at: Vec; target: Vec } | null {
+  const q = questOf(s), z = zone(s.worldSeed), p = s.player.pos;
   const boss = s.boss === null ? undefined : s.enemies.find(e => e.id === s.boss && alive(e));
-  if (boss) return { ...boss.pos };
-  const q = questOf(s), z = zone(s.worldSeed), p = s.player.pos, here = inCave(p) ? dungeonAt(z, p) : undefined;
-  const dist = (v: Vec) => Math.hypot(v.x - p.x, v.z - p.z);
-  // One of them already up, in the same place as you.
-  let best: Vec | null = null, bd = Infinity;
-  for (const e of s.enemies) {
-    if (!alive(e) || e.state === 'home' || !q.from.includes(e.type) || (inCave(e.pos) ? dungeonAt(z, e.pos) : undefined) !== here) continue;
-    if (dist(e.pos) < bd) { bd = dist(e.pos); best = { ...e.pos }; }
-  }
-  if (best) return best;
-  // Else the nearest camp of them that isn't cleared, reached by walking (through a mouth if need be).
-  for (const c of s.camps) {
-    const d = z.camps.find(x => x.id === c.id)!;
-    if (c.status === 'cleared' || !d.enemies.some(e => q.from.includes(e))) continue;
-    const there = d.cave ? dungeonAt(z, d) : undefined;
-    // The way: straight there if it's in the same place; else out of here (the nearer way out), or into its dungeon.
-    const via = there === here ? { x: d.x, z: d.z } : [...(here ? [here.entrance, here.exit] : []), ...(there ? [there.entrance, there.exit] : [])].reduce((a, b) => (dist(a) < dist(b) ? a : b));
-    const far = there === here ? dist(via) : dist(via) + Math.hypot(d.x - via.x, d.z - via.z);
-    if (far < bd) { bd = far; best = { ...via }; }
-  }
-  return best;
+  const targets = boss ? [boss.pos] : [
+    ...s.enemies.filter(e => alive(e) && e.state !== 'home' && q.from.includes(e.type)).map(e => e.pos),
+    ...s.camps.filter(c => c.status !== 'cleared').map(c => z.camps.find(x => x.id === c.id)!).filter(d => d.enemies.some(e => q.from.includes(e))).map(d => ({ x: d.x, z: d.z })),
+  ];
+  if (!targets.length) return null;
+  const r = route(z, p, targets);
+  if (!r) return { at: { ...targets[0] }, target: { ...targets[0] } };
+  return { at: along(p, r.way, 12), target: { ...r.target } };
 }
 
 /** The nearest enemy that can be hit. */

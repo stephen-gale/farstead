@@ -169,11 +169,11 @@ async function start() {
   const startRun = () => {
     if (starting) return;
     starting = true; unlockAudio();
-    // (Then the map's laid out, and the card names the town you'll set out from while its scenery and folk load.)
-    show(`<h1 id="loadname">&nbsp;</h1><div class="bar"><i class="busy"></i></div>`);
+    // (Then the map's laid out and its scenery and folk load; the town's name comes once you're there.)
+    show(`<h1 id="loadname">Writing your adventure</h1><div class="bar"><i class="busy"></i></div>`);
     requestAnimationFrame(() => setTimeout(() => {
       seed = (Math.floor(Math.random() * 1e9) % 1000000) + 1;
-      $('loadname').textContent = zone(seed).town.name;
+      zone(seed); // (lays the map out)
       requestAnimationFrame(() => setTimeout(() => { void beginRun().finally(() => { starting = false; }); }, 0));
     }, 0));
   };

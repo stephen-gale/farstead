@@ -46,7 +46,7 @@ with sync_playwright() as p:
     pg.click('#statsbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/settings.png')
     pg.click('#sstats'); pg.wait_for_timeout(450); pg.screenshot(path='shots/stats.png'); pg.click('#back')
     pg.click('#scredits'); pg.wait_for_timeout(450); pg.screenshot(path='shots/credits.png'); pg.click('#back'); pg.click('#back')
-    pg.click('#go')
+    pg.click('#go'); pg.wait_for_timeout(60); pg.screenshot(path='shots/loading.png')
     pg.wait_for_timeout(2500); pg.screenshot(path='shots/start.png')
     pg.wait_for_timeout(2500)
     pg.screenshot(path='shots/room.png')

@@ -41,7 +41,7 @@ with sync_playwright() as p:
     box = pg.locator('#doll3d').bounding_box(); pg.mouse.move(box['x'] + 20, box['y'] + 90); pg.mouse.down(); pg.mouse.move(box['x'] + 110, box['y'] + 90, steps=6); pg.mouse.up(); pg.wait_for_timeout(500); pg.screenshot(path='shots/doll-spun.png')
     pg.click('#back')
     pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="cruelty"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents.png')
-    pg.click('[data-rage="whirlwind"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents-rage.png'); pg.click('#back')
+    pg.click('[data-tal="whirlwind"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents-rage.png'); pg.click('#back')
     pg.click('#rlup'); pg.wait_for_timeout(450); pg.screenshot(path='shots/runlevel.png'); pg.click('#rldown')
     pg.click('#statsbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/settings.png')
     pg.click('#sstats'); pg.wait_for_timeout(450); pg.screenshot(path='shots/stats.png'); pg.click('#back')
@@ -60,8 +60,8 @@ with sync_playwright() as p:
     pg.evaluate("__set(s => { const e = s.enemies.find(e => e.state === 'windup'); if (e) e.t = 0.25; })")
     pg.wait_for_timeout(60); pg.screenshot(path='shots/now.png')
     pg.keyboard.press('KeyK'); pg.wait_for_timeout(300); pg.screenshot(path='shots/parry.png')
-    # Rage and Thunderclap: enough rage, the button glowing, then the slam.
-    pg.evaluate("__set(s => { s.player.rage = 70; })"); pg.wait_for_timeout(150); pg.screenshot(path='shots/rage.png')
+    # Rage and Whirlwind (as if learned): enough rage, the button glowing, then the spin.
+    pg.evaluate("__set(s => { s.player.rage = 70; s.fx = { ...s.fx, whirlwind: 1 }; })"); pg.wait_for_timeout(150); pg.screenshot(path='shots/rage.png')
     pg.keyboard.press('KeyU'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
     pg.wait_for_timeout(120); pg.screenshot(path='shots/clap.png')
     pg.wait_for_timeout(500); pg.screenshot(path='shots/clap-after.png')
@@ -105,7 +105,7 @@ with sync_playwright() as p:
     pg.evaluate("__set(s => { s.enemies = []; for (const c of s.camps) c.status = 'dormant'; })")
     pg.evaluate(f"__tp({cc['x']}, {cc['z'] + 12})"); pg.wait_for_timeout(1500); pg.screenshot(path='shots/crypt-lying.png')
     pg.evaluate(f"__tp({cc['x']}, {cc['z'] + 8})"); pg.wait_for_timeout(1100); pg.screenshot(path='shots/crypt-awaken.png')
-    # Whirlwind (chosen on the Talents screen above) in the middle of them.
+    # Whirlwind (learned above) in the middle of them.
     pg.evaluate("__set(s => { s.player.rage = 100; s.enemies.forEach(e => { e.cd = 99; }); })")
     pg.wait_for_timeout(1500)
     pg.keyboard.press('KeyU'); pg.wait_for_timeout(450); pg.screenshot(path='shots/whirlwind.png')

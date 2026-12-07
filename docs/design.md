@@ -12,7 +12,8 @@ anything away.
 
 ## Controls (one thumb)
 - The warrior only moves and attacks when you tell him to.
-- **Drag anywhere above the buttons** to move (a stick appears under your thumb).
+- **Drag anywhere above the buttons** to move (a stick appears under your thumb): any nudge past a few pixels runs at
+  full speed, however far you push.
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
   ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
   draining ring. Default: Block left, Overpower upper-left, Charge upper-right, Thunderclap (the rage ability) right.
@@ -82,6 +83,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | Moving is always full speed: a nudge of the stick (past 8 px) runs, however far you push it (and the same steering from the Strike button). |
 | 2026-12-07 | Back to a midday sun in the forest (bright sky light, a high warm sun, a pale green haze, a lighter vignette): the dusk lost the colour. |
 | 2026-12-07 | The first levels come quickly (40, 120, 250, 450, 650 XP to levels 2–6); Talents appear at level 2; the XP bar is thicker. If the phone drops the graphics (the scene goes black), the run is kept and the game reloads into it. |
 | 2026-12-07 | Whirlwind (level 10) and Riding (level 20) are talents in the tree. Only new abilities are one-rank talents; the rest go to 3, 4 or 5 ranks (no more pick-one rows). The first talent point comes at level 2. A Strike hits the nearest enemy only; each rank of Cleave adds one more (2, 3, 4, 5). Deep Reserves and Juggernaut went. |

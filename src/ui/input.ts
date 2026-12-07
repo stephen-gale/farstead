@@ -4,6 +4,8 @@
 // L charge, Space overpower, U Thunderclap).
 import type { Input, Vec } from '../engine/types';
 
+/** Pixels the thumb must move before the warrior runs (then always at full speed). */
+const STICK_DEAD = 8;
 const STICK_R = 56; // px the knob can travel
 
 export class Controls {
@@ -67,7 +69,7 @@ export class Controls {
       const dx = e.clientX - w.x, dy = e.clientY - w.y, d = Math.hypot(dx, dy);
       if (w.mode !== 'move' && d > 14) { w.mode = 'move'; this.held.strike = false; el.classList.add('steer'); }
       if (w.mode !== 'move') return;
-      const m = Math.min(1, Math.max(0, (d - 10) / 40));
+      const m = 1; // (once it's steering, full speed: a nudge is a run)
       this.wheelMove = { x: dx / (d || 1) * m, z: dy / (d || 1) * m };
       const k = Math.min(d, 26) / (d || 1);
       // The icon stays put; the button tilts towards the thumb and an arc on its rim points the way you're going.
@@ -107,8 +109,9 @@ export class Controls {
       dx = e.clientX - this.origin.x; dy = e.clientY - this.origin.y;
     }
     this.setKnob(dx, dy);
-    // A small dead zone, then full speed quickly: most of the throw is "run".
-    const m = Math.min(1, Math.hypot(dx, dy) / STICK_R), mag = m < 0.15 ? 0 : Math.min(1, (m - 0.15) / 0.55);
+    // A small dead zone (a few pixels, so a resting thumb doesn't wander), then full speed: however far you push it,
+    // a nudge is a run.
+    const mag = Math.hypot(dx, dy) < STICK_DEAD ? 0 : 1;
     const l = Math.hypot(dx, dy) || 1;
     this.move = { x: dx / l * mag, z: dy / l * mag };
   }

@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, MOUNT, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, RAGE_UNLOCK, BOSSES, isBoss, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
+  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -253,7 +253,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   // Start actions.
   const free = p.action.kind !== 'charge' && p.action.kind !== 'overpower' && p.action.kind !== 'clap' && p.action.kind !== 'spin';
   // (The rage ability comes at character level RAGE_UNLOCK: Whirlwind for now, Thunderclap set aside.)
-  const rageOn = input.rageAbility && s.level >= RAGE_UNLOCK;
+  const rageOn = input.rageAbility && m.whirlwind; // (the Whirlwind talent, from level 10)
   if (rageOn && free && p.rage < m.clapCost) ev.push({ type: 'noRage' });
   if (rageOn && free && p.rage >= m.clapCost) {
     // The rage ability: spend the rage, then slam the ground (Thunderclap) or spin (Whirlwind).
@@ -289,7 +289,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     if (act.t <= sw.windup + sw.active) lungeTowards(p, tgt, sw.lunge / (sw.windup + sw.active));
     else damp(p, 0.75);
     if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 2 * TICK);
-    if (!act.hit && act.t >= sw.windup) { act.hit = true; meleeHit(s, p, sw.range, sw.arc, sw.damage, sw.knock, sw.hitstop, act.step === 2, 'strike', ev); }
+    if (!act.hit && act.t >= sw.windup) { act.hit = true; meleeHit(s, p, sw.range, sw.arc, sw.damage, sw.knock, sw.hitstop, act.step === 2, 'strike', ev, m.strikeTargets); }
     const total = sw.windup + sw.active + sw.recover;
     // A queued tap cuts the recovery short and starts the next swing.
     if (p.queued && act.step < COMBO.length - 1 && act.t >= sw.windup + sw.active + sw.recover * 0.4) { p.queued = false; startSwing(s, p, act.step + 1, aim, ev); }
@@ -366,7 +366,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const fighting = p.action.kind !== 'none' || p.blocking, hurt = p.calm < TICK * 1.5;
   if (p.mounted && (fighting || hurt || s.phase !== 'fight')) { p.mounted = false; p.runT = 0; ev.push({ type: 'mount', on: false }); }
   else if (!p.mounted) {
-    p.runT = moving && !fighting && !hurt && s.level >= MOUNT.level ? p.runT + TICK : 0; // (the horse comes at level 20)
+    p.runT = moving && !fighting && !hurt && m.riding ? p.runT + TICK : 0; // (the Riding talent, from level 20)
     if (p.runT >= m.mountAfter) { p.mounted = true; ev.push({ type: 'mount', on: true }); }
   }
   // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. He only moves when you drag.
@@ -519,16 +519,15 @@ function lungeTowards(p: Player, tgt: Enemy | undefined, speed: number) {
 const damp = (p: Player, k: number) => { p.vel = { x: p.vel.x * k, z: p.vel.z * k }; };
 const norm = (v: Vec): Vec => { const l = len(v) || 1; return { x: v.x / l, z: v.z / l }; };
 
-function meleeHit(s: State, p: Player, range: number, arc: number, damage: number, knock: number, hitstop: number, heavy: boolean, kind: 'strike' | 'overpower', ev: GameEvent[]) {
-  let any = false;
-  for (const e of s.enemies) {
-    if (!targetable(e)) continue;
+/** A melee swing: everything in its reach and arc, nearest first, up to `most` of them (Strike: one, more with Cleave). */
+function meleeHit(s: State, p: Player, range: number, arc: number, damage: number, knock: number, hitstop: number, heavy: boolean, kind: 'strike' | 'overpower', ev: GameEvent[], most = Infinity) {
+  const hits = s.enemies.filter(e => {
+    if (!targetable(e)) return false;
     const d = sub(e.pos, p.pos), dist = len(d);
-    if (dist > range + ENEMIES[e.type].radius) continue;
-    if (Math.abs(wrap(angleOf(d) - p.facing)) > arc / 2 && dist > PLAYER.radius + ENEMIES[e.type].radius + 0.2) continue;
-    damageEnemy(s, e, damage, norm(d), knock, heavy, kind, any ? 0 : hitstop, ev);
-    any = true;
-  }
+    if (dist > range + ENEMIES[e.type].radius) return false;
+    return Math.abs(wrap(angleOf(d) - p.facing)) <= arc / 2 || dist <= PLAYER.radius + ENEMIES[e.type].radius + 0.2;
+  }).sort((a, b) => len(sub(a.pos, p.pos)) - len(sub(b.pos, p.pos))).slice(0, most);
+  hits.forEach((e, k) => damageEnemy(s, e, damage, norm(sub(e.pos, p.pos)), knock, heavy, kind, k ? 0 : hitstop, ev));
 }
 
 function chargeImpact(s: State, p: Player, ev: GameEvent[]) {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, objective, step, threat } from './sim';
 import { route } from './nav';
-import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
+import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
 import { BLUES, LOOT, gearFx, rollItem } from './loot';
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
 import { inTown } from './town';
 import { PLACE_NAMES } from './names';
-import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, MOUNT, OVERPOWER, PLAYER, RAGE, RAGE_UNLOCK, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
+import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, MOUNT, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, rageAbility: false };
@@ -226,11 +226,13 @@ describe('the world', () => {
     if (e?.type === 'cave') expect([...z.woods.map(w => w.name), ...z.dungeons.map(d => d.name)]).toContain(e.name), expect(['Forest', 'Cave', 'Crypt', 'Swamp', 'Desert', 'Snowfields']).toContain(e.label);
   });
 
-  it('from level 20, running 3 s mounts the horse (60% faster); striking or being hurt puts you back on foot', () => {
-    const open = (level = MOUNT.level) => { const s = newGame(1, 7); s.level = level; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; }); s.player.pos = { x: 0, z: 0 }; return s; };
+  it('with Riding (a talent from level 20), running 3 s mounts the horse (60% faster); striking or being hurt puts you back on foot', () => {
+    expect(canLearn({ cruelty: 5, flurry: 5, cleave: 4, bloodCraze: 1 }, 19, 'riding')).toBe(false);
+    expect(canLearn({ cruelty: 5, flurry: 5, cleave: 4, bloodCraze: 1 }, 20, 'riding')).toBe(true);
+    const open = (riding = 1) => { const s = newGame(1, 7); s.fx = { ...s.fx, riding }; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; }); s.player.pos = { x: 0, z: 0 }; return s; };
     const away = { move: { x: 1, z: 0 } };
-    // Not before level 20.
-    expect(run(open(19), secs(5), away).s.player.mounted).toBe(false);
+    // Not without it.
+    expect(run(open(0), secs(5), away).s.player.mounted).toBe(false);
     let r = run(open(), secs(2.9), away);
     expect(r.s.player.mounted).toBe(false);
     r = run(r.s, secs(0.2), away);
@@ -446,16 +448,18 @@ describe('rage and Thunderclap', () => {
     }
   });
 
-  it('the rage ability is Whirlwind (Thunderclap set aside), and comes at level 10', () => {
+  it('the rage ability is Whirlwind (Thunderclap set aside), a talent learned from level 10', () => {
     expect(newGame(1, 7, { level: 12, xp: 0, rageAbility: 'thunderclap' }).rageAbility).toBe('whirlwind');
-    const s = arena(['goblin', 0, -2]); s.player.rage = 60; // (level 1)
+    expect(canLearn({ cruelty: 5 }, 9, 'whirlwind')).toBe(false);
+    expect(canLearn({ cruelty: 5 }, 10, 'whirlwind')).toBe(true);
+    const s = arena(['goblin', 0, -2]); s.player.rage = 60; // (not learned)
     expect(run(s, secs(0.5), k => ({ rageAbility: k === 0 })).s.player.rage).toBe(60);
-    s.level = RAGE_UNLOCK;
+    s.fx = { ...s.fx, whirlwind: 1 };
     expect(run(s, 2, k => ({ rageAbility: k === 0 })).s.player.action.kind).toBe('spin');
   });
 
   it('Thunderclap needs rage: without enough nothing happens', () => {
-    const s = arena(['goblin', 0, -2]); s.level = RAGE_UNLOCK; s.rageAbility = 'thunderclap'; s.player.rage = THUNDERCLAP.cost - 1;
+    const s = arena(['goblin', 0, -2]); s.fx = { ...s.fx, whirlwind: 1 }; s.rageAbility = 'thunderclap'; s.player.rage = THUNDERCLAP.cost - 1;
     const r = run(s, secs(1), k => ({ rageAbility: k === 0 }));
     expect(r.events.some(e => e.type === 'noRage')).toBe(true);
     expect(r.events.some(e => e.type === 'thunderclap')).toBe(false);
@@ -463,7 +467,7 @@ describe('rage and Thunderclap', () => {
 
   it('Thunderclap spends rage, hits and stuns everything around you; the Chieftain only takes the damage', () => {
     const s = arena(['goblin', 0, -2], ['brute', 3, 1], ['chieftain', -2.5, 1], ['goblin', 0, 7]);
-    s.level = RAGE_UNLOCK; s.rageAbility = 'thunderclap'; // (set aside for now, but its rules stand)
+    s.fx = { ...s.fx, whirlwind: 1 }; s.rageAbility = 'thunderclap'; // (set aside for now, but its rules stand)
     s.enemies.forEach(e => { e.hp = 999; e.maxHp = 999; });
     s.player.rage = 60;
     const r = run(s, secs(THUNDERCLAP.windup + 0.1), k => ({ rageAbility: k === 0 }));
@@ -477,7 +481,7 @@ describe('rage and Thunderclap', () => {
 
   it('Whirlwind (if chosen) spends rage and hits everything near you three times as you spin; nothing is stunned', () => {
     const s = arena(['goblin', 0, -2], ['brute', 2.5, 1], ['chieftain', -2.5, 1], ['goblin', 0, 7]);
-    s.rageAbility = 'whirlwind'; s.level = RAGE_UNLOCK;
+    s.rageAbility = 'whirlwind'; s.fx = { ...s.fx, whirlwind: 1 };
     s.enemies.forEach(e => { e.hp = 999; e.maxHp = 999; e.cd = 99; });
     s.player.rage = 60;
     const r = run(s, secs(WHIRLWIND.dur + 0.1), k => ({ rageAbility: k === 0 }));
@@ -490,16 +494,16 @@ describe('rage and Thunderclap', () => {
   });
 
   it('you can steer while you spin', () => {
-    const s = arena(); s.rageAbility = 'whirlwind'; s.level = RAGE_UNLOCK; s.player.rage = 60;
+    const s = arena(); s.rageAbility = 'whirlwind'; s.fx = { ...s.fx, whirlwind: 1 }; s.player.rage = 60;
     const from = { ...s.player.pos };
     const r = run(s, secs(WHIRLWIND.dur - 0.05), k => ({ rageAbility: k === 0, move: { x: 1, z: 0 } }));
     expect(r.s.player.action.kind).toBe('spin');
     expect(r.s.player.pos.x - from.x).toBeGreaterThan(1.5);
   });
 
-  it('max rage can differ: Deep Reserves holds a fourth use; an ability still costs a third of the base bar', () => {
+  it('max rage can differ (more max rage holds a fourth use); an ability still costs a third of the base bar', () => {
     const base = arena(); expect(mods(base).rageMax).toBe(RAGE.max); expect(mods(base).clapCost).toBeCloseTo(RAGE.max / 3);
-    const s = arena(); s.talents = { reserves: 1 }; s.fx = talentFx(s.talents);
+    const s = arena(); s.fx = { rageMax: 34 };
     const m = mods(s);
     expect(m.rageMax).toBe(134); expect(m.clapCost).toBeCloseTo(RAGE.max / 3);
     expect(Math.floor(m.rageMax / m.clapCost)).toBe(4);
@@ -510,38 +514,45 @@ describe('rage and Thunderclap', () => {
   });
 
   it('Fervour (level 20): a rage ability heals 15% of max health', () => {
-    const h = arena(['goblin', 0, -2]); h.level = RAGE_UNLOCK; h.fx = talentFx({ fervour: 1 }); h.player.rage = 60; h.player.hp = 50;
+    const h = arena(['goblin', 0, -2]); h.fx = { ...h.fx, whirlwind: 1 }; h.fx = talentFx({ fervour: 3, whirlwind: 1 }); h.player.rage = 60; h.player.hp = 50;
     expect(run(h, 2, k => ({ rageAbility: k === 0 })).s.player.hp).toBeCloseTo(50 + 100 * 0.15, 0);
   });
 
   it('Battle Fury adds damage only at half rage or more', () => {
-    const s = arena(); s.fx = talentFx({ battleFury: 1 });
+    const s = arena(); s.fx = talentFx({ battleFury: 3 });
     s.player.rage = 49; const low = mods(s).out;
     s.player.rage = 50; expect(mods(s).out).toBeCloseTo(low * 1.15);
   });
 });
 
 describe('talents', () => {
-  it('a point per level; rows of three, each opening after 5 points per row above in the rows above; strong rows take one of three; some talents need every rank of one above', () => {
+  it('a Strike hits the nearest enemy only; each rank of Cleave adds one more (2, 3, 4, 5)', () => {
+    const hitBy = (cleave: number) => {
+      const s = arena(['goblin', 0, -1.2], ['goblin', 0.5, -1.4], ['goblin', -0.5, -1.4], ['goblin', 0.9, -1.1], ['goblin', -0.9, -1.1], ['goblin', 0, -1.7]);
+      s.enemies.forEach(e => { e.hp = 999; e.maxHp = 999; });
+      if (cleave) s.fx = talentFx({ cleave });
+      const r = run(s, secs(0.6), k => ({ strike: k === 0 }));
+      return r.s.enemies.filter(e => e.hp < 999).length;
+    };
+    expect(hitBy(0)).toBe(1);
+    expect([1, 2, 3, 4].map(hitBy)).toEqual([2, 3, 4, 5]);
+  });
+
+  it('a point every level up (the first at level 2); rows of three, each opening after 5 points per row above; new abilities one rank and from their level; some talents need every rank of one above', () => {
     expect(TALENTS.every(x => TALENTS.filter(y => y.tier === x.tier).length === 3)).toBe(true);
-    expect(canLearn({}, 1, 'cruelty')).toBe(true); // a point at level 1
-    expect(canLearn({ cruelty: 1 }, 1, 'toughness')).toBe(false); // (no more points)
-    expect(canLearn({ cruelty: 4 }, 5, 'flurry')).toBe(false); // row 2 needs 5 points above
-    expect(canLearn({ cruelty: 2, toughness: 3 }, 6, 'flurry')).toBe(true); // (any of the rows above count)
-    // The first strong row: 10 points above; one of the three.
-    expect(canLearn({ cruelty: 5, flurry: 4 }, 12, 'cleave')).toBe(false);
-    expect(canLearn({ cruelty: 5, flurry: 5 }, 11, 'cleave')).toBe(true);
-    expect(canLearn({ cruelty: 5, flurry: 5, cleave: 1 }, 12, 'shockwave')).toBe(false);
+    expect(TALENTS.filter(x => x.max === 1).every(x => x.level)).toBe(true); // (only new abilities are one rank)
+    expect(canLearn({}, 1, 'cruelty')).toBe(false); // no point at level 1
+    expect(canLearn({}, 2, 'cruelty')).toBe(true); // the first at level 2
+    expect(canLearn({ cruelty: 4 }, 6, 'flurry')).toBe(false); // row 2 needs 5 points above
+    expect(canLearn({ cruelty: 2, toughness: 3 }, 7, 'flurry')).toBe(true); // (any of the rows above count)
+    // Cleave: up to 4 ranks, one more enemy each.
+    expect(talent('cleave')!.max).toBe(4);
     // Impale needs every rank of Cruelty.
-    const base = { toughness: 5, flurry: 5, cleave: 1, shieldMastery: 4 };
-    expect(canLearn({ ...base, cruelty: 4 }, 21, 'impale')).toBe(false);
-    expect(canLearn({ ...base, cruelty: 5 }, 21, 'impale')).toBe(true);
-    // The last row: 25 points above.
-    const full = { cruelty: 5, toughness: 5, flurry: 5, cleave: 1, impale: 5, battleFury: 1, shieldMastery: 3 };
-    expect(canLearn(full, 30, 'executioner')).toBe(true);
-    expect(canLearn({ ...full, shieldMastery: 2 }, 30, 'executioner')).toBe(false);
+    const base = { toughness: 5, flurry: 5, cleave: 4, bloodCraze: 1 };
+    expect(canLearn({ ...base, cruelty: 4 }, 22, 'impale')).toBe(false);
+    expect(canLearn({ ...base, cruelty: 5 }, 22, 'impale')).toBe(true);
     expect(canLearn({ cruelty: 5 }, 10, 'cruelty')).toBe(false);
-    expect(validTalents({ cleave: 1, cruelty: 2, shockwave: 1 }, 10)).toEqual({ cruelty: 2 });
+    expect(validTalents({ cruelty: 2, whirlwind: 1 }, 9)).toEqual({ cruelty: 2 }); // (Whirlwind given back below level 10)
   });
 
   it('there are more ranks than points, so the tree is a choice', () => {

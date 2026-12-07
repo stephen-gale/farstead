@@ -92,9 +92,8 @@ export const WHIRLWIND = {
 };
 
 export type RageAbility = 'thunderclap' | 'whirlwind';
-/** The rage abilities you can use: Whirlwind only for now (Thunderclap is set aside), from character level `unlock`. */
+/** The rage abilities you can use: Whirlwind only for now (Thunderclap is set aside), learned as a talent (from level 10). */
 export const RAGE_ABILITIES: RageAbility[] = ['whirlwind'];
-export const RAGE_UNLOCK = 10;
 
 /* Enemy health (ENEMIES below) is set so a camp mob takes about three times the hits it used to at the character
  * level meant for its run level (your level's power keeps pace with the run levels: talents.ts levelPower); one- and
@@ -186,6 +185,6 @@ export const SLOWED = 0.55;
 /** Projectiles: how fast a reflected shot flies back, and how hard it hits. */
 export const SHOT = { reflectSpeed: 20, reflectDamage: 2.5, radius: 0.35, life: 3 };
 
-/** The horse, from character level `level`: run (moving, not fighting) for `after` seconds and you're instantly
- *  mounted, `speed` faster (a fraction); attacking, blocking or being hurt puts you back on foot. */
-export const MOUNT = { level: 20, after: 3, speed: 0.6 };
+/** The horse, once Riding is learned (a talent, from level 20): run (moving, not fighting) for `after` seconds and you're
+ *  instantly mounted, `speed` faster (a fraction); attacking, blocking or being hurt puts you back on foot. */
+export const MOUNT = { after: 3, speed: 0.6 };

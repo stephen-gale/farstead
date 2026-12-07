@@ -37,7 +37,7 @@ const FOR: Record<string, string> = {
   cruelty: 'crit', toughness: 'vigour', impCharge: 'ram', bloodCraze: 'leech', shieldMastery: 'bulwark', impOverpower: 'execute',
   flurry: 'fury', cleave: 'cleave', spiked: 'thorns', impale: 'impale', shockwave: 'shock', secondWind: 'mend', fleet: 'swift', sweep: 'sweep',
   wrath: 'wrath', focus: 'focus', battleFury: 'bfury', fervour: 'fervour', rampage: 'rampage', reserves: 'reserves',
-  momentum: 'ram', juggernaut: 'ram', executioner: 'execute', unbreakable: 'bulwark',
+  momentum: 'ram', executioner: 'execute', unbreakable: 'bulwark', whirlwind: 'sweep', riding: 'swift',
 };
 
 /** A square icon, `size` px. */

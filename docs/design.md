@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | Whirlwind (level 10) and Riding (level 20) are talents in the tree. Only new abilities are one-rank talents; the rest go to 3, 4 or 5 ranks (no more pick-one rows). The first talent point comes at level 2. A Strike hits the nearest enemy only; each rank of Cleave adds one more (2, 3, 4, 5). Deep Reserves and Juggernaut went. |
 | 2026-12-07 | The horse comes at character level 20, with no talents for it (they made it too strong): Improved Charge, Momentum (needs 5 in Improved Charge) and Juggernaut take their places. Whirlwind is the rage ability, from level 10; Thunderclap is set aside for now. |
 | 2026-12-06 | Talent overhaul: rows of three (offence, defence, movement), a row opens after 5 points per row above (any above count); strong rows (rows 3, 5, 6), take one of three; rows unlock by points spent above only (no level needed), what can't be had greyed out with no explanation; Impale needs 5 in Cruelty, Swift Steed 5 in Eager Spurs. A point every level (30 in all). The old rage column, Improved Charge, Improved Overpower, Spiked Shield and Second Wind went. |
 | 2026-12-06 | The horse: run 3 s (moving, not fighting) and you're instantly mounted, 60% faster; fighting or being hurt puts you on foot. Talents: Eager Spurs (mount sooner), Swift Steed (ride faster). The knight sits the horse in his chair pose (there's no riding animation in the packs). |

@@ -11,7 +11,7 @@ import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TAL
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
-import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, RAGE_UNLOCK, TICK, type EnemyType, type RageAbility } from './engine/tuning';
+import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, worn } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
@@ -330,33 +330,21 @@ async function start() {
     statsBtn.classList.add('hidden');
     const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = talent(picked) ?? talent(TALENTS[0].id)!;
     const tiers = [...new Set(TALENTS.map(x => x.tier))].sort((a, b) => a - b);
-    const rage = rageOf(profile), info = picked.startsWith('rage:') ? RAGE_INFO[picked.slice(5) as RageAbility] : null;
-    // (The rage ability, Whirlwind for now, greyed out until level RAGE_UNLOCK.)
-    const rageLocked = profile.level < RAGE_UNLOCK;
+    if (!talent(picked)) picked = TALENTS[0].id;
     show(`<h1>Talents</h1>
-      <div class="rages">${RAGE_ABILITIES.map(r => `<button class="rage${r === rage && !rageLocked ? ' on' : ''}${rageLocked ? ' locked' : ''}${picked === `rage:${r}` ? ' sel' : ''}" data-rage="${r}" aria-label="${RAGE_INFO[r].name}">${RAGE_INFO[r].icon}<span>${RAGE_INFO[r].name}</span></button>`).join('')}</div>
       <small class="hint">${free} point${free === 1 ? '' : 's'} to spend</small>
       <div class="tree">${tiers.map(tier => {
-        // A row of three; a strong row (take one of the three) framed in gold. What can't be had yet is greyed out.
-        const strong = TALENTS.some(y => y.tier === tier && y.strong), taken = strong ? TALENTS.find(y => y.tier === tier && (t[y.id] ?? 0) > 0) : undefined;
-        return `<div class="tier${tierOpen(t, tier) ? '' : ' locked'}${strong ? ' strong' : ''}">${[0, 1, 2].map(col => {
+        // A row of three. A new ability (one rank) is framed in gold. What can't be had yet is greyed out.
+        return `<div class="tier${tierOpen(t, tier) ? '' : ' locked'}">${[0, 1, 2].map(col => {
         const x = TALENTS.find(y => y.tier === tier && y.col === col);
         if (!x) return '<span></span>';
         const r = t[x.id] ?? 0;
-        return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id) ? ' can' : ''}${taken && taken !== x ? ' out' : ''}${x.req ? ' req' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 46)}<i>${r}/${x.max}</i></button>`;
+        return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id) ? ' can' : ''}${x.level ? ' ability' : ''}${x.req ? ' req' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 46)}<i>${r}/${x.max}</i></button>`;
       }).join('')}</div>`; }).join('')}</div>
-      ${info ? `<div class="talinfo${refresh ? ' swap' : ''}"><b>${info.name}</b><span>${info.text}</span><small>Rage ability · costs ${Math.round(mods(newGame(1, 1, buildOf({ ...profile, rageAbility: picked.slice(5) as RageAbility }))).clapCost)} rage</small></div>`
-        : `<div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}</small></div>`}
-      <button id="learn" ${!info && canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
+      <div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>${d.id === 'whirlwind' ? `New ability · costs ${Math.round(mods(newGame(1, 1, buildOf(profile))).clapCost)} rage` : d.level ? 'New ability' : `Rank ${t[d.id] ?? 0} / ${d.max}`}</small></div>
+      <button id="learn" ${canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
       <div class="row"><button id="reset" class="alt half" ${spent(t) ? '' : 'disabled'}>Reset</button><button id="back" class="alt half">Back</button></div>`, true, refresh);
     overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(from, true); }));
-    // Choosing the rage ability: tap one to put it in the fourth slot.
-    overlay.querySelectorAll<HTMLElement>('[data-rage]').forEach(b => b.addEventListener('click', () => {
-      const r = b.dataset.rage as RageAbility;
-      picked = `rage:${r}`;
-      if (r !== rage) { profile.rageAbility = r; saveProfile(profile); dressButtons(r); if (inRun) { state.rageAbility = r; prev = state; } sfx.learn(); }
-      talentScreen(from, true);
-    }));
     $('learn').addEventListener('click', () => {
       if (!canLearn(profile.talents, profile.level, picked)) return;
       profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.learn(); talentScreen(from, true);
@@ -601,12 +589,12 @@ async function start() {
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
     // Health and rage over his head.
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
-    // (The rage ability's button stays away until level RAGE_UNLOCK.)
-    bClap.classList.toggle('hidden', state.level < RAGE_UNLOCK);
+    // (The rage ability's button stays away until Whirlwind is learned.)
+    bClap.classList.toggle('hidden', !m0.whirlwind);
     bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
     bClap.classList.toggle('ready', p.rage >= m0.clapCost);
     $('clapcost').textContent = String(Math.round(m0.clapCost));
-    // The rage bar in sections, one per use of the rage ability (three on the base bar; four with Deep Reserves).
+    // The rage bar in sections, one per use of the rage ability (three on the base bar).
     const rageStep = `${m0.clapCost / m0.rageMax * 100}%`;
     if (rageFill.parentElement!.style.getPropertyValue('--step') !== rageStep) rageFill.parentElement!.style.setProperty('--step', rageStep);
     bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));

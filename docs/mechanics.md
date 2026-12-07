@@ -20,14 +20,14 @@ stats. Everything is saved in the browser (`warrior-character`).
   one run level to the next), so at the level meant for a run level a fight takes the same number of hits whichever
   run it is. A camp mob takes about **eight hits** of the combo there; one or two only when you go back down a run
   level or two.
-- **Talents** (home screen, between runs): **one point per level** (30 at level 30), spent in a tree of six rows of
+- **Talents** (home screen, between runs): **one point per level up**, the first at level 2 (29 at level 30), spent in a tree of six rows of
   three (below); Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
-- **The horse** (from **character level 20**): run for **3 s** (moving, not attacking or blocking, not hurt) and
+- **The horse** (once you've learned **Riding**, a talent from level 20): run for **3 s** (moving, not attacking or blocking, not hurt) and
   you're instantly mounted: a horse under you, **60% faster**. You stay up standing still; Strike, Block, Charge,
   Overpower or the rage ability, or being hurt, puts you straight back on foot (and stopping before you're up starts
-  the count again). No talents change it (MOUNT in tuning.ts). No timer takes it away.
+  the count again). Nothing changes its speed (MOUNT in tuning.ts). No timer takes it away.
 - **Character** (home screen and pause menu): a paper doll with the six slots round the warrior (head, chest and hands
   on the left; legs, feet and weapon on the right), level and XP under him, then stats (health, damage bonus, crit,
   Strength, Stamina, Agility, Spirit), then the **inventory** of **24**: a grid of item icons, each with a green ▲ or
@@ -245,13 +245,12 @@ down.
   Thunderclap. Also by **taking damage** (**0.8** per point taken), blocking a hit or shot (**4**, plus 0.8 per point that gets through), a parry
   (**6**) and Charge (**10**). The rage abilities and shrine lightning don't build it.
 - It **never drains**: what you build stays for the rest of the run (no time pressure).
-- None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does: **Whirlwind**, from
-  **character level 10** (its button in the fourth slot of the cluster appears then; greyed out at the top of the
-  Talents screen before). **Thunderclap is set aside for now** (its rules below stay for when it comes back). Rage
-  still builds before level 10.
-- **Rage** runs from 0 to your **max rage**: 100, or 134 with Deep Reserves (talents and other effects can raise it).
+- None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does: **Whirlwind**, learned
+  as a talent from **level 10** (its button in the fourth slot of the cluster appears once it's learned). **Thunderclap
+  is set aside for now** (its rules below stay for when it comes back). Rage still builds before then.
+- **Rage** runs from 0 to your **max rage**: 100 (other effects can raise it).
   **The rage bar** (under the health bar, over the warrior) shows it in sections, one per use of the rage ability:
-  three on the base bar, a fourth with Deep Reserves.
+  three on the base bar.
 - **Thunderclap:** costs **33 rage** (a third of the base bar). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
   within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
   and glows when it's ready; pressed without enough rage it shakes and nothing happens.
@@ -267,31 +266,32 @@ down.
 | Fleet Foot | 1 | +3% move speed | 5 |
 | Flurry | 2 | +4% attack speed | 5 |
 | Shield Mastery | 2 | Parry window +0.03 s, block 3% more | 5 |
-| Improved Charge | 2 | Charge cooldown 8% shorter | 5 |
-| Cleave | 3 | Strike swings much wider and further | 1 |
-| Shockwave | 3 | Charge stuns everything near where you land | 1 |
-| Sweeping Strikes | 3 | Overpower hits everything around you | 1 |
+| Whirlwind | 2 | Spend rage to spin, hitting everything around you three times | 1 |
+| Cleave | 3 | Strike hits one more enemy, and swings wider | 4 |
+| Blood Craze | 3 | Heal 1 per hit | 5 |
+| Improved Charge | 3 | Charge cooldown 8% shorter | 5 |
 | Impale | 4 | Crits deal +20% more | 5 |
-| Blood Craze | 4 | Heal 1 per hit | 5 |
-| Momentum | 4 | Charge deals +12% more | 5 |
-| Battle Fury | 5 | +15% damage while at half rage or more | 1 |
-| Fervour | 5 | Rage abilities heal 15% of max health | 1 |
-| Deep Reserves | 5 | +34 max rage: a fourth rage ability banked | 1 |
-| Executioner | 6 | +20% damage | 1 |
-| Unbreakable | 6 | +50 max health, block 15% more | 1 |
-| Juggernaut | 6 | +15% move speed, Charge cooldown 30% shorter | 1 |
+| Shockwave | 4 | Charge stuns everything near where you land for 0.5 s | 3 |
+| Riding | 4 | Run for 3 s to mount a horse: 60% faster | 1 |
+| Battle Fury | 5 | +5% damage while at half rage or more | 3 |
+| Fervour | 5 | Rage abilities heal 5% of max health | 3 |
+| Momentum | 5 | Charge deals +12% more | 5 |
+| Executioner | 6 | +4% damage | 5 |
+| Unbreakable | 6 | +10 max health, block 3% more | 5 |
+| Sweeping Strikes | 6 | Overpower hits everything around you, +10% damage | 3 |
 
 - **Rows of three**, one talent in each column for a way to play: offence (left), defence and health (middle),
   movement and the rest (right).
 - A **row opens once 5 points per row above it** are spent in the rows above (any of their talents count): row 2
   needs 5, row 4 needs 15.
-- **Strong rows** (3, 5 and 6, gold-framed; 10, 20 and 25 points above) are one point each, and you take **one** of
-  their three: what Strike, Charge or Overpower becomes, what rage does for you, and the way you play made great.
+- **New abilities** are one-rank talents, framed in gold, that also wait for a level: **Whirlwind** (row 2) from
+  **level 10**, **Riding** (row 4) from **level 20**. Everything else can be bought up to 3, 4 or 5 ranks.
 - **Impale** needs all 5 ranks of Cruelty first, and **Momentum** all 5 of Improved Charge.
+- **Cleave:** a Strike hits only the nearest enemy in its arc; each rank of Cleave adds one more (2, 3, 4, 5), and from
+  the first rank it swings 75% wider and 0.9 m longer.
 - What can't be had yet is greyed out. A save from before the tree changed keeps what still fits and gives the rest back
   as points.
-- **Cleave:** swings 75% wider and 0.9 m longer. **Shockwave:** stuns everything within 3.5 m of where you land for
-  1.5 s. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. Charge's cooldown can't go below 40% (2 s).
+- **Shockwave:** stuns everything within 3.5 m of where you land, 0.5 s per rank. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. Charge's cooldown can't go below 40% (2 s).
   Block can't stop more than 95%. All talent damage, like everything you deal, is then multiplied
   by your level and gear bonus.
 

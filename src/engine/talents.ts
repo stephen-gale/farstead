@@ -22,9 +22,11 @@ export interface Effects {
   block?: number; // +fraction of a hit blocked (to 95%)
   overpower?: number; // +fraction Overpower damage
   thorns?: number; // damage back when you block a hit
-  cleave?: number; // 1: Strike swings much wider and further
-  shock?: number; // 1: Charge stuns everything near where you land
+  cleave?: number; // per rank: Strike hits one more enemy (and from the first rank swings wider and further)
+  shock?: number; // per rank: Charge stuns everything near where you land for this many seconds
   sweep?: number; // 1: Overpower hits everything around you
+  whirlwind?: number; // 1: the Whirlwind rage ability
+  riding?: number; // 1: the horse
   rageGain?: number; // +fraction rage from everything
   rageCost?: number; // rage abilities cost this much less
   rageMax?: number; // more rage you can hold
@@ -38,43 +40,41 @@ export interface Talent {
   id: string; name: string; text: string; max: number;
   tier: number; col: number; // its row (0 at the top) and column: 0 offence, 1 defence and health, 2 movement and the rest
   fx: Effects; // per rank
-  strong?: true; // one of a row of strong talents (every 10 levels): only one of the row's three can be taken
+  level?: number; // a new ability (one rank): only from this character level
   req?: string; // needs every rank of this talent first
 }
 
 /** The Warrior's talent tree: rows of three, a choice of how to play (hit harder, last longer, get about faster). A row
- *  opens once ROW_POINTS per row above it are spent in the rows above. Rows 3, 5 and 6 are strong talents, each
- *  changing how you play, of which you take one. Some talents need every rank of one above. */
+ *  opens once ROW_POINTS per row above it are spent in the rows above. New abilities are one-rank talents that wait for
+ *  a level too (Whirlwind 10, Riding 20); everything else can be bought up to a few ranks. Some need every rank of one
+ *  above. */
 export const TALENTS: Talent[] = [
   { id: 'cruelty', name: 'Cruelty', text: '+2% chance to crit', max: 5, tier: 0, col: 0, fx: { crit: 0.02 } },
   { id: 'toughness', name: 'Toughness', text: '+8 max health', max: 5, tier: 0, col: 1, fx: { hp: 8 } },
   { id: 'fleet', name: 'Fleet Foot', text: '+3% move speed', max: 5, tier: 0, col: 2, fx: { move: 0.03 } },
   { id: 'flurry', name: 'Flurry', text: '+4% attack speed', max: 5, tier: 1, col: 0, fx: { haste: 0.04 } },
   { id: 'shieldMastery', name: 'Shield Mastery', text: 'Parry window +0.03 s, block 3% more', max: 5, tier: 1, col: 1, fx: { parry: 0.03, block: 0.03 } },
-  { id: 'impCharge', name: 'Improved Charge', text: 'Charge cooldown 8% shorter', max: 5, tier: 1, col: 2, fx: { chargeCd: 0.08 } },
-  // Strong (10 points above): what Strike, Charge or Overpower becomes.
-  { id: 'cleave', name: 'Cleave', text: 'Strike swings much wider and further', max: 1, tier: 2, col: 0, fx: { cleave: 1 }, strong: true },
-  { id: 'shockwave', name: 'Shockwave', text: 'Charge stuns everything near where you land', max: 1, tier: 2, col: 1, fx: { shock: 1 }, strong: true },
-  { id: 'sweep', name: 'Sweeping Strikes', text: 'Overpower hits everything around you', max: 1, tier: 2, col: 2, fx: { sweep: 1 }, strong: true },
+  { id: 'whirlwind', name: 'Whirlwind', text: 'Spend rage to spin, hitting everything around you three times', max: 1, tier: 1, col: 2, fx: { whirlwind: 1 }, level: 10 },
+  { id: 'cleave', name: 'Cleave', text: 'Strike hits one more enemy, and swings wider', max: 4, tier: 2, col: 0, fx: { cleave: 1 } },
+  { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 5, tier: 2, col: 1, fx: { leech: 1 } },
+  { id: 'impCharge', name: 'Improved Charge', text: 'Charge cooldown 8% shorter', max: 5, tier: 2, col: 2, fx: { chargeCd: 0.08 } },
   { id: 'impale', name: 'Impale', text: 'Crits deal +20% more', max: 5, tier: 3, col: 0, fx: { critDamage: 0.2 }, req: 'cruelty' },
-  { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 5, tier: 3, col: 1, fx: { leech: 1 } },
-  { id: 'momentum', name: 'Momentum', text: 'Charge deals +12% more', max: 5, tier: 3, col: 2, fx: { chargeDamage: 0.12 }, req: 'impCharge' },
-  // Strong (20 points above): what rage does for you.
-  { id: 'battleFury', name: 'Battle Fury', text: '+15% damage while at half rage or more', max: 1, tier: 4, col: 0, fx: { rageDamage: 0.15 }, strong: true },
-  { id: 'fervour', name: 'Fervour', text: 'Rage abilities heal 15% of max health', max: 1, tier: 4, col: 1, fx: { rageHeal: 0.15 }, strong: true },
-  { id: 'reserves', name: 'Deep Reserves', text: '+34 max rage: a fourth rage ability banked', max: 1, tier: 4, col: 2, fx: { rageMax: 34 }, strong: true },
-  // Strong (25 points above): the way you play, made great.
-  { id: 'executioner', name: 'Executioner', text: '+20% damage', max: 1, tier: 5, col: 0, fx: { damage: 0.2 }, strong: true },
-  { id: 'unbreakable', name: 'Unbreakable', text: '+50 max health, block 15% more', max: 1, tier: 5, col: 1, fx: { hp: 50, block: 0.15 }, strong: true },
-  { id: 'juggernaut', name: 'Juggernaut', text: '+15% move speed, Charge cooldown 30% shorter', max: 1, tier: 5, col: 2, fx: { move: 0.15, chargeCd: 0.3 }, strong: true },
+  { id: 'shockwave', name: 'Shockwave', text: 'Charge stuns everything near where you land for 0.5 s', max: 3, tier: 3, col: 1, fx: { shock: 0.5 } },
+  { id: 'riding', name: 'Riding', text: 'Run for 3 s to mount a horse: 60% faster', max: 1, tier: 3, col: 2, fx: { riding: 1 }, level: 20 },
+  { id: 'battleFury', name: 'Battle Fury', text: '+5% damage while at half rage or more', max: 3, tier: 4, col: 0, fx: { rageDamage: 0.05 } },
+  { id: 'fervour', name: 'Fervour', text: 'Rage abilities heal 5% of max health', max: 3, tier: 4, col: 1, fx: { rageHeal: 0.05 } },
+  { id: 'momentum', name: 'Momentum', text: 'Charge deals +12% more', max: 5, tier: 4, col: 2, fx: { chargeDamage: 0.12 }, req: 'impCharge' },
+  { id: 'executioner', name: 'Executioner', text: '+4% damage', max: 5, tier: 5, col: 0, fx: { damage: 0.04 } },
+  { id: 'unbreakable', name: 'Unbreakable', text: '+10 max health, block 3% more', max: 5, tier: 5, col: 1, fx: { hp: 10, block: 0.03 } },
+  { id: 'sweep', name: 'Sweeping Strikes', text: 'Overpower hits everything around you, +10% damage', max: 3, tier: 5, col: 2, fx: { sweep: 1, overpower: 0.1 } },
 ];
 /** Points that must be spent in the rows above to open each row (per row above). */
 export const ROW_POINTS = 5;
 export type Talents = Record<string, number>;
 
 export const talent = (id: string) => TALENTS.find(t => t.id === id);
-/** A talent point at every level (30 at level 30). */
-export const pointsAt = (level: number) => Math.max(0, level);
+/** A talent point at every level up (the first at level 2; 29 at level 30). */
+export const pointsAt = (level: number) => Math.max(0, level - 1);
 export const spent = (t: Talents) => Object.values(t).reduce((a, b) => a + b, 0);
 const spentAbove = (t: Talents, tier: number) => TALENTS.filter(x => x.tier < tier).reduce((a, x) => a + (t[x.id] ?? 0), 0);
 /** Points a row needs spent in the rows above: ROW_POINTS per row above. */
@@ -82,18 +82,18 @@ export const rowGate = (tier: number): number => tier * ROW_POINTS;
 /** Whether a row is open: enough points spent in the rows above. */
 export const tierOpen = (t: Talents, tier: number) => spentAbove(t, tier) >= rowGate(tier);
 /** Why a talent can't be learned yet (or null if it can, points aside). */
-export function talentLock(t: Talents, id: string): string | null {
+export function talentLock(t: Talents, id: string, level = 99): string | null {
   const d = talent(id);
   if (!d) return 'unknown';
   if (spentAbove(t, d.tier) < rowGate(d.tier)) return `Needs ${rowGate(d.tier)} points above`;
   if (d.req && (t[d.req] ?? 0) < talent(d.req)!.max) return `Needs ${talent(d.req)!.max} in ${talent(d.req)!.name}`;
-  if (d.strong && TALENTS.some(x => x.tier === d.tier && x.id !== id && (t[x.id] ?? 0) > 0)) return 'One per row';
+  if (d.level && level < d.level) return `Level ${d.level}`;
   return null;
 }
 /** Whether one more point can go into a talent. */
 export const canLearn = (t: Talents, level: number, id: string) => {
   const d = talent(id);
-  return !!d && (t[id] ?? 0) < d.max && spent(t) < pointsAt(level) && !talentLock(t, id);
+  return !!d && (t[id] ?? 0) < d.max && spent(t) < pointsAt(level) && !talentLock(t, id, level);
 };
 
 /** Keep only the ranks that are allowed, in tree order (a save from an older version, or too few points). */
@@ -244,9 +244,10 @@ export const mods = (s: State) => {
     maxHp: Math.round(PLAYER.hp + f(s, 'hp') + lv(s, 'hp')),
     crit: f(s, 'crit') + lv(s, 'crit'), critMult: 2 + f(s, 'critDamage'),
     leech: f(s, 'leech'),
-    arc: f(s, 'cleave') ? 1.75 : 1, reach: f(s, 'cleave') ? 0.9 : 0,
+    arc: f(s, 'cleave') ? 1.75 : 1, reach: f(s, 'cleave') ? 0.9 : 0, strikeTargets: 1 + f(s, 'cleave'), // (Strike hits one enemy, one more per rank of Cleave)
+    whirlwind: f(s, 'whirlwind') > 0, riding: f(s, 'riding') > 0,
     chargeCd: CHARGE.cooldown * (1 - Math.min(0.6, f(s, 'chargeCd'))), chargeDamage: CHARGE.damage * (1 + f(s, 'chargeDamage')),
-    shock: f(s, 'shock') ? { radius: 3.5, stun: 1.5 } : null,
+    shock: f(s, 'shock') ? { radius: 3.5, stun: f(s, 'shock') } : null,
     parryWindow: BLOCK.parryWindow + f(s, 'parry'), blockReduce: Math.min(0.95, BLOCK.reduce + f(s, 'block')),
     overpower: OVERPOWER.damage * (1 + f(s, 'overpower')),
     sweep: f(s, 'sweep') > 0,

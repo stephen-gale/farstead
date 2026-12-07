@@ -68,7 +68,7 @@ down.
   | Cactus Spines | collect | 10 spines | the desert's pricklings | 65% | 260 |
   | Yeti Furs | collect | 6 yeti furs | the snowfields' yetis | 60% | 260 |
   | Raider Axes | collect | 10 raider axes | the snowfields' frost raiders | 55% | 260 |
-  | Hobgoblin Tusks | collect | 6 hobgoblin tusks | hobgoblins | 60% | 260 |
+  | Hobgoblin Tusks | collect | 3 hobgoblin tusks | hobgoblins | 60% | 260 |
   | Thin the Rabble | boss | slay 15 goblins, then the boss | goblins | every kill | 200 |
   | Wolves at the Door | boss | slay 10 wolves, then the boss | wolves | every kill | 200 |
   | Lay Them to Rest | boss | slay 12 skeletons, then the boss | the crypt's skeletons | every kill | 200 |

@@ -83,6 +83,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | Hobgoblin Tusks needs 3 tusks (not 6): hobgoblins are rarer and tougher than the forest's other mobs. |
 | 2026-12-07 | Moving is always full speed: a nudge of the stick (past 8 px) runs, however far you push it (and the same steering from the Strike button). |
 | 2026-12-07 | Back to a midday sun in the forest (bright sky light, a high warm sun, a pale green haze, a lighter vignette): the dusk lost the colour. |
 | 2026-12-07 | The first levels come quickly (40, 120, 250, 450, 650 XP to levels 2–6); Talents appear at level 2; the XP bar is thicker. If the phone drops the graphics (the scene goes black), the run is kept and the game reloads into it. |

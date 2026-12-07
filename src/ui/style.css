@@ -53,7 +53,7 @@ button { font-family: var(--body); }
   border: 1px solid var(--bronze); background: var(--panel); box-shadow: 0 0 0 1px #000, 0 2px 8px #000c; padding: 0; }
 #pause { display: flex; align-items: center; justify-content: center; gap: 6px; }
 #pause i { width: 5px; height: 16px; border-radius: 1px; background: var(--text); }
-#pause.hidden, #statsbtn.hidden { display: none; }
+#pause.hidden, #statsbtn.hidden, .btn.hidden { display: none; } /* (.btn.hidden: the rage ability until Whirlwind is learned) */
 #statsbtn { display: grid; place-items: center; z-index: 11; } /* (the home and pause Settings gear: above the menu overlay, which it sits over) */
 #statsbtn svg { width: 24px; height: 24px; fill: var(--text); }
 /* A talent point waiting: a gold dot on the pause button (Talents is in the pause menu). */

@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | The XP bar is held 28 px in from each side and lifted off the bottom, with rounded ends, so the phone's rounded corners don't hide the first bit of XP. |
 | 2026-12-07 | Footsteps are just footsteps: no armour rattle over them. |
 | 2026-12-07 | Audio overhaul from free CC0 libraries (Kenney, and OpenGameArt packs via GitHub mirrors): new sword swings, hits, blocks, parries and charge; footsteps by ground; hooves; a music track for each kind of ground (town, forest, cave, crypt, swamp, desert, snowfields). |
 | 2026-12-07 | After Start Run the loading card says "Writing your adventure" (the town's name comes in its banner once you're there). |

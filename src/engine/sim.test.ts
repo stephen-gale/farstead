@@ -360,7 +360,7 @@ describe('a run', () => {
   });
   it('quest names are each their own (the Chieftain\'s aren\'t all "The Chieftain\'s …")', () => {
     expect(new Set(QUESTS.map(q => q.name.split(' ')[0])).size).toBeGreaterThan(QUESTS.length / 2);
-    expect(QUESTS.filter(q => q.kind === 'chieftain').every(q => !q.name.startsWith('The Chieftain'))).toBe(true);
+    expect(QUESTS.filter(q => q.kind === 'slay').every(q => !q.name.startsWith('The Chieftain'))).toBe(true);
   });
 
   it('a collect quest: its last item gives its XP and a reward, and the next quest is taken up', () => {
@@ -382,30 +382,47 @@ describe('a run', () => {
     expect(r.events.some(e => e.type === 'bossRises')).toBe(false);
   });
 
-  it('a Chieftain quest: slay its mobs and he rises nearby with two guards; defeating him finishes it like any other, and the run goes on', () => {
-    const q = QUESTS.find(x => x.id === 'chiefGoblins')!;
-    const s = arena(['goblin', 0, -1.2]); s.quest = { id: q.id, have: q.need - 1 };
-    let r = kill(s);
+  it('a slay quest counts its kills and finishes on the last, with no boss', () => {
+    const q = QUESTS.find(x => x.id === 'chiefWolves')!;
+    const s = arena(['wolf', 0, -1.2]); s.quest = { id: q.id, have: q.need - 1 };
+    const r = kill(s);
+    expect(r.events.some(e => e.type === 'bossRises')).toBe(false);
+    expect(r.events.some(e => e.type === 'questDone')).toBe(true);
+    expect(r.s.boss).toBeNull();
+  });
+
+  it('a boss quest: he waits in his lair (the forest\'s in the ruins) with two guards, rising as you near it; defeating him finishes it, and the run goes on', () => {
+    const q = QUESTS.find(x => x.id === 'bossForest')!, z = zone(7);
+    const s = newGame(1, 7); s.shrines.forEach(sh => { sh.used = true; }); s.quest = { id: q.id, have: 0 };
+    s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
+    const far = run(s, 2);
+    expect(far.s.boss).toBeNull(); // (not while you're far off)
+    expect(objective(far.s)!.target).toEqual(z.lairs.forest); // the arrow leads to his lair
+    s.player.pos = { x: z.lairs.forest.x, z: z.lairs.forest.z + 20 };
+    let r = run(s, 2);
     expect(r.events.some(e => e.type === 'bossRises')).toBe(true);
-    expect(r.events.some(e => e.type === 'questDone')).toBe(false);
-    const boss = r.s.enemies.find(e => e.type === 'chieftain')!;
-    expect(Math.hypot(boss.pos.x - r.s.player.pos.x, boss.pos.z - r.s.player.pos.z)).toBeLessThan(12);
-    expect(r.s.boss).toBe(boss.id);
-    // With two bodyguards: tougher than a brute, well short of him.
+    const boss = r.s.enemies.find(e => e.id === r.s.boss)!;
+    expect(boss.type).toBe('chieftain');
+    expect(Math.hypot(boss.pos.x - z.lairs.forest.x, boss.pos.z - z.lairs.forest.z)).toBeLessThan(10);
     const guards = r.s.enemies.filter(e => e.type === 'guard');
     expect(guards).toHaveLength(2);
     for (const g of guards) { expect(g.maxHp).toBeGreaterThan(ENEMIES.brute.hp); expect(g.maxHp).toBeLessThan(boss.maxHp / 2); }
+    // He waits for you rather than coming for you.
+    r = run(r.s, secs(3));
+    expect(['spawn', 'idle']).toContain(r.s.enemies.find(e => e.id === r.s.boss)!.state);
+    // Leave him be and he sinks back; come back and he's there again.
+    const away = run({ ...r.s, player: { ...r.s.player, pos: { x: z.lairs.forest.x, z: z.lairs.forest.z + 60 } } }, 2);
+    expect(away.s.boss).toBeNull(); expect(away.s.enemies.filter(e => e.camp === 0)).toHaveLength(0);
     const t = r.s, lvl = t.level; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
     r = run(t, secs(0.4), { strike: true });
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
     const done = r.events.find(e => e.type === 'questDone');
-    // (Its level's XP, by how it compares with yours: yours then, or a level or two up from his kill's XP first.)
     expect([0, 1, 2].map(k => Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), lvl + k, true)))).toContain(done && done.type === 'questDone' && done.xp);
     expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest); // the quest's reward, nothing of his own
     expect(r.s.boss).toBeNull();
     expect(r.s.phase).toBe('fight');
     expect(r.s.quest.id).not.toBe(q.id);
-    expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).not.toEqual(r.s.player.pos); // the run carries on
+    expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).not.toEqual(r.s.player.pos);
   });
 
   it('every new game lays out a different map; the same seed gives the same one', () => {
@@ -622,7 +639,7 @@ describe('gear', () => {
   it('a quest\'s reward is a blue about one time in ten; the Chieftain drops nothing himself', () => {
     let blues = 0, n = 0;
     for (let seed = 1; seed <= 300; seed++) {
-      const s = arena(['chieftain', 0, -1.8]); s.seed = seed; s.enemies[0].hp = 1; s.boss = s.enemies[0].id; s.quest = { id: 'chiefGoblins', have: 15 };
+      const s = arena(['chieftain', 0, -1.8]); s.seed = seed; s.enemies[0].hp = 1; s.enemies[0].state = 'chase'; s.boss = s.enemies[0].id; s.quest = { id: 'bossForest', have: 0 };
       const r = run(s, secs(0.5), { strike: true });
       const drops = r.events.filter(e => e.type === 'drop');
       if (!drops.length) continue;
@@ -773,24 +790,24 @@ describe('caves', () => {
     expect(c.open.has(`${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`)).toBe(true);
   });
 
-  it('each area\'s own boss rises in it if that\'s where you finish a boss quest\'s kills, with two of its toughest; nothing follows you through', () => {
-    const z = zone(7), camp = z.camps.find(k => k.cave)!;
-    let r!: ReturnType<typeof run>;
-    for (let seed = 1; seed < 60; seed++) {
-    const s = newGame(1); s.shrines.forEach(sh => { sh.used = true; }); s.seed = seed;
-    s.quest = { id: 'chiefDead', have: QUESTS.find(q => q.id === 'chiefDead')!.need - 1 };
-    s.player.pos = { x: camp.x, z: camp.z + 1.2 };
-    s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
-    const st = s.camps.find(c => c.id === camp.id)!; st.status = 'awake';
-    s.enemies = [{ id: 900, type: 'minion', level: 1, camp: camp.id, home: { x: camp.x, z: camp.z }, pos: { x: camp.x, z: camp.z }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 40, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }];
-    r = run(s, secs(0.5), { strike: true });
-    if (r.s.boss !== null) break;
+  it('each area\'s boss waits in its far room with two of its toughest; nothing follows you out through the mouth', () => {
+    const z = zone(7);
+    for (const d of z.dungeons) {
+      const q = QUESTS.find(x => x.kind === 'boss' && x.ground === d.kind)!;
+      const s = newGame(1, 7); s.shrines.forEach(sh => { sh.used = true; }); s.quest = { id: q.id, have: 0 };
+      s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
+      s.player.pos = { ...z.lairs[d.kind] };
+      const r = run(s, 2);
+      const boss = r.s.enemies.find(e => e.id === r.s.boss)!;
+      expect(boss.type).toBe(BOSSES[d.kind].boss);
+      expect(dungeonAt(z, boss.pos)?.kind).toBe(d.kind);
+      expect(r.s.enemies.filter(e => e.type === BOSSES[d.kind].escort && e.camp === 0)).toHaveLength(2);
     }
-    const boss = r.s.enemies.find(e => e.id === r.s.boss)!;
-    expect(boss.type).toBe(BOSSES[dungeonAt(z, camp)!.kind].boss);
-    expect(r.s.enemies.filter(e => e.type === BOSSES[dungeonAt(z, camp)!.kind].escort && e.camp === 0)).toHaveLength(2);
-    expect(inCave(boss.pos)).toBe(true);
-    // Back out through the mouth: the Chieftain and his guards don't follow.
+    const s = newGame(1, 7); s.shrines.forEach(sh => { sh.used = true; }); s.quest = { id: 'bossCave', have: 0 };
+    s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
+    s.player.pos = { ...z.lairs.cave };
+    const r = run(s, secs(2));
+    r.s.enemies.forEach(e => { if (e.camp === 0) e.state = 'chase'; });
     r.s.player.pos = { x: z.cave.entrance.x, z: z.cave.entrance.z + 4 }; // (as if just come out of the mouth)
     const out = run(r.s, secs(2));
     expect(inCave(out.s.player.pos)).toBe(false);

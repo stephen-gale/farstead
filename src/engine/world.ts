@@ -48,6 +48,8 @@ export interface Zone {
   /** The separate stretches of forest (chunks touching side to side, the town's chunk with the one its main gate opens
    *  onto), each with its own name; `woodOf` is each forest chunk's (`i,j`) stretch. */
   woods: { name: string }[];
+  /** Where each boss waits for his quest: the forest's in the ruins, each area's in its far room. */
+  lairs: Record<'forest' | DungeonKind, Vec>;
   woodOf: Map<string, number>;
   cave: Cave; // (the first of them)
   /** Which chunk is which ('forest' or an area), [column][row], and the borders between forest chunks that aren't
@@ -426,7 +428,12 @@ export function zone(seed: number): Zone {
   }
   const townCells = new Map<string, Prop[]>();
   for (const p of town.pieces) { const key = `${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`; townCells.set(key, [...(townCells.get(key) ?? []), p]); }
-  const z: Zone = { start, startIn, town, townCells, woods, woodOf, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
+  const lairs = { forest: { x: ruins.x, z: ruins.z } } as Zone['lairs'];
+  for (const d of dungeons) {
+    const m = d.mouths[0].at, mid = (q: Cave['rooms'][number]) => ({ x: (q.x + q.w / 2) * CELL, z: (q.z + q.h / 2) * CELL });
+    lairs[d.kind] = mid([...d.rooms].sort((a, b) => Math.hypot(mid(b).x - m.x, mid(b).z - m.z) - Math.hypot(mid(a).x - m.x, mid(a).z - m.z))[0]);
+  }
+  const z: Zone = { start, startIn, town, townCells, woods, woodOf, lairs, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;

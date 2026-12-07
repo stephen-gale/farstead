@@ -2,7 +2,7 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has a quest (its items summon the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { BLOCK, CHARGE, COMBO, MOUNT, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, WHIRLWIND, type EnemyType, type RageAbility, type Swing } from './tuning';
+import { BLOCK, CHARGE, COMBO, MOUNT, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, WHIRLWIND, type EnemyType, type Ground, type RageAbility, type Swing } from './tuning';
 import type { State } from './types';
 import { BASE_STATS, STAT_FX, levelFx } from './loot';
 
@@ -174,10 +174,12 @@ export const runOpen = (n: number, level: number) => n >= 1 && n <= RUN.max && l
  *  for so many of something from one kind of mob (each kill has `chance` to give one); a **Chieftain** quest asks you
  *  to slay so many of one kind of mob, then he rises, and defeating him finishes it. Each finished quest gives its XP
  *  (× the run level's XP) and a reward item (a blue `LOOT.blueChance` of the time). */
-export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'tails' | 'silk' | 'stingers' | 'fangs' | 'hearts' | 'scarves' | 'spines' | 'furs' | 'axes' | 'chiefRaiders' | 'chiefSnakes' | 'chiefBandits' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs';
+export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'tails' | 'silk' | 'stingers' | 'fangs' | 'hearts' | 'scarves' | 'spines' | 'furs' | 'axes' | 'chiefRaiders' | 'chiefSnakes' | 'chiefBandits' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs'
+  | 'bossForest' | 'bossCave' | 'bossCrypt' | 'bossSwamp' | 'bossDesert' | 'bossSnow';
 export interface QuestDef {
-  id: QuestId; kind: 'collect' | 'chieftain'; name: string;
-  item: string; items: string; // what's collected (collect) or what the count says (Chieftain: "Goblins slain")
+  id: QuestId; kind: 'collect' | 'slay' | 'boss'; name: string;
+  item: string; items: string; // what's collected (collect) or what the count says (slay: "Goblins slain"; boss: his name)
+  ground?: Ground; // a boss quest: whose ground he waits on (in his lair: the forest's ruins, or the far room of an area)
   need: number; chance: number; from: EnemyType[]; xp: number;
 }
 const SKELETONS: EnemyType[] = ['minion', 'archer', 'skelmage', 'brute'];
@@ -195,13 +197,20 @@ export const QUESTS: QuestDef[] = [
   { id: 'furs', kind: 'collect', name: 'Yeti Furs', item: 'Yeti fur', items: 'Yeti furs', need: 6, chance: 0.6, from: ['yeti'], xp: 260 },
   { id: 'axes', kind: 'collect', name: 'Raider Axes', item: 'Raider axe', items: 'Raider axes', need: 10, chance: 0.55, from: ['raider'], xp: 260 },
   { id: 'tusks', kind: 'collect', name: 'Hobgoblin Tusks', item: 'Hobgoblin tusk', items: 'Hobgoblin tusks', need: 3, chance: 0.6, from: ['hobgoblin'], xp: 260 },
-  { id: 'chiefGoblins', kind: 'chieftain', name: 'Thin the Rabble', item: 'Goblin slain', items: 'Goblins slain', need: 15, chance: 1, from: ['goblin'], xp: 200 },
-  { id: 'chiefWolves', kind: 'chieftain', name: 'Wolves at the Door', item: 'Wolf slain', items: 'Wolves slain', need: 10, chance: 1, from: ['wolf'], xp: 200 },
-  { id: 'chiefDead', kind: 'chieftain', name: 'Lay Them to Rest', item: 'Skeleton slain', items: 'Skeletons slain', need: 12, chance: 1, from: SKELETONS, xp: 200 },
-  { id: 'chiefSnakes', kind: 'chieftain', name: 'Cold Blood', item: 'Snake slain', items: 'Snakes slain', need: 8, chance: 1, from: ['snake'], xp: 200 },
-  { id: 'chiefBandits', kind: 'chieftain', name: 'Sand and Steel', item: 'Bandit slain', items: 'Bandits slain', need: 12, chance: 1, from: ['bandit'], xp: 200 },
-  { id: 'chiefRaiders', kind: 'chieftain', name: 'Raiders in the Snow', item: 'Raider slain', items: 'Raiders slain', need: 12, chance: 1, from: ['raider'], xp: 200 },
-  { id: 'chiefHobs', kind: 'chieftain', name: 'Break the Warband', item: 'Hobgoblin slain', items: 'Hobgoblins slain', need: 6, chance: 1, from: ['hobgoblin'], xp: 200 },
+  { id: 'chiefGoblins', kind: 'slay', name: 'Thin the Rabble', item: 'Goblin slain', items: 'Goblins slain', need: 15, chance: 1, from: ['goblin'], xp: 200 },
+  { id: 'chiefWolves', kind: 'slay', name: 'Wolves at the Door', item: 'Wolf slain', items: 'Wolves slain', need: 10, chance: 1, from: ['wolf'], xp: 200 },
+  { id: 'chiefDead', kind: 'slay', name: 'Lay Them to Rest', item: 'Skeleton slain', items: 'Skeletons slain', need: 12, chance: 1, from: SKELETONS, xp: 200 },
+  { id: 'chiefSnakes', kind: 'slay', name: 'Cold Blood', item: 'Snake slain', items: 'Snakes slain', need: 8, chance: 1, from: ['snake'], xp: 200 },
+  { id: 'chiefBandits', kind: 'slay', name: 'Sand and Steel', item: 'Bandit slain', items: 'Bandits slain', need: 12, chance: 1, from: ['bandit'], xp: 200 },
+  { id: 'chiefRaiders', kind: 'slay', name: 'Raiders in the Snow', item: 'Raider slain', items: 'Raiders slain', need: 12, chance: 1, from: ['raider'], xp: 200 },
+  // The bosses, each waiting in his lair on his own ground: go there and defeat him.
+  { id: 'bossForest', kind: 'boss', name: 'The Chieftain', item: 'Chieftain', items: 'The Chieftain', need: 1, chance: 1, from: ['chieftain'], xp: 320, ground: 'forest' },
+  { id: 'bossCave', kind: 'boss', name: 'The Sporeking', item: 'Sporeking', items: 'The Sporeking', need: 1, chance: 1, from: ['sporeking'], xp: 320, ground: 'cave' },
+  { id: 'bossCrypt', kind: 'boss', name: 'The Lich', item: 'Lich', items: 'The Lich', need: 1, chance: 1, from: ['lich'], xp: 320, ground: 'crypt' },
+  { id: 'bossSwamp', kind: 'boss', name: 'The Bog Tyrant', item: 'Bog Tyrant', items: 'The Bog Tyrant', need: 1, chance: 1, from: ['bogtyrant'], xp: 320, ground: 'swamp' },
+  { id: 'bossDesert', kind: 'boss', name: 'The Sand Reaver', item: 'Sand Reaver', items: 'The Sand Reaver', need: 1, chance: 1, from: ['sandreaver'], xp: 320, ground: 'desert' },
+  { id: 'bossSnow', kind: 'boss', name: 'The Rime Fiend', item: 'Rime Fiend', items: 'The Rime Fiend', need: 1, chance: 1, from: ['rimefiend'], xp: 320, ground: 'snow' },
+  { id: 'chiefHobs', kind: 'slay', name: 'Break the Warband', item: 'Hobgoblin slain', items: 'Hobgoblins slain', need: 6, chance: 1, from: ['hobgoblin'], xp: 200 },
 ];
 /** How many of a quest's mobs a map needs before it can be given (× need / chance; under 1 as cleared camps come
  *  back). (The arrow at the screen edge always points to the nearest of them.) */

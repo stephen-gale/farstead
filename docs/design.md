@@ -83,6 +83,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | Bosses are quests of their own: each waits in his lair on his ground (forest ruins, an area's far room) with two escorts, and the arrow leads there. Kill-count quests (e.g. Wolves at the Door) just end on the last kill, no boss. The rage bar stays hidden until Whirlwind is learned. |
 | 2026-12-07 | Hobgoblin Tusks needs 3 tusks (not 6): hobgoblins are rarer and tougher than the forest's other mobs. |
 | 2026-12-07 | Moving is always full speed: a nudge of the stick (past 8 px) runs, however far you push it (and the same steering from the Strike button). |
 | 2026-12-07 | Back to a midday sun in the forest (bright sky light, a high warm sun, a pale green haze, a lighter vignette): the dusk lost the colour. |

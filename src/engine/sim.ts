@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
+  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, type Ground, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -52,7 +52,8 @@ export const questName = (s: State) => questOf(s).name;
 function pickQuest(s: State, not?: string): QuestId {
   const all = zone(s.worldSeed).camps.flatMap(c => c.enemies);
   const of = QUESTS;
-  let can = of.filter(q => all.filter(e => q.from.includes(e)).length >= q.need / q.chance * QUEST.supply);
+  // (Every map has every boss's lair; but a run starts on an ordinary quest.)
+  let can = of.filter(q => q.kind === 'boss' ? not !== undefined : all.filter(e => q.from.includes(e)).length >= q.need / q.chance * QUEST.supply);
   if (can.length > 1) can = can.filter(q => q.id !== not);
   if (!can.length) can = of;
   let r: number; [r, s.seed] = rand(s.seed);
@@ -161,14 +162,12 @@ function updateShrines(s: State, ev: GameEvent[]) {
 const fits = (z: ReturnType<typeof zone>, c: Vec, r: number) =>
   standable(z, c) && [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => standable(z, { x: c.x + dx, z: c.z + dz }));
 
-/** The boss of the ground you're on (BOSSES) rises a little way ahead of you, on open ground, an escort either side. */
-function spawnBoss(s: State, ev: GameEvent[]) {
-  const p = s.player, z = zone(s.worldSeed), { boss, escort } = BOSSES[dungeonAt(z, p.pos)?.kind ?? 'forest'];
-  let at = { x: p.pos.x, z: p.pos.z - 8 };
-  for (let k = 0; k < 16; k++) {
-    const a = Math.PI + (k % 2 ? 1 : -1) * Math.floor((k + 1) / 2) * 0.4, c = { x: p.pos.x + Math.sin(a) * 9, z: p.pos.z + Math.cos(a) * 9 };
-    if (fits(z, c, ENEMIES[boss].radius)) { at = c; break; }
-  }
+/** A boss quest's boss rises in his lair (as you come within sight of it), an escort either side, and waits there for
+ *  you like a camp. */
+function spawnBoss(s: State, ev: GameEvent[], ground: Ground) {
+  const z = zone(s.worldSeed), { boss, escort } = BOSSES[ground], lair = z.lairs[ground];
+  let at = { ...lair };
+  for (let k = 0; k < 24 && !fits(z, at, ENEMIES[boss].radius); k++) at = { x: lair.x + Math.sin(k * 2.4) * (1 + k * 0.4), z: lair.z + Math.cos(k * 2.4) * (1 + k * 0.4) };
   const d = ENEMIES[boss], level = bossLevel(s.runLevel), hp = Math.round(d.hp * mobScale(level).hp);
   const id = s.nextId++;
   s.enemies.push({ id, type: boss, level, camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
@@ -190,6 +189,20 @@ function spawnBoss(s: State, ev: GameEvent[]) {
   }
 }
 
+/** A boss quest: its boss rises in his lair as you come within sight of it, and (if you leave him be) sinks back once
+ *  you're well away, to rise again when you return, whole. */
+function updateLair(s: State, ev: GameEvent[]) {
+  const q = questOf(s);
+  if (q.kind !== 'boss' || s.phase !== 'fight') return;
+  const lair = zone(s.worldSeed).lairs[q.ground!], dist = len(sub(lair, s.player.pos));
+  if (s.boss === null) { if (dist < CAMP.wake) spawnBoss(s, ev, q.ground!); return; }
+  const mine = s.enemies.filter(e => e.camp === 0);
+  if (dist > CAMP.sleep && mine.some(e => e.id === s.boss) && mine.every(e => e.state === 'idle' || e.state === 'spawn' || e.state === 'home' || e.state === 'dead')) {
+    s.enemies = s.enemies.filter(e => e.camp !== 0);
+    s.boss = null;
+  }
+}
+
 /** Advance one tick. */
 export function step(prev: State, input: Input): { state: State; events: GameEvent[] } {
   const s: State = structuredClone(prev);
@@ -204,6 +217,7 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   separate(s);
   s.enemies = s.enemies.filter(e => !(e.state === 'dead' && e.t > 4));
   updateCamps(s, ev);
+  updateLair(s, ev);
   if (s.phase === 'fight') { updateShrines(s, ev); updateLoot(s, ev); updateCave(s, ev); }
   if (p.hp <= 0) { s.phase = 'dead'; ev.push({ type: 'die' }); }
   return { state: s, events: ev };
@@ -447,7 +461,7 @@ function updateShots(s: State, ev: GameEvent[]) {
 export function objective(s: State): { at: Vec; target: Vec } | null {
   const q = questOf(s), z = zone(s.worldSeed), p = s.player.pos;
   const boss = s.boss === null ? undefined : s.enemies.find(e => e.id === s.boss && alive(e));
-  const targets = boss ? [boss.pos] : [
+  const targets = boss ? [boss.pos] : q.kind === 'boss' ? [z.lairs[q.ground!]] : [
     ...s.enemies.filter(e => alive(e) && e.state !== 'home' && q.from.includes(e.type)).map(e => e.pos),
     ...s.camps.filter(c => c.status !== 'cleared').map(c => z.camps.find(x => x.id === c.id)!).filter(d => d.enemies.some(e => q.from.includes(e))).map(d => ({ x: d.x, z: d.z })),
   ];
@@ -580,16 +594,16 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     if (s.buff) s.buff.kills--; // a shrine's buff wears off after so many kills
     const xp = Math.round(XP[e.type] * mobScale(e.level).xp * xpFor(e.level, s.level));
     if (xp > 0) gainXp(s, Math.max(1, xp), e.pos, ev); // (grey mobs give none)
-    // The quest: a collect quest's mobs each have a chance of giving one of its items; a Chieftain quest counts its kills,
-    // then calls him up. With them all (or him dead), it's done.
+    // The quest: a collect quest's mobs each have a chance of giving one of its items; a slay quest counts its kills; a
+    // boss quest ends with him. With them all (or him dead), it's done.
     const q = questOf(s);
-    if (s.boss === null && s.quest.have < q.need && q.from.includes(e.type)) {
+    if (q.kind !== 'boss' && s.quest.have < q.need && q.from.includes(e.type)) {
       let r = 0;
       if (q.chance < 1) [r, s.seed] = rand(s.seed);
       if (r < q.chance) {
         s.quest.have++;
         if (q.kind === 'collect') ev.push({ type: 'questItem', id: q.id, pos: { ...e.pos }, have: s.quest.have, need: q.need });
-        if (s.quest.have >= q.need) { if (q.kind === 'collect') finishQuest(s, ev, e.pos); else spawnBoss(s, ev); }
+        if (s.quest.have >= q.need) finishQuest(s, ev, e.pos);
       }
     }
     // The Chieftain: a strong mob like any other (his quest gives the reward).
@@ -634,7 +648,7 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
         ev.push({ type: 'awaken', id: o.id });
       }
       break;
-    case 'spawn': if (e.t <= 0) { e.state = e.camp === 0 ? 'chase' : 'idle'; e.facing = face; } break; // the boss comes straight for you
+    case 'spawn': if (e.t <= 0) { e.state = 'idle'; e.facing = face; } break; // (then waits: a camp, or a boss in his lair)
     case 'idle':
       // Waiting at camp until you come close.
       if (s.phase === 'fight' && dist < CAMP.aggro) aggroCamp(s, e.camp);

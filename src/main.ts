@@ -194,7 +194,7 @@ async function start() {
   /** The quest you're on, in a banner: its name and what it asks. */
   const questBanner = (extra = '') => {
     const q = questOf(state);
-    showBanner(questName(state), `${q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()}, then their boss`}${extra}`);
+    showBanner(questName(state), `${q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : q.kind === 'slay' ? `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()}` : `Defeat ${q.items.replace(/^The /, 'the ')}`}${extra}`);
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
@@ -549,7 +549,7 @@ async function start() {
             if (e.type === 'questDone') {
               setTimeout(() => { keepRun(); void pushNow(); }, 0); // (once this tick's state is in)
               // A quest done: a banner, then the next quest's.
-              showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'chieftain' ? `${bossName(lastBoss)} slain!` : 'Quest complete', `+${e.xp} XP`);
+              showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'boss' ? `${bossName(lastBoss)} slain!` : 'Quest complete', `+${e.xp} XP`);
               setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(); }, 2600);
             }
             if (e.type === 'cave') {
@@ -584,13 +584,14 @@ async function start() {
     rift.classList.toggle('boss', !!boss);
     const qd = questOf(state);
     riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : Math.min(1, state.quest.have / qd.need) * 100}%`;
-    riftText.textContent = boss ? ENEMY_NAMES[boss.type].replace(/^The /, '') : `${qd.items} ${Math.min(state.quest.have, qd.need)} / ${qd.need}`;
+    riftText.textContent = boss ? ENEMY_NAMES[boss.type].replace(/^The /, '') : qd.kind === 'boss' ? qd.item : `${qd.items} ${Math.min(state.quest.have, qd.need)} / ${qd.need}`;
     bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).chargeCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
     bOp.classList.toggle('ready', p.overpowerT > 0);
     // Rage, and Thunderclap filling up to its cost.
     const m0 = mods(state);
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
+    rageFill.parentElement!.classList.toggle('hidden', !m0.whirlwind); // (no rage shown until he has something to spend it on)
     // Health and rage over his head.
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
     // (The rage ability's button stays away until Whirlwind is learned.)

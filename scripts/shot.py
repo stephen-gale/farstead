@@ -140,8 +140,13 @@ with sync_playwright() as p:
       s.enemies = [mk(801, 'chieftain', 0, 1300, 19), mk(802, 'guard', -2.6, 480, 13), mk(803, 'guard', 2.6, 480, 13)]; s.boss = 801; })""")
     pg.wait_for_timeout(1000); pg.screenshot(path='shots/boss.png')
     # Defeating him finishes his quest: the banner, the reward at your feet, then the next quest.
-    pg.evaluate("__set(s => { s.quest = { id: 'chiefGoblins', have: 15 }; s.enemies = s.enemies.filter(e => e.id === 801); const b = s.enemies[0]; b.hp = 1; b.state = 'chase'; b.pos = { x: s.player.pos.x, z: s.player.pos.z - 1.6 }; })")
+    pg.evaluate("__set(s => { s.quest = { id: 'bossForest', have: 0 }; s.enemies = s.enemies.filter(e => e.id === 801); const b = s.enemies[0]; b.hp = 1; b.state = 'chase'; b.pos = { x: s.player.pos.x, z: s.player.pos.z - 1.6 }; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(900); pg.screenshot(path='shots/quest-done.png'); pg.wait_for_timeout(2600); pg.screenshot(path='shots/quest-next.png')
+    # A boss quest: he waits in his lair (the forest's in the ruins), rising as you come near.
+    lair = pg.evaluate("__zone().lairs.forest")
+    pg.evaluate("__set(s => { s.enemies = []; s.boss = null; s.quest = { id: 'bossForest', have: 0 }; })")
+    pg.evaluate(f"__tp({lair['x']}, {lair['z'] + 11})"); pg.wait_for_timeout(2500); pg.screenshot(path='shots/lair.png')
+    pg.evaluate("__set(s => { s.enemies = []; s.boss = null; s.quest = { id: 'ears', have: 0 }; })")
     pg.click('#pause'); pg.wait_for_timeout(200); pg.screenshot(path='shots/paused.png')
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/pause-character.png'); pg.click('#back'); pg.wait_for_timeout(100)
     pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="toughness"]'); pg.click('#learn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/pause-talents.png')

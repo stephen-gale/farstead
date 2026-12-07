@@ -12,7 +12,7 @@ stats. Everything is saved in the browser (`warrior-character`).
   the first quest to about 4). From level 6 a level takes `860 × 1.6^((level − 1) / 6)` XP, × (1 + 0.12 per level past
   11), rounded to 10 (1,380 at level 7, 1,640 at 11, 2,740 at 15, 4,610 at 20). A pair of quests (one of each
   kind) at the run level meant for you gives about 580 × that run level's XP (260 + 200, the Chieftain 60, kills the
-  rest), so a level is a grind of about **a pair and a half of quests up to level 11** (roughly two of the old runs),
+  rest; a boss quest gives 320), so a level is a grind of about **a pair and a half of quests up to level 11** (roughly two of the old runs),
   and more and more after.
 - **The ding:** each level heals you fully and raises your attributes: **+3 Strength, +2 Stamina, +1 Agility, +1
   Spirit** (from 20 / 20 / 15 / 15 at level 1; only what's above the level-1 values counts, the same as gear's
@@ -51,8 +51,9 @@ down.
   six each, picked with the map).
 - **Quests**, one after another for as long as the run goes on: a new one is taken up as soon as one's done (its name
   and what it asks show in a banner). Each is picked at random from those the map has enough of the right
-  mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running;
-  a boss quest is a quest like any other:
+  mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running.
+  A boss quest is a quest like any other (every map has every boss's lair, so they can always come up), though a run
+  never starts on one:
 
   | Quest | Kind | Asks | From | Chance a kill | XP |
   |---|---|---|---|---|---|
@@ -69,19 +70,28 @@ down.
   | Yeti Furs | collect | 6 yeti furs | the snowfields' yetis | 60% | 260 |
   | Raider Axes | collect | 10 raider axes | the snowfields' frost raiders | 55% | 260 |
   | Hobgoblin Tusks | collect | 3 hobgoblin tusks | hobgoblins | 60% | 260 |
-  | Thin the Rabble | boss | slay 15 goblins, then the boss | goblins | every kill | 200 |
-  | Wolves at the Door | boss | slay 10 wolves, then the boss | wolves | every kill | 200 |
-  | Lay Them to Rest | boss | slay 12 skeletons, then the boss | the crypt's skeletons | every kill | 200 |
-  | Cold Blood | boss | slay 8 snakes, then the boss | the swamp's snakes | every kill | 200 |
-  | Sand and Steel | boss | slay 12 bandits, then the boss | the desert's bandits | every kill | 200 |
-  | Raiders in the Snow | boss | slay 12 raiders, then the boss | the snowfields' frost raiders | every kill | 200 |
-  | Break the Warband | boss | slay 6 hobgoblins, then the boss | hobgoblins | every kill | 200 |
+  | Thin the Rabble | slay | slay 15 goblins | goblins | every kill | 200 |
+  | Wolves at the Door | slay | slay 10 wolves | wolves | every kill | 200 |
+  | Lay Them to Rest | slay | slay 12 skeletons | the crypt's skeletons | every kill | 200 |
+  | Cold Blood | slay | slay 8 snakes | the swamp's snakes | every kill | 200 |
+  | Sand and Steel | slay | slay 12 bandits | the desert's bandits | every kill | 200 |
+  | Raiders in the Snow | slay | slay 12 raiders | the snowfields' frost raiders | every kill | 200 |
+  | Break the Warband | slay | slay 6 hobgoblins | hobgoblins | every kill | 200 |
+  | The Chieftain | boss | defeat him in his lair | the forest's ruins | — | 320 |
+  | The Sporeking | boss | defeat him in his lair | the cave's far room | — | 320 |
+  | The Lich | boss | defeat him in his lair | the crypt's far room | — | 320 |
+  | The Bog Tyrant | boss | defeat him in his lair | the swamp's far room | — | 320 |
+  | The Sand Reaver | boss | defeat him in his lair | the desert's far room | — | 320 |
+  | The Rime Fiend | boss | defeat him in his lair | the snowfields' far room | — | 320 |
 
   A collect quest's items float up in quest yellow from the kill with a chime; the bar at the top counts them
-  (Skeleton bones 3 / 10), or a boss quest's kills (Goblins slain 4 / 15). With a boss quest's kills done, **the boss
-  of the ground you're standing on** rises about 9 m from you on open ground with **two escorts** either side of him
-  (in a narrow tunnel or room, in front of and behind him; always on open ground, never in a wall; at least 480 health
-  each at level 1, by their level), and they come straight for you; the banner names him and the bar shows his health.
+  (Skeleton bones 3 / 10), or a slay quest's kills (Goblins slain 4 / 15); a slay quest ends on its last kill, with no
+  boss. A **boss quest** sends you to **his lair** on his own ground (the guide arrow leads there): the forest's boss in
+  the ruins, each area's in its room farthest from its first mouth. As you come within **26 m** of it he rises there
+  with **two escorts** either side of him (in a narrow tunnel or room, in front of and behind him; always on open
+  ground, never in a wall; at least 480 health each at level 1, by their level); the banner names him and the bar
+  shows his health. They **wait in the lair** like a camp and come for you within 8.5 m (giving up past 22 m and
+  walking back, healing). Leave him be and go **42 m** away and they sink back, to rise again whole when you return.
   He's a strong mob like any other (60 XP, no drop of his own); defeating him finishes the quest. Each fights his own
   way:
 
@@ -204,7 +214,7 @@ down.
   skeleton mages, skeleton brutes, and zombies). The forest keeps woodland things (goblins, wolves, hobgoblins).
 - **The crypt's dead lie on the floor** (skeletons as heaps of bones, zombies where they fell) until you come within **9.5 m** of one, then the whole
   camp gets up (**1.5 s**, up to 0.45 s apart) before fighting. Lying or getting up, they can't be hit.
-- **A boss** rises where you are when his quest's kills are done, in any area too: that ground's own.
+- **A boss** waits in his lair on his own ground for his quest: the forest's in the ruins, each area's in its far room.
 
 ## Combat
 - At most **three** melee enemies attack you at once; the rest circle at 2.8 m, waiting their turn. Ranged enemies
@@ -251,7 +261,7 @@ down.
   is set aside for now** (its rules below stay for when it comes back). Rage still builds before then.
 - **Rage** runs from 0 to your **max rage**: 100 (other effects can raise it).
   **The rage bar** (under the health bar, over the warrior) shows it in sections, one per use of the rage ability:
-  three on the base bar.
+  three on the base bar. It's hidden until Whirlwind is learned.
 - **Thunderclap:** costs **33 rage** (a third of the base bar). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
   within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
   and glows when it's ready; pressed without enough rage it shakes and nothing happens.
@@ -397,7 +407,7 @@ and go only if you Sell all.
 | Ice Wolf | 80 | 6 | 0.7 s | 2 | The snowfields': very fast, in packs, a little tougher than the forest's. Hitting it interrupts it |
 | Frost Raider | 110 | 9 | 0.85 s | 2 | The snowfields': axe-men in war parties. Hitting it interrupts it |
 | Yeti | 380 | 22 | 1.25 s | 5 | The snowfields' heavy: a slow, crushing punch. Can't be interrupted |
-| Chieftain | 1300 | 30 | 1.4 s | 60 | The forest's boss: rises when a boss quest's kills are done there. Can't be interrupted |
+| Chieftain | 1300 | 30 | 1.4 s | 60 | The forest's boss: waits in the ruins for his quest. Can't be interrupted |
 | The Sporeking | 1400 | 32 | 1.6 s | 60 | The cave's boss: a huge, wide slam. Can't be interrupted |
 | The Lich | 1000 | 26 | 1.2 s | 60 | The crypt's boss: keeps about 9 m away and hurls fireballs. Can't be interrupted |
 | The Bog Tyrant | 1300 | 30 | 1.3 s | 60 | The swamp's boss: a long, narrow lunge. Can't be interrupted |

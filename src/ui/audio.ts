@@ -149,12 +149,11 @@ export const sfx = {
   parry() { play('clash', 1.2, { wet: 0.3 }); play('bell', 0.55, { rate: 1.15, wet: 0.35 }); },
   overpower() { burst('bandpass', 380, 1600, 0.2, 0.25, 1); play('draw', 2); },
   hurt() { play('punch', 1.1, { rate: 0.75 }); play('cloth', 0.5); },
-  /** A footstep on whatever's underfoot (the view calls this as the warrior walks), and now and then his armour. */
+  /** A footstep on whatever's underfoot (the view calls this as the warrior walks). */
   step(ground: Ground) {
     const [a, va, b, vb] = STEPS[ground];
     play(a, va, { vary: 0.1, wet: ground === 'cave' || ground === 'crypt' ? 0.2 : 0.04 });
     if (b) play(b, vb!, { vary: 0.12, wet: 0.03 });
-    if (Math.random() < 0.5) play('armour', 0.04, { vary: 0.1, wet: 0.02 });
   },
   /** Hooves: a clop on the ground, with the ground's own footstep under it. */
   hoof(ground: Ground) { play('hoof', 0.25, { vary: 0.08, wet: 0.05 }); const [a, va] = STEPS[ground]; play(a, va * 0.5, { rate: 0.75, vary: 0.1 }); },

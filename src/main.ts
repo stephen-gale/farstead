@@ -19,7 +19,7 @@ import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
 import { Portrait } from './ui/portrait';
 import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { State } from './engine/types';
-import { buzz, isMuted, setMuted, sfx, unlockAudio } from './ui/audio';
+import { buzz, groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
 import { ABILITIES, DEFAULT_LAYOUT, ICONS, NAMES, RAGE_INFO, SLOTS, STRIKE, type Ability } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
@@ -373,7 +373,8 @@ async function start() {
     const who = (title: string, lines: string[]) => `<div class="credit"><h2>${title}</h2>${lines.map(l => `<p>${l}</p>`).join('')}</div>`;
     show(`<h1>Credits</h1>
       ${who('Models', ['KayKit by Kay Lousberg: Adventurers, Skeletons, Dungeon, Medieval Hexagon, Forest Nature, Resource Bits, Halloween Bits, Fantasy Weapons Bits (CC0)', 'Quaternius: goblin, Ultimate Animated Animals, Ultimate Animated Character Pack, Ultimate Monsters, Fantasy Props MegaKit, Ultimate Nature Pack, Easy Animated Enemy Pack, Nature Crops Pack (CC0)'])}
-      ${who('Sound', ['Kenney: Impact Sounds, RPG Audio (CC0)'])}
+      ${who('Sound', ['Kenney: Impact Sounds, RPG Audio', 'MedicineStorm: Medieval Weapon Sounds', 'StarNinjas, Almitory, EZduzziteh, qubodup, TinyWorlds, IgnasD, HaelDB, untamedpixels (OpenGameArt, CC0)'])}
+      ${who('Music', ['Ragnar Random: Orchestral and World Music Pack', 'Joth: Fantasy Orchestral Theme', 'Tsorthan Grove: The Deeper Caverns', 'Tozan: Ooskla Swamplands', 'Jonathan So: Fields of Ice (OpenGameArt, CC0)'])}
       ${who('Icons', [`game-icons.net by ${ICON_AUTHORS.map(a => a[0].toUpperCase() + a.slice(1)).join(', ')} (CC BY 3.0)`])}
       ${who('Fonts', ['Cinzel by Natanael Gama, Alegreya Sans by Huerta Tipográfica (SIL Open Font License)'])}
       <button id="back">Back</button>`, true);
@@ -480,6 +481,7 @@ async function start() {
   // Leaving the app: everything's saved here and sent to GitHub.
   document.addEventListener('visibilitychange', () => {
     saveStats();
+    hushAudio(document.hidden); // (no music playing on in the background)
     if (!document.hidden) return;
     if (!paused && state.phase !== 'dead') { paused = true; pauseMenu(); }
     keepRun(); void pushNow();
@@ -572,6 +574,9 @@ async function start() {
     }
     // Nothing to draw behind the menu screens (they're opaque).
     if (!(paused && document.body.classList.contains('menu'))) view.render(prev, state, Math.min(1, acc / TICK), animDt, realDt);
+    // The music of the ground you're on (none on the home screen; quieter while paused or fallen).
+    const home = document.body.classList.contains('menu');
+    setMusic(home ? null : groundOf(state.place), paused || state.phase === 'dead');
     // HUD.
     const p = state.player, hp = Math.max(0, p.hp);
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;

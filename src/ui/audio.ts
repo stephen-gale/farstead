@@ -1,6 +1,7 @@
-// Sound: recorded effects from Kenney's CC0 Impact Sounds and RPG Audio packs (public/sounds/: hits, blocks,
-// parries, thuds, footsteps, leather and coins), layered with synthesised whooshes, rumbles and chimes (Web Audio)
-// for what the packs don't have. A short reverb gives the hits some space. Starts on the first touch.
+// Sound: recorded effects (public/sounds/, built by scripts/build-sounds.py from CC0 packs: Kenney's hits, thuds,
+// leather and coins; real sword swings and blade clashes; footsteps for each kind of ground; hooves), layered with
+// synthesised rumbles and chimes (Web Audio) for what the packs don't have, and a music track for each kind of ground
+// (`setMusic`). A short reverb gives the hits some space. Starts on the first touch.
 let ctx: AudioContext | null = null;
 let master: GainNode;
 let reverb: GainNode; // send to the reverb
@@ -17,6 +18,7 @@ export function setMuted(on: boolean) {
 }
 
 /** Each sound and its recorded variations (one is picked at random each time). */
+const n = (name: string, k: number) => Array.from({ length: k }, (_, i) => `${name}_${String(i).padStart(2, '0')}`);
 const SAMPLES: Record<string, string[]> = {
   punch: [0, 1, 2, 3, 4].map(k => `impact_punch_medium_00${k}`),
   punchHeavy: [0, 1, 2, 3, 4].map(k => `impact_punch_heavy_00${k}`),
@@ -37,6 +39,19 @@ const SAMPLES: Record<string, string[]> = {
   click: ['metal_click'],
   draw: ['draw_knife_1', 'draw_knife_2'],
   chop: ['chop'],
+  swing: n('swing', 8), swingHeavy: n('swingheavy', 6), clash: n('clash', 8), shield: n('shield', 5), slice: n('slice', 2),
+  rush: n('rush', 1), grunt: n('grunt', 6), armour: n('armour', 4), hoof: n('hoof', 8),
+  step_stone: n('step_stone', 6), step_sand: n('step_sand', 6), step_leaves: n('step_leaves', 2), step_gravel: n('step_gravel', 4),
+  step_mud: n('step_mud', 5), step_snow: n('step_snow', 7), step_concrete: n('step_concrete', 5),
+};
+/** What's underfoot: the footsteps for each kind of ground (with a second, quieter layer of some). */
+export type Ground = 'town' | 'forest' | 'cave' | 'crypt' | 'swamp' | 'desert' | 'snow';
+/** The ground of a place (`State.place`: an area's kind, 'town', or `forest:N`). */
+export const groundOf = (place: string | null): Ground => !place || place.startsWith('forest') ? 'forest' : place as Ground;
+const STEPS: Record<Ground, [string, number, string?, number?]> = {
+  // (Levels matched by ear-ish: each set's loudness measured and brought to about the grass's.)
+  town: ['step_stone', 0.13], forest: ['step', 0.36, 'step_leaves', 0.06], cave: ['step_gravel', 0.24, 'step_stone', 0.05],
+  crypt: ['step_concrete', 0.09], swamp: ['step_mud', 0.2, 'step', 0.1], desert: ['step_sand', 0.22], snow: ['step_snow', 0.15],
 };
 const buffers: Record<string, AudioBuffer[]> = {};
 let voices = 0;
@@ -64,6 +79,12 @@ function play(key: string, vol: number, { rate = 1, vary = 0.06, wet = 0.15, del
   if (wet > 0) { const w = ctx.createGain(); w.gain.value = wet; g.connect(w).connect(reverb); }
   voices++; src.onended = () => { voices--; };
   src.start(ctx.currentTime + delay);
+}
+
+/** All sound held while the app's in the background, and back when it returns. */
+export function hushAudio(on: boolean) {
+  if (!ctx) return;
+  if (on) { void ctx.suspend(); track?.el.pause(); } else { void ctx.resume(); void track?.el.play().catch(() => {}); }
 }
 
 export function unlockAudio() {
@@ -110,24 +131,33 @@ function tone(type: OscillatorType, from: number, to: number, dur: number, vol: 
 
 export const sfx = {
   /** The swing: a soft, low whoosh (the finisher a little deeper and longer). */
-  swing(step: number) { burst('bandpass', step === 2 ? 380 : 520, step === 2 ? 1500 : 1900, step === 2 ? 0.22 : 0.16, 0.16, 0.9); },
-  /** A sword hit: a meaty punch (heavy: a heavier one with an armour clank). Recorded only. */
+  swing(step: number) { if (step === 2) play('swingHeavy', 0.7, { rate: 0.95, wet: 0.08 }); else play('swing', 0.55, { rate: 1 - step * 0.05, vary: 0.08, wet: 0.06 }); },
+  /** A sword hit: a meaty punch with the blade's bite (heavy: a heavier one with an armour clank). */
   hit(heavy: boolean) {
-    play(heavy ? 'punchHeavy' : 'punch', heavy ? 1.3 : 1.1, { rate: heavy ? 0.9 : 1 });
-    if (heavy) play('plate', 0.6, { rate: 0.85 });
+    play(heavy ? 'punchHeavy' : 'punch', heavy ? 1.2 : 1.0, { rate: heavy ? 0.9 : 1 });
+    play('slice', heavy ? 0.4 : 0.3, { rate: heavy ? 0.85 : 1, vary: 0.1, wet: 0.05 });
+    if (heavy) play('plate', 0.55, { rate: 0.85 });
   },
   kill() { play('body', 1.2, { rate: 0.85 }); play('cloth', 0.4); },
-  charge() { burst('bandpass', 300, 1400, 0.35, 0.25, 0.8); play('belt', 0.6); },
-  chargeHit() { play('punchHeavy', 1.4, { rate: 0.8 }); play('wood', 0.9, { rate: 0.75 }); },
-  blocked() { play('metal', 1.2, { wet: 0.2 }); play('plate', 0.5); },
-  /** A parry: a heavy metal clash and a bright bell ring. */
-  parry() { play('metalHeavy', 1.2, { wet: 0.25 }); play('bell', 0.9, { rate: 1.15, wet: 0.35 }); },
+  /** The charge: a grunt, a rush of air and armour rattling as he goes. */
+  charge() { play('grunt', 0.3, { vary: 0.04, wet: 0.05 }); play('rush', 0.8, { vary: 0.08, wet: 0.1 }); play('armour', 0.15, { delay: 0.05 }); play('armour', 0.12, { delay: 0.2 }); },
+  /** Slamming into them: a heavy body blow, the shield and a thump. */
+  chargeHit() { play('punchHeavy', 1.4, { rate: 0.8 }); play('shield', 0.7, { rate: 0.9, wet: 0.2 }); play('wood', 0.6, { rate: 0.75 }); },
+  /** A blow caught on the shield. */
+  blocked() { play('shield', 1.0, { wet: 0.2 }); play('metal', 0.5); },
+  /** A parry: blade rings on blade, and a bright bell. */
+  parry() { play('clash', 1.2, { wet: 0.3 }); play('bell', 0.55, { rate: 1.15, wet: 0.35 }); },
   overpower() { burst('bandpass', 380, 1600, 0.2, 0.25, 1); play('draw', 2); },
   hurt() { play('punch', 1.1, { rate: 0.75 }); play('cloth', 0.5); },
-  /** A footstep on grass (the view calls this as the warrior walks). */
-  step() { play('step', 0.35, { vary: 0.1, wet: 0.05 }); },
-  /** Hooves: the footstep, heavier and lower. */
-  hoof() { play('step', 0.55, { rate: 0.6, vary: 0.08, wet: 0.05 }); play('wood', 0.12, { rate: 1.6 }); },
+  /** A footstep on whatever's underfoot (the view calls this as the warrior walks), and now and then his armour. */
+  step(ground: Ground) {
+    const [a, va, b, vb] = STEPS[ground];
+    play(a, va, { vary: 0.1, wet: ground === 'cave' || ground === 'crypt' ? 0.2 : 0.04 });
+    if (b) play(b, vb!, { vary: 0.12, wet: 0.03 });
+    if (Math.random() < 0.5) play('armour', 0.04, { vary: 0.1, wet: 0.02 });
+  },
+  /** Hooves: a clop on the ground, with the ground's own footstep under it. */
+  hoof(ground: Ground) { play('hoof', 0.25, { vary: 0.08, wet: 0.05 }); const [a, va] = STEPS[ground]; play(a, va * 0.5, { rate: 0.75, vary: 0.1 }); },
   mount() { play('leather', 0.9); play('cloth', 0.5, { delay: 0.04 }); play('belt', 0.5, { delay: 0.08 }); },
   dismount() { play('cloth', 0.6); play('step', 0.5, { rate: 0.8, delay: 0.06 }); },
   /** Menus: putting an item on, learning a talent, a button. */
@@ -200,6 +230,32 @@ export const sfx = {
   clear() { [523, 659, 784, 1047].forEach((f, k) => tone('triangle', f, f, 0.35, 0.18, k * 0.09)); },
   die() { play('body', 1.3, { rate: 0.7, wet: 0.3 }); play('plateHeavy', 0.9, { rate: 0.8, delay: 0.25 }); },
 };
+
+/** Music: a track for each kind of ground, looped, cross-fading when you walk into another (and ducked while
+ *  paused). Each is fetched the first time it's needed. */
+let musicGain: GainNode | null = null;
+let track: { key: string; el: HTMLAudioElement; gain: GainNode } | null = null;
+const MUSIC_VOLUME = 0.32;
+export function setMusic(key: Ground | null, ducked = false) {
+  if (!ctx) return;
+  if (!musicGain) { musicGain = ctx.createGain(); musicGain.gain.value = MUSIC_VOLUME; musicGain.connect(master); }
+  musicGain.gain.setTargetAtTime(ducked ? MUSIC_VOLUME * 0.35 : MUSIC_VOLUME, ctx.currentTime, 0.3);
+  if ((track?.key ?? null) === key) return;
+  const t = ctx.currentTime;
+  if (track) {
+    const old = track;
+    old.gain.gain.cancelScheduledValues(t); old.gain.gain.setValueAtTime(old.gain.gain.value, t); old.gain.gain.linearRampToValueAtTime(0, t + 2.5);
+    setTimeout(() => { old.el.pause(); old.el.src = ''; old.gain.disconnect(); }, 2700);
+    track = null;
+  }
+  if (!key) return;
+  const el = new Audio(`${import.meta.env.BASE_URL}sounds/music_${key}.ogg`);
+  el.loop = true; el.crossOrigin = 'anonymous';
+  const gain = ctx.createGain(); gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + 3);
+  ctx.createMediaElementSource(el).connect(gain).connect(musicGain);
+  void el.play().catch(() => {});
+  track = { key, el, gain };
+}
 
 /** Short buzzes on Android (ignored where unsupported). */
 export function buzz(pattern: number | number[]) {

@@ -62,7 +62,13 @@ end-of-run screens have an opaque backdrop. Characters are less chunky than the 
 - Hit-stop: 50 ms on light hits, 90 on the combo finisher, 80 on charge, 140 on Overpower.
 - Enemy flash, sparks, damage numbers, camera shake (trauma²), Android vibration.
 - Fixed 60 Hz simulation with interpolated rendering, so movement stays smooth on 90/120 Hz screens.
-- Synthesised sound effects (no files): swing whooshes, thumps, a metallic ring on a parry.
+- Recorded sound (CC0, `public/sounds/CREDITS.md`, built by `scripts/build-sounds.py`): real sword swings (an axe's for
+  the finisher), the blade's bite on a hit, shield blocks, blade-on-blade with a bell for a parry, a grunt, a rush of air
+  and rattling armour on the charge, footsteps for each kind of ground (cobbles in town, grass and leaves in the forest,
+  gravel in the cave, stone in the crypt, mud in the swamp, sand, snow) with his armour now and then, hooves on the
+  horse. Synthesised rumbles and chimes fill the gaps.
+- Music for each kind of ground, cross-faded as you walk into another (quieter while paused; none on the home screen,
+  none in the background).
 
 ## Rooms (replaced by the open world)
 Five rooms that loop, enemies getting 15% more health each time round. Clearing a room raises the portcullis; walk
@@ -83,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | Audio overhaul from free CC0 libraries (Kenney, and OpenGameArt packs via GitHub mirrors): new sword swings, hits, blocks, parries and charge; footsteps by ground; hooves; a music track for each kind of ground (town, forest, cave, crypt, swamp, desert, snowfields). |
 | 2026-12-07 | After Start Run the loading card says "Writing your adventure" (the town's name comes in its banner once you're there). |
 | 2026-12-07 | Bosses are quests of their own: each waits in his lair on his ground (forest ruins, an area's far room) with two escorts, and the arrow leads there. Kill-count quests (e.g. Wolves at the Door) just end on the last kill, no boss. The rage bar stays hidden until Whirlwind is learned. |
 | 2026-12-07 | Hobgoblin Tusks needs 3 tusks (not 6): hobgoblins are rarer and tougher than the forest's other mobs. |

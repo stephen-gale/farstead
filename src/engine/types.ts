@@ -80,7 +80,6 @@ export interface Input {
   block: boolean; // held
   blockTap: boolean; // pressed this tick (so quick taps and spamming count)
   charge: boolean; // pressed this tick
-  overpower: boolean; // pressed this tick
   rageAbility: boolean; // the rage ability (Thunderclap or Whirlwind, whichever is chosen) pressed this tick
 }
 

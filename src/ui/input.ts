@@ -1,7 +1,7 @@
 // One-thumb touch controls. Strike doubles as the movement wheel: tap it to swing, hold it still to keep the combo
 // going, or press and drag it to walk that way. Dragging anywhere else on the screen also moves (a floating stick
 // appears under your thumb). Keyboard for testing on a computer (WASD move, J strike, K block,
-// L charge, Space overpower, U Thunderclap).
+// L charge, U Thunderclap).
 import type { Input, Vec } from '../engine/types';
 
 /** Pixels the thumb must move before the warrior runs (then always at full speed). */
@@ -13,14 +13,14 @@ export class Controls {
   private stickId: number | null = null;
   private origin = { x: 0, y: 0 };
   private held = { block: false, strike: false };
-  private pressed = { charge: false, overpower: false, strike: false, block: false, thunderclap: false };
+  private pressed = { charge: false, strike: false, block: false, thunderclap: false };
   // Strike's wheel: 'pending' until the thumb either lifts (a tap), stays put (a held combo) or drags (walking).
   private wheel: { id: number; x: number; y: number; t: number; mode: 'pending' | 'hold' | 'move' } | null = null;
   private wheelMove: Vec = { x: 0, z: 0 };
   private keys = new Set<string>();
   onFirstTouch: () => void = () => {};
 
-  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'block' | 'charge' | 'overpower' | 'thunderclap', HTMLElement>) {
+  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'block' | 'charge' | 'thunderclap', HTMLElement>) {
     zone.addEventListener('pointerdown', e => this.stickDown(e));
     window.addEventListener('pointermove', e => this.stickMove(e));
     window.addEventListener('pointerup', e => this.stickUp(e));
@@ -47,7 +47,6 @@ export class Controls {
       if (e.code === 'KeyL') this.pressed.charge = true;
       if (e.code === 'KeyK') this.pressed.block = true;
       if (e.code === 'KeyU') this.pressed.thunderclap = true;
-      if (e.code === 'Space' || e.code === 'KeyI') this.pressed.overpower = true;
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.releaseAll());
@@ -153,10 +152,9 @@ export class Controls {
       block: this.held.block || k.has('KeyK'),
       blockTap: this.pressed.block,
       charge: this.pressed.charge,
-      overpower: this.pressed.overpower,
       rageAbility: this.pressed.thunderclap,
     };
-    this.pressed.charge = this.pressed.overpower = this.pressed.strike = this.pressed.block = this.pressed.thunderclap = false;
+    this.pressed.charge = this.pressed.strike = this.pressed.block = this.pressed.thunderclap = false;
     return input;
   }
 }

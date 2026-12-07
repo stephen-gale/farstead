@@ -11,7 +11,7 @@ import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TAL
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
-import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
+import { BLOCK, ENEMY_NAMES, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, worn } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
@@ -33,8 +33,8 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
-const bOp = $('b-overpower'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
-const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap };
+const bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
+const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, thunderclap: bClap };
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
 
@@ -98,7 +98,7 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
-  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: bBlock, charge: bCharge, overpower: bOp, thunderclap: bClap });
+  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: bBlock, charge: bCharge, thunderclap: bClap });
   controls.onFirstTouch = unlockAudio;
   const resize = () => view.resize(innerWidth, innerHeight);
   addEventListener('resize', resize); resize();
@@ -592,7 +592,7 @@ async function start() {
     riftText.textContent = boss ? ENEMY_NAMES[boss.type].replace(/^The /, '') : qd.kind === 'boss' ? qd.item : `${qd.items} ${Math.min(state.quest.have, qd.need)} / ${qd.need}`;
     bCharge.style.setProperty('--cd', String(p.chargeCd / mods(state).chargeCd));
     bCharge.classList.toggle('cooling', p.chargeCd > 0);
-    bOp.classList.toggle('ready', p.overpowerT > 0);
+    bStrike.classList.toggle('op', p.overpowerT > 0); // (Overpower ready: the next strike is one)
     // Rage, and Thunderclap filling up to its cost.
     const m0 = mods(state);
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
@@ -607,7 +607,6 @@ async function start() {
     // The rage bar in sections, one per use of the rage ability (three on the base bar).
     const rageStep = `${m0.clapCost / m0.rageMax * 100}%`;
     if (rageFill.parentElement!.style.getPropertyValue('--step') !== rageStep) rageFill.parentElement!.style.setProperty('--step', rageStep);
-    bOp.style.setProperty('--left', String(p.overpowerT / OVERPOWER.window));
     // The Block cue: a ring closes in as an attack winds up, and the button flashes NOW inside the parry window.
     const th = state.phase === 'fight' ? threat(state) : null;
     bBlock.classList.toggle('cueing', !!th);

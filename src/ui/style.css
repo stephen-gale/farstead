@@ -93,14 +93,11 @@ button { font-family: var(--body); }
 .strike svg { width: 80%; height: 80%; } /* the broadsword is a thin diagonal, so it needs more of the big button to read */
 .block { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
 .charge { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #8a6a32, #2e200c 75%); overflow: hidden; }
-.op { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #3a3438, #141114 75%); color: #8a8070; }
-.op svg { opacity: .55; }
-.op.ready { background: radial-gradient(circle at 50% 30%, #c89a3a, #4e3208 75%); color: #fff4d8;
-  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 18px #e3c07a66, inset 0 2px 5px #ffffff2a, inset 0 -8px 14px #0008; }
-.op.ready svg { opacity: 1; }
-/* Overpower's window: a thin gold ring round the rim. */
-.op .ring { position: absolute; inset: -7px; border-radius: 50%; pointer-events: none;
-  background: conic-gradient(var(--gold) calc(var(--left, 0) * 360deg), transparent 0); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); }
+/* Overpower ready (after a block or parry): Strike turns gold, and the next strike is an Overpower. */
+.strike.op { background: radial-gradient(circle at 50% 30%, #e0b24a, #5a3a08 75%); color: #fff6dc;
+  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 22px #f0c86a99, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008;
+  animation: opglow .7s ease-in-out infinite alternate; }
+@keyframes opglow { to { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 34px #f6d27acc, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008; } }
 .charge .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
 .charge.cooling svg { opacity: .5; }
 /* The Block cue: a red ring that closes on the button as the attack winds up, meeting its edge at the parry window,

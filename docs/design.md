@@ -15,8 +15,8 @@ anything away.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb): any nudge past a few pixels runs at
   full speed, however far you push.
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
-  ability slots in an arc round its upper left. Overpower is dim until a parry opens it, with a
-  draining ring. Default: Block left, Overpower upper-left, Charge upper-right, Thunderclap (the rage ability) right.
+  ability slots in an arc round its upper left: Block left, Charge upper-left, Whirlwind (the rage ability, once
+  learned) above. Overpower has no button: a blocked hit readies it, Strike turns gold, and the next strike is one.
 - **Pause** at the top right (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | Overpower loses its button (an experiment): any blocked hit (held Block, no timing needed; parries too) readies it, the Strike button turns gold, and the next strike at someone in reach is an Overpower. It keeps until used. Three slots now: Block, Charge, Whirlwind. |
 | 2026-12-07 | The XP bar is held 28 px in from each side and lifted off the bottom, with rounded ends, so the phone's rounded corners don't hide the first bit of XP. |
 | 2026-12-07 | Footsteps are just footsteps: no armour rattle over them. |
 | 2026-12-07 | Audio overhaul from free CC0 libraries (Kenney, and OpenGameArt packs via GitHub mirrors): new sword swings, hits, blocks, parries and charge; footsteps by ground; hooves; a music track for each kind of ground (town, forest, cave, crypt, swamp, desert, snowfields). |

@@ -55,6 +55,9 @@ with sync_playwright() as p:
     pg.keyboard.down('KeyJ'); pg.wait_for_timeout(700); pg.screenshot(path='shots/auto.png'); pg.keyboard.up('KeyJ')
     # A goblin winding up next to him: the Block cue, then NOW.
     pg.evaluate('__tp(8, 60)'); pg.wait_for_timeout(2500); pg.screenshot(path='shots/camp.png')
+    # Overpower ready (after a block): Strike turns gold.
+    pg.evaluate("__set(s => { s.player.overpowerT = 1; })"); pg.wait_for_timeout(400); pg.screenshot(path='shots/overpower.png')
+    pg.evaluate("__set(s => { s.player.overpowerT = 0; })")
     pg.evaluate("__set(s => { const e = s.enemies.find(e => e.state !== 'dead'); if (!e) return; e.pos = { x: s.player.pos.x + 1.1, z: s.player.pos.z }; e.state = 'windup'; e.t = 0.7; e.token = true; })")
     pg.wait_for_timeout(120); pg.screenshot(path='shots/cue.png')
     pg.evaluate("__set(s => { const e = s.enemies.find(e => e.state === 'windup'); if (e) e.t = 0.25; })")

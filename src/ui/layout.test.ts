@@ -3,7 +3,7 @@ import { DEFAULT_LAYOUT, SLOTS, SLOT_SIZE, STRIKE, CLUSTER } from './layout';
 
 describe('ability layout', () => {
   it('every ability has a slot', () => {
-    expect(DEFAULT_LAYOUT.filter(Boolean).sort()).toEqual(['block', 'charge', 'overpower', 'thunderclap']);
+    expect(DEFAULT_LAYOUT.filter(Boolean).sort()).toEqual(['block', 'charge', 'thunderclap']);
     expect(DEFAULT_LAYOUT).toHaveLength(SLOTS.length);
   });
 

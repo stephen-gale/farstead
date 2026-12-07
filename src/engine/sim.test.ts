@@ -9,7 +9,7 @@ import { PLACE_NAMES } from './names';
 import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, MOUNT, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
-const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, rageAbility: false };
+const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, rageAbility: false };
 
 /** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
  *  to the warrior, already risen and chasing. Every camp is cleared, so nothing else wakes. */
@@ -70,7 +70,7 @@ describe('combat', () => {
     expect(events.some(x => x.type === 'parry')).toBe(true);
     expect(after.player.hp).toBe(100);
     expect(after.enemies[0].state).toBe('staggered');
-    expect(after.player.overpowerT).toBeGreaterThan(OVERPOWER.window - 0.3);
+    expect(after.player.overpowerT).toBeGreaterThan(0);
   });
 
   it('blocks and parries from behind too, turning to face the attacker', () => {
@@ -118,13 +118,16 @@ describe('combat', () => {
     expect(r.events.some(x => x.type === 'reflect')).toBe(true);
   });
 
-  it('a block held from earlier only softens the hit', () => {
+  it('a block held from earlier softens the hit and readies Overpower, which keeps until used', () => {
     const s = arena(['brute', 0, -1.8]);
     const e = s.enemies[0]; e.state = 'windup'; e.t = BLOCK.parryWindow + 0.3; e.token = true;
     const { s: after, events } = run(s, secs(BLOCK.parryWindow + 0.4), { block: true });
     expect(events.some(x => x.type === 'parry')).toBe(false);
     expect(events.some(x => x.type === 'blocked')).toBe(true);
     expect(after.player.hp).toBe(100 - Math.round(ENEMIES.brute.damage * (1 - BLOCK.reduce)));
+    expect(events.some(x => x.type === 'overpowerReady')).toBe(true);
+    after.enemies = [];
+    expect(run(after, secs(10)).s.player.overpowerT).toBeGreaterThan(0); // (no time limit)
   });
 
   it('an unblocked hit hurts in full', () => {
@@ -133,19 +136,25 @@ describe('combat', () => {
     expect(run(s, 10).s.player.hp).toBe(100 - ENEMIES.goblin.damage);
   });
 
-  it('Overpower lunges at the staggered enemy for a huge hit', () => {
+  it('with Overpower ready, the next strike is one: a lunge at the enemy for a huge hit', () => {
     const s = arena(['minion', 0, -3]);
-    s.player.overpowerT = 2;
+    s.player.overpowerT = 1;
     s.enemies[0].state = 'staggered'; s.enemies[0].t = 1; s.enemies[0].hp = OVERPOWER.damage * 0.9; // (most of a minion's health)
-    const { s: after, events } = run(s, secs(0.6), k => ({ overpower: k === 0 }));
+    const { s: after, events } = run(s, secs(0.6), k => ({ strike: k === 0 }));
+    expect(events.some(x => x.type === 'overpower')).toBe(true);
     expect(events.some(x => x.type === 'kill')).toBe(true);
     expect(after.player.pos.z).toBeLessThan(O.z - 1);
+    expect(after.player.overpowerT).toBe(0);
   });
 
-  it('Overpower does nothing without a parry first', () => {
+  it('without a block first, a strike is just a strike; with nobody in reach, Overpower keeps', () => {
     const s = arena(['minion', 0, -1.5]);
-    const { events } = run(s, 10, k => ({ overpower: k === 0 }));
+    const { events } = run(s, 10, k => ({ strike: k === 0 }));
     expect(events.some(x => x.type === 'overpower')).toBe(false);
+    const t = arena(); t.player.overpowerT = 1;
+    const r = run(t, 10, k => ({ strike: k === 0 }));
+    expect(r.events.some(x => x.type === 'overpower')).toBe(false);
+    expect(r.s.player.overpowerT).toBe(1);
   });
 
   it('Charge rushes the nearest enemy, stuns everyone near the impact and goes on cooldown', () => {
@@ -603,8 +612,8 @@ describe('talents', () => {
   it('Sweeping Strikes: Overpower hits everything around you', () => {
     const s = arena(['minion', 0, -1.6], ['minion', 0, 1.6]); s.fx = talentFx({ sweep: 1 });
     s.enemies.forEach(e => { e.hp = 999; });
-    s.player.overpowerT = 2;
-    const r = run(s, secs(0.5), k => ({ overpower: k === 0 }));
+    s.player.overpowerT = 1;
+    const r = run(s, secs(0.5), k => ({ strike: k === 0 }));
     expect(r.events.filter(e => e.type === 'hit' && e.kind === 'overpower')).toHaveLength(2);
   });
 });

@@ -244,7 +244,6 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const aim = moving ? angleOf(mv) : p.facing;
   p.chargeCd = Math.max(0, p.chargeCd - TICK);
   p.invuln = Math.max(0, p.invuln - TICK);
-  if (p.overpowerT > 0) p.overpowerT = Math.max(0, p.overpowerT - TICK);
   p.grace = Math.max(0, p.grace - TICK);
   // Out of the fight for a while, health comes back.
   p.calm += TICK;
@@ -275,11 +274,6 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     p.action = s.rageAbility === 'whirlwind' ? { kind: 'spin', t: 0, hits: 0 } : { kind: 'clap', t: 0, hit: false };
     p.blocking = false; p.queued = false;
     if (m.rageHeal) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * m.rageHeal); // Fervour
-  } else if (input.overpower && p.overpowerT > 0 && !(p.action.kind === 'charge') && p.action.kind !== 'clap' && p.action.kind !== 'spin') {
-    const t = pickTarget(s, AIM_RANGE + 1, aim);
-    p.action = { kind: 'overpower', t: 0, target: t?.id ?? null, hit: false };
-    p.overpowerT = 0; p.blocking = false; p.queued = false;
-    ev.push({ type: 'overpower' });
   } else if (input.charge && p.chargeCd <= 0 && free) {
     const t = pickTarget(s, CHARGE.range, aim);
     const dir = t ? norm(sub(t.pos, p.pos)) : dirOf(aim);
@@ -290,7 +284,9 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   } else if (input.strike && !p.blocking) {
     // Strike: swing at the nearest enemy (auto-aimed); holding it chains the combo.
     const cur = p.action;
-    if (cur.kind === 'none') startSwing(s, p, p.grace > 0 && p.lastStep < COMBO.length - 1 ? p.lastStep + 1 : 0, aim, ev);
+    // With Overpower ready (from a block or a parry) and someone in reach, the strike is an Overpower instead.
+    if (cur.kind === 'none' && startOverpower(s, p, aim, ev)) { /* (it is) */ }
+    else if (cur.kind === 'none') startSwing(s, p, p.grace > 0 && p.lastStep < COMBO.length - 1 ? p.lastStep + 1 : 0, aim, ev);
     else if (cur.kind === 'swing') p.queued = true;
   }
 
@@ -306,7 +302,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     if (!act.hit && act.t >= sw.windup) { act.hit = true; meleeHit(s, p, sw.range, sw.arc, sw.damage, sw.knock, sw.hitstop, act.step === 2, 'strike', ev, m.strikeTargets); }
     const total = sw.windup + sw.active + sw.recover;
     // A queued tap cuts the recovery short and starts the next swing.
-    if (p.queued && act.step < COMBO.length - 1 && act.t >= sw.windup + sw.active + sw.recover * 0.4) { p.queued = false; startSwing(s, p, act.step + 1, aim, ev); }
+    if (p.queued && act.step < COMBO.length - 1 && act.t >= sw.windup + sw.active + sw.recover * 0.4) { p.queued = false; if (!startOverpower(s, p, aim, ev)) startSwing(s, p, act.step + 1, aim, ev); }
     else if (act.t >= total) { p.lastStep = act.step; p.grace = act.step < COMBO.length - 1 ? COMBO_GRACE : 0; p.action = { kind: 'none' }; p.queued = false; }
   } else if (act.kind === 'charge') {
     act.t += TICK;
@@ -435,13 +431,14 @@ function updateShots(s: State, ev: GameEvent[]) {
         const owner = s.enemies.find(e => e.id === sh.owner && alive(e));
         const dir = owner ? norm(sub(owner.pos, p.pos)) : norm({ x: -sh.vel.x, z: -sh.vel.z });
         fire(s, { kind: sh.kind, mine: true, owner: 0, from: p.pos, dir, speed: SHOT.reflectSpeed, damage: sh.damage * SHOT.reflectDamage }, ev);
-        p.overpowerT = OVERPOWER.window;
-        ev.push({ type: 'reflect', pos: { ...p.pos } }, { type: 'overpowerReady' });
+        ev.push({ type: 'reflect', pos: { ...p.pos } });
+        readyOverpower(p, ev);
       } else if (p.blocking) {
         const dmg = Math.round(sh.damage * (1 - m.blockReduce) * m.taken);
         p.hp -= dmg; p.calm = 0; p.facing = angleOf({ x: -sh.vel.x, z: -sh.vel.z });
         addRage(s, RAGE.blocked + dmg * RAGE.taken);
         ev.push({ type: 'blocked', id: sh.owner, damage: dmg });
+        readyOverpower(p, ev);
       } else {
         const dmg = Math.round(sh.damage * m.taken);
         p.hp -= dmg; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
@@ -534,6 +531,24 @@ const damp = (p: Player, k: number) => { p.vel = { x: p.vel.x * k, z: p.vel.z * 
 const norm = (v: Vec): Vec => { const l = len(v) || 1; return { x: v.x / l, z: v.z / l }; };
 
 /** A melee swing: everything in its reach and arc, nearest first, up to `most` of them (Strike: one, more with Cleave). */
+/** A blocked (or parried) hit readies Overpower: the next strike at someone in reach is one. It keeps until used. */
+function readyOverpower(p: Player, ev: GameEvent[]) {
+  if (p.overpowerT > 0) return;
+  p.overpowerT = 1;
+  ev.push({ type: 'overpowerReady' });
+}
+
+/** Overpower, if it's ready and someone's in reach: a lunging stab for big damage. */
+function startOverpower(s: State, p: Player, aim: number, ev: GameEvent[]) {
+  if (p.overpowerT <= 0) return false;
+  const t = pickTarget(s, AIM_RANGE + 1, aim);
+  if (!t) return false;
+  p.action = { kind: 'overpower', t: 0, target: t.id, hit: false };
+  p.overpowerT = 0; p.blocking = false; p.queued = false;
+  ev.push({ type: 'overpower' });
+  return true;
+}
+
 function meleeHit(s: State, p: Player, range: number, arc: number, damage: number, knock: number, hitstop: number, heavy: boolean, kind: 'strike' | 'overpower', ev: GameEvent[], most = Infinity) {
   const hits = s.enemies.filter(e => {
     if (!targetable(e)) return false;
@@ -728,9 +743,9 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
       e.state = 'staggered'; e.t = BLOCK.parryStagger; e.token = false;
       const away = norm(sub(e.pos, p.pos));
       e.knock = { x: away.x * 3 * d.knockScale, z: away.z * 3 * d.knockScale };
-      p.overpowerT = OVERPOWER.window;
       addRage(s, RAGE.parry);
-      ev.push({ type: 'parry', id: e.id, pos: { ...e.pos } }, { type: 'overpowerReady' });
+      ev.push({ type: 'parry', id: e.id, pos: { ...e.pos } });
+      readyOverpower(p, ev);
       return;
     }
     const dmg = Math.round(hit * (1 - m.blockReduce) * m.taken);
@@ -741,6 +756,7 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
     p.vel = { x: p.vel.x + away.x * push, z: p.vel.z + away.z * push };
     addRage(s, RAGE.blocked + dmg * RAGE.taken);
     ev.push({ type: 'blocked', id: e.id, damage: dmg });
+    readyOverpower(p, ev);
     return;
   }
   const dmg = Math.round(hit * m.taken);

@@ -57,7 +57,6 @@ export const BLOCK = {
 };
 
 export const OVERPOWER = {
-  window: 2.5, // seconds after a parry
   lunge: 3,
   windup: 0.12, active: 0.08, recover: 0.35,
   damage: 100,

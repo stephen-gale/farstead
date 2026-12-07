@@ -224,15 +224,16 @@ down.
 - Light enemies (goblins, skeletons, archers, skeleton mages) flinch out of their wind-up when hit. Brutes and the
   Chieftain have **poise**: they finish their swing whatever you do.
 - **Block:** hold to block **80%** of a hit **from any side**; you turn to face it and move at 40% speed. Block can be
-  pressed at any time except mid-charge or mid-overpower, cutting a swing short.
+  pressed at any time except mid-charge or mid-overpower, cutting a swing short. **Every blocked hit readies
+  Overpower** (no timing needed).
 - **Parry:** a hit landing within **0.3 s** of a press of Block is parried, whether you're still holding it or not, so
   tapping or spamming Block works: no damage, the attacker staggers for **1.4 s**
-  (knocked back), the game slows to 30% for 0.3 s, and **Overpower** opens for **2.5 s**.
+  (knocked back), the game slows to 30% for 0.3 s, and **Overpower** is readied.
 - **The cue:** when an attack (or a shot) is about to land on you, a red ring closes in on the Block button and a red
   "!" floats over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and
   reads **NOW**, with a tick and a buzz.
 - **Shots** (crossbow bolts, fireballs): holding Block stops 80%. A shot arriving within the parry window is **sent
-  back** at whoever fired it at 20 m/s for **2.5×** its damage, and opens Overpower.
+  back** at whoever fired it at 20 m/s for **2.5×** its damage; blocked or sent back, it readies Overpower.
 - **Crits** (from Cruelty and Agility) double a hit's damage (more with Impale).
 - Hits from the player have hit-stop: 50 ms (light), 90 ms (combo finisher), 80 ms (Charge), 140 ms (Overpower),
   70 ms on a crit.
@@ -246,8 +247,10 @@ down.
   everything within 1.6 m of the impact for **30** and stuns them for **1.1 s**, ending in a shield bash. With nobody
   in range it dashes 4 m forward.
 - **Block:** as above.
-- **Overpower:** only in the 2.5 s after a parry. A 3 m lunge at the nearest enemy for **100**, hitting everything in
-  a 2.4 m arc in front.
+- **Overpower:** no button of its own. A blocked or parried hit readies it, and the **Strike button turns gold**
+  (glowing) until it's used: it keeps, with no time limit. The next strike with an enemy within 5.5 m (a tap, or the
+  next swing of a held combo) is an Overpower instead: a 3 m lunge at the nearest enemy for **100**, hitting
+  everything in a 2.4 m arc in front. With nobody in reach the strike is an ordinary swing and Overpower keeps.
 
 ## Rage
 - A red bar under the (green) health bar, **0–100**, empty at the start of a run.

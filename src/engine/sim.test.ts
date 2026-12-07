@@ -395,11 +395,12 @@ describe('a run', () => {
     const guards = r.s.enemies.filter(e => e.type === 'guard');
     expect(guards).toHaveLength(2);
     for (const g of guards) { expect(g.maxHp).toBeGreaterThan(ENEMIES.brute.hp); expect(g.maxHp).toBeLessThan(boss.maxHp / 2); }
-    const t = r.s; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
+    const t = r.s, lvl = t.level; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
     r = run(t, secs(0.4), { strike: true });
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
     const done = r.events.find(e => e.type === 'questDone');
-    expect(done && done.type === 'questDone' && done.xp).toBe(Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), 1, true))); // (its level's XP, by how it compares with yours)
+    // (Its level's XP, by how it compares with yours: yours then, or a level or two up from his kill's XP first.)
+    expect([0, 1, 2].map(k => Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), lvl + k, true)))).toContain(done && done.type === 'questDone' && done.xp);
     expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest); // the quest's reward, nothing of his own
     expect(r.s.boss).toBeNull();
     expect(r.s.phase).toBe('fight');
@@ -798,7 +799,8 @@ describe('caves', () => {
 });
 
 describe('levelling pace', () => {
-  it('a grind: about a pair and a half of quests a level up to level 11, more after', () => {
+  it('the first levels come quickly; then a grind: about a pair and a half of quests a level up to level 11, more after', () => {
+    expect(xpToNext(1)).toBeLessThanOrEqual(8 * 4 * XP.goblin); // (a few camps of goblins to level 2)
     // A pair of quests at the run level meant for you (one of each kind): their XP, the Chieftain and the kills they take
     // (about need / chance of each quest's mobs, plus as many others on the way), at that run level's XP.
     const collect = QUESTS[1], chief = QUESTS.find(q => q.id === 'chiefGoblins')!;
@@ -807,7 +809,7 @@ describe('levelling pace', () => {
       return (collect.xp + chief.xp + XP.chieftain + kills * XP.goblin) * runScale(n).xp;
     };
     const runs = (level: number) => xpToNext(level) / pairXp(level);
-    for (let l = 1; l <= 11; l++) { expect(runs(l), `level ${l}`).toBeGreaterThan(1.1); expect(runs(l), `level ${l}`).toBeLessThan(2.4); }
+    for (let l = 6; l <= 11; l++) { expect(runs(l), `level ${l}`).toBeGreaterThan(1.1); expect(runs(l), `level ${l}`).toBeLessThan(2.4); }
     expect(runs(12)).toBeGreaterThan(runs(11) * 0.95);
     expect(runs(20)).toBeGreaterThan(runs(11) * 1.4);
     expect(runs(28)).toBeGreaterThan(runs(20));

@@ -8,8 +8,9 @@ the talent, shrine, suffix and enemy tables against the code. (The Mage is out o
 Early-WoW style: the character levels up for good, talents change the abilities, and gear (greens only, for now) adds
 stats. Everything is saved in the browser (`warrior-character`).
 - **Levels 1–30.** **Quests** give most of the XP, kills a little; it's kept whatever happens to the run (died or
-  quit). A level takes `860 × 1.6^((level − 1) / 6)` XP, × (1 + 0.12 per level past 11), rounded to
-  10 (860 to reach level 2, 1,380 at level 7, 1,640 at 11, 2,740 at 15, 4,610 at 20). A pair of quests (one of each
+  quit). The first levels come quickly: **40, 120, 250, 450 and 650 XP** to reach levels 2 to 6 (a few camps to level 2,
+  the first quest to about 4). From level 6 a level takes `860 × 1.6^((level − 1) / 6)` XP, × (1 + 0.12 per level past
+  11), rounded to 10 (1,380 at level 7, 1,640 at 11, 2,740 at 15, 4,610 at 20). A pair of quests (one of each
   kind) at the run level meant for you gives about 580 × that run level's XP (260 + 200, the Chieftain 60, kills the
   rest), so a level is a grind of about **a pair and a half of quests up to level 11** (roughly two of the old runs),
   and more and more after.
@@ -20,7 +21,7 @@ stats. Everything is saved in the browser (`warrior-character`).
   one run level to the next), so at the level meant for a run level a fight takes the same number of hits whichever
   run it is. A camp mob takes about **eight hits** of the combo there; one or two only when you go back down a run
   level or two.
-- **Talents** (home screen, between runs): **one point per level up**, the first at level 2 (29 at level 30), spent in a tree of six rows of
+- **Talents** (home screen, between runs; the button appears at level 2): **one point per level up**, the first at level 2 (29 at level 30), spent in a tree of six rows of
   three (below); Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).

@@ -147,6 +147,10 @@ async function start() {
   // The run in progress is kept in the browser (and with it on GitHub) so you carry on where you left off.
   let live = false; // a run is under way
   const keepRun = () => { if (live && !ended && state.phase === 'fight') saveRun({ state, runTime, runLost }); };
+  // If the phone takes the graphics away (WebGL context lost: low memory, or the app left in the background), the scene
+  // goes black. Keep the run, and reload once the graphics come back, carrying on where you were.
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); keepRun(); });
+  canvas.addEventListener('webglcontextrestored', () => { keepRun(); location.reload(); });
   /** Carry on a saved run: just as it was, paused, with the character's talents and gear as they are now (they may have
    *  changed on another device). */
   const resumeRun = (r: RunSave) => {
@@ -213,12 +217,12 @@ async function start() {
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
-      <div class="row homerow"><button id="charbtn" class="alt half${profile.upgrade ? ' dot' : ''}">Character</button><button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button></div>
+      <div class="row homerow"><button id="charbtn" class="alt${profile.level >= 2 ? " half" : ""}${profile.upgrade ? ' dot' : ''}">Character</button>${profile.level >= 2 ? `<button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>` : ''}</div>
       <button id="chars" class="alt">Roster</button>`, false, swap);
     if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(true); } });
     if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(true); } });
     $('charbtn').addEventListener('click', () => characterScreen());
-    $('talbtn').addEventListener('click', () => talentScreen());
+    $('talbtn')?.addEventListener('click', () => talentScreen()); // (no Talents until level 2: the first point)
     $('chars').addEventListener('click', () => charactersScreen());
     document.body.classList.add('menu');
     $('mute').addEventListener('click', toggleMute);
@@ -463,12 +467,12 @@ async function start() {
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1>
       <div class="runlevel"><div><b>Run ${roman(state.runLevel)}</b><small class="con ${con(questLevel(state.runLevel), state.level)}">Level ${RUN.level(state.runLevel)}–${RUN.level(state.runLevel) + MOB.band}</small></div></div><button id="resume">Resume</button>
       <button id="charbtn" class="alt${profile.upgrade ? ' dot' : ''}">Character</button>
-      <button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>
+      ${state.level >= 2 ? `<button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>` : ''}
       <button id="quit" class="alt">Exit run</button>`);
     $('mute').addEventListener('click', toggleMute);
     $('pstats').addEventListener('click', () => settingsScreen('pause'));
     $('charbtn').addEventListener('click', () => characterScreen('pause'));
-    $('talbtn').addEventListener('click', () => talentScreen('pause'));
+    $('talbtn')?.addEventListener('click', () => talentScreen('pause'));
     $('resume').addEventListener('click', () => { overlay.classList.remove('on', 'page'); inRun = false; charFrom = 'home'; paused = false; last = performance.now(); });
     $('quit').addEventListener('click', () => { inRun = false; charFrom = 'home'; runOver(); });
   }

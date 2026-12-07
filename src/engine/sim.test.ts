@@ -6,10 +6,9 @@ import { BLUES, LOOT, gearFx, rollItem } from './loot';
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
 import { inTown } from './town';
 import { PLACE_NAMES } from './names';
-import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
+import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, MOUNT, OVERPOWER, PLAYER, RAGE, RAGE_UNLOCK, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
-const MOUNT_SPEED = (s: State) => mods(s).mountSpeed * mods(s).move;
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, overpower: false, rageAbility: false };
 
 /** A fight in the middle of a cleared camp's clearing (open ground), with the given enemies placed exactly relative
@@ -227,17 +226,18 @@ describe('the world', () => {
     if (e?.type === 'cave') expect([...z.woods.map(w => w.name), ...z.dungeons.map(d => d.name)]).toContain(e.name), expect(['Forest', 'Cave', 'Crypt', 'Swamp', 'Desert', 'Snowfields']).toContain(e.label);
   });
 
-  it('running 3 s mounts the horse (60% faster); striking or being hurt puts you back on foot; talents mount sooner and ride faster', () => {
-    const open = () => { const s = newGame(1, 7); s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; }); s.player.pos = { x: 0, z: 0 }; return s; };
+  it('from level 20, running 3 s mounts the horse (60% faster); striking or being hurt puts you back on foot', () => {
+    const open = (level = MOUNT.level) => { const s = newGame(1, 7); s.level = level; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 1e9; }); s.player.pos = { x: 0, z: 0 }; return s; };
     const away = { move: { x: 1, z: 0 } };
-    // (Out in the open, so nothing gets in the way: measure the speed with collision taken out of it.)
+    // Not before level 20.
+    expect(run(open(19), secs(5), away).s.player.mounted).toBe(false);
     let r = run(open(), secs(2.9), away);
     expect(r.s.player.mounted).toBe(false);
     r = run(r.s, secs(0.2), away);
     expect(r.s.player.mounted).toBe(true);
     expect(r.events.filter(e => e.type === 'mount' && e.on)).toHaveLength(1);
     r = run(r.s, secs(1), away);
-    expect(Math.hypot(r.s.player.vel.x, r.s.player.vel.z)).toBeCloseTo(PLAYER.speed * MOUNT_SPEED(r.s), 1);
+    expect(Math.hypot(r.s.player.vel.x, r.s.player.vel.z)).toBeCloseTo(PLAYER.speed * mods(r.s).move * (1 + MOUNT.speed), 1);
     // Standing still, you stay up; a Strike puts you down.
     r = run(r.s, secs(0.5));
     expect(r.s.player.mounted).toBe(true);
@@ -247,11 +247,6 @@ describe('the world', () => {
     // Stopping resets the count.
     r = run(open(), secs(2), away); r = run(r.s, secs(0.3)); r = run(r.s, secs(2), away);
     expect(r.s.player.mounted).toBe(false);
-    // Eager Spurs ×3: 1.2 s sooner; Swift Steed ×3: +30% on top.
-    const t = open(); t.talents = { spurs: 3, steed: 3 }; t.fx = talentFx(t.talents);
-    r = run(t, secs(1.9), away);
-    expect(r.s.player.mounted).toBe(true);
-    expect(mods(r.s).mountSpeed).toBeCloseTo(1 + 0.6 + 0.3);
   });
 
   it('walking straight out of the main gate leaves the town', () => {
@@ -451,8 +446,16 @@ describe('rage and Thunderclap', () => {
     }
   });
 
+  it('the rage ability is Whirlwind (Thunderclap set aside), and comes at level 10', () => {
+    expect(newGame(1, 7, { level: 12, xp: 0, rageAbility: 'thunderclap' }).rageAbility).toBe('whirlwind');
+    const s = arena(['goblin', 0, -2]); s.player.rage = 60; // (level 1)
+    expect(run(s, secs(0.5), k => ({ rageAbility: k === 0 })).s.player.rage).toBe(60);
+    s.level = RAGE_UNLOCK;
+    expect(run(s, 2, k => ({ rageAbility: k === 0 })).s.player.action.kind).toBe('spin');
+  });
+
   it('Thunderclap needs rage: without enough nothing happens', () => {
-    const s = arena(['goblin', 0, -2]); s.player.rage = THUNDERCLAP.cost - 1;
+    const s = arena(['goblin', 0, -2]); s.level = RAGE_UNLOCK; s.rageAbility = 'thunderclap'; s.player.rage = THUNDERCLAP.cost - 1;
     const r = run(s, secs(1), k => ({ rageAbility: k === 0 }));
     expect(r.events.some(e => e.type === 'noRage')).toBe(true);
     expect(r.events.some(e => e.type === 'thunderclap')).toBe(false);
@@ -460,6 +463,7 @@ describe('rage and Thunderclap', () => {
 
   it('Thunderclap spends rage, hits and stuns everything around you; the Chieftain only takes the damage', () => {
     const s = arena(['goblin', 0, -2], ['brute', 3, 1], ['chieftain', -2.5, 1], ['goblin', 0, 7]);
+    s.level = RAGE_UNLOCK; s.rageAbility = 'thunderclap'; // (set aside for now, but its rules stand)
     s.enemies.forEach(e => { e.hp = 999; e.maxHp = 999; });
     s.player.rage = 60;
     const r = run(s, secs(THUNDERCLAP.windup + 0.1), k => ({ rageAbility: k === 0 }));
@@ -473,7 +477,7 @@ describe('rage and Thunderclap', () => {
 
   it('Whirlwind (if chosen) spends rage and hits everything near you three times as you spin; nothing is stunned', () => {
     const s = arena(['goblin', 0, -2], ['brute', 2.5, 1], ['chieftain', -2.5, 1], ['goblin', 0, 7]);
-    s.rageAbility = 'whirlwind';
+    s.rageAbility = 'whirlwind'; s.level = RAGE_UNLOCK;
     s.enemies.forEach(e => { e.hp = 999; e.maxHp = 999; e.cd = 99; });
     s.player.rage = 60;
     const r = run(s, secs(WHIRLWIND.dur + 0.1), k => ({ rageAbility: k === 0 }));
@@ -482,12 +486,11 @@ describe('rage and Thunderclap', () => {
     expect(r.events.some(e => e.type === 'thunderclap')).toBe(false);
     const [g, b, c, far] = r.s.enemies;
     for (const e of [g, b, c]) { expect(e.hp).toBeLessThan(999); expect(e.state).not.toBe('stunned'); }
-    expect(c.hp).toBe(999 - WHIRLWIND.damage * WHIRLWIND.hits); // the Chieftain takes all of it
     expect(far.hp).toBe(999);
   });
 
   it('you can steer while you spin', () => {
-    const s = arena(); s.rageAbility = 'whirlwind'; s.player.rage = 60;
+    const s = arena(); s.rageAbility = 'whirlwind'; s.level = RAGE_UNLOCK; s.player.rage = 60;
     const from = { ...s.player.pos };
     const r = run(s, secs(WHIRLWIND.dur - 0.05), k => ({ rageAbility: k === 0, move: { x: 1, z: 0 } }));
     expect(r.s.player.action.kind).toBe('spin');
@@ -507,7 +510,7 @@ describe('rage and Thunderclap', () => {
   });
 
   it('Fervour (level 20): a rage ability heals 15% of max health', () => {
-    const h = arena(['goblin', 0, -2]); h.fx = talentFx({ fervour: 1 }); h.player.rage = 60; h.player.hp = 50;
+    const h = arena(['goblin', 0, -2]); h.level = RAGE_UNLOCK; h.fx = talentFx({ fervour: 1 }); h.player.rage = 60; h.player.hp = 50;
     expect(run(h, 2, k => ({ rageAbility: k === 0 })).s.player.hp).toBeCloseTo(50 + 100 * 0.15, 0);
   });
 

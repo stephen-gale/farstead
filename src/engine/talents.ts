@@ -31,8 +31,6 @@ export interface Effects {
   rageDamage?: number; // +fraction damage while you have at least half your rage
   rageHeal?: number; // a rage ability heals this fraction of max health
   rampage?: number; // 1: a rage ability that hits three or more enemies gives some rage back
-  mountTime?: number; // −seconds of running before you mount
-  mountSpeed?: number; // +fraction speed on the horse (on top of MOUNT.speed)
 }
 export type Effect = keyof Effects;
 
@@ -53,14 +51,14 @@ export const TALENTS: Talent[] = [
   { id: 'fleet', name: 'Fleet Foot', text: '+3% move speed', max: 5, tier: 0, col: 2, fx: { move: 0.03 } },
   { id: 'flurry', name: 'Flurry', text: '+4% attack speed', max: 5, tier: 1, col: 0, fx: { haste: 0.04 } },
   { id: 'shieldMastery', name: 'Shield Mastery', text: 'Parry window +0.03 s, block 3% more', max: 5, tier: 1, col: 1, fx: { parry: 0.03, block: 0.03 } },
-  { id: 'spurs', name: 'Eager Spurs', text: 'Mount 0.4 s sooner', max: 5, tier: 1, col: 2, fx: { mountTime: 0.4 } },
+  { id: 'impCharge', name: 'Improved Charge', text: 'Charge cooldown 8% shorter', max: 5, tier: 1, col: 2, fx: { chargeCd: 0.08 } },
   // Strong (10 points above): what Strike, Charge or Overpower becomes.
   { id: 'cleave', name: 'Cleave', text: 'Strike swings much wider and further', max: 1, tier: 2, col: 0, fx: { cleave: 1 }, strong: true },
   { id: 'shockwave', name: 'Shockwave', text: 'Charge stuns everything near where you land', max: 1, tier: 2, col: 1, fx: { shock: 1 }, strong: true },
   { id: 'sweep', name: 'Sweeping Strikes', text: 'Overpower hits everything around you', max: 1, tier: 2, col: 2, fx: { sweep: 1 }, strong: true },
   { id: 'impale', name: 'Impale', text: 'Crits deal +20% more', max: 5, tier: 3, col: 0, fx: { critDamage: 0.2 }, req: 'cruelty' },
   { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 5, tier: 3, col: 1, fx: { leech: 1 } },
-  { id: 'steed', name: 'Swift Steed', text: '+10% mount speed', max: 5, tier: 3, col: 2, fx: { mountSpeed: 0.1 }, req: 'spurs' },
+  { id: 'momentum', name: 'Momentum', text: 'Charge deals +12% more', max: 5, tier: 3, col: 2, fx: { chargeDamage: 0.12 }, req: 'impCharge' },
   // Strong (20 points above): what rage does for you.
   { id: 'battleFury', name: 'Battle Fury', text: '+15% damage while at half rage or more', max: 1, tier: 4, col: 0, fx: { rageDamage: 0.15 }, strong: true },
   { id: 'fervour', name: 'Fervour', text: 'Rage abilities heal 15% of max health', max: 1, tier: 4, col: 1, fx: { rageHeal: 0.15 }, strong: true },
@@ -68,7 +66,7 @@ export const TALENTS: Talent[] = [
   // Strong (25 points above): the way you play, made great.
   { id: 'executioner', name: 'Executioner', text: '+20% damage', max: 1, tier: 5, col: 0, fx: { damage: 0.2 }, strong: true },
   { id: 'unbreakable', name: 'Unbreakable', text: '+50 max health, block 15% more', max: 1, tier: 5, col: 1, fx: { hp: 50, block: 0.15 }, strong: true },
-  { id: 'windrider', name: 'Windrider', text: 'Mount after 1 s of running, +30% mount speed, +10% move speed', max: 1, tier: 5, col: 2, fx: { mountTime: 2, mountSpeed: 0.3, move: 0.1 }, strong: true },
+  { id: 'juggernaut', name: 'Juggernaut', text: '+15% move speed, Charge cooldown 30% shorter', max: 1, tier: 5, col: 2, fx: { move: 0.15, chargeCd: 0.3 }, strong: true },
 ];
 /** Points that must be spent in the rows above to open each row (per row above). */
 export const ROW_POINTS = 5;
@@ -240,8 +238,8 @@ export const mods = (s: State) => {
       * ((s.player?.rage ?? 0) >= (RAGE.max + f(s, 'rageMax')) / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
     speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),
-    mountAfter: Math.max(MOUNT.soonest, MOUNT.after - f(s, 'mountTime')), // seconds of running before you mount
-    mountSpeed: 1 + MOUNT.speed + f(s, 'mountSpeed'), // × move speed on the horse
+    mountAfter: MOUNT.after, // seconds of running before you mount
+    mountSpeed: 1 + MOUNT.speed, // × move speed on the horse
     move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
     maxHp: Math.round(PLAYER.hp + f(s, 'hp') + lv(s, 'hp')),
     crit: f(s, 'crit') + lv(s, 'crit'), critMult: 2 + f(s, 'critDamage'),

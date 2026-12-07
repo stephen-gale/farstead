@@ -11,7 +11,7 @@ import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TAL
 import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
 import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
-import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
+import { BLOCK, ENEMY_NAMES, OVERPOWER, RAGE_ABILITIES, RAGE_UNLOCK, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, worn } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
@@ -46,8 +46,11 @@ const SPEAKER = (off: boolean) => gameIcon(off ? 'muted' : 'sound');
 const SWORDS = gameIcon('start', 'swords');
 
 
+/** The rage ability in use: the profile's, if it's one you can use now (Thunderclap is set aside), else Whirlwind. */
+const rageOf = (p: { rageAbility?: RageAbility }): RageAbility => (p.rageAbility && RAGE_ABILITIES.includes(p.rageAbility) ? p.rageAbility : RAGE_ABILITIES[0]);
+
 // Fill the buttons with their icons.
-function dressButtons(rage: RageAbility = 'thunderclap') {
+function dressButtons(rage: RageAbility = RAGE_ABILITIES[0]) {
   bStrike.innerHTML = `<b class="tilt"></b>${ICONS.strike}`;
   bStrike.setAttribute('aria-label', NAMES.strike);
   for (const a of ABILITIES) {
@@ -126,7 +129,7 @@ async function start() {
   statsBtn.addEventListener('click', () => settingsScreen());
   let runTime = 0;
   const profile = loadProfile();
-  dressButtons(profile.rageAbility);
+  dressButtons(rageOf(profile));
   /** Show a screen in the overlay; `page` screens scroll from the top (Character, Talents). */
   /** Mute or unmute, swapping just the button's icon. */
   const toggleMute = () => { setMuted(!isMuted()); const b = $('mute'); b.innerHTML = SPEAKER(isMuted()); b.setAttribute('aria-label', isMuted() ? 'Unmute' : 'Mute'); };
@@ -327,9 +330,11 @@ async function start() {
     statsBtn.classList.add('hidden');
     const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = talent(picked) ?? talent(TALENTS[0].id)!;
     const tiers = [...new Set(TALENTS.map(x => x.tier))].sort((a, b) => a - b);
-    const rage = profile.rageAbility ?? 'thunderclap', info = picked.startsWith('rage:') ? RAGE_INFO[picked.slice(5) as RageAbility] : null;
+    const rage = rageOf(profile), info = picked.startsWith('rage:') ? RAGE_INFO[picked.slice(5) as RageAbility] : null;
+    // (The rage ability, Whirlwind for now, greyed out until level RAGE_UNLOCK.)
+    const rageLocked = profile.level < RAGE_UNLOCK;
     show(`<h1>Talents</h1>
-      <div class="rages">${RAGE_ABILITIES.map(r => `<button class="rage${r === rage ? ' on' : ''}${picked === `rage:${r}` ? ' sel' : ''}" data-rage="${r}" aria-label="${RAGE_INFO[r].name}">${RAGE_INFO[r].icon}<span>${RAGE_INFO[r].name}</span></button>`).join('')}</div>
+      <div class="rages">${RAGE_ABILITIES.map(r => `<button class="rage${r === rage && !rageLocked ? ' on' : ''}${rageLocked ? ' locked' : ''}${picked === `rage:${r}` ? ' sel' : ''}" data-rage="${r}" aria-label="${RAGE_INFO[r].name}">${RAGE_INFO[r].icon}<span>${RAGE_INFO[r].name}</span></button>`).join('')}</div>
       <small class="hint">${free} point${free === 1 ? '' : 's'} to spend</small>
       <div class="tree">${tiers.map(tier => {
         // A row of three; a strong row (take one of the three) framed in gold. What can't be had yet is greyed out.
@@ -596,6 +601,8 @@ async function start() {
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
     // Health and rage over his head.
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
+    // (The rage ability's button stays away until level RAGE_UNLOCK.)
+    bClap.classList.toggle('hidden', state.level < RAGE_UNLOCK);
     bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
     bClap.classList.toggle('ready', p.rage >= m0.clapCost);
     $('clapcost').textContent = String(Math.round(m0.clapCost));

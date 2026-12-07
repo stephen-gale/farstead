@@ -341,6 +341,7 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 
 /* The rage ability choice above the talent tree: two buttons, the chosen one lit red like the rage bar. */
 .rages { display: flex; gap: 10px; width: 100%; max-width: 300px; margin: -6px auto 0; }
+#overlay button.rage.locked { filter: grayscale(1) brightness(.6); } /* (the rage ability before level 10) */
 #overlay button.rage { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px; display: flex; align-items: center; gap: 8px;
   background: #121014; border: 1px solid var(--edge); color: #8a8088; font: 600 15px var(--body); letter-spacing: 0; text-transform: none; filter: grayscale(0.6); }
 #overlay button.rage .gi { width: 30px; height: 30px; flex: none; fill: currentColor; }

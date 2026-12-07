@@ -24,11 +24,10 @@ stats. Everything is saved in the browser (`warrior-character`).
   three (below); Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
-- **The horse**: run for **3 s** (moving, not attacking or blocking, not hurt) and you're instantly mounted: a horse
-  under you, **60% faster**. You stay up standing still; Strike, Block, Charge, Overpower or the rage ability, or
-  being hurt, puts you straight back on foot (and stopping before you're up starts the count again). Eager Spurs
-  brings it 0.4 s sooner per rank (never under 1 s), Swift Steed +10% speed per rank, Windrider both and more (MOUNT in tuning.ts). No timer
-  takes it away.
+- **The horse** (from **character level 20**): run for **3 s** (moving, not attacking or blocking, not hurt) and
+  you're instantly mounted: a horse under you, **60% faster**. You stay up standing still; Strike, Block, Charge,
+  Overpower or the rage ability, or being hurt, puts you straight back on foot (and stopping before you're up starts
+  the count again). No talents change it (MOUNT in tuning.ts). No timer takes it away.
 - **Character** (home screen and pause menu): a paper doll with the six slots round the warrior (head, chest and hands
   on the left; legs, feet and weapon on the right), level and XP under him, then stats (health, damage bonus, crit,
   Strength, Stamina, Agility, Spirit), then the **inventory** of **24**: a grid of item icons, each with a green ▲ or
@@ -246,9 +245,10 @@ down.
   Thunderclap. Also by **taking damage** (**0.8** per point taken), blocking a hit or shot (**4**, plus 0.8 per point that gets through), a parry
   (**6**) and Charge (**10**). The rage abilities and shrine lightning don't build it.
 - It **never drains**: what you build stays for the rest of the run (no time pressure).
-- None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does. There are two, and you choose
-  one at the top of the Talents screen (any time, the pause menu too); it sits in the fourth slot of the cluster.
-  Thunderclap until you choose. Rage talents (Battle Fury, Fervour, Deep Reserves) work for either.
+- None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does: **Whirlwind**, from
+  **character level 10** (its button in the fourth slot of the cluster appears then; greyed out at the top of the
+  Talents screen before). **Thunderclap is set aside for now** (its rules below stay for when it comes back). Rage
+  still builds before level 10.
 - **Rage** runs from 0 to your **max rage**: 100, or 134 with Deep Reserves (talents and other effects can raise it).
   **The rage bar** (under the health bar, over the warrior) shows it in sections, one per use of the rage ability:
   three on the base bar, a fourth with Deep Reserves.
@@ -267,19 +267,19 @@ down.
 | Fleet Foot | 1 | +3% move speed | 5 |
 | Flurry | 2 | +4% attack speed | 5 |
 | Shield Mastery | 2 | Parry window +0.03 s, block 3% more | 5 |
-| Eager Spurs | 2 | Mount 0.4 s sooner | 5 |
+| Improved Charge | 2 | Charge cooldown 8% shorter | 5 |
 | Cleave | 3 | Strike swings much wider and further | 1 |
 | Shockwave | 3 | Charge stuns everything near where you land | 1 |
 | Sweeping Strikes | 3 | Overpower hits everything around you | 1 |
 | Impale | 4 | Crits deal +20% more | 5 |
 | Blood Craze | 4 | Heal 1 per hit | 5 |
-| Swift Steed | 4 | +10% mount speed | 5 |
+| Momentum | 4 | Charge deals +12% more | 5 |
 | Battle Fury | 5 | +15% damage while at half rage or more | 1 |
 | Fervour | 5 | Rage abilities heal 15% of max health | 1 |
 | Deep Reserves | 5 | +34 max rage: a fourth rage ability banked | 1 |
 | Executioner | 6 | +20% damage | 1 |
 | Unbreakable | 6 | +50 max health, block 15% more | 1 |
-| Windrider | 6 | Mount after 1 s of running, +30% mount speed, +10% move speed | 1 |
+| Juggernaut | 6 | +15% move speed, Charge cooldown 30% shorter | 1 |
 
 - **Rows of three**, one talent in each column for a way to play: offence (left), defence and health (middle),
   movement and the rest (right).
@@ -287,12 +287,12 @@ down.
   needs 5, row 4 needs 15.
 - **Strong rows** (3, 5 and 6, gold-framed; 10, 20 and 25 points above) are one point each, and you take **one** of
   their three: what Strike, Charge or Overpower becomes, what rage does for you, and the way you play made great.
-- **Impale** needs all 5 ranks of Cruelty first, and **Swift Steed** all 5 of Eager Spurs.
+- **Impale** needs all 5 ranks of Cruelty first, and **Momentum** all 5 of Improved Charge.
 - What can't be had yet is greyed out. A save from before the tree changed keeps what still fits and gives the rest back
   as points.
 - **Cleave:** swings 75% wider and 0.9 m longer. **Shockwave:** stuns everything within 3.5 m of where you land for
-  1.5 s. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. **Windrider:** the mount after 1 s (the
-  soonest it can be). Block can't stop more than 95%. All talent damage, like everything you deal, is then multiplied
+  1.5 s. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. Charge's cooldown can't go below 40% (2 s).
+  Block can't stop more than 95%. All talent damage, like everything you deal, is then multiplied
   by your level and gear bonus.
 
 ## Gear

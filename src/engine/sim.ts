@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, BOSSES, isBoss, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
+  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, MOUNT, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, RAGE_UNLOCK, BOSSES, isBoss, SHOT, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -33,7 +33,7 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level);
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
-    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: build.rageAbility ?? 'thunderclap', talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
+    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
     kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null,
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: 'town' };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
@@ -252,8 +252,10 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
 
   // Start actions.
   const free = p.action.kind !== 'charge' && p.action.kind !== 'overpower' && p.action.kind !== 'clap' && p.action.kind !== 'spin';
-  if (input.rageAbility && free && p.rage < m.clapCost) ev.push({ type: 'noRage' });
-  if (input.rageAbility && free && p.rage >= m.clapCost) {
+  // (The rage ability comes at character level RAGE_UNLOCK: Whirlwind for now, Thunderclap set aside.)
+  const rageOn = input.rageAbility && s.level >= RAGE_UNLOCK;
+  if (rageOn && free && p.rage < m.clapCost) ev.push({ type: 'noRage' });
+  if (rageOn && free && p.rage >= m.clapCost) {
     // The rage ability: spend the rage, then slam the ground (Thunderclap) or spin (Whirlwind).
     p.rage -= m.clapCost;
     p.action = s.rageAbility === 'whirlwind' ? { kind: 'spin', t: 0, hits: 0 } : { kind: 'clap', t: 0, hit: false };
@@ -364,7 +366,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const fighting = p.action.kind !== 'none' || p.blocking, hurt = p.calm < TICK * 1.5;
   if (p.mounted && (fighting || hurt || s.phase !== 'fight')) { p.mounted = false; p.runT = 0; ev.push({ type: 'mount', on: false }); }
   else if (!p.mounted) {
-    p.runT = moving && !fighting && !hurt ? p.runT + TICK : 0;
+    p.runT = moving && !fighting && !hurt && s.level >= MOUNT.level ? p.runT + TICK : 0; // (the horse comes at level 20)
     if (p.runT >= m.mountAfter) { p.mounted = true; ev.push({ type: 'mount', on: true }); }
   }
   // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. He only moves when you drag.

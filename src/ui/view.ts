@@ -158,18 +158,19 @@ export class View {
     this.renderer.setPixelRatio(this.ratio);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.3;
     // Shadows: one 1024 px map from the sun, following the warrior, so everything near you casts one.
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    // A dark forest at dusk: cool dim sky light, a low amber sun throwing long shadows, and blue-grey fog closing in
-    // (it also hides where the world stops loading). A CSS vignette darkens the edges (no post-processing: too slow on phones).
-    const mist = 0x27323a;
+    // The forest at midday: bright sky light, a high warm sun with short shadows, and a pale green haze in the distance
+    // (it also hides where the world stops loading). A light CSS vignette softens the edges (no post-processing: too
+    // slow on phones).
+    const mist = 0x9cb8ac;
     this.scene.background = new THREE.Color(mist);
-    this.scene.fog = new THREE.Fog(mist, 24, 50);
-    this.hemi = new THREE.HemisphereLight(0x9fb4d0, 0x2a2216, 1.0);
+    this.scene.fog = new THREE.Fog(mist, 32, 60);
+    this.hemi = new THREE.HemisphereLight(0xe8f0ff, 0x4a5638, 1.45);
     this.scene.add(this.hemi);
-    const sun = new THREE.DirectionalLight(0xffc48a, 2.7);
+    const sun = new THREE.DirectionalLight(0xffe8c4, 2.9);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 26, bottom: -14, near: 1, far: 70 });
@@ -474,7 +475,7 @@ export class View {
     this.world.update(px, pz);
     // The sun (and its shadow map) follows the warrior; snapped to texels so shadows don't shimmer as you move.
     const snap = 40 / 1024, sx = Math.round(px / snap) * snap, sz = Math.round(pz / snap) * snap;
-    this.sun.position.set(sx - 18, 15, sz + 6); // low, from the west: long evening shadows
+    this.sun.position.set(sx - 8, 26, sz + 6); // high, a little west: short midday shadows
     this.sun.target.position.set(sx, 0, sz - 4);
     this.fx.update(realDt);
     this.updateCamera(px, pz, realDt);
@@ -757,12 +758,12 @@ export class View {
     return g;
   }
 
-  /** The light and haze where you are: the forest's dusk, or an area's own (lit like WoW's caves and dungeons rather
+  /** The light and haze where you are: the forest's midday, or an area's own (lit like WoW's caves and dungeons rather
    *  than Diablo's: bright, coloured ambient light so every room reads, a tinted haze at the edges instead of black, the
    *  torches as warm accents), blending from one to the other over the first 10 m you walk into an area. (The camera
    *  sits about 29 m away.) */
   private static LIGHT: Record<'forest' | DungeonKind, [fog: number, near: number, far: number, hemi: number, hemiColour: number, sun: number, sunColour: number]> = {
-    forest: [0x27323a, 24, 50, 1.0, 0x9fb4d0, 2.7, 0xffc48a],
+    forest: [0x9cb8ac, 32, 60, 1.45, 0xe8f0ff, 2.9, 0xffe8c4], // midday: bright sky, a high warm sun, a pale green haze
     cave: [0x2a2018, 32, 70, 1.8, 0xe0c49c, 2.2, 0xffd8a8], // warm amber
     crypt: [0x1c2830, 32, 70, 1.9, 0x9cc4d4, 2.0, 0xc8e4f0], // cool blue-green
     swamp: [0x1f2c22, 30, 66, 1.25, 0xc8d4b8, 1.6, 0xf0ecd0], // a green murk under a dull sky

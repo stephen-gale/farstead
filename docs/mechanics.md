@@ -171,7 +171,7 @@ down.
   through. A **trail** runs to each mouth from the node of the forest chunk it faces, and a passage (one 4 m cell wide)
   carries on inside to the room of that chunk. **Nothing moves you**: you walk in and out. Walking into an area's wall
   anywhere else puts you back outside; at a mouth, open ground up to 1.6 m away wins, so it's forgiving.
-- As you walk in, the light and haze change over the first **10 m** from the forest's dusk to the area's own, and its
+- As you walk in, the light and haze change over the first **10 m** from the forest's midday to the area's own, and its
   name comes up once you're 3 m in (the forest's name once you're 3 m back out from a mouth). Whatever was chasing you goes home when you cross
   (a boss too), and the camps inside don't follow you out.
 - The mouths: the **cave**'s is an opening between heaps of rock, torches either side, the passage beyond fading into

@@ -45,8 +45,8 @@ grass), Medieval Hexagon (camps, the edge), Dungeon Remastered (the ruins).
   defeated, more tracked in `src/ui/stats.ts`; and Credits).
 
 ## Look
-Polished and dark, not a mobile ad. The scene is a forest at dusk: dim cool sky light, a low amber sun from the west
-throwing long shadows, blue-grey fog, filmic tone mapping and a CSS vignette. No post-processing (bloom, colour
+Polished, not a mobile ad. The scene is a forest at midday (Steve missed the colour of dusk's predecessor): bright sky
+light, a high warm sun with short shadows, a pale green haze, filmic tone mapping and a light CSS vignette. No post-processing (bloom, colour
 grade): it made the frame rate really bad on Steve's phone, so it was taken out. The UI
 is dark iron and stone with thin bronze edges and parchment text: no candy colours, no pulsing. Ability buttons are
 dark enamel discs in bronze-rimmed iron rings. Fonts (bundled): **Cinzel** for titles, banners and buttons (carved
@@ -82,6 +82,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | Back to a midday sun in the forest (bright sky light, a high warm sun, a pale green haze, a lighter vignette): the dusk lost the colour. |
 | 2026-12-07 | The first levels come quickly (40, 120, 250, 450, 650 XP to levels 2–6); Talents appear at level 2; the XP bar is thicker. If the phone drops the graphics (the scene goes black), the run is kept and the game reloads into it. |
 | 2026-12-07 | Whirlwind (level 10) and Riding (level 20) are talents in the tree. Only new abilities are one-rank talents; the rest go to 3, 4 or 5 ranks (no more pick-one rows). The first talent point comes at level 2. A Strike hits the nearest enemy only; each rank of Cleave adds one more (2, 3, 4, 5). Deep Reserves and Juggernaut went. |
 | 2026-12-07 | The horse comes at character level 20, with no talents for it (they made it too strong): Improved Charge, Momentum (needs 5 in Improved Charge) and Juggernaut take their places. Whirlwind is the rage ability, from level 10; Thunderclap is set aside for now. |

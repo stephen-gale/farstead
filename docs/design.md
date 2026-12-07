@@ -15,8 +15,8 @@ anything away.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb): any nudge past a few pixels runs at
   full speed, however far you push.
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
-  ability slots in an arc round its upper left: Block left, Charge upper-left, Whirlwind (the rage ability, once
-  learned) above. Overpower has no button: a blocked hit readies it, Strike turns gold, and the next strike is one.
+  ability slots in an arc round its upper left (195°, 135°, 75°): Block left, Charge upper-left, Whirlwind (the rage
+  ability, once learned) above. Overpower has no button: a blocked hit readies it, Strike turns gold, and the next strike is one.
 - **Pause** at the top right (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
 - **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
   over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-07 | The three slots spread round Strike in an arc (195°, 135°, 75°): Block left, Charge up and to the right of it, Whirlwind above. |
 | 2026-12-07 | Overpower loses its button (an experiment): any blocked hit (held Block, no timing needed; parries too) readies it, the Strike button turns gold, and the next strike at someone in reach is an Overpower. It keeps until used. Three slots now: Block, Charge, Whirlwind. |
 | 2026-12-07 | The XP bar is held 28 px in from each side and lifted off the bottom, with rounded ends, so the phone's rounded corners don't hide the first bit of XP. |
 | 2026-12-07 | Footsteps are just footsteps: no armour rattle over them. |

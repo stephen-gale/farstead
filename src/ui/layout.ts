@@ -26,11 +26,11 @@ export const ABILITIES: { id: Ability; name: string; note: string }[] = [
 ];
 
 /** Diablo Immortal's corner: the cluster sits in the bottom-right corner (270 × 236), Strike big in the corner and the
- *  three 70 px slots in an arc round its upper left, 118 px from its centre at 195°, 155° and 115° (40° apart, so
- *  neighbouring slots clear each other). (Overpower has no button: Strike turns gold when it's ready.) Positions are centres in px from the cluster's bottom-left corner. */
+ *  three 70 px slots in an arc round its upper left, 118 px from its centre at 195°, 135° and 75° (60° apart, spread
+ *  round Strike from its left to above it). (Overpower has no button: Strike turns gold when it's ready.) Positions are centres in px from the cluster's bottom-left corner. */
 export const CLUSTER = { w: 270, h: 236 };
 export const STRIKE = { x: 192, y: 80, size: 104 };
-export const SLOTS = [195, 155, 115].map(deg => ({
+export const SLOTS = [195, 135, 75].map(deg => ({
   x: Math.round(STRIKE.x + Math.cos(deg * Math.PI / 180) * 118),
   y: Math.round(STRIKE.y + Math.sin(deg * Math.PI / 180) * 118),
 }));

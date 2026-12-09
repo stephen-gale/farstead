@@ -224,9 +224,11 @@ down.
 - **A boss** waits in his lair on his own ground for his quest: the forest's in the ruins, each area's in its far room.
 
 ## The camera
-- **Behind** (the default, being tried): WoW's third person, 13 m behind him and 10.5 m up, easing round behind him
-  only while he runs roughly away from the camera (within about 35°), so running sideways or back, or turning to face
-  an enemy, leaves the view still; the stick pushes relative to the view (up is the way the camera looks). **Top-down**: the original high
+- **Behind** (the default, being tried): WoW's third person, 13 m behind him and 10.5 m up, swinging round behind the
+  way he runs. To keep it from swaying: it follows his running (smoothed), not his facing (turning to an enemy never
+  moves it); it waits until he's run more than about 25° off its line for 0.35 s, then turns till it's squarely behind
+  him, easing in and out (a damped spring, at most about 63°/s); and a push on the stick keeps the direction it had
+  when it started until you let go, so he runs straight while the camera comes round; the stick pushes relative to the view (up is the way the camera looks). **Top-down**: the original high
   view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`).
 
 ## Combat

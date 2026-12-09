@@ -110,7 +110,13 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
 };
 
 /** The behind-the-back camera: how far back and up, where it looks, and how fast it swings round behind him. */
-const CAM_BEHIND = { back: 13, up: 10.5, ahead: 1.5, lookY: 0.4, turn: 1.4, follow: 0.6 };
+/** How it swings round behind him, gently enough not to make you queasy (the usual third-person tricks):
+ *  - it follows the way he's running (smoothed), not the way he faces, so turning to an enemy never moves it;
+ *  - a dead zone: it starts turning only once he's run more than `start` off its line for `wait` s, then keeps on till
+ *    it's within `stop` (so small steering never sways it, and it settles squarely behind him);
+ *  - a critically damped spring (`spring`, 1/s) with a top speed (`most`, rad/s): it eases into a turn and out of it,
+ *    never jerking. */
+const CAM_BEHIND = { back: 13, up: 10.5, ahead: 1.5, lookY: 0.4, start: 0.45, stop: 0.05, wait: 0.35, spring: 2.2, most: 1.1, heading: 4 };
 
 export class View {
   readonly renderer: THREE.WebGLRenderer;
@@ -616,6 +622,7 @@ export class View {
   /** The way the camera looks (radians, as the engine's facing: 0 = +z), eased round behind him. */
   camYaw = Math.PI;
   private lastCam = new THREE.Vector3();
+  private heading = Math.PI; private yawVel = 0; private offT = 0; private turning = false;
   private updateCamera(px: number, pz: number, dt: number) {
     // Follow the warrior, eased.
     const k = 1 - Math.exp(-dt * 7);
@@ -623,13 +630,21 @@ export class View {
     this.camPos.z += (pz - this.camPos.z) * k;
     const s = this.fx.shake;
     if (this.cameraMode === 'behind') {
-      // Swing round behind him only while he runs more or less away from the camera, and unhurried: running sideways
-      // (or back towards it), or turning to face an enemy, leaves the view still, so strafing doesn't spin the world.
-      // Then sit 13 m back and 10.5 m up, looking at a point just ahead of him.
-      const want = this.player.root.rotation.y, moving = Math.hypot(px - this.lastCam.x, pz - this.lastCam.z) > dt * 1.5;
-      let d = want - this.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      if (moving && Math.abs(d) < CAM_BEHIND.follow) this.camYaw += d * (1 - Math.exp(-dt * CAM_BEHIND.turn));
+      // Swing round behind the way he's running (CAM_BEHIND above), then sit 13 m back and 10.5 m up, looking at a
+      // point just ahead of him.
+      const C = CAM_BEHIND, mx = px - this.lastCam.x, mz = pz - this.lastCam.z, moving = dt > 0 && Math.hypot(mx, mz) > dt * 1.5;
       this.lastCam.set(px, 0, pz);
+      const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+      if (moving) { const h = Math.atan2(mx, mz); this.heading += wrapA(h - this.heading) * (1 - Math.exp(-dt * C.heading)); }
+      const off = wrapA(this.heading - this.camYaw);
+      if (!moving) this.offT = 0;
+      else if (Math.abs(off) > C.start) this.offT += dt; else if (!this.turning) this.offT = 0;
+      if (moving && this.offT >= C.wait) this.turning = true;
+      if (this.turning && (Math.abs(off) < C.stop || !moving)) this.turning = false;
+      const goal = this.turning ? off : 0;
+      this.yawVel += (C.spring * C.spring * goal - 2 * C.spring * this.yawVel) * dt;
+      this.yawVel = Math.max(-C.most, Math.min(C.most, this.yawVel));
+      this.camYaw = wrapA(this.camYaw + this.yawVel * dt);
       const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
       this.camera.position.set(this.camPos.x - fx * CAM_BEHIND.back + s.x, CAM_BEHIND.up + s.y, this.camPos.z - fz * CAM_BEHIND.back + s.z);
       this.camera.lookAt(this.camPos.x + fx * CAM_BEHIND.ahead, CAM_BEHIND.lookY, this.camPos.z + fz * CAM_BEHIND.ahead);

@@ -90,9 +90,15 @@ async function start() {
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
   view.cameraMode = cameraMode();
-  /** The stick pushes relative to the camera: up the screen is the way it looks (north, top-down). */
+  /** The stick pushes relative to the camera: up the screen is the way it looks (north, top-down). The camera's way is
+   *  taken when the push starts and kept till you let go, so as the camera swings round behind him a held push keeps
+   *  him running straight, never chasing the camera round in circles. */
+  let frameYaw: number | null = null;
   const toWorld = (i: Input): Input => {
-    const fx = Math.sin(view.camYaw), fz = Math.cos(view.camYaw), { x, z } = i.move;
+    const pushing = i.move.x !== 0 || i.move.z !== 0;
+    if (!pushing) frameYaw = null; else frameYaw ??= view.camYaw;
+    const yaw = frameYaw ?? view.camYaw;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw), { x, z } = i.move;
     return { ...i, move: { x: -fz * x - fx * z, z: fx * x - fz * z } };
   };
   const { charge: _big, ...taps } = abilityBtn;

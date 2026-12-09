@@ -6,7 +6,7 @@ import glob, os, sys
 from PIL import Image
 
 PICK = {  # ability: icon (the strongest, -3, version)
-    'heroic': 'enchant-red', 'charge': 'needles-fire', 'cleave': 'slice-acid', 'rend': 'rip-water',
+    'heroic': 'enchant-red', 'charge': 'haste-fire', 'cleave': 'slice-acid', 'rend': 'rip-water',
     'thunderclap': 'air-burst-sky', 'overpower': 'explosion-orange', 'execute': 'horror-red',
 }
 src = sys.argv[1]

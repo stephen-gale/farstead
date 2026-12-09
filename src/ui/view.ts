@@ -30,7 +30,7 @@ function clipTime(t: number, windup: number, rest: number, from: number, impact:
 interface EnemyView {
   fig: Figure; type: EnemyType; shadow: THREE.Mesh;
   zone: THREE.Group; zoneFill: THREE.Mesh;
-  stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh; lvl: THREE.Mesh; lvlKey: string; quest: THREE.Mesh; // quest: the sword by its level (one of the quest's mobs)
+  stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh; lvl: THREE.Mesh; lvlKey: string; quest: THREE.Mesh; bleed: THREE.Mesh; // bleed: Rend's debuff, over the bar // quest: the sword by its level (one of the quest's mobs)
   flashT: number; last: string; lastPos: THREE.Vector2; deadT: number; spawnT: number; lain: boolean; // lain: was lying on the crypt floor (so it gets up rather than climbing out)
 }
 
@@ -47,6 +47,7 @@ const VITALS_HEIGHT = 2.25;
 const GUIDE = { side: 26, top: 110, bottom: 300 };
 const RES = { max: 1.75, min: 1, every: 1, slow: 50, fast: 58, calm: 4 };
 const LOOT_COLOURS: Record<Rarity, LootColours> = {
+  poor: { beam: 0x9d9d9d, gem: 0xc8c8c8, head: 0xe0e0e0, trail: 0xb0b0b0 },
   green: { beam: 0x30ff50, gem: 0x8aff9a, head: 0xb0ffb8, trail: 0x40ff60 },
   blue: { beam: 0x2a7cff, gem: 0x9ac8ff, head: 0xb8d8ff, trail: 0x3a8cff },
 };
@@ -109,7 +110,7 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
 };
 
 /** The behind-the-back camera: how far back and up, where it looks, and how fast it swings round behind him. */
-const CAM_BEHIND = { back: 9.5, up: 7.5, ahead: 2, lookY: 0.6, turn: 2.5 };
+const CAM_BEHIND = { back: 13, up: 10.5, ahead: 1.5, lookY: 0.4, turn: 1.4, follow: 0.6 };
 
 export class View {
   readonly renderer: THREE.WebGLRenderer;
@@ -244,6 +245,16 @@ export class View {
   private tags = new Map<string, THREE.Texture>();
   /** A mob's level as a little picture (made once per level and colour): the number in its colour with a dark edge, or
    *  a red skull for one 10+ levels above you. */
+  /** Rend's debuff icon: a red blood drop in a dark-framed square, as WoW shows a debuff. */
+  private bleedMat = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+    const g = cv.getContext('2d')!;
+    g.fillStyle = '#0a0607'; g.fillRect(2, 2, 60, 60); g.strokeStyle = '#c0281c'; g.lineWidth = 4; g.strokeRect(4, 4, 56, 56);
+    g.translate(10, 8); g.scale(44 / 512, 48 / 512); g.fillStyle = '#e8301e'; g.fill(new Path2D(GAME_ICONS.rend));
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false });
+  })();
+
   private levelTag(level: number, c: Con) {
     const key = `${level}|${c}`;
     let tex = this.tags.get(key);
@@ -412,11 +423,14 @@ export class View {
     lvl.position.set(-0.4 - LEVEL_TAG / 2, 0, 0.002); lvl.renderOrder = 12;
     const quest = new THREE.Mesh(this.lvlGeo, this.questMat);
     quest.scale.setScalar(0.8); quest.position.set(-0.4 - LEVEL_TAG * 1.25, 0, 0.002); quest.renderOrder = 12; quest.visible = false;
-    bar.add(bg, barFill, lvl, quest);
+    // Rend's debuff: a blood-drop icon sitting on the bar's top edge while the bleed lasts.
+    const bleed = new THREE.Mesh(this.lvlGeo, this.bleedMat);
+    bleed.scale.setScalar(0.85); bleed.position.set(0.3, LEVEL_TAG * 0.62, 0.003); bleed.renderOrder = 12; bleed.visible = false;
+    bar.add(bg, barFill, lvl, quest, bleed);
     bar.position.y = stars.position.y + 0.25;
     bar.visible = false;
     fig.root.add(bar);
-    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false, lvl, lvlKey: '', quest };
+    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false, lvl, lvlKey: '', quest, bleed };
     this.enemies.set(e.id, v);
     return v;
   }
@@ -452,7 +466,8 @@ export class View {
     const swinging = a.kind === 'swing' ? a.t > SWING.windup * 0.4 && a.t < SWING.windup + SWING.recover * 0.5
       : a.kind === 'ability' ? a.t > STRIKE.windup * 0.4 && a.t < STRIKE.windup + STRIKE.recover * 0.5
       : a.kind === 'clap' ? a.t > THUNDERCLAP.windup * 0.4 && a.t < THUNDERCLAP.windup + 0.08 : false;
-    this.trail.update(realDt, swinging, a.kind === 'ability' || a.kind === 'clap' ? 1 : a.kind === 'swing' && a.with !== 'auto' ? 0.6 : 0);
+    this.trail.update(realDt, swinging, a.kind === 'ability' || a.kind === 'clap' ? 1 : a.kind === 'swing' && a.with !== 'auto' ? 0.6 : 0,
+      a.kind === 'swing' && a.with === 'heroic' ? 0xff2a18 : a.kind === 'swing' && a.with === 'cleave' ? 0x3cff70 : null); // (Heroic Strike red, Cleave green)
     this.drawLoot(cur, realDt);
     this.drawShrines(cur, px, pz, realDt);
     this.drawShots(prev, cur, alpha, realDt);
@@ -474,6 +489,7 @@ export class View {
       flash(v.fig, v.flashT > 0 ? 0.55 : e.state === 'staggered' ? 0.25 + Math.sin(this.time * 18) * 0.15 : 0, e.state === 'staggered' && v.flashT <= 0 ? 0xffd040 : 0xffffff);
       v.bar.visible = e.state !== 'dead' && e.state !== 'lying';
       v.barFill.scale.x = Math.max(0.001, e.hp / e.maxHp);
+      v.bleed.visible = e.bleed > 0;
       v.quest.visible = wanted.includes(e.type) || e.id === cur.boss; // one the quest needs (or the Chieftain, while he's up)
       const c = con(e.level, cur.level), key = `${e.level}|${c}`;
       if (key !== v.lvlKey) { v.lvlKey = key; (v.lvl.material as THREE.MeshBasicMaterial).map = this.levelTag(e.level, c); (v.lvl.material as THREE.MeshBasicMaterial).needsUpdate = true; }
@@ -599,6 +615,7 @@ export class View {
   cameraMode: 'behind' | 'top' = 'behind';
   /** The way the camera looks (radians, as the engine's facing: 0 = +z), eased round behind him. */
   camYaw = Math.PI;
+  private lastCam = new THREE.Vector3();
   private updateCamera(px: number, pz: number, dt: number) {
     // Follow the warrior, eased.
     const k = 1 - Math.exp(-dt * 7);
@@ -606,11 +623,13 @@ export class View {
     this.camPos.z += (pz - this.camPos.z) * k;
     const s = this.fx.shake;
     if (this.cameraMode === 'behind') {
-      // Swing round behind him, unhurried (so a turn doesn't whip the view), then sit 9.5 m back and 7.5 m up, looking
-      // over his shoulder at a point ahead of him.
-      const want = this.player.root.rotation.y;
+      // Swing round behind him only while he runs more or less away from the camera, and unhurried: running sideways
+      // (or back towards it), or turning to face an enemy, leaves the view still, so strafing doesn't spin the world.
+      // Then sit 13 m back and 10.5 m up, looking at a point just ahead of him.
+      const want = this.player.root.rotation.y, moving = Math.hypot(px - this.lastCam.x, pz - this.lastCam.z) > dt * 1.5;
       let d = want - this.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.camYaw += d * (1 - Math.exp(-dt * CAM_BEHIND.turn));
+      if (moving && Math.abs(d) < CAM_BEHIND.follow) this.camYaw += d * (1 - Math.exp(-dt * CAM_BEHIND.turn));
+      this.lastCam.set(px, 0, pz);
       const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
       this.camera.position.set(this.camPos.x - fx * CAM_BEHIND.back + s.x, CAM_BEHIND.up + s.y, this.camPos.z - fz * CAM_BEHIND.back + s.z);
       this.camera.lookAt(this.camPos.x + fx * CAM_BEHIND.ahead, CAM_BEHIND.lookY, this.camPos.z + fz * CAM_BEHIND.ahead);
@@ -1149,8 +1168,8 @@ export class View {
     // Heroic Strike: red streaks slashing down; Cleave: a wide green sweep across, as the swing lands.
     if (a.kind === 'swing' && a.hit && !(b.kind === 'swing' && b.hit && b.t <= a.t)) {
       const f = cur.player.facing, ahead = pos.clone().add(new THREE.Vector3(Math.sin(f), 0, Math.cos(f)).multiplyScalar(1.1));
-      if (a.with === 'heroic') for (const k of [-0.35, 0, 0.35]) this.fx.slash(ahead.clone().add(new THREE.Vector3(Math.cos(f) * k, 0, -Math.sin(f) * k)), f, 1.1, 1.6, 0xff3020, Math.PI / 2);
-      if (a.with === 'cleave') for (const r of [2.2, 2.7]) this.fx.slash(pos, f, 2.6, r, 0x40f070);
+      if (a.with === 'heroic') for (const k of [-0.4, 0, 0.4]) this.fx.slash(ahead.clone().add(new THREE.Vector3(Math.cos(f) * k, 0, -Math.sin(f) * k)), f, 1.3, 1.9, 0xff2a18, Math.PI / 2);
+      if (a.with === 'cleave') for (const r of [2.3, 2.9, 3.4]) this.fx.slash(pos, f, 2.8, r, 0x3cff70);
     }
   }
 }

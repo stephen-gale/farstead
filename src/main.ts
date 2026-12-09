@@ -33,7 +33,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
-const bStyle = $('b-style'), bStrike = $('b-strike');
+const bStyle = $('b-style'), bStrike = $('b-charge'); // (the big button: Charge)
 const procs = $('procs');
 /** Camera: behind him (WoW's third person) or the original top-down view; kept in the browser (Settings → Camera). */
 const CAMERA_KEY = 'warrior-camera';
@@ -54,8 +54,6 @@ const SWORDS = gameIcon('start', 'swords');
 
 // Fill the buttons with their icons, and put them in their places (src/ui/layout.ts).
 function dressButtons() {
-  bStrike.innerHTML = `<b class="tilt"></b><b class="queue"></b>${ICONS.strike}`;
-  bStrike.setAttribute('aria-label', NAMES.strike);
   for (const id of ABILITY_IDS) {
     const el = abilityBtn[id];
     el.querySelectorAll(':scope > svg').forEach(n => n.remove());
@@ -97,7 +95,8 @@ async function start() {
     const fx = Math.sin(view.camYaw), fz = Math.cos(view.camYaw), { x, z } = i.move;
     return { ...i, move: { x: -fz * x - fx * z, z: fx * x - fz * z } };
   };
-  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: bStrike, style: bStyle, ...abilityBtn });
+  const { charge: _big, ...taps } = abilityBtn;
+  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { big: bStrike, style: bStyle, ...taps });
   controls.onFirstTouch = unlockAudio;
   const resize = () => view.resize(innerWidth, innerHeight);
   addEventListener('resize', resize); resize();
@@ -628,8 +627,6 @@ async function start() {
       b.classList.toggle('poor', p.rage < m0.cost(id));
       b.classList.toggle('queued', p.next === id);
     }
-    bStrike.classList.toggle('on', p.auto); // (auto attack running)
-    bStrike.classList.toggle('heroic', p.next === 'heroic'); bStrike.classList.toggle('cleave', p.next === 'cleave'); // (queued on the next swing)
     document.body.classList.toggle('fighting', p.auto && !!tgt && state.phase === 'fight'); // (and a glow round the screen's edge)
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
     rageFill.parentElement!.classList.toggle('hidden', !m0.knows('heroic')); // (no rage shown until he has something to spend it on)

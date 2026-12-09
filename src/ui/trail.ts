@@ -1,5 +1,6 @@
 // The swoosh behind a swing: a ribbon traced by the sword blade over the last ~0.14 s, glowing warm white at the edge
-// with a faint ember-orange fringe. Subtle for basic attacks, hotter for Overpower.
+// with a faint ember-orange fringe. Subtle for basic attacks, hotter for Overpower; Heroic Strike's burns red and
+// Cleave's green, and hang a little longer, so it's clear which swing it was.
 import * as THREE from 'three';
 
 const MAX = 40; // samples kept
@@ -16,6 +17,7 @@ export class SwordTrail {
   private mat: THREE.ShaderMaterial;
   private baseLocal = new THREE.Vector3();
   private tipLocal = new THREE.Vector3();
+  private life = LIFE;
 
   constructor(private blade: THREE.Object3D) {
     // Find the blade's long axis in its own space. The crossguard is the widest point along it; the tip is the end
@@ -36,17 +38,18 @@ export class SwordTrail {
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     this.geo.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage));
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { heat: { value: 0 } },
+      uniforms: { heat: { value: 0 }, tint: { value: new THREE.Color() }, tintAmt: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       // u = age along the ribbon (0 newest), v = across the blade (1 at the tip).
-      fragmentShader: `uniform float heat; varying vec2 vUv;
+      fragmentShader: `uniform float heat; uniform vec3 tint; uniform float tintAmt; varying vec2 vUv;
         void main() {
           float fade = pow(clamp(1.0 - vUv.x, 0.0, 1.0), 1.6);
           float edge = smoothstep(0.0, 1.0, vUv.y);
           vec3 core = vec3(1.0, 0.96, 0.82);
           vec3 ember = mix(vec3(1.0, 0.55, 0.18), vec3(1.0, 0.35, 0.05), heat);
           vec3 col = mix(ember, core, edge * (1.0 - vUv.x * 0.7));
-          float a = fade * (0.3 + 0.7 * edge) * (0.9 + 0.1 * heat);
+          col = mix(col, tint * (0.75 + 0.5 * edge), tintAmt);
+          float a = fade * (0.3 + 0.7 * edge) * (0.9 + 0.1 * heat) * (1.0 + 0.6 * tintAmt);
           gl_FragColor = vec4(col * a, a);
         }`,
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
@@ -57,9 +60,14 @@ export class SwordTrail {
   }
 
   /** Call every frame. `on` while the sword is mid-swing; `heat` 0 for Strike, 1 for Overpower. */
-  update(dt: number, on: boolean, heat: number) {
+  update(dt: number, on: boolean, heat: number, tint: number | null = null) {
+    if (on) {
+      this.mat.uniforms.tintAmt.value = tint === null ? 0 : 1;
+      if (tint !== null) this.mat.uniforms.tint.value.setHex(tint);
+      this.life = tint === null ? LIFE : LIFE * 2.2;
+    }
     for (const s of this.samples) s.age += dt;
-    this.samples = this.samples.filter(s => s.age < LIFE);
+    this.samples = this.samples.filter(s => s.age < this.life);
     if (on) {
       this.blade.updateWorldMatrix(true, false);
       const base = this.baseLocal.clone().applyMatrix4(this.blade.matrixWorld);
@@ -83,7 +91,7 @@ export class SwordTrail {
     for (let i = 0; i < MAX; i++) {
       const s = this.samples[Math.min(i, n - 1)];
       this.pos.set([s.base.x, s.base.y, s.base.z, s.tip.x, s.tip.y, s.tip.z], i * 6);
-      const u = Math.min(1, s.age / LIFE);
+      const u = Math.min(1, s.age / this.life);
       this.uv.set([u, 0, u, 1], i * 4);
     }
     this.geo.attributes.position.needsUpdate = true;

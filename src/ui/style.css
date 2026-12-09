@@ -98,7 +98,6 @@ body.menu #procs { display: none; }
 .btn.hidden { display: none; }
 /* Attack (auto attack): the big red one; a gold rim while auto attack is running. */
 .strike { width: 104px; height: 104px; background: radial-gradient(circle at 50% 30%, #8e2a1e, #3c0e0a 75%); }
-.strike svg { width: 86%; height: 86%; } /* the icons fill the buttons, bar a little padding */
 .strike.on { animation: throb 1.1s ease-in-out infinite; box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 16px #e3c07a66, 0 5px 12px #000d, inset 0 2px 5px #ffffff1c, inset 0 -8px 14px #000a; }
 /* The abilities: 60 px discs. A dark sweep shows a cooldown (or the global cooldown); dim without the rage; a queued
    Heroic Strike or Cleave glows gold; Overpower and Execute (popping up only while usable) are gold. */
@@ -107,26 +106,20 @@ body.menu #procs { display: none; }
 .ab.clap { background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
 .ab.pop { background: radial-gradient(circle at 50% 30%, #e0b24a, #5a3a08 75%); color: #fff6dc; animation: popin .18s ease-out;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 20px #f0c86a99, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008; }
-/* Heroic Strike or Cleave queued on the next swing: streaks race across the Attack button (red slashing down, green
-   sweeping across) and its ring takes their colour. */
-.strike .queue { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; overflow: hidden; }
-.strike.heroic .queue, .strike.cleave .queue { opacity: 1; }
-.strike.heroic .queue { background: repeating-linear-gradient(180deg, transparent 0 10px, #ff4a2acc 10px 13px, transparent 13px 26px),
-  repeating-linear-gradient(90deg, transparent 0 18px, #0000 18px 26px); background-size: 100% 52px; animation: qdown .45s linear infinite;
-  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 16px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 16px); }
-.strike.cleave .queue { background: repeating-linear-gradient(90deg, transparent 0 10px, #4af07acc 10px 13px, transparent 13px 26px); background-size: 52px 100%; animation: qacross .45s linear infinite;
-  -webkit-mask: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 16px); mask: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 16px); }
-@keyframes qdown { to { background-position: 0 52px; } }
-@keyframes qacross { to { background-position: 52px 0; } }
-.strike.heroic { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ff5a3a, 0 0 0 5px #0a0809, 0 0 22px #ff4020cc, 0 5px 12px #000d; animation: none; }
-.strike.cleave { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #5af08a, 0 0 0 5px #0a0809, 0 0 22px #30e070cc, 0 5px 12px #000d; animation: none; }
+/* Heroic Strike or Cleave queued: its button pulses in its colour (red, green) till the swing lands. */
+.ab.queued.heroic { animation: qred .7s ease-in-out infinite; }
+.ab.queued.cleave { animation: qgreen .7s ease-in-out infinite; }
+@keyframes qred { 50% { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ff5a3a, 0 0 0 5px #0a0809, 0 0 26px #ff3018ee; filter: brightness(1.3); } }
+@keyframes qgreen { 50% { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #5af08a, 0 0 0 5px #0a0809, 0 0 26px #30f070ee; filter: brightness(1.3); } }
 /* Auto attack on: the button throbs, a gold glow swelling and fading, as WoW's attack button flashes. */
 @keyframes throb { 50% { filter: brightness(1.25); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ffe09a, 0 0 0 5px #0a0809, 0 0 30px #f2c46acc, 0 5px 12px #000d, inset 0 2px 5px #ffffff2a, inset 0 0 22px #ffcf6a55; } }
 @keyframes popin { from { transform: scale(.4); opacity: 0; } }
-.ab .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
-.ab.cooling svg, .ab.poor svg { opacity: .45; }
+.ab .cd, .strike .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
+.ab.cooling svg, .ab.poor svg, .strike.cooling svg { opacity: .45; }
+.strike.charge { background: radial-gradient(circle at 50% 30%, #9a7434, #3a280c 75%); }
+.strike svg { width: 70%; height: 70%; } /* (Charge's chevrons are bold: less of the button than the old sword) */
 .ab.queued { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 18px #f0c86acc, inset 0 2px 5px #ffffff2a, inset 0 -8px 14px #0008; }
-.ab.nope { animation: nope .25s; }
+.ab.nope, .strike.nope { animation: nope .25s; }
 @keyframes nope { 25% { transform: translate(-50%, 50%) translateX(-4px); } 75% { transform: translate(-50%, 50%) translateX(4px); } }
 /* Attack as the movement wheel: the icon stays put; the button tilts towards your thumb and a glowing arc on its rim
    points the way you're going. */
@@ -344,6 +337,9 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 .runlevel small.low { color: #d8584a; font-weight: 700; } /* outlevelled: reduced XP */
 /* Blues (rare): WoW's rare blue, on names, icon frames, item cards and the pick-up text. */
 .blue { color: #3a9cff; }
+.poor { color: #9d9d9d; }
+.iicon.poor { border-color: #6a6a6a; }
+.itemcard.poor { border-color: #6a6a6a88; }
 .iicon.blue { border-color: #2a7cff; box-shadow: 0 0 0 1px #000, inset 0 0 14px #2a7cff44; }
 .itemcard.blue { border-color: #2a7cff88; }
 .pop.loot.rare { color: #5aaeff; font-size: 17px; }

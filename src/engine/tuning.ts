@@ -26,7 +26,7 @@ export const AIM_RANGE = 4.5;
 
 export const CHARGE = {
   cooldown: 5,
-  range: 9, // finds a target this far away
+  range: 14, // finds a target this far away
   min: 0, // and no nearer
   speed: 24,
   noTargetDist: 4,

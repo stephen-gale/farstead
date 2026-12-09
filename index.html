@@ -29,12 +29,11 @@
   <button id="statsbtn" aria-label="Stats"><svg viewBox="0 0 24 24"><path d="M4 20V11h3.5v9zm6.25 0V4h3.5v16zM16.5 20v-6H20v6z"/></svg></button>
   <div id="stickzone"></div>
   <div id="stick"><div id="knob"></div></div>
-  <!-- Diablo Immortal-style cluster at the bottom centre: Strike in the middle, ability slots round it (src/ui/layout.ts). -->
+  <!-- Diablo Immortal-style cluster in the bottom-right corner: Charge big in the corner, ability slots round it (src/ui/layout.ts). -->
   <div id="buttons">
-    <button id="b-strike" class="btn strike" aria-label="Attack"></button>
-    <button id="b-heroic" class="btn ab" aria-label="Heroic Strike"><b class="cd"></b></button>
-    <button id="b-charge" class="btn ab charge" aria-label="Charge"><b class="cd"></b></button>
-    <button id="b-cleave" class="btn ab" aria-label="Cleave"><b class="cd"></b></button>
+    <button id="b-charge" class="btn strike charge hidden" aria-label="Charge"><b class="tilt"></b><b class="cd"></b></button>
+    <button id="b-heroic" class="btn ab heroic" aria-label="Heroic Strike"><b class="cd"></b></button>
+    <button id="b-cleave" class="btn ab cleave" aria-label="Cleave"><b class="cd"></b></button>
     <button id="b-rend" class="btn ab" aria-label="Rend"><b class="cd"></b></button>
     <button id="b-thunderclap" class="btn ab clap" aria-label="Thunder Clap"><b class="cd"></b></button>
     <button id="b-style" class="btn style hidden" aria-label="Fighting style"></button>

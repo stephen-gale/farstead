@@ -1,7 +1,8 @@
 // What the warrior's wearing, on him: each armour piece in its class's colours (the knight's own palette with the
 // metal and cloth recoloured: public/models/armour_N.webp, made by scripts/make-armour.py), and the weapons of the
-// style he's fighting in (a model per class and weapon type, tinted to the class's metal). Empty slots show the
-// knight's own look: his steel plate, his sword and his round shield.
+// style he's fighting in (a model per class and weapon type, tinted to the class's metal). Empty armour slots show
+// him unarmoured: bare-headed, a brown cloth shirt (no cape), brown cloth trousers, bare hands and sandals; empty
+// hands show the knight's own sword and round shield.
 import * as THREE from 'three';
 import { bracketOf, type GearSlot, type Item, type Style, type WeaponType } from '../engine/loot';
 import type { Figure } from './models';
@@ -52,13 +53,17 @@ function splitGeometry(g: THREE.BufferGeometry, along: 'x' | 'y', cut: number) {
   g.userData.split = true;
 }
 
+/** Unarmoured, slot by slot: a brown cloth shirt (its sleeves on the upper arms), brown trousers, bare hands,
+ *  leather sandals. (The helmet is simply hidden.) */
+const BARE: Partial<Record<GearSlot, number>> = { chest: 0x7a5232, shoulders: 0x7a5232, legs: 0x5a3e26, hands: 0xd9a983, feet: 0x8a6440, head: 0xffffff };
+
 interface Dressing { mats: Partial<Record<GearSlot, THREE.MeshStandardMaterial>>; own: THREE.Texture | null }
 /** Give each slot its own material on the knight (once per figure). */
 function prepare(f: Figure): Dressing {
   if (f.body.userData.dressing) return f.body.userData.dressing as Dressing;
   const d: Dressing = { mats: {}, own: null };
   const mat = (slot: GearSlot, from: THREE.MeshStandardMaterial) => {
-    if (!d.mats[slot]) { const m = from.clone(); d.mats[slot] = m; f.materials.push(m); d.own ??= from.map; }
+    if (!d.mats[slot]) { const m = from.clone(); m.userData.metal = m.metalness; m.userData.rough = m.roughness; d.mats[slot] = m; f.materials.push(m); d.own ??= from.map; }
     return d.mats[slot]!;
   };
   f.body.traverse(o => {
@@ -135,9 +140,15 @@ function hold(hand: THREE.Object3D | undefined, slotName: string, it: Item | und
 export function dress(f: Figure, worn: Partial<Record<GearSlot, Item>>, style: Style) {
   const d = prepare(f), tex = armourTextures();
   for (const [slot, m] of Object.entries(d.mats) as [GearSlot, THREE.MeshStandardMaterial][]) {
-    const it = worn[slot], map = it ? tex[bracketOf(it.level)] : d.own;
+    const it = worn[slot], map = it ? tex[bracketOf(it.level)] : null;
     if (m.map !== map) { m.map = map; m.needsUpdate = true; }
+    m.color.setHex(it ? 0xffffff : BARE[slot] ?? 0xffffff);
+    m.metalness = it ? m.userData.metal ?? m.metalness : 0; m.roughness = it ? m.userData.rough ?? m.roughness : 0.95;
   }
+  // No helm: his head shows. No chest piece: no cape either.
+  const helm = f.body.getObjectByName('Knight_Helmet'), cape = f.body.getObjectByName('Knight_Cape');
+  if (helm) helm.visible = !!worn.head;
+  if (cape) cape.visible = !!worn.chest;
   // His own pieces mark where things go (three.js loads 'handslot.r' as 'handslotr'); the off-hand and two-handed
   // swords are only markers.
   const sword = f.body.getObjectByName('1H_Sword'), shield = f.body.getObjectByName('Round_Shield');

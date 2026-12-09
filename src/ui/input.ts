@@ -1,5 +1,5 @@
-// One-thumb touch controls. The big Attack button doubles as the movement wheel: tap it to start auto attack, or
-// press and drag it to walk that way. Dragging anywhere else on the screen also moves (a floating stick appears under
+// One-thumb touch controls. The big Charge button doubles as the movement wheel: tap it to Charge, or press and drag
+// it to walk that way. Dragging anywhere else on the screen also moves (a floating stick appears under
 // your thumb). The ability buttons are taps. Keyboard for testing on a computer (WASD move, J attack, 1–7 the
 // abilities in ABILITY_IDS order, O the style button).
 import type { Input, Vec } from '../engine/types';
@@ -22,14 +22,14 @@ export class Controls {
   private keys = new Set<string>();
   onFirstTouch: () => void = () => {};
 
-  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'style' | AbilityId, HTMLElement>) {
+  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'big' | 'style' | Exclude<AbilityId, 'charge'>, HTMLElement>) {
     zone.addEventListener('pointerdown', e => this.stickDown(e));
     window.addEventListener('pointermove', e => this.stickMove(e));
     window.addEventListener('pointerup', e => this.stickUp(e));
     window.addEventListener('pointercancel', e => this.stickUp(e));
-    this.setupWheel(buttons.strike);
+    this.setupWheel(buttons.big);
     for (const [name, el] of Object.entries(buttons) as [keyof typeof buttons, HTMLElement][]) {
-      if (name === 'strike') continue;
+      if (name === 'big') continue;
       const down = (e: PointerEvent) => {
         e.preventDefault(); this.onFirstTouch();
         el.setPointerCapture(e.pointerId);
@@ -81,7 +81,7 @@ export class Controls {
     const up = (e: PointerEvent) => {
       const w = this.wheel;
       if (!w || e.pointerId !== w.id) return;
-      if (w.mode === 'pending') this.pressed.strike = true; // a tap: one swing
+      if (w.mode !== 'move') this.ability = 'charge'; // a tap (not a drag): Charge
       this.wheel = null; this.held.strike = false; this.wheelMove = { x: 0, z: 0 };
       el.classList.remove('down', 'steer'); for (const v of ['--tx', '--ty', '--wa', '--wm']) el.style.removeProperty(v);
     };
@@ -140,8 +140,6 @@ export class Controls {
 
   /** This tick's input. Taps are kept until a tick uses them. */
   read(): Input {
-    // Attack held still for a moment counts as a press (auto attack keeps going by itself).
-    if (this.wheel?.mode === 'pending' && performance.now() - this.wheel.t > 200) { this.wheel.mode = 'hold'; this.pressed.strike = true; }
     let { x, z } = this.wheel?.mode === 'move' ? this.wheelMove : this.move;
     const k = this.keys;
     if (k.size) {

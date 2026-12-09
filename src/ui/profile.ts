@@ -1,7 +1,7 @@
 import type { RageAbility } from '../engine/tuning';
 // The character, kept between runs in the browser: level and XP, talents, gear worn and the bag (items go in as
 // they're picked up), the run level picked and the best run level completed.
-import { GEAR_SLOTS, kitOf, slotsFor, upgradeItem, type GearSlot, type Item, type Style } from '../engine/loot';
+import { GEAR_SLOTS, kitOf, starterGear, slotsFor, upgradeItem, type GearSlot, type Item, type Style } from '../engine/loot';
 import { MAX_LEVEL, RUN, runOpen, validTalents, type Build, type Talents } from '../engine/talents';
 import type { State } from '../engine/types';
 import { markSaved } from './cloud';
@@ -18,7 +18,7 @@ export interface Profile {
   style?: Style; // the fighting style last used (a run starts in it if its weapons are still worn)
 }
 
-const fresh = (): Profile => ({ level: 1, xp: 0, talents: {}, worn: {}, bag: [], nextItem: 1, runLevel: 1 });
+const fresh = (): Profile => ({ level: 1, xp: 0, talents: {}, worn: starterGear(), bag: [], nextItem: 3, runLevel: 1 }); // (a poor sword and shield)
 
 export function loadProfile(): Profile {
   try {

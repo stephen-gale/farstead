@@ -225,6 +225,9 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
 // ---------------------------------------------------------------------------------------------------------------- player
 
 /** Auto-aim: the enemy nearest to you, weighted towards the direction you're pushing (or facing). */
+/** An enemy that's up and after you (not asleep, lying, rising or going home). */
+const hostile = (e: Enemy) => e.state !== 'idle' && e.state !== 'home' && e.state !== 'spawn' && e.state !== 'lying';
+
 export function pickTarget(s: State, range: number, aim: number, ok: (e: Enemy) => boolean = () => true): Enemy | null {
   let best: Enemy | null = null, bestScore = Infinity;
   for (const e of s.enemies) {
@@ -286,8 +289,13 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     return t;
   };
 
-  // The big button: auto attack on the nearest enemy (or the one you're pushing at).
+  // Auto attack (no button: J on a keyboard, for testing): it starts by itself once an enemy fighting you is in reach
+  // (or attacks you, below).
   if (input.strike) attack(pickTarget(s, AIM_RANGE, aim) ?? undefined);
+  else if (!p.auto && s.phase === 'fight') {
+    const close = pickTarget(s, mm.reach + 1.2, aim, e => hostile(e) && inReach(e));
+    if (close) attack(close);
+  }
 
   // Abilities.
   const want = input.ability;
@@ -749,6 +757,8 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
 function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
   const d = ENEMIES[e.type], p = s.player;
   ev.push({ type: 'enemySwing', id: e.id });
+  // Attacked: auto attack turns on at the attacker, if it wasn't already on.
+  if (!p.auto && s.phase === 'fight') { p.auto = true; p.target = e.id; ev.push({ type: 'autoOn', target: e.id }); }
   if (d.ranged) {
     // Shoot where you are now (it's up to you to block, parry or step aside).
     fire(s, { kind: d.ranged.shot, mine: false, owner: e.id, from: e.pos, dir: norm(sub(p.pos, e.pos)), speed: d.ranged.speed, damage: d.damage * mobScale(e.level).damage * takenFrom(e.level, s.level) }, ev);

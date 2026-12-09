@@ -26,7 +26,7 @@ stats. Everything is saved in the browser (`warrior-character`).
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
 - **The horse** (from **level 20**): run for **3 s** (moving, not fighting, not hurt) and
-  you're instantly mounted: a horse under you, **60% faster**. You stay up standing still; Attack, any ability, or
+  you're instantly mounted: a horse under you, **60% faster**. You stay up standing still; fighting, any ability, or
   being hurt, puts you straight back on foot (and stopping before you're up starts
   the count again). Nothing changes its speed (MOUNT in tuning.ts). No timer takes it away.
 - **Character** (home screen and pause menu): a paper doll with the six armour slots round the warrior (helm,
@@ -40,6 +40,8 @@ stats. Everything is saved in the browser (`warrior-character`).
   what's worn (base and stat differences) and Equip it (a one-handed weapon: Main hand or Off hand) or Discard it;
   tap a worn piece to see it. **Sell all** empties the
   inventory, blues too (what's worn stays), after an "Are you sure?" (Sell all / Cancel). Changes made from the pause menu work straight away.
+- **A new character** starts with a poor (grey) **Worn Shortsword** and **Battered Buckler** on and nothing else.
+  Unarmoured, he shows no helm, a brown cloth shirt (no cape), brown cloth trousers, bare hands and sandals.
 - Greens go into the inventory **the moment you pick them up**: on if their slot is empty (working at once),
   otherwise into the inventory; with it full they're lost ("Bag full"; the summary says how many).
 
@@ -222,17 +224,18 @@ down.
 - **A boss** waits in his lair on his own ground for his quest: the forest's in the ruins, each area's in its far room.
 
 ## The camera
-- **Behind** (the default, being tried): WoW's third person, 9.5 m behind him and 7.5 m up, easing round behind him
-  as he turns; the stick pushes relative to the view (up is the way the camera looks). **Top-down**: the original high
+- **Behind** (the default, being tried): WoW's third person, 13 m behind him and 10.5 m up, easing round behind him
+  only while he runs roughly away from the camera (within about 35°), so running sideways or back, or turning to face
+  an enemy, leaves the view still; the stick pushes relative to the view (up is the way the camera looks). **Top-down**: the original high
   view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`).
 
 ## Combat
 WoW-style, protection warrior: **auto attack** plus instant abilities on a **global cooldown**. Nothing is timed: no
 block button, no parry window.
-- **Attack** (the big button): starts **auto attack** on the nearest enemy within 4.5 m (favouring the way you're
-  pushing); its ring marks your target. You swing on the weapon's timer **while the target is in reach**; you never
-  walk to it yourself. When it dies, auto attack turns to the nearest enemy fighting you, or stops. Using an ability
-  starts it too.
+- **Auto attack** has no button: it starts by itself when an enemy fighting you comes within reach, when one attacks
+  you (even an archer), or when you use an ability; a ring marks your target. You swing on the weapon's timer **while
+  the target is in reach**; you never walk to it yourself. When it dies, auto attack turns to the nearest enemy
+  fighting you (within 4.5 m), or stops. A red glow breathes round the screen's edge while it's on.
 - **Auto attack by style** (sword; damage at level 1, before level power and gear):
 
 | Style | Swing | Damage | Damage a second |
@@ -261,17 +264,17 @@ block button, no parry window.
 - Hits have hit-stop: 50 ms (a swing), 80 ms (Charge), 100–160 ms (abilities), 70 ms on a crit.
 
 ## Warrior
-Abilities are learned by level (the button appears then), in an arc round Attack (which throbs gold while auto
-attack is on); **Overpower** and **Execute** pop up, gold, **under the warrior** (side by side when both are ready)
+Abilities are learned by level (the button appears then): **Charge is the big button** in the corner (dragging it
+walks, as dragging anywhere does), the rest in an arc round it; **Overpower** and **Execute** pop up, gold, **under the warrior** (side by side when both are ready)
 only while they can be used. An ability pressed without the rage shakes and nothing happens. Their damage is
 in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed, ×0.85 dual wield.
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
-| Heroic Strike | 2 | 15 | On next swing (the Attack button streaked red till it lands; red slashes as it hits): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
-| Charge | 4 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy up to 9 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
-| Cleave | 6 | 20 | On next swing (streaked green; a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
-| Rend | 8 | 10 | A bleed on your target: 3 ticks of 0.4 units, the first at once, then every 3 s |
+| Heroic Strike | 2 | 15 | On next swing (its button pulses red till then; the swing's trail burns red, with red slashes down): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
+| Charge | 4 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy up to 14 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
+| Cleave | 6 | 20 | On next swing (pulses green; a green trail and a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
+| Rend | 8 | 10 | A bleed on your target (a blood-drop debuff over its health bar while it lasts): 3 ticks of 0.4 units, the first at once, then every 3 s |
 | Thunder Clap | 12 | 20 | 0.9 units to everything within 5 m, and they act at 55% speed for 10 s. 4 s cooldown |
 | Overpower | 14 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |
 | Execute | 16 | 15 | Only on a target under 20% health: 3 units |

@@ -66,7 +66,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Digit5'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
     pg.wait_for_timeout(120); pg.screenshot(path='shots/clap.png')
     pg.wait_for_timeout(500); pg.screenshot(path='shots/clap-after.png')
-    box = pg.locator('#b-strike').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    box = pg.locator('#b-charge').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
     pg.mouse.move(cx, cy); pg.mouse.down(); pg.mouse.move(cx - 30, cy - 30, steps=5); pg.wait_for_timeout(200); pg.screenshot(path='shots/wheel.png'); pg.mouse.up()
     # Installable: a manifest with icons, and a service worker in control.
     installable = pg.evaluate('''async () => { const r = await navigator.serviceWorker.getRegistration(); const m = await (await fetch('manifest.webmanifest')).json(); return !!r && m.icons.length >= 2; }''')
@@ -173,6 +173,15 @@ with sync_playwright() as p:
         pg.screenshot(path=f'shots/gear-run-{name}.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260})
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(260); pg.screenshot(path='shots/gear-dual-swing.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260})
     pg.wait_for_timeout(300); pg.screenshot(path='shots/gear-hud.png')
+    # A brand-new character: a poor sword and shield, unarmoured (no helm, cloth shirt and trousers, sandals).
+    pg.close(); ctx = b.new_context(viewport={'width': 393, 'height': 744}, device_scale_factor=2, has_touch=True); pg = ctx.new_page()
+    pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.goto(f'http://127.0.0.1:{port}/#autotest'); pg.wait_for_selector('#go', timeout=60000); pg.wait_for_timeout(300)
+    pg.click('#charbtn'); pg.wait_for_timeout(900); pg.screenshot(path='shots/fresh-character.png'); pg.click('#back'); pg.wait_for_timeout(200)
+    # Rend on a mob: its debuff over the health bar.
+    pg.click('#go'); pg.wait_for_function('!document.body.classList.contains("menu")', timeout=60000); pg.wait_for_timeout(1500)
+    pg.evaluate("__set(s => { s.enemies = [{ id: 990, type: 'goblin', level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + 1.5, z: s.player.pos.z - 4 }, knock: { x: 0, z: 0 }, facing: 0, hp: 400, maxHp: 560, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 3, bleedT: 2, bleedDmg: 3 }]; })")
+    pg.wait_for_timeout(400); pg.screenshot(path='shots/rend.png')
     print('page errors:', errors or 'none')
     b.close()
 srv.shutdown()

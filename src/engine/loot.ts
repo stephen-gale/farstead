@@ -116,7 +116,7 @@ export const LOOT = {
 /** How often each kind drops. */
 const DROPS: [ItemKind, number][] = [['head', 1], ['shoulders', 1], ['chest', 1], ['hands', 1], ['legs', 1], ['feet', 1], ['one', 1.3], ['shield', 0.7], ['two', 1]];
 
-export type Rarity = 'green' | 'blue';
+export type Rarity = 'poor' | 'green' | 'blue';
 export interface Item {
   id: number; kind: ItemKind; name: string; level: number; rarity?: Rarity;
   weapon?: WeaponType; // weapons: sword, axe, mace or spear
@@ -126,7 +126,12 @@ export interface Item {
   stats: Partial<Record<Stat, number>>; // attribute points, from the suffixes
 }
 /** Rarity colours, WoW-style: green uncommon, blue rare. */
-export const RARITY_COLOUR: Record<Rarity, number> = { green: 0x1eff00, blue: 0x2a8cff };
+export const RARITY_COLOUR: Record<Rarity, number> = { poor: 0x9d9d9d, green: 0x1eff00, blue: 0x2a8cff };
+/** What a new character starts with: a poor (grey) sword and shield, nothing else. */
+export const starterGear = (): Partial<Record<GearSlot, Item>> => ({
+  main: { id: 1, kind: 'one', name: 'Worn Shortsword', level: 1, rarity: 'poor', weapon: 'sword', damage: ratingFor(1), suffixes: [], stats: {} },
+  shield: { id: 2, kind: 'shield', name: 'Battered Buckler', level: 1, rarity: 'poor', armour: Math.round(armourFor('shield', 1) * 0.6), suffixes: [], stats: {} },
+});
 
 /** Roll an item (a green unless asked for a blue) on run level `run`: item levels span the six character levels that
  *  run level is meant for (run level 1: item levels 1–6, run level 2: 7–12…). Returns the item and the new seed. */

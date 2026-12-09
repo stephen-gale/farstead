@@ -42,12 +42,20 @@ const at = (level: number, ...placed: [EnemyType, number, number][]) => { const 
 const press = (id: Input['ability']) => (k: number): Partial<Input> => ({ ability: k === 0 ? id : null });
 
 describe('combat', () => {
-  it('left alone, the warrior neither moves nor attacks', () => {
-    const s = arena(['brute', 0, -5]);
-    s.enemies[0].cd = 99;
+  it('left alone, the warrior never moves; he attacks by himself only once an enemy fighting him is in reach, or attacks him', () => {
+    const s = arena(['brute', 0, -5]); s.enemies[0].state = 'stunned'; s.enemies[0].t = 99;
     const { events, s: after } = run(s, secs(2));
     expect(after.player.pos).toEqual(O);
     expect(events.some(e => e.type === 'swing')).toBe(false);
+    // One comes up to him: auto attack starts.
+    const c = sure(arena(['goblin', 0, -4])); c.enemies[0].cd = 99; c.enemies[0].hp = 999;
+    const cr = run(c, secs(3));
+    expect(cr.s.player.pos).toEqual(O);
+    expect(cr.events.some(e => e.type === 'autoOn')).toBe(true); expect(cr.events.some(e => e.type === 'swing')).toBe(true);
+    // An archer shoots at him: auto attack is on, at the archer.
+    const a = arena(['archer', 0, -8]); a.enemies[0].cd = 0;
+    const ar = run(a, secs(3));
+    expect(ar.s.player.auto).toBe(true); expect(ar.s.player.target).toBe(1);
   });
 
   it('Attack starts auto attack on the nearest enemy: a swing on its timer while it is in reach, and none out of reach', () => {
@@ -56,8 +64,10 @@ describe('combat', () => {
     expect(r.s.player.auto).toBe(true); expect(r.s.player.target).toBe(1);
     expect(r.events.filter(e => e.type === 'swing')).toHaveLength(3); // at 0, 1.8 and 3.6 s
     expect(r.events.filter(e => e.type === 'hit').map(e => (e as { damage: number }).damage)[0]).toBe(Math.round(AUTO.shield.damage * dealtBy(s.level - 3, s.level)));
-    const far = sure(arena(['brute', 0, -6])); far.enemies[0].cd = 99; far.enemies[0].state = 'idle';
-    expect(run(far, secs(3), k => ({ strike: k === 0 })).events.some(e => e.type === 'swing')).toBe(false);
+    // Out of reach: no swings, though auto attack stays on.
+    const e = r.s.enemies[0]; e.pos = { x: O.x, z: O.z - 6 }; e.state = 'stunned'; e.t = 99;
+    const away = run(r.s, secs(4));
+    expect(away.events.some(x => x.type === 'swing')).toBe(false); expect(away.s.player.auto).toBe(true);
   });
 
   it('with the target dead, auto attack turns on the next enemy fighting you, or stops', () => {
@@ -107,7 +117,7 @@ describe('the hit table', () => {
     const seeds = Array.from({ length: 80 }, (_, k) => k + 1);
     const share = (fx: object, type: GameEvent['type']) => seeds.map(k => hit(fx, k)).filter(r => r.events.some(e => e.type === type));
     const d = share({ dodge: 2 }, 'dodge'); expect(d.length / 80).toBeGreaterThan(0.15); expect(d.length / 80).toBeLessThan(0.45); expect(d.every(r => r.s.player.hp === 100)).toBe(true);
-    const p = share({ parry: 2 }, 'parry'); expect(p.length / 80).toBeGreaterThan(0.15); expect(p.every(r => r.s.enemies[0].state === 'staggered')).toBe(true);
+    const p = share({ parry: 2 }, 'parry'); expect(p.length / 80).toBeGreaterThan(0.15); expect(p.every(r => r.s.player.hp === 100)).toBe(true);
     const b = share({ block: 2 }, 'blocked'); expect(b.length / 80).toBeGreaterThan(0.3); expect(b.length / 80).toBeLessThan(0.7);
     expect(100 - b[0].s.player.hp).toBe(Math.round(ENEMIES.goblin.damage * defencePct(b[0].s) * (1 - DEFENCE.blockReduce)));
     const full = hit({}, 1); expect(100 - full.s.player.hp).toBe(Math.round(ENEMIES.goblin.damage * defencePct(full.s)));
@@ -490,7 +500,8 @@ describe('rage', () => {
     expect(run(s, secs(0.4), k => ({ strike: k === 0 })).s.player.rage).toBeCloseTo(RAGE.swing * AUTO.shield.speed);
     const h = at(2, ['goblin', 0, -1.2]); h.fx = { dodge: -1, parry: -1, block: -1 }; h.enemies[0].cd = 0; h.enemies[0].token = true;
     const hr = run(h, secs(1.5));
-    expect(hr.s.player.rage).toBeCloseTo(RAGE.taken * (100 - hr.s.player.hp) / 100, 0);
+    expect(hr.s.player.hp).toBeLessThan(100);
+    expect(hr.s.player.rage).toBeGreaterThanOrEqual(RAGE.taken * (100 - hr.s.player.hp) / 100 - 0.01); // (and he hits back, which gives more)
     const k = arena(); k.player.rage = 50;
     expect(run(k, secs(60)).s.player.rage).toBe(50);
   });

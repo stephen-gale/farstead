@@ -82,7 +82,7 @@ down.
   | Raiders in the Snow | slay | slay 12 raiders | the snowfields' frost raiders | every kill | 200 |
   | Break the Warband | slay | slay 6 hobgoblins | hobgoblins | every kill | 200 |
   | The Chieftain | boss | defeat him in his lair | the forest's ruins | — | 320 |
-  | The Sporeking | boss | defeat him in his lair | the cave's far room | — | 320 |
+  | The Hollow King | boss | defeat him in his lair | the cave's far room | — | 320 |
   | The Lich | boss | defeat him in his lair | the crypt's far room | — | 320 |
   | The Bog Tyrant | boss | defeat him in his lair | the swamp's far room | — | 320 |
   | The Sand Reaver | boss | defeat him in his lair | the desert's far room | — | 320 |
@@ -102,7 +102,7 @@ down.
   | Where | Boss | Escort | How he fights |
   |---|---|---|---|
   | The forest | The Chieftain | two Chieftain's Guards | the plain heavy hitter: a slow, hard axe |
-  | The cave | The Sporeking | two cave spiders | slow, with a huge, wide slam (3.2 m, a broad arc) |
+  | The cave | The Hollow King | two cave spiders | slow, with a huge, wide slam (3.2 m, a broad arc) |
   | The crypt | The Lich | two brutes | stands off about 9 m and hurls fireballs: parry them back |
   | The swamp | The Bog Tyrant | two mire snakes | a long, narrow lunge (3.6 m) |
   | The desert | The Sand Reaver | two thornhulks | quick: short wind-ups and lighter hits, coming often |
@@ -302,7 +302,7 @@ A slower weapon's swings take longer by its speed and hit harder by as much. Cle
   three on the base bar. It's hidden until Whirlwind is learned.
 - **Thunderclap:** costs **33 rage** (a third of the base bar). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
   within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
-  and glows when it's ready; pressed without enough rage it shakes and nothing happens.
+  and glows when it's ready (no number on it); pressed without enough rage it shakes and nothing happens.
 - **Whirlwind:** costs **33 rage** (a third of the base bar). A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
   **32** damage to everything within **3.4 m**. No stun, but the Chieftain takes all of it. You can steer while you spin
   (at 55% speed).
@@ -452,7 +452,7 @@ metal (`src/ui/gearLook.ts`). In the run and on the paper doll.
 | Frost Raider | 110 | 9 | 0.85 s | 2 | The snowfields': axe-men in war parties. Hitting it interrupts it |
 | Yeti | 380 | 22 | 1.25 s | 5 | The snowfields' heavy: a slow, crushing punch. Can't be interrupted |
 | Chieftain | 1300 | 30 | 1.4 s | 60 | The forest's boss: waits in the ruins for his quest. Can't be interrupted |
-| The Sporeking | 1400 | 32 | 1.6 s | 60 | The cave's boss: a huge, wide slam. Can't be interrupted |
+| The Hollow King | 1400 | 32 | 1.6 s | 60 | The cave's boss: a huge, wide slam. Can't be interrupted |
 | The Lich | 1000 | 26 | 1.2 s | 60 | The crypt's boss: keeps about 9 m away and hurls fireballs. Can't be interrupted |
 | The Bog Tyrant | 1300 | 30 | 1.3 s | 60 | The swamp's boss: a long, narrow lunge. Can't be interrupted |
 | The Sand Reaver | 1150 | 22 | 0.95 s | 60 | The desert's boss: quick, short wind-ups, often. Can't be interrupted |

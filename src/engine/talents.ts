@@ -206,7 +206,7 @@ export const QUESTS: QuestDef[] = [
   { id: 'chiefRaiders', kind: 'slay', name: 'Raiders in the Snow', item: 'Raider slain', items: 'Raiders slain', need: 12, chance: 1, from: ['raider'], xp: 200 },
   // The bosses, each waiting in his lair on his own ground: go there and defeat him.
   { id: 'bossForest', kind: 'boss', name: 'The Chieftain', item: 'Chieftain', items: 'The Chieftain', need: 1, chance: 1, from: ['chieftain'], xp: 320, ground: 'forest' },
-  { id: 'bossCave', kind: 'boss', name: 'The Sporeking', item: 'Sporeking', items: 'The Sporeking', need: 1, chance: 1, from: ['sporeking'], xp: 320, ground: 'cave' },
+  { id: 'bossCave', kind: 'boss', name: 'The Hollow King', item: 'Hollow King', items: 'The Hollow King', need: 1, chance: 1, from: ['sporeking'], xp: 320, ground: 'cave' },
   { id: 'bossCrypt', kind: 'boss', name: 'The Lich', item: 'Lich', items: 'The Lich', need: 1, chance: 1, from: ['lich'], xp: 320, ground: 'crypt' },
   { id: 'bossSwamp', kind: 'boss', name: 'The Bog Tyrant', item: 'Bog Tyrant', items: 'The Bog Tyrant', need: 1, chance: 1, from: ['bogtyrant'], xp: 320, ground: 'swamp' },
   { id: 'bossDesert', kind: 'boss', name: 'The Sand Reaver', item: 'Sand Reaver', items: 'The Sand Reaver', need: 1, chance: 1, from: ['sandreaver'], xp: 320, ground: 'desert' },

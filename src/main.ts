@@ -629,7 +629,6 @@ async function start() {
     if (bStyle.dataset.style !== state.style) { bStyle.dataset.style = state.style; bStyle.innerHTML = gameIcon(`style_${state.style}`); bStyle.setAttribute('aria-label', STYLE_NAMES[state.style]); }
     bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
     bClap.classList.toggle('ready', p.rage >= m0.clapCost);
-    $('clapcost').textContent = String(Math.round(m0.clapCost));
     // The rage bar in sections, one per use of the rage ability (three on the base bar).
     const rageStep = `${m0.clapCost / m0.rageMax * 100}%`;
     if (rageFill.parentElement!.style.getPropertyValue('--step') !== rageStep) rageFill.parentElement!.style.setProperty('--step', rageStep);

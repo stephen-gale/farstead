@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, objective, setStyle, step, threat } from './sim';
-import { route } from './nav';
+import { along, route } from './nav';
 import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
 import { BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, bracketOf, itemFx, kitOf, ratingFor, rollItem, type Item } from './loot';
-import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
+import { CHUNKS, WORLD, collide, dungeonAt, inCave, standable, zone } from './world';
 import { inTown } from './town';
 import { PLACE_NAMES } from './names';
 import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, STYLE_BLOCK, comboFor, BOSSES, MOUNT, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
@@ -615,6 +615,24 @@ describe('talents', () => {
     s.player.overpowerT = 1;
     const r = run(s, secs(0.5), k => ({ strike: k === 0 }));
     expect(r.events.filter(e => e.type === 'hit' && e.kind === 'overpower')).toHaveLength(2);
+  });
+});
+
+describe('the guide at an area\'s mouth', () => {
+  it('heading in for something inside, it points on in, never back out to the trail', () => {
+    let bad = 0, n = 0;
+    for (const seed of [7, 11, 23, 42, 99]) {
+      const z = zone(seed);
+      for (const d of z.dungeons) for (const m of d.mouths) for (const back of [-3, -1, 1, 3, 5]) {
+        const p = { x: m.at.x + m.dir.x * back, z: m.at.z + m.dir.z * back };
+        if (!standable(z, p)) continue;
+        const r = route(z, p, [z.lairs[d.kind]]);
+        if (!r) continue;
+        const a = along(p, r.way, 12); n++;
+        if ((a.x - p.x) * m.dir.x + (a.z - p.z) * m.dir.z < 0) bad++;
+      }
+    }
+    expect(n).toBeGreaterThan(100); expect(bad).toBe(0);
   });
 });
 

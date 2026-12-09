@@ -75,8 +75,12 @@ function anchors(z: Zone, g: Graph, p: Vec): { n: number; d: number; way: Vec[] 
     const walk = cellWalk(dg, p);
     return (g.ends.get(dg) ?? []).flatMap(n => { const w = walk(g.pts[n]); return w ? [{ n, d: w.d, way: w.way.slice(1) }] : []; });
   }
-  return (g.byChunk.get(chunkKey(p)[0]) ?? []).map(n => ({ n, d: dist(p, g.pts[n]), way: [g.pts[n]] }));
+  // (and, at an area's mouth, the trail's points just inside it: else the way in would turn you back out to the trail's
+  // last point in the forest first)
+  const near = [...g.ends.values()].flat().filter(n => dist(p, g.pts[n]) < MOUTH_REACH);
+  return [...(g.byChunk.get(chunkKey(p)[0]) ?? []), ...near].map(n => ({ n, d: dist(p, g.pts[n]), way: [g.pts[n]] }));
 }
+const MOUTH_REACH = 10;
 
 /** The way from one point to the nearest of some targets: the target reached and the points to walk through (ending at
  *  it), or null if none can be reached. */

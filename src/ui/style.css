@@ -126,7 +126,6 @@ button { font-family: var(--body); }
 .clap { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #3a2422, #140a0a 75%); overflow: hidden; color: #b8a090; }
 .clap .fill { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#a8301e, #4a0c06); clip-path: inset(calc((1 - var(--fill, 0)) * 100%) 0 0 0); opacity: .6; }
 .clap svg { position: relative; }
-.clap em { position: absolute; bottom: 7px; left: 0; right: 0; text-align: center; font: 700 10px var(--title); font-style: normal; text-shadow: 0 1px 2px #000; }
 .clap.ready { background: radial-gradient(circle at 50% 30%, #c8442a, #4a0c06 75%); color: #fff0e0;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #c87a52, 0 0 0 5px #0a0809, 0 0 18px #d8462c77, inset 0 2px 5px #ffffff2a, inset 0 -8px 14px #0008; }
 .clap.ready .fill { opacity: 0; }

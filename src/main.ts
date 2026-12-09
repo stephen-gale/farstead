@@ -541,10 +541,21 @@ async function start() {
   document.addEventListener('visibilitychange', () => {
     saveStats();
     hushAudio(document.hidden); // (no music playing on in the background)
-    if (!document.hidden) return;
+    if (!document.hidden) { void checkVersion(); return; }
     if (!paused && state.phase !== 'dead') { paused = true; pauseMenu(); }
     keepRun(); void pushNow();
   });
+  /** Back from the background (a phone keeps the old page alive, so it never reloads by itself): if a newer version
+   *  has been deployed since, reload into it. The run was saved on the way out and carries on, paused. */
+  const checkVersion = async () => {
+    if (!import.meta.env.PROD || !location.protocol.startsWith('http')) return;
+    try {
+      const res = await fetch(`version.txt?t=${Date.now()}`, { cache: 'no-store' });
+      const v = res.ok ? (await res.text()).trim() : '';
+      if (v && v !== __BUILT_AT__) { keepRun(); location.reload(); }
+    } catch { /* offline: carry on */ }
+  };
+  setInterval(() => { if (paused && !document.hidden) void checkVersion(); }, 120000); // (and now and then on a menu)
   setInterval(saveStats, 5000);
   setInterval(() => { if (!paused) keepRun(); }, 10000);
 

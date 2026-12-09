@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-09 | The portrait is live: he idles, blinks every few seconds and now and then rolls his neck. Scenery between the behind camera and him (walls, trees, rocks, buildings) dithers away so he's always seen. The quest box is narrower (long names wrap) to stay clear of his health bar. |
 | 2026-12-09 | The abilities fan out evenly round the up-left diagonal from the Charge button, a constant gap apart, so the fan widens equally both ways as more are learned. Rend's debuff over a mob shows Rend's own button icon (the same file, so it keeps matching). |
 | 2026-12-09 | A portrait of his head (as he's dressed) bottom left, the level badge overlapping its frame's lower left; tapping it opens the Character screen. |
 | 2026-12-09 | The mini map zoomed out 3× (126 m each way). A gold line round the Charge button fills to the next auto-attack swing. The behind camera further out (17 m back, 14 m up). |

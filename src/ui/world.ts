@@ -22,6 +22,41 @@ export const loadProp = (kind: string) => {
 };
 
 /** The meshes inside a prop model, each with its transform relative to the model's root. */
+/** Seeing him through scenery (the behind camera): anything standing between the camera and him is dithered away in a
+ *  soft-edged tube along the line from the camera to his chest, widening towards him, so walls, trees and rocks that
+ *  would hide him fade out (they still cast their shadows). The view sets these every frame. */
+export const SEE = { player: { value: new THREE.Vector3() }, cam: { value: new THREE.Vector3() }, on: { value: 0 } };
+function seeThrough(mat: THREE.Material) {
+  if (mat.userData.see) return;
+  mat.userData.see = true;
+  const before = mat.onBeforeCompile.bind(mat);
+  mat.onBeforeCompile = (sh, r) => {
+    before(sh, r);
+    sh.uniforms.uSeePlayer = SEE.player; sh.uniforms.uSeeCam = SEE.cam; sh.uniforms.uSeeOn = SEE.on;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeeWorld;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  vec4 seeW = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    seeW = instanceMatrix * seeW;
+  #endif
+  vSeeWorld = (modelMatrix * seeW).xyz;`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeeWorld;\nuniform vec3 uSeePlayer;\nuniform vec3 uSeeCam;\nuniform float uSeeOn;')
+      .replace('void main() {', `void main() {
+  if (uSeeOn > 0.5 && vSeeWorld.y > 0.35) {
+    vec3 seeD = uSeePlayer - uSeeCam; float seeL = length(seeD); vec3 seeN = seeD / seeL;
+    vec3 seeP = vSeeWorld - uSeeCam; float seeT = dot(seeP, seeN);
+    if (seeT > 0.0 && seeT < seeL - 0.3) {
+      float seeR = 0.9 + 2.3 * seeT / seeL;
+      float seeA = (1.0 - smoothstep(seeR * 0.5, seeR, length(seeP - seeN * seeT))) * 0.92;
+      float seeB = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      if (seeB < seeA) discard;
+    }
+  }`);
+  };
+  mat.customProgramCacheKey = () => 'see';
+  mat.needsUpdate = true;
+}
+
 const partsCache = new Map<string, { geometry: THREE.BufferGeometry; material: THREE.Material; matrix: THREE.Matrix4 }[]>();
 function parts(kind: string, g: GLTF) {
   let p = partsCache.get(kind);
@@ -34,6 +69,7 @@ function parts(kind: string, g: GLTF) {
     let material = m.material as THREE.Material;
     // Models shipped without normals (the simplified nature trees) are drawn flat-shaded: faceted, as made.
     if (!m.geometry.attributes.normal) { material = material.clone(); (material as THREE.MeshStandardMaterial).flatShading = true; }
+    seeThrough(material);
     list.push({ geometry: m.geometry, material, matrix: m.matrixWorld.clone() });
   });
   partsCache.set(kind, list);

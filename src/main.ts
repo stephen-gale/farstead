@@ -16,7 +16,7 @@ import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
-import { Portrait, headshot } from './ui/portrait';
+import { Face, Portrait } from './ui/portrait';
 import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
@@ -537,10 +537,11 @@ async function start() {
   if (saved) resumeRun(saved); else title();
   // The HUD's portrait: redrawn when what he wears or his style changes; tapping it opens the Character screen.
   let faceKey = '';
+  const face = new Face($('facecv') as HTMLCanvasElement);
   const refreshFace = () => {
     const k = `${state.style}|${Object.values(profile.worn).map(i => i?.id).join(',')}`;
-    if (k === faceKey) return;
-    faceKey = k; ($('faceimg') as HTMLImageElement).src = headshot(profile.worn, state.style);
+    if (k !== faceKey) { faceKey = k; face.dressAs(profile.worn, state.style); }
+    face.tick();
   };
   $('face').addEventListener('click', () => {
     if (paused || state.phase !== 'fight') return;

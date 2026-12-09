@@ -17,7 +17,7 @@ import { Fx } from './fx';
 import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure, type ModelKey } from './models';
 import { SwordTrail } from './trail';
 import { Folk } from './folk';
-import { WorldView, propGroup } from './world';
+import { SEE, WorldView, propGroup } from './world';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerpAngle = (a: number, b: number, t: number) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
@@ -672,9 +672,12 @@ export class View {
       const z = this.zoom;
       this.camera.position.set(this.camPos.x - fx * CAM_BEHIND.back * z + s.x, CAM_BEHIND.up * z + s.y, this.camPos.z - fz * CAM_BEHIND.back * z + s.z);
       this.camera.lookAt(this.camPos.x + fx * CAM_BEHIND.ahead, CAM_BEHIND.lookY, this.camPos.z + fz * CAM_BEHIND.ahead);
+      // Fade what stands between the camera and him.
+      SEE.on.value = 1; SEE.cam.value.copy(this.camera.position); SEE.player.value.set(px, 1.0, pz);
       return;
     }
     this.camYaw = Math.PI; // (looking north)
+    SEE.on.value = 0;
     // About 50° down and far back, so characters are small on screen as in Diablo Immortal.
     this.camera.position.set(this.camPos.x + s.x, 22.5 * this.zoom + s.y, this.camPos.z + 19 * this.zoom + s.z);
     this.camera.lookAt(this.camPos.x + s.x * 0.5, 0, this.camPos.z - 0.8);

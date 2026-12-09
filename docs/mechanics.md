@@ -229,10 +229,11 @@ down.
   moves it); it waits until he's run more than about 25° off its line for 0.35 s, then turns till it's squarely behind
   him, easing in and out (a damped spring, at most about 63°/s); and a push on the stick keeps the direction it had
   when it started until you let go, so he runs straight while the camera comes round; the stick pushes relative to the view (up is the way the camera looks). **Top-down**: the original high
-  view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
+  view, always looking north. With the behind camera, scenery standing between it and him dithers away round the line
+  to him, so he's never hidden. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
   or further out, 70–160%, more is closer (`warrior-zoom`).
 
-- **His portrait** (bottom left): his head as he's dressed, the level on the frame's lower left; tap it for the
+- **His portrait** (bottom left): his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left; tap it for the
   Character screen (the game waits).
 - **The quest** shows on the right, half way down: its name over the count so far ("Wolf pelts" / "5/10"); once a
   boss is up, his name over his health bar.

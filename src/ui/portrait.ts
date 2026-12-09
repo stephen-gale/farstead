@@ -74,28 +74,120 @@ export class Portrait {
   }
 }
 
-/** A head-and-shoulders picture of him as he's dressed (for the HUD's portrait), drawn once with a throwaway renderer.
- *  Returns a data URL (empty if WebGL isn't to be had). */
-export function headshot(worn: Partial<Record<GearSlot, Item>> = {}, style: Style = 'shield', size = 128): string {
-  const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
-  let renderer: THREE.WebGLRenderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch { return ''; }
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.05, 20);
-  scene.add(new THREE.HemisphereLight(0xc8d4e8, 0x2a2016, 1.3));
-  const key = new THREE.DirectionalLight(0xffd8a8, 2.8); key.position.set(2, 3, 4); scene.add(key);
-  const rim = new THREE.DirectionalLight(0x8ab0ff, 1.6); rim.position.set(-3, 2.5, -3); scene.add(rim);
-  const f = makeFigure('knight'); dress(f, worn, style);
-  f.root.rotation.y = 0.35;
-  scene.add(f.root);
-  loop(f, f.actions.Idle ? 'Idle' : 'Idle_Combat', 0); f.mixer.update(0.01);
-  f.root.updateMatrixWorld(true);
-  // Frame the head (and a little of the shoulders).
-  const head = f.root.getObjectByName('Knight_Head') ?? f.root;
-  const box = new THREE.Box3().setFromObject(head, true), mid = box.getCenter(new THREE.Vector3()), h = box.getSize(new THREE.Vector3()).y || 1;
-  camera.position.set(mid.x + 0.25 * h, mid.y + 0.1 * h, mid.z + h * 3.6); camera.lookAt(mid.x, mid.y - 0.12 * h, mid.z);
-  renderer.render(scene, camera);
-  const url = canvas.toDataURL('image/png');
-  renderer.dispose(); renderer.forceContextLoss();
-  return url;
+/** The HUD's portrait: his head and shoulders as he's dressed, live in a tiny view of its own (redrawn ~20 times a
+ *  second): idling, blinking every few seconds and now and then rolling his neck. The model has no eyelids, so a blink
+ *  is drawn: his eyes are found once (the darkest spots on his face, pinned to the head so they follow it) and covered
+ *  with skin for a moment. */
+export class Face {
+  private gl = document.createElement('canvas');
+  private renderer: THREE.WebGLRenderer | null = null;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(24, 1, 0.05, 20);
+  private fig: ReturnType<typeof makeFigure> | null = null;
+  private head: THREE.Object3D | null = null;
+  private neck: THREE.Object3D | null = null;
+  private neckRest = new THREE.Euler();
+  private eyes: { p: THREE.Vector3; skin: string; r: number }[] | null = null;
+  private seek = 0; // frames left before looking for his eyes (once his textures have loaded)
+  private t = 0; private nextBlink = 2.5; private blinkT = -1; private nextRoll = 6; private rollT = -1;
+  private last = performance.now(); private acc = 0;
+  private g: CanvasRenderingContext2D;
+
+  constructor(private out: HTMLCanvasElement) {
+    this.g = out.getContext('2d')!;
+    const S = 128; this.gl.width = this.gl.height = S;
+    try { this.renderer = new THREE.WebGLRenderer({ canvas: this.gl, antialias: true, alpha: true }); } catch { return; }
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.25;
+    this.scene.add(new THREE.HemisphereLight(0xc8d4e8, 0x2a2016, 1.3));
+    const key = new THREE.DirectionalLight(0xffd8a8, 2.8); key.position.set(2, 3, 4); this.scene.add(key);
+    const rim = new THREE.DirectionalLight(0x8ab0ff, 1.6); rim.position.set(-3, 2.5, -3); this.scene.add(rim);
+  }
+
+  /** Dress him (again): a new figure in what he wears and the style he fights in. */
+  dressAs(worn: Partial<Record<GearSlot, Item>>, style: Style) {
+    if (!this.renderer) return;
+    if (this.fig) this.scene.remove(this.fig.root);
+    const f = makeFigure('knight'); dress(f, worn, style);
+    f.root.rotation.y = 0.35; this.scene.add(f.root);
+    loop(f, f.actions.Idle ? 'Idle' : 'Idle_Combat', 0); f.mixer.update(0.01); f.root.updateMatrixWorld(true);
+    this.fig = f; this.head = f.root.getObjectByName('Knight_Head') ?? null; this.neck = f.root.getObjectByName('head') ?? this.head;
+    if (this.neck) this.neckRest.copy(this.neck.rotation);
+    const box = new THREE.Box3().setFromObject(this.head ?? f.root, true), mid = box.getCenter(new THREE.Vector3()), h = box.getSize(new THREE.Vector3()).y || 1;
+    this.camera.position.set(mid.x + 0.25 * h, mid.y + 0.1 * h, mid.z + h * 3.6); this.camera.lookAt(mid.x, mid.y - 0.12 * h, mid.z);
+    this.eyes = null; this.seek = 1;
+  }
+
+  /** Called every frame while the game shows; draws at ~20 fps. */
+  tick() {
+    const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000); this.last = now;
+    if (!this.renderer || !this.fig) return;
+    this.acc += dt; if (this.acc < 0.05) return;
+    const step = this.acc; this.acc = 0; this.t += step;
+    // (the neck's own pose put back first: the idle may not move it, so the roll mustn't build up)
+    if (this.neck) this.neck.rotation.copy(this.neckRest);
+    this.fig.mixer.update(step);
+    if (this.neck) this.neckRest.copy(this.neck.rotation);
+    // Now and then a slow roll of the neck: down, round and back, 1.6 s.
+    if (this.rollT < 0 && this.t > this.nextRoll) { this.rollT = 0; this.nextRoll = this.t + 7 + Math.random() * 6; }
+    if (this.rollT >= 0 && this.neck) {
+      this.rollT += step; const u = this.rollT / 1.6;
+      if (u >= 1) this.rollT = -1;
+      else { const a = u * Math.PI * 2, e = Math.sin(u * Math.PI); this.neck.rotation.z += Math.sin(a) * 0.32 * e; this.neck.rotation.x += (1 - Math.cos(a)) * 0.16 * e; }
+    }
+    this.fig.root.updateMatrixWorld(true);
+    this.renderer.render(this.scene, this.camera);
+    const S = this.out.width = this.out.height = 128, g = this.g;
+    g.clearRect(0, 0, S, S); g.drawImage(this.gl, 0, 0);
+    // His eyes: looked for once the armour's and his own textures have loaded.
+    if (!this.eyes && this.seek > 0 && this.ready()) { if (++this.seek > 3) { this.findEyes(); this.seek = 0; } }
+    // A blink every 2–6 s (sometimes two), 0.14 s.
+    if (this.blinkT < 0 && this.t > this.nextBlink) { this.blinkT = 0; this.nextBlink = this.t + 2 + Math.random() * 4; if (Math.random() < 0.2) this.nextBlink = this.t + 0.35; }
+    if (this.blinkT >= 0) {
+      this.blinkT += step; const shut = Math.sin(Math.min(1, this.blinkT / 0.14) * Math.PI);
+      if (this.blinkT > 0.14) this.blinkT = -1;
+      else if (this.eyes && this.head) for (const e of this.eyes) {
+        const w = this.head.localToWorld(e.p.clone()).project(this.camera), x = (w.x + 1) / 2 * S, y = (1 - w.y) / 2 * S;
+        g.fillStyle = e.skin; g.beginPath(); g.ellipse(x, y - e.r * (1 - shut), e.r * 1.3, e.r * shut + 0.5, 0, 0, Math.PI * 2); g.fill();
+      }
+    }
+  }
+
+  private ready() {
+    let ok = true;
+    this.fig!.body.traverse(o => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; const img = m?.map?.image as HTMLImageElement | undefined; if (m?.map && !(img && (img.width || (img as unknown as { complete?: boolean }).complete))) ok = false; });
+    return ok;
+  }
+
+  /** Find his eyes: the two darkest small spots in the middle of his face, pinned to the head mesh. */
+  private findEyes() {
+    if (!this.head) return;
+    const S = 128, d = this.g.getImageData(0, 0, S, S).data;
+    const box = new THREE.Box3().setFromObject(this.head, true);
+    const corners = [box.min, box.max].map(v => v.clone().project(this.camera)).map(v => ({ x: (v.x + 1) / 2 * S, y: (1 - v.y) / 2 * S }));
+    const x0 = Math.max(0, Math.min(corners[0].x, corners[1].x)), x1 = Math.min(S, Math.max(corners[0].x, corners[1].x));
+    const y0 = Math.max(0, Math.min(corners[0].y, corners[1].y)), y1 = Math.min(S, Math.max(corners[0].y, corners[1].y));
+    const lum = (x: number, y: number) => { const k = (Math.round(y) * S + Math.round(x)) * 4; return d[k + 3] < 200 ? 999 : d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; };
+    // Dark spots in the face's middle band, with lighter (skin) just above them.
+    const spots: { x: number; y: number; v: number }[] = [];
+    for (let y = y0 + (y1 - y0) * 0.35; y < y0 + (y1 - y0) * 0.8; y++) for (let x = x0 + (x1 - x0) * 0.2; x < x1 - (x1 - x0) * 0.2; x++) {
+      const v = lum(x, y), above = lum(x, y - 4);
+      if (v < 45 && above > 110 && above < 999) spots.push({ x, y, v });
+    }
+    if (spots.length < 2) return;
+    spots.sort((a, b) => a.x - b.x);
+    const midX = (spots[0].x + spots[spots.length - 1].x) / 2;
+    const sides = [spots.filter(s => s.x < midX), spots.filter(s => s.x >= midX)];
+    if (sides.some(s => !s.length)) return;
+    const ray = new THREE.Raycaster(), eyes: NonNullable<Face['eyes']> = [];
+    for (const side of sides) {
+      const cx = side.reduce((a, s) => a + s.x, 0) / side.length, cy = side.reduce((a, s) => a + s.y, 0) / side.length;
+      const k = (Math.round(cy - 4) * S + Math.round(cx)) * 4, skin = `rgb(${d[k]},${d[k + 1]},${d[k + 2]})`;
+      const r = Math.max(1.5, Math.sqrt(side.length / Math.PI) + 0.8);
+      ray.setFromCamera(new THREE.Vector2(cx / S * 2 - 1, 1 - cy / S * 2), this.camera);
+      const hit = ray.intersectObject(this.head, true)[0];
+      if (!hit) return;
+      eyes.push({ p: this.head.worldToLocal(hit.point.clone()), skin, r });
+    }
+    this.eyes = eyes;
+  }
 }

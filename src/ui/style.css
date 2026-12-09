@@ -50,6 +50,23 @@ button { font-family: var(--body); }
 .xp { height: 3px; border-radius: 1px; background: #0d0b0c; overflow: hidden; }
 .xp i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s; }
 /* Pause (and Stats on the home screen): a dark square with a bronze edge, top right. */
+/* Something new learned: a card in the middle; the game waits. */
+#learned { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0008; }
+#learned[hidden] { display: none; }
+#learned .card { position: relative; width: 260px; padding: 22px 20px 18px; text-align: center; border-radius: 6px; background: linear-gradient(#24201c, #14110e);
+  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #b08a4a, 0 0 0 5px #0a0809, 0 10px 30px #000d; animation: popin .3s ease-out; }
+#learned .kind { margin: 0; font: 700 12px var(--title); letter-spacing: .2em; text-transform: uppercase; color: #c9a45e; }
+#learned .ic { width: 84px; height: 84px; margin: 14px auto 8px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #5a3a26, #1e140c 75%);
+  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #f2c46a, 0 0 24px #f2c46a88; }
+#learned .ic svg { width: 84%; height: 84%; fill: #f6e6c0; }
+#learned h2 { margin: 6px 0 4px; font: 700 24px var(--title); color: #f2d48a; letter-spacing: .06em; }
+#learned p { margin: 0 0 16px; color: var(--text); font-size: 15px; }
+#learned .ok { width: 140px; height: 48px; font: 700 16px var(--title); letter-spacing: .14em; color: #f2d48a; border: 1px solid #b08a4a; border-radius: 4px; background: linear-gradient(#4a3418, #241708); }
+#learned .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #c9b48a; background: none; border: 0; }
+/* The mini map: top right, under the pause button; north up. */
+#minimap { position: fixed; top: calc(env(safe-area-inset-top) + 60px); right: 10px; width: 104px; height: 104px; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #b08a4a, 0 0 0 5px #0a0809, 0 4px 12px #000c; }
+body.menu #minimap { display: none; }
 #pause, #statsbtn { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: 12px; width: 46px; height: 46px; border-radius: 4px;
   border: 1px solid var(--bronze); background: var(--panel); box-shadow: 0 0 0 1px #000, 0 2px 8px #000c; padding: 0; }
 #pause { display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -115,7 +132,10 @@ body.menu #procs { display: none; }
 @keyframes throb { 50% { filter: brightness(1.25); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ffe09a, 0 0 0 5px #0a0809, 0 0 30px #f2c46acc, 0 5px 12px #000d, inset 0 2px 5px #ffffff2a, inset 0 0 22px #ffcf6a55; } }
 @keyframes popin { from { transform: scale(.4); opacity: 0; } }
 .ab .cd, .strike .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
-.ab.cooling svg, .ab.poor svg, .strike.cooling svg { opacity: .45; }
+.ab.cooling svg, .strike.cooling svg { opacity: .45; }
+/* Not enough rage: much darker, plainly unusable. */
+.ab.poor, .strike.poor { filter: brightness(.38) saturate(.4); }
+.ab.poor svg, .strike.poor svg { opacity: .55; }
 .strike.charge { background: radial-gradient(circle at 50% 30%, #9a7434, #3a280c 75%); }
 .strike svg { width: 70%; height: 70%; } /* (Charge's chevrons are bold: less of the button than the old sword) */
 .ab.queued { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 18px #f0c86acc, inset 0 2px 5px #ffffff2a, inset 0 -8px 14px #0008; }

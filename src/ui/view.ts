@@ -208,11 +208,11 @@ export class View {
     loop(this.player, 'Idle');
     this.trail = new SwordTrail(this.player.body.getObjectByName('1H_Sword')!); // (still tracks the hand when another weapon is shown)
     this.scene.add(this.trail.mesh);
-    // The "!" over whoever is about to hit you (red while it winds up, gold inside the parry window).
+    // The red arrow over the enemy you're attacking, pointing down at it, bobbing slowly.
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d')!;
-    g.font = '900 104px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 14; g.strokeStyle = '#1a0808'; g.strokeText('!', 64, 70); g.fillStyle = '#ffffff'; g.fillText('!', 64, 70);
+    g.beginPath(); g.moveTo(40, 14); g.lineTo(88, 14); g.lineTo(88, 58); g.lineTo(112, 58); g.lineTo(64, 116); g.lineTo(16, 58); g.lineTo(40, 58); g.closePath();
+    g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#1a0606'; g.stroke(); g.fillStyle = '#ffffff'; g.fill();
     const tex = baked(c); tex.colorSpace = THREE.SRGBColorSpace;
     this.bang = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, color: 0xff5a3c }));
     this.bang.scale.setScalar(0.9); this.bang.renderOrder = 20; this.bang.visible = false;
@@ -327,9 +327,9 @@ export class View {
     this.bang.visible = !!v;
     if (!v) return;
     const top = isBoss(v.type) ? 4.6 : v.type === 'brute' ? 3.3 : 2.6;
-    this.bang.position.set(v.fig.root.position.x, top + Math.sin(this.time * 14) * 0.06, v.fig.root.position.z);
-    (this.bang.material as THREE.SpriteMaterial).color.setHex(now ? 0xffd040 : 0xff5a3c);
-    this.bang.scale.setScalar(now ? 1.15 : 0.9);
+    this.bang.position.set(v.fig.root.position.x, top + 1.05 + Math.sin(this.time * 2.4) * 0.18, v.fig.root.position.z); // (above its health bar)
+    (this.bang.material as THREE.SpriteMaterial).color.setHex(now ? 0xffd040 : 0xff2a1c);
+    this.bang.scale.setScalar(0.75);
   }
 
   private blob(r: number) {

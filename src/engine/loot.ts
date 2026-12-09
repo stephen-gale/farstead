@@ -141,7 +141,7 @@ export function rollItem(seed: number, run: number, id: number, rarity: Rarity =
   const pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
   let w = r() * DROPS.reduce((a, [, x]) => a + x, 0), kind: ItemKind = 'head';
   for (const [k, x] of DROPS) { if ((w -= x) < 0) { kind = k; break; } }
-  const level = Math.min(30, 1 + 6 * (run - 1) + Math.floor(r() * 6));
+  const level = Math.min(30, Math.max(1, 6 * (run - 1)) + Math.floor(r() * 6)); // (from the run level's lowest: RUN.level)
   const weapon = kind === 'one' ? pick(ONE_TYPES) : kind === 'two' ? pick(TWO_TYPES) : undefined;
   const points = Math.max(1, Math.round(LOOT.budget(level) * (LOOT.weight[kind] ?? 1) * (rarity === 'blue' ? LOOT.blue : 1)));
   // The suffixes: one, or two different ones, each with an even share of the points, split between its attributes

@@ -47,9 +47,9 @@ stats. Everything is saved in the browser (`warrior-character`).
 
 ## Run levels
 Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under Start run
-with the arrows (shown once more than one is open); reaching the level that opens the next says so in the level-up banner ("Run II unlocked"). Each is a band of **mob levels** (Run I: 1–5, Run II: 7–11, III: 13–17, IV: 19–23, V: 25–29; shown under it,
+with the arrows (shown once more than one is open); reaching the level that opens the next says so in the level-up banner ("Run II unlocked"). Each is a band of **mob levels** (Run I: 1–5, Run II: 6–10, III: 12–16, IV: 18–22, V: 24–28; shown under it,
 coloured by how the band's middle compares with your level) and drops better greens. Run level N (up to **5**) opens once your character reaches level
-**1 + 6 × (N − 1)** (7, 13, 19, 25), and nothing else, so you move up only after a good deal of progress. You can always go back
+its own lowest level, **6 × (N − 1)** (6, 12, 18, 24), and nothing else, so you move up only after a good deal of progress. You can always go back
 down.
 
 ## A run
@@ -232,13 +232,17 @@ down.
   view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
   or further out, 70–160%, more is closer (`warrior-zoom`).
 
+- **The mini map** (top right, round): north always up, the warrior a white arrow in the middle pointing his way, 42 m
+  each way: the forest's paths and clearings, the rock ridges, the town and the areas (their open ground lighter, the
+  swamp's water blue).
+
 ## Combat
 WoW-style, protection warrior: **auto attack** plus instant abilities on a **global cooldown**. Nothing is timed: no
 block button, no parry window.
 - **Auto attack** has no button: it starts by itself when an enemy fighting you comes within reach, when one attacks
   you (even an archer), or when you use an ability; a ring marks your target. You swing on the weapon's timer **while
   the target is in reach**; you never walk to it yourself. When it dies, auto attack turns to the nearest enemy
-  fighting you (within 4.5 m), or stops. **Tap an enemy** to make it your target (auto attack turns on at it). A red
+  fighting you (within 4.5 m), or stops. A red arrow bobs slowly over your target. **Tap an enemy** to make it your target (auto attack turns on at it). A red
   glow breathes round the screen's edge while it's on.
 - **Auto attack by style** (sword; damage at level 1, before level power and gear):
 
@@ -283,6 +287,8 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 | Overpower | 14 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |
 | Execute | 16 | 15 | Only on a target under 20% health: 3 units |
 
+- **Learning something** at a level up (an ability, a fighting style, the horse) pauses the game on a card: its
+  icon, name and one line; × or OK carries on.
 - **Fighting styles** are learned too: **two-handed at level 10**, **dual wield at level 18**. **The horse** at level 20.
 - Pressing Heroic Strike or Cleave again changes which is queued; the rage is paid when the swing lands (not if you
   can't afford it then).

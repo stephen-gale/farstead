@@ -40,7 +40,7 @@ with sync_playwright() as p:
     # Spin the paper doll with a swipe.
     box = pg.locator('#doll3d').bounding_box(); pg.mouse.move(box['x'] + 20, box['y'] + 90); pg.mouse.down(); pg.mouse.move(box['x'] + 110, box['y'] + 90, steps=6); pg.mouse.up(); pg.wait_for_timeout(500); pg.screenshot(path='shots/doll-spun.png')
     pg.click('#back')
-    pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="cruelty"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents.png')
+    pg.click('#talbtn'); pg.wait_for_timeout(700); pg.click('[data-tal="cruelty"]', force=True); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents.png')
     pg.click('#back')
     pg.click('#rlup'); pg.wait_for_timeout(450); pg.screenshot(path='shots/runlevel.png'); pg.click('#rldown')
     pg.click('#statsbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/settings.png')
@@ -73,8 +73,9 @@ with sync_playwright() as p:
     print('installable:', installable)
     # A level-up: the ding (no menu; the fight carries on).
     pg.evaluate("__set(s => { s.level = 9; s.xp = 1609; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.quest.have = 3; })")
-    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, level: 1 }]; })")
+    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, level: 9 }]; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(1200); pg.screenshot(path='shots/ding.png'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding2.png')
+    pg.wait_for_selector('#learned .ok', timeout=5000); pg.wait_for_timeout(350); pg.screenshot(path='shots/learned.png'); pg.click('#learned .ok'); pg.wait_for_timeout(300)
     # A green on the ground: its beam.
     pg.evaluate("__set(s => { s.loot.push({ id: 950, pos: { x: s.player.pos.x + 2.5, z: s.player.pos.z - 2 }, item: { id: 950, slot: 'hands', name: 'Padded Gloves of the Boar', level: 4, stats: { str: 2, spi: 2 } } }); })")
     pg.evaluate("__set(() => {})")

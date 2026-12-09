@@ -11,7 +11,7 @@ import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TAL
 import { ARMOUR_SLOTS, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, baseLine, baseStat, gearFxOf, kitOf, slotsFor, statLine, statText, stylesOf, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
 import { newGame, objective, questName, questOf, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
-import { ABILITIES, ABILITY_IDS, ENEMY_NAMES, GCD, TICK, type AbilityId, type EnemyType } from './engine/tuning';
+import { ABILITIES, ABILITY_IDS, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
@@ -24,6 +24,7 @@ import { Controls } from './ui/input';
 import { ARC_IDS, ICONS, NAMES, POPUPS, PROCS, SLOTS, STRIKE, STYLE_BTN } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
 import { View } from './ui/view';
+import { MiniMap } from './ui/minimap';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
 import { checkToken, getToken, setToken } from './ui/github';
 import { clearRun, loadRun, saveRun, type RunSave } from './ui/runSave';
@@ -92,6 +93,32 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
+  const minimap = new MiniMap($('minimap') as HTMLCanvasElement);
+  /** What a level brings that you didn't have: an ability, a fighting style or the horse. */
+  const LEARN_LINE: Record<string, string> = {
+    heroic: 'Your next swing hits harder', charge: 'Rush an enemy and stun it', cleave: 'Your next swing hits two',
+    rend: 'Your target bleeds', thunderclap: 'Hit and slow all around you', overpower: 'After a dodge or parry: a heavy blow',
+    execute: 'Finish a target under 20% health', two: 'Two-handed weapons', dual: 'A weapon in each hand', riding: 'Run a moment to mount up',
+  };
+  const learnedAt = (level: number) => [
+    ...ABILITY_IDS.filter(id => ABILITIES[id].level === level).map(id => ({ icon: ICONS[id], name: NAMES[id], kind: 'New ability', line: LEARN_LINE[id] })),
+    ...(['two', 'dual'] as const).filter(st => STYLE_LEVEL[st] === level).map(st => ({ icon: gameIcon(`style_${st}`), name: STYLE_NAMES[st], kind: 'New fighting style', line: LEARN_LINE[st] })),
+    ...(level === MOUNT_LEVEL ? [{ icon: gameIcon('riding'), name: 'Riding', kind: 'Learned', line: LEARN_LINE.riding }] : []),
+  ];
+  const learnQueue: ReturnType<typeof learnedAt> = [];
+  let learnOpen = false, learnSoon = false;
+  const learnEl = $('learned');
+  /** Pause and show the next thing learned; × or OK carries on (or shows the next). */
+  function showLearned() {
+    const n = learnQueue.shift();
+    if (!n || state.phase !== 'fight') { learnQueue.length = 0; return; }
+    if (paused && !learnOpen) { learnQueue.unshift(n); setTimeout(showLearned, 500); return; } // (a menu's open: wait)
+    learnOpen = true; paused = true;
+    learnEl.innerHTML = `<div class="card"><button class="x" aria-label="Close">×</button><p class="kind">${n.kind}</p><div class="ic">${n.icon}</div><h2>${n.name}</h2><p>${n.line}</p><button class="ok">OK</button></div>`;
+    learnEl.hidden = false;
+    const close = () => { learnEl.hidden = true; if (learnQueue.length) { learnOpen = false; paused = false; showLearned(); return; } learnOpen = false; paused = false; last = performance.now(); };
+    learnEl.querySelector('.x')!.addEventListener('click', close); learnEl.querySelector('.ok')!.addEventListener('click', close);
+  }
   view.cameraMode = cameraMode(); view.zoom = 1 / zoomLevel();
   /** The stick pushes relative to the camera: up the screen is the way it looks (north, top-down). The camera's way is
    *  taken when the push starts and kept till you let go, so as the camera swings round behind him a held push keeps
@@ -578,7 +605,8 @@ async function start() {
               const opens = [2, 3, 4, 5].find(n => n <= RUN.max && RUN.level(n) === e.level);
               showBanner(`Level ${e.level}`, opens ? `Talent point gained · Run ${roman(opens)} unlocked` : 'Talent point gained');
               document.body.classList.remove('ding'); void document.body.offsetWidth; document.body.classList.add('ding');
-              slowmo = Math.max(slowmo, 0.5); profile.level = state.level; profile.xp = state.xp; saveProfile(profile); }
+              slowmo = Math.max(slowmo, 0.5); profile.level = state.level; profile.xp = state.xp; saveProfile(profile);
+              learnQueue.push(...learnedAt(e.level)); }
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
             if (e.type === 'questDone') {
               setTimeout(() => { keepRun(); void pushNow(); }, 0); // (once this tick's state is in)
@@ -590,6 +618,7 @@ async function start() {
               // Walked into somewhere new: its name, and what kind of place it is.
               showBanner(e.name, e.label);
             }
+            if (learnQueue.length && !learnOpen && !learnSoon) { learnSoon = true; setTimeout(() => { learnSoon = false; showLearned(); }, 700); } // (after the ding's moment)
             if (e.type === 'noRage') { const b = abilityBtn[e.id]; b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); }
             if (e.type === 'pickup') {
               setTimeout(keepRun, 0); // (so a closed app can't hand the same item over twice)
@@ -651,6 +680,7 @@ async function start() {
     bStyle.classList.toggle('hidden', styles.length < 2);
     if (bStyle.dataset.style !== state.style) { bStyle.dataset.style = state.style; bStyle.innerHTML = gameIcon(`style_${state.style}`); bStyle.setAttribute('aria-label', STYLE_NAMES[state.style]); }
     view.marker(p.auto ? p.target : null, false); // (your target, marked)
+    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing);
     // The way to the quest's mobs, worked out four times a second (routing over the paths is too much for every frame).
     if (now - goalAt > 250 || goalQuest !== `${state.quest.id}:${state.boss}`) { goal = objective(state); goalAt = now; goalQuest = `${state.quest.id}:${state.boss}`; }
     view.pointTo(goal, state.phase === 'dead');

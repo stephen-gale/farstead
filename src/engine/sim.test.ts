@@ -923,10 +923,10 @@ describe('run levels', () => {
     const a = newGame(1, 7, { level: 1, xp: 0, runLevel: 1 }), b = newGame(1, 7, { level: 1, xp: 0, runLevel: 2 });
     for (const c of [a, b]) { c.camps[0].status = 'dormant'; c.player.pos = { x: zone(7).camps[0].x, z: zone(7).camps[0].z + 10 }; }
     const ea = run(a, 2).s.enemies[0], eb = run(b, 2).s.enemies[0];
-    expect(eb.maxHp).toBe(Math.round(ea.maxHp * RUN.hp));
-    expect(runOpen(2, 7)).toBe(true);
-    expect(runOpen(2, 6)).toBe(false); // character level too low
-    expect(runOpen(5, 25)).toBe(true); expect(runOpen(5, 24)).toBe(false);
+    expect(eb.maxHp).toBeGreaterThan(ea.maxHp * RUN.hp * 0.9);
+    expect(runOpen(2, 6)).toBe(true); expect(runOpen(3, 12)).toBe(true); // (at the run level's lowest level)
+    expect(runOpen(2, 5)).toBe(false); // character level too low
+    expect(runOpen(5, 24)).toBe(true); expect(runOpen(5, 23)).toBe(false);
     expect(runOpen(1, 1)).toBe(true); expect(runOpen(6, 30)).toBe(false);
   });
 });

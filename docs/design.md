@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-09 | A mini map, top right: north up, the warrior a dot with an arrow his way, the paths, town and areas round him. A red arrow bobs slowly over the enemy you're attacking. Learning something at a level up (an ability, a fighting style, the horse) pauses the game on a card closed with × or OK. Run levels start at 1, 6, 12, 18, 24 and open on reaching that level (12 opens Run III). Buttons without the rage go much darker. |
 | 2026-12-09 | Tapping an enemy makes it your target and starts auto attack on it. Camera zoom in Settings (70–160%, more is closer). |
 | 2026-12-09 | The behind camera stays behind him, kept from swaying by the usual third-person tricks: follows his running, not his facing; a dead zone and a short wait before it turns; a damped spring with a top speed; and the stick's direction held from when a push starts, so the camera swinging round never sends him in circles. |
 | 2026-12-09 | Rend shows a debuff over the enemy's health bar. Charge reaches 14 m. The behind camera sits further out (13 m back, 10.5 m up) and only swings round while he runs away from it, so strafing doesn't spin the view. New characters start with a poor sword and shield and nothing else; empty armour slots show him in a brown cloth shirt and trousers, bare-headed, in sandals. |

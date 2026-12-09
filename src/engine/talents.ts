@@ -129,11 +129,11 @@ export const xpToNext = (level: number) => EARLY_XP[level - 1] ?? Math.round(860
  *  +1 Agility, +1 Spirit), which is +3% damage, +4 health, +0.4% crit and 3% faster health back. */
 
 /** Run levels: pick one on the home screen. Each is a band of mob levels starting at `RUN.level(N)` (so much harder
- *  than the last, with more XP and better greens), and opens once your character reaches that level. */
-export const RUN = { max: 5, hp: 1.5, damage: 1.35, xp: 1.6, level: (n: number) => 1 + 6 * (n - 1) };
+ *  than the last, with more XP and better greens), and opens once your character reaches that level: 1, 6, 12, 18, 24. */
+export const RUN = { max: 5, hp: 1.5, damage: 1.35, xp: 1.6, level: (n: number) => Math.max(1, 6 * (n - 1)) };
 export const runScale = (n: number) => ({ hp: Math.pow(RUN.hp, n - 1), damage: Math.pow(RUN.damage, n - 1), xp: Math.pow(RUN.xp, n - 1) });
 
-/** Mob levels, as in WoW. A run level's mobs span its band of levels: from the run level's own (1, 7, 13, 19, 25) for
+/** Mob levels, as in WoW. A run level's mobs span its band of levels: from the run level's own (1, 6, 12, 18, 24) for
  *  camps near the start up to 4 above for the toughest (heavies one more, within the band); the Chieftain's guards are
  *  the band's top and he's one above it. A mob's health, damage and XP grow with its level (×1.5, ×1.35 and ×1.6 every
  *  six levels, the same as from one run level to the next), and the gap between its level and yours colours its level
@@ -163,7 +163,7 @@ export const campLevel = (run: number, tier: number, heavy = false) => RUN.level
 export const bossLevel = (run: number, guard = false) => RUN.level(run) + MOB.band + (guard ? 0 : 1);
 /** A quest's level: the middle of its run level's band. */
 export const questLevel = (run: number) => RUN.level(run) + MOB.band / 2;
-/** Whether run level `n` is open for a character of `level`: each opens at its level (7, 13, 19, 25), nothing else. */
+/** Whether run level `n` is open for a character of `level`: each opens at its level (6, 12, 18, 24), nothing else. */
 export const runOpen = (n: number, level: number) => n >= 1 && n <= RUN.max && level >= RUN.level(n);
 
 /** Quests: each run starts with one, to collect so many of something from one kind of mob (each kill of that kind has

@@ -224,7 +224,7 @@ down.
 - **A boss** waits in his lair on his own ground for his quest: the forest's in the ruins, each area's in its far room.
 
 ## The camera
-- **Behind** (the default, being tried): WoW's third person, 13 m behind him and 10.5 m up, swinging round behind the
+- **Behind** (the default, being tried): WoW's third person, 17 m behind him and 14 m up, swinging round behind the
   way he runs. To keep it from swaying: it follows his running (smoothed), not his facing (turning to an enemy never
   moves it); it waits until he's run more than about 25° off its line for 0.35 s, then turns till it's squarely behind
   him, easing in and out (a damped spring, at most about 63°/s); and a push on the stick keeps the direction it had
@@ -232,10 +232,12 @@ down.
   view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
   or further out, 70–160%, more is closer (`warrior-zoom`).
 
+- **His portrait** (bottom left): his head as he's dressed, the level on the frame's lower left; tap it for the
+  Character screen (the game waits).
 - **The quest** shows on the right, half way down: its name over the count so far ("Wolf pelts" / "5/10"); once a
   boss is up, his name over his health bar.
 - **The mini map** (top-right corner, round): turns with the view (up is the way the camera looks; Settings → Mini map keeps
-  north up instead, `warrior-mapnorth`), an N on its rim, the warrior a white arrow in the middle pointing his way, 42 m
+  north up instead, `warrior-mapnorth`), an N on its rim, the warrior a white arrow in the middle pointing his way, 126 m
   each way. Tap it for **the full map**, the whole world north up with him on it (the game waits; tap to close): the forest's paths and clearings, the rock ridges, the town and the areas (their open ground lighter, the
   swamp's water blue).
 
@@ -245,7 +247,8 @@ block button, no parry window.
 - **Auto attack** has no button: it starts by itself when an enemy fighting you comes within reach, when one attacks
   you (even an archer), or when you use an ability; a ring marks your target. You swing on the weapon's timer **while
   the target is in reach**; you never walk to it yourself. When it dies, auto attack turns to the nearest enemy
-  fighting you (within 4.5 m), or stops. A red arrow bobs slowly over your target. **Tap an enemy** to make it your target (auto attack turns on at it). A red
+  fighting you (within 4.5 m), or stops. A red arrow bobs slowly over your target. A gold line runs round the Charge button,
+  filling up to your next swing. **Tap an enemy** to make it your target (auto attack turns on at it). A red
   glow breathes round the screen's edge while it's on.
 - **Auto attack by style** (sword; damage at level 1, before level power and gear):
 
@@ -285,7 +288,7 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 | Heroic Strike | 2 | 15 | On next swing (its button pulses red till then; the swing's trail burns red, with red slashes down): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
 | Charge | 4 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy up to 14 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
 | Cleave | 6 | 20 | On next swing (pulses green; a green trail and a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
-| Rend | 8 | 10 | A bleed on your target (a blood-drop debuff over its health bar while it lasts): 3 ticks of 0.4 units, the first at once, then every 3 s |
+| Rend | 8 | 10 | A bleed on your target (Rend's icon as a debuff over its health bar while it lasts): 3 ticks of 0.4 units, the first at once, then every 3 s |
 | Thunder Clap | 12 | 20 | 0.9 units to everything within 5 m, and they act at 55% speed for 10 s. 4 s cooldown |
 | Overpower | 14 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |
 | Execute | 16 | 15 | Only on a target under 20% health: 3 units |

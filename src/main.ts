@@ -16,12 +16,12 @@ import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
-import { Portrait } from './ui/portrait';
+import { Portrait, headshot } from './ui/portrait';
 import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ARC_IDS, ICONS, NAMES, POPUPS, PROCS, SLOTS, STRIKE, STYLE_BTN } from './ui/layout';
+import { ARC_IDS, ICONS, NAMES, POPUPS, PROCS, STRIKE, STYLE_BTN, fan } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
 import { View } from './ui/view';
 import { MiniMap } from './ui/minimap';
@@ -72,9 +72,16 @@ dressButtons();
 // Sound starts on the first touch anywhere (browsers need one), so the menus have sound too.
 addEventListener('pointerdown', () => unlockAudio(), { once: true, capture: true });
 const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`; el.style.bottom = `${y}px`; };
+/** The abilities you have, fanned out evenly round the Charge button (redone when you learn one). */
+let arcKey = '';
+function placeArc(known: typeof ARC_IDS) {
+  const k = known.join(); if (k === arcKey) return; arcKey = k;
+  const pos = fan(known);
+  for (const id of known) at(abilityBtn[id], pos[id]!.x, pos[id]!.y);
+}
 function placeButtons() {
   at(bStrike, STRIKE.x, STRIKE.y);
-  for (const id of ARC_IDS) at(abilityBtn[id], SLOTS[id].x, SLOTS[id].y);
+  placeArc(ARC_IDS);
   procs.style.gap = `${PROCS.gap}px`;
   at(bStyle, STYLE_BTN.x, STYLE_BTN.y);
 }
@@ -528,6 +535,18 @@ async function start() {
   };
   const saved = loadRun();
   if (saved) resumeRun(saved); else title();
+  // The HUD's portrait: redrawn when what he wears or his style changes; tapping it opens the Character screen.
+  let faceKey = '';
+  const refreshFace = () => {
+    const k = `${state.style}|${Object.values(profile.worn).map(i => i?.id).join(',')}`;
+    if (k === faceKey) return;
+    faceKey = k; ($('faceimg') as HTMLImageElement).src = headshot(profile.worn, state.style);
+  };
+  $('face').addEventListener('click', () => {
+    if (paused || state.phase !== 'fight') return;
+    paused = true; keepRun(); void pushNow();
+    characterScreen('pause');
+  });
   pauseBtn.addEventListener('click', () => {
     if (paused || state.phase === 'dead') return;
     paused = true;
@@ -666,7 +685,7 @@ async function start() {
     const p = state.player, hp = Math.max(0, p.hp);
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
     hpFill.parentElement!.classList.toggle('low', hp < p.maxHp * 0.3);
-    lvl.textContent = String(state.level);
+    lvl.textContent = String(state.level); refreshFace();
     pauseBtn.classList.toggle('dot', pointsAt(profile.level) - spent(profile.talents) > 0 || !!profile.upgrade);
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
     // The bar at the top: the quest's items collected, then the Chieftain's health while he's up.
@@ -680,6 +699,11 @@ async function start() {
     // Thunder Clap's cooldowns sweeping round; Overpower and Execute only while they can be used. A queued Heroic Strike
     // or Cleave glows.
     const m0 = mods(state), tgt = state.enemies.find(e => e.id === p.target && e.state !== 'dead');
+    // The swing timer round the Charge button: filling to the next main-hand swing while auto attack is on a target.
+    const swinging = p.auto && !!tgt;
+    bStrike.classList.toggle('swinging', swinging);
+    if (swinging) bStrike.style.setProperty('--sw', (1 - Math.min(1, p.swingT / m0.swingTime)).toFixed(3));
+    placeArc(ARC_IDS.filter(id => m0.knows(id))); // (the fan widens as you learn more)
     for (const id of ABILITY_IDS) {
       const b = abilityBtn[id], known = m0.knows(id);
       const usable = id === 'overpower' ? p.overpowerT > 0 : id === 'execute' ? !!tgt && tgt.hp <= tgt.maxHp * ABILITIES.execute.below : true;

@@ -6,7 +6,7 @@ import { inTown } from '../engine/town';
 import type { Vec } from '../engine/types';
 
 const PX = 2; // map pixels a metre
-const SPAN = 42; // metres from the middle to the window's edge
+const SPAN = 126; // metres from the middle to the window's edge (zoomed out: most of the world at a glance)
 const FOREST = '#24361f', PATH = '#9a8556', TOWN = '#b3a78c', WALL = '#4a4236', RIDGE = '#14130e';
 const AREA: Record<string, { open: string; shut: string }> = {
   cave: { open: '#77746c', shut: '#26241f' },

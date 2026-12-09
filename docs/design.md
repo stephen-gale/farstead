@@ -89,6 +89,9 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-09 | The abilities fan out evenly round the up-left diagonal from the Charge button, a constant gap apart, so the fan widens equally both ways as more are learned. Rend's debuff over a mob shows Rend's own button icon (the same file, so it keeps matching). |
+| 2026-12-09 | A portrait of his head (as he's dressed) bottom left, the level badge overlapping its frame's lower left; tapping it opens the Character screen. |
+| 2026-12-09 | The mini map zoomed out 3× (126 m each way). A gold line round the Charge button fills to the next auto-attack swing. The behind camera further out (17 m back, 14 m up). |
 | 2026-12-09 | The quest moves to the right side, half way down, as plain text: its name over the count ("Wolf pelts" / "5/10"; a boss's name over his health bar once he's up). The mini map takes the top-right corner. |
 | 2026-12-09 | The mini map turns with the view (a setting keeps north up), and tapping it opens the full map. The ability buttons use J. W. Bjerk's Painterly Spell Icons (CC BY 3.0) as painted placeholders: Heroic Strike a red blade, Charge a winged emblem of speed (fiery streaks read as fireballs), Cleave a green slash, Rend a bloody rip, Thunder Clap a shockwave, Overpower a burst, Execute a red demon face. |
 | 2026-12-09 | Coming back to the app after a deploy reloads into the new version (it checks `version.txt` when it returns from the background, and every two minutes on a menu); a run in progress carries on, paused. |

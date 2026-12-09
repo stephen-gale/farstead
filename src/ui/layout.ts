@@ -8,14 +8,17 @@ export const NAMES: Record<AbilityId, string> = {
 };
 /** The buttons' icons: game-icons.net (credited), except Charge's two chevrons, which Steve chose. */
 /** Painted icons (J. W. Bjerk's Painterly Spell Icons, CC BY 3.0; `scripts/make-ability-icons.py` picks them). */
-const paint = (id: AbilityId) => `<img class="paint" src="${import.meta.env.BASE_URL}abilities/${id}.webp" alt="">`;
+/** An ability's painted icon file (the buttons, the learned card and Rend's debuff all use it). */
+export const ABILITY_ICON = (id: AbilityId) => `${import.meta.env.BASE_URL}abilities/${id}.webp`;
+const paint = (id: AbilityId) => `<img class="paint" src="${ABILITY_ICON(id)}" alt="">`;
 export const ICONS: Record<AbilityId, string> = {
   heroic: paint('heroic'), charge: paint('charge'), cleave: paint('cleave'), rend: paint('rend'),
   thunderclap: paint('thunderclap'), overpower: paint('overpower'), execute: paint('execute'),
 };
 
 /** The cluster sits in the bottom-right corner (300 × 280): Charge big in the corner (dragging it also walks); round
- *  its upper left a single arc 120 px out, 33° apart (Heroic Strike 200°, Rend 167°, Cleave 134°, Thunder Clap 101°), 60 px buttons;
+ *  its upper left a fan 120 px out, 34° apart, centred on 135° (straight up-left), so it widens evenly both ways as more
+ *  are learned (all four: Heroic Strike 186°, Rend 152°, Cleave 118°, Thunder Clap 84°), 60 px buttons;
  *  the style button (52 px) at the far left. Positions are centres in px from the cluster's bottom-left corner. */
 export const CLUSTER = { w: 300, h: 280 };
 export const STRIKE = { x: 222, y: 80, size: 104 };
@@ -25,9 +28,12 @@ const at = (r: number, deg: number) => ({ x: Math.round(STRIKE.x + Math.cos(deg 
 export const POPUPS = ['overpower', 'execute'] as const;
 export type ArcAbility = Exclude<AbilityId, typeof POPUPS[number] | 'charge'>;
 export const ARC_IDS: ArcAbility[] = ['heroic', 'rend', 'cleave', 'thunderclap'];
-export const SLOTS: Record<ArcAbility, { x: number; y: number }> = {
-  heroic: at(120, 200), rend: at(120, 167), cleave: at(120, 134), thunderclap: at(120, 101),
-};
+export const FAN = { r: 120, step: 34, mid: 135 };
+/** Where the abilities you have sit: a fan centred on `FAN.mid`, `FAN.step` apart, in ARC_IDS order (lower left first). */
+export const fan = (ids: ArcAbility[]): Partial<Record<ArcAbility, { x: number; y: number }>> =>
+  Object.fromEntries(ids.map((id, i) => [id, at(FAN.r, FAN.mid + ((ids.length - 1) / 2 - i) * FAN.step)]));
+/** All four learned. */
+export const SLOTS = fan(ARC_IDS) as Record<ArcAbility, { x: number; y: number }>;
 /** The pop-ups' row: centred this far (px, to the buttons' centres) under the warrior's feet, 60 px buttons 14 px apart. */
 export const PROCS = { below: 40, gap: 14 };
 /** The fighting-style button (shown once you have a second style's weapons and level): tap for the next style. */

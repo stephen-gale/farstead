@@ -24,7 +24,9 @@
   <!-- The quest: right side, half way down: what to get and how many so far (the boss's health bar once he's up). -->
   <div id="rift"><span id="rifttext"></span><b id="riftcount"></b><i id="riftfill"></i></div>
   <div id="vitals"><div class="hp"><i id="hpfill"></i><span id="hptext">100</span></div><div class="rage"><i id="ragefill"></i></div></div>
-  <div id="xpbar"><b id="lvl">1</b><div class="xp"><i id="xpfill"></i></div></div>
+  <div id="xpbar"><div class="xp"><i id="xpfill"></i></div></div>
+  <!-- His portrait, bottom left, the level on its frame: tap for the Character screen. -->
+  <button id="face" aria-label="Character"><img id="faceimg" alt=""><b id="lvl">1</b></button>
   <canvas id="minimap" role="button" aria-label="Map"></canvas>
   <!-- The full map: tap the mini map. -->
   <div id="worldmap" hidden><canvas></canvas><button class="x" aria-label="Close">×</button></div>
@@ -36,7 +38,7 @@
   <div id="stick"><div id="knob"></div></div>
   <!-- Diablo Immortal-style cluster in the bottom-right corner: Charge big in the corner, ability slots round it (src/ui/layout.ts). -->
   <div id="buttons">
-    <button id="b-charge" class="btn strike charge hidden" aria-label="Charge"><b class="tilt"></b><b class="cd"></b></button>
+    <button id="b-charge" class="btn strike charge hidden" aria-label="Charge"><b class="tilt"></b><b class="cd"></b><b class="swing"></b></button>
     <button id="b-heroic" class="btn ab heroic" aria-label="Heroic Strike"><b class="cd"></b></button>
     <button id="b-cleave" class="btn ab cleave" aria-label="Cleave"><b class="cd"></b></button>
     <button id="b-rend" class="btn ab" aria-label="Rend"><b class="cd"></b></button>

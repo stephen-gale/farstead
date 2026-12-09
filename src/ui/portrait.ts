@@ -73,3 +73,29 @@ export class Portrait {
     this.renderer.forceContextLoss();
   }
 }
+
+/** A head-and-shoulders picture of him as he's dressed (for the HUD's portrait), drawn once with a throwaway renderer.
+ *  Returns a data URL (empty if WebGL isn't to be had). */
+export function headshot(worn: Partial<Record<GearSlot, Item>> = {}, style: Style = 'shield', size = 128): string {
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = size;
+  let renderer: THREE.WebGLRenderer;
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch { return ''; }
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(24, 1, 0.05, 20);
+  scene.add(new THREE.HemisphereLight(0xc8d4e8, 0x2a2016, 1.3));
+  const key = new THREE.DirectionalLight(0xffd8a8, 2.8); key.position.set(2, 3, 4); scene.add(key);
+  const rim = new THREE.DirectionalLight(0x8ab0ff, 1.6); rim.position.set(-3, 2.5, -3); scene.add(rim);
+  const f = makeFigure('knight'); dress(f, worn, style);
+  f.root.rotation.y = 0.35;
+  scene.add(f.root);
+  loop(f, f.actions.Idle ? 'Idle' : 'Idle_Combat', 0); f.mixer.update(0.01);
+  f.root.updateMatrixWorld(true);
+  // Frame the head (and a little of the shoulders).
+  const head = f.root.getObjectByName('Knight_Head') ?? f.root;
+  const box = new THREE.Box3().setFromObject(head, true), mid = box.getCenter(new THREE.Vector3()), h = box.getSize(new THREE.Vector3()).y || 1;
+  camera.position.set(mid.x + 0.25 * h, mid.y + 0.1 * h, mid.z + h * 3.6); camera.lookAt(mid.x, mid.y - 0.12 * h, mid.z);
+  renderer.render(scene, camera);
+  const url = canvas.toDataURL('image/png');
+  renderer.dispose(); renderer.forceContextLoss();
+  return url;
+}

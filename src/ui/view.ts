@@ -4,6 +4,7 @@ import type { GearSlot, Item, Style } from '../engine/loot';
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
+import { ABILITY_ICON } from './layout';
 import type { ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, isBoss, THUNDERCLAP, type EnemyType, SWING, STRIKE, SWING_CLIPS, ABILITY_CLIPS } from '../engine/tuning';
 import { CELL, depthIn, dungeonAt, zone, type Cave, type DungeonKind } from '../engine/world';
@@ -116,7 +117,7 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
  *    it's within `stop` (so small steering never sways it, and it settles squarely behind him);
  *  - a critically damped spring (`spring`, 1/s) with a top speed (`most`, rad/s): it eases into a turn and out of it,
  *    never jerking. */
-const CAM_BEHIND = { back: 13, up: 10.5, ahead: 1.5, lookY: 0.4, start: 0.45, stop: 0.05, wait: 0.35, spring: 2.2, most: 1.1, heading: 4 };
+const CAM_BEHIND = { back: 17, up: 14, ahead: 1.5, lookY: 0.4, start: 0.45, stop: 0.05, wait: 0.35, spring: 2.2, most: 1.1, heading: 4 };
 
 export class View {
   readonly renderer: THREE.WebGLRenderer;
@@ -265,13 +266,19 @@ export class View {
   private tags = new Map<string, THREE.Texture>();
   /** A mob's level as a little picture (made once per level and colour): the number in its colour with a dark edge, or
    *  a red skull for one 10+ levels above you. */
-  /** Rend's debuff icon: a red blood drop in a dark-framed square, as WoW shows a debuff. */
+  /** Rend's debuff icon: Rend's own button icon (the same file, so it always matches), in a dark red frame, as WoW
+   *  shows a debuff. */
   private bleedMat = (() => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     const g = cv.getContext('2d')!;
-    g.fillStyle = '#0a0607'; g.fillRect(2, 2, 60, 60); g.strokeStyle = '#c0281c'; g.lineWidth = 4; g.strokeRect(4, 4, 56, 56);
-    g.translate(10, 8); g.scale(44 / 512, 48 / 512); g.fillStyle = '#e8301e'; g.fill(new Path2D(GAME_ICONS.rend));
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const img = new Image();
+    img.onload = () => {
+      g.fillStyle = '#0a0607'; g.fillRect(0, 0, 64, 64); g.drawImage(img, 5, 5, 54, 54);
+      g.strokeStyle = '#c0281c'; g.lineWidth = 4; g.strokeRect(3, 3, 58, 58);
+      t.needsUpdate = true;
+    };
+    img.src = ABILITY_ICON('rend');
     return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false });
   })();
 
@@ -646,7 +653,7 @@ export class View {
     this.camPos.z += (pz - this.camPos.z) * k;
     const s = this.fx.shake;
     if (this.cameraMode === 'behind') {
-      // Swing round behind the way he's running (CAM_BEHIND above), then sit 13 m back and 10.5 m up, looking at a
+      // Swing round behind the way he's running (CAM_BEHIND above), then sit 17 m back and 14 m up, looking at a
       // point just ahead of him.
       const C = CAM_BEHIND, mx = px - this.lastCam.x, mz = pz - this.lastCam.z, moving = dt > 0 && Math.hypot(mx, mz) > dt * 1.5;
       this.lastCam.set(px, 0, pz);

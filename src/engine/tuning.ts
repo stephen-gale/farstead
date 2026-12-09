@@ -21,28 +21,13 @@ export const PLAYER = {
   regen: 8, // health per second
 };
 
-/** One swing of a combo: wind-up, the frames that hit, recovery. Input during recovery chains the next swing. */
-export interface Swing {
-  windup: number; active: number; recover: number; damage: number; range: number; arc: number; lunge: number; knock: number; hitstop: number;
-  clip: string; clipFrom: number; clipImpact: number; clipTo: number;
-  targets?: number; // how many it can hit (1 if not given; Cleave adds to it)
-  crit?: number; // + chance to crit on this swing (a sword's finisher)
-  stagger?: number; // staggers what it hits for this long, poise or not (a mace's finisher)
-}
-
-export const COMBO: Swing[] = [
-  { windup: 0.1, active: 0.06, recover: 0.2, damage: 10, range: 1.9, arc: 2.0, lunge: 1.1, knock: 2.5, hitstop: 0.05, clip: '1H_Melee_Attack_Slice_Diagonal', clipFrom: 0.2, clipImpact: 0.42, clipTo: 0.85 },
-  { windup: 0.1, active: 0.06, recover: 0.2, damage: 10, range: 1.9, arc: 2.2, lunge: 1.1, knock: 2.5, hitstop: 0.05, clip: '1H_Melee_Attack_Slice_Horizontal', clipFrom: 0.25, clipImpact: 0.45, clipTo: 0.9 },
-  { windup: 0.14, active: 0.08, recover: 0.32, damage: 18, range: 2.1, arc: 1.6, lunge: 1.5, knock: 6, hitstop: 0.09, clip: '1H_Melee_Attack_Chop', clipFrom: 0.2, clipImpact: 0.5, clipTo: 1.0 },
-];
-/** How long after a swing's recovery a tap still continues the combo. */
-export const COMBO_GRACE = 0.25;
 /** Auto-aim: the nearest enemy within this range, favouring the one you're pushing towards. */
 export const AIM_RANGE = 4.5;
 
 export const CHARGE = {
   cooldown: 5,
   range: 9, // finds a target this far away
+  min: 3, // and no nearer
   speed: 24,
   noTargetDist: 4,
   maxTime: 0.5,
@@ -54,118 +39,105 @@ export const CHARGE = {
   recover: 0.2,
 };
 
-export const BLOCK = {
-  reduce: 0.8, // damage blocked
-  parryWindow: 0.3, // a hit landing this soon after you start blocking is parried (the Block button flashes NOW)
-  parryStagger: 1.4,
-  slowmo: 0.3, // seconds of slow motion on a parry
-  slowmoScale: 0.3,
+/** A parried enemy's stagger (a hit of yours it parried doesn't stagger it: this is when you parry its blow). */
+export const PARRY = { stagger: 0.5 };
+
+// ── WoW-style combat ──────────────────────────────────────────────────────────────────────────────────────────
+// Auto attack swings on a timer at whoever you've attacked while they're in reach; abilities spend rage and share a
+// global cooldown (GCD); Heroic Strike and Cleave replace your next main-hand swing instead. Every style and weapon
+// deals the same auto-attack damage over time (a test checks); they differ in how it comes.
+export type Style = 'shield' | 'two' | 'dual';
+export type Weapon = 'sword' | 'axe' | 'mace' | 'spear';
+/** Auto attack by style: seconds between swings and damage per swing (level 1, a level-1 weapon). Dual wield swings
+ *  both blades, the off hand for half (its timer half a swing behind). */
+export const AUTO: Record<Style, { speed: number; damage: number; off?: number }> = {
+  shield: { speed: 1.8, damage: 43 },
+  two: { speed: 2.8, damage: 67 },
+  dual: { speed: 1.8, damage: 29, off: 14.5 },
+};
+/** A swing's animation: the hit lands after `windup`; he can't move until `recover` is over. `reach` is added to both
+ *  radii. Two-handed swings also hit `splash` more enemies in reach for half. */
+export const SWING = { windup: 0.16, recover: 0.26, reach: 1.7, knock: 2, hitstop: 0.05, splash: { shield: 0, two: 1, dual: 0 } as Record<Style, number> };
+/** Weapon types: `speed` (slower swings hit harder by as much: damage over time stays the same), and what each adds to
+ *  auto attacks: a sword's crit chance, an axe's swing also striking another enemy in reach (half damage), a mace's
+ *  chance to stagger (not a boss), a spear's reach. */
+export const WEAPON_TYPES: Record<Weapon, { speed: number; crit: number; splash: number; stagger: number; reach: number }> = {
+  sword: { speed: 1, crit: 0.05, splash: 0, stagger: 0, reach: 0 },
+  axe: { speed: 1.1, crit: 0, splash: 1, stagger: 0, reach: 0 },
+  mace: { speed: 1.2, crit: 0, splash: 0, stagger: 0.1, reach: 0 },
+  spear: { speed: 1, crit: 0, splash: 0, stagger: 0, reach: 1.2 },
+};
+/** The swings' animations by style (they take turns; the off hand has its own), and Heroic Strike's and Cleave's. */
+export interface Clip { clip: string; from: number; impact: number; to: number }
+export const SWING_CLIPS: Record<Style, { main: Clip[]; off?: Clip; heroic: Clip; cleave: Clip }> = {
+  shield: {
+    main: [{ clip: '1H_Melee_Attack_Slice_Diagonal', from: 0.2, impact: 0.42, to: 0.85 }, { clip: '1H_Melee_Attack_Slice_Horizontal', from: 0.1, impact: 0.3, to: 0.8 }],
+    heroic: { clip: '1H_Melee_Attack_Chop', from: 0.2, impact: 0.55, to: 1.0 }, cleave: { clip: '1H_Melee_Attack_Slice_Horizontal', from: 0.05, impact: 0.28, to: 0.85 },
+  },
+  two: {
+    main: [{ clip: '2H_Melee_Attack_Slice', from: 0.12, impact: 0.38, to: 0.85 }, { clip: '2H_Melee_Attack_Chop', from: 0.35, impact: 0.72, to: 1.3 }],
+    heroic: { clip: '2H_Melee_Attack_Chop', from: 0.3, impact: 0.72, to: 1.35 }, cleave: { clip: '2H_Melee_Attack_Slice', from: 0.05, impact: 0.38, to: 0.9 },
+  },
+  dual: {
+    main: [{ clip: 'Dualwield_Melee_Attack_Slice', from: 0.3, impact: 0.55, to: 0.95 }, { clip: 'Dualwield_Melee_Attack_Chop', from: 0.3, impact: 0.55, to: 0.8 }],
+    off: { clip: 'Dualwield_Melee_Attack_Chop', from: 0.62, impact: 0.85, to: 1.15 },
+    heroic: { clip: 'Dualwield_Melee_Attack_Stab', from: 0.15, impact: 0.38, to: 0.8 }, cleave: { clip: 'Dualwield_Melee_Attack_Slice', from: 0.2, impact: 0.55, to: 1.0 },
+  },
+};
+/** Abilities, learned by level. Damage is in units of a normal swing (43 at level 1 with a level-1 weapon; × the
+ *  style's `ABILITY_SCALE`). Heroic Strike and Cleave go on your next main-hand swing (no rage from that swing); the
+ *  rest are instant on the GCD. */
+export type AbilityId = 'heroic' | 'charge' | 'cleave' | 'rend' | 'thunderclap' | 'overpower' | 'execute';
+export const ABILITY_IDS: AbilityId[] = ['heroic', 'charge', 'cleave', 'rend', 'thunderclap', 'overpower', 'execute'];
+export const ABILITIES = {
+  heroic: { name: 'Heroic Strike', level: 2, rage: 15, bonus: 0.9 }, // + this many swings' damage
+  charge: { name: 'Charge', level: 4, rage: -15 }, // gives rage
+  cleave: { name: 'Cleave', level: 6, rage: 20, bonus: 0.4, targets: 2, radius: 2.6 }, // the swing hits this many, each + bonus
+  rend: { name: 'Rend', level: 8, rage: 10, ticks: 3, every: 3, damage: 0.4 }, // a bleed: each tick
+  thunderclap: { name: 'Thunder Clap', level: 12, rage: 20, cooldown: 4, radius: 5, damage: 0.9, slow: 10 }, // slow: seconds of slowed attacks
+  overpower: { name: 'Overpower', level: 14, rage: 5, damage: 1.6, crit: 0.25 }, // after a target dodges or parries
+  execute: { name: 'Execute', level: 16, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health
+} as const;
+export const NORMAL_SWING = 43;
+export const ABILITY_SCALE: Record<Style, number> = { shield: 1, two: 1.3, dual: 0.85 };
+/** The global cooldown: seconds after an instant ability before another. */
+export const GCD = 1.2;
+/** An instant ability's animation (Rend, Overpower, Execute): the hit after `windup`. */
+export const STRIKE = { windup: 0.12, recover: 0.3, knock: 4, hitstop: 0.1 };
+export const ABILITY_CLIPS: Record<'rend' | 'overpower' | 'execute', Record<Style, Clip>> = {
+  rend: { shield: SWING_CLIPS.shield.cleave, two: SWING_CLIPS.two.cleave, dual: SWING_CLIPS.dual.cleave },
+  overpower: { shield: { clip: '1H_Melee_Attack_Stab', from: 0.15, impact: 0.38, to: 0.9 }, two: { clip: '2H_Melee_Attack_Stab', from: 0.15, impact: 0.38, to: 0.9 }, dual: SWING_CLIPS.dual.heroic },
+  execute: { shield: SWING_CLIPS.shield.heroic, two: SWING_CLIPS.two.heroic, dual: { clip: 'Dualwield_Melee_Attack_Chop', from: 0.3, impact: 0.55, to: 1.0 } },
+};
+/** Styles open by level (two-handed and dual wield specialisations), and the horse. */
+export const STYLE_LEVEL: Record<Style, number> = { shield: 1, two: 10, dual: 18 };
+export const MOUNT_LEVEL = 20;
+/** Defence and the hit table. Yours: dodge (base + Agility), parry (by style + Strength), block (a shield: base + per
+ *  class of shield) stopping `blockReduce` of a hit; armour cuts what lands (armour / (armour + armourK × the
+ *  attacker's level scale): a set of your level's takes off about a fifth). Theirs: every enemy dodges, armed ones
+ *  parry too, more the higher their level above yours. */
+export const DEFENCE = {
+  armourK: 128, max: 0.3, blockMax: 0.5,
+  dodge: 0.05, parry: { shield: 0.05, two: 0.08, dual: 0.06 } as Record<Style, number>, block: 0.1, blockPer: 0.01, blockReduce: 0.6,
+  mob: 0.05, mobPer: 0.02, mobMin: 0, mobMax: 0.25, // (so mobs three or more levels below you never dodge or parry)
 };
 
-export const OVERPOWER = {
-  lunge: 3,
-  windup: 0.12, active: 0.08, recover: 0.35,
-  damage: 100,
-  range: 2.4, arc: 2.0,
-  knock: 9,
-  hitstop: 0.14,
-  clip: '1H_Melee_Attack_Stab', clipFrom: 0.35, clipImpact: 0.75, clipTo: 1.35,
-};
-
-// ── Fighting styles and weapon types ──────────────────────────────────────────────────────────────────────────
-// Every style and weapon has the same damage over a held combo (about 37 a second at level 1 with a level-1 weapon;
-// a test checks); they differ in how it comes: two-handed in big, slow, wide hits; sword and shield in the middle; dual
-// wield in many small ones. Clip times are where the hand moves fastest in each animation (measured from the clips).
-const rep = (sw: Swing, o: Partial<Swing>): Swing => ({ ...sw, ...o });
-const TWO_SLICE: Swing = { windup: 0.2, active: 0.08, recover: 0.34, damage: 18, range: 2.3, arc: 2.6, lunge: 1.2, knock: 5, hitstop: 0.08, clip: '2H_Melee_Attack_Slice', clipFrom: 0.12, clipImpact: 0.38, clipTo: 0.85, targets: 3 };
-const TWO_CHOP: Swing = { windup: 0.26, active: 0.1, recover: 0.44, damage: 27, range: 2.4, arc: 1.8, lunge: 1.6, knock: 8, hitstop: 0.12, clip: '2H_Melee_Attack_Chop', clipFrom: 0.35, clipImpact: 0.72, clipTo: 1.35, targets: 3 };
-const THRUST: Swing = { windup: 0.13, active: 0.06, recover: 0.22, damage: 12, range: 3.2, arc: 0.8, lunge: 0.8, knock: 3, hitstop: 0.06, clip: '2H_Melee_Attack_Stab', clipFrom: 0.15, clipImpact: 0.38, clipTo: 0.8, targets: 3 };
-const DUAL_SLICE: Swing = { windup: 0.08, active: 0.05, recover: 0.16, damage: 8, range: 1.8, arc: 2.0, lunge: 1.0, knock: 2, hitstop: 0.04, clip: 'Dualwield_Melee_Attack_Slice', clipFrom: 0.3, clipImpact: 0.55, clipTo: 0.95 };
-const DUAL_CHOP: Swing = rep(DUAL_SLICE, { clip: 'Dualwield_Melee_Attack_Chop', clipFrom: 0.3, clipImpact: 0.55, clipTo: 0.8, arc: 1.8 });
-const DUAL_STAB: Swing = { windup: 0.1, active: 0.06, recover: 0.22, damage: 12, range: 1.9, arc: 1.6, lunge: 1.3, knock: 4, hitstop: 0.07, clip: 'Dualwield_Melee_Attack_Stab', clipFrom: 0.15, clipImpact: 0.38, clipTo: 0.8, targets: 2 };
-/** Each style's combo with a sword (spears have their own). */
-export const STYLE_COMBOS: Record<'shield' | 'two' | 'dual' | 'spear', Swing[]> = {
-  shield: COMBO,
-  two: [TWO_SLICE, TWO_CHOP],
-  dual: [DUAL_SLICE, DUAL_CHOP, DUAL_SLICE, DUAL_STAB],
-  spear: [THRUST, THRUST, rep(THRUST, { windup: 0.16, active: 0.07, recover: 0.3, damage: 16, knock: 5, hitstop: 0.09 })],
-};
-/** Weapon types: `speed` (slower swings hit harder by as much, so damage over time stays the same), reach, and what the
- *  combo's last hit does: a sword's is likelier to crit, an axe's cleaves, a mace's staggers; a spear's every thrust
- *  pierces. */
-export const WEAPON_TYPES: Record<'sword' | 'axe' | 'mace' | 'spear', { speed: number; reach: number; finisher: Partial<Swing> }> = {
-  sword: { speed: 1, reach: 0, finisher: { crit: 0.2 } },
-  axe: { speed: 0.88, reach: 0, finisher: { targets: 4 } },
-  mace: { speed: 0.8, reach: -0.15, finisher: { stagger: 0.8 } },
-  spear: { speed: 1, reach: 0, finisher: {} },
-};
-/** The combo for a style and weapon type. */
-const combos = new Map<string, Swing[]>();
-export function comboFor(style: 'shield' | 'two' | 'dual', weapon: 'sword' | 'axe' | 'mace' | 'spear'): Swing[] {
-  const key = `${style}:${weapon}`;
-  let c = combos.get(key);
-  if (!c) combos.set(key, c = makeCombo(style, weapon));
-  return c;
-}
-function makeCombo(style: 'shield' | 'two' | 'dual', weapon: 'sword' | 'axe' | 'mace' | 'spear'): Swing[] {
-  const base = weapon === 'spear' ? STYLE_COMBOS.spear : STYLE_COMBOS[style], w = WEAPON_TYPES[weapon];
-  return base.map((sw, i) => {
-    const out = { ...sw, windup: sw.windup / w.speed, active: sw.active / w.speed, recover: sw.recover / w.speed, damage: sw.damage / w.speed, range: sw.range + w.reach };
-    if (i === base.length - 1) { Object.assign(out, w.finisher); if (w.finisher.targets) { out.arc = sw.arc * 1.4; out.targets = Math.max(sw.targets ?? 1, w.finisher.targets); } }
-    return out;
-  });
-}
-/** Block by style: a shield stops most of a hit, a two-handed weapon less, two blades least. */
-export const STYLE_BLOCK: Record<'shield' | 'two' | 'dual', number> = { shield: 0.8, two: 0.45, dual: 0.3 };
-/** Overpower by style (then weapon type): sword and shield bash with the shield and strike, staggering; two-handed is a
- *  great wide chop; dual wield strikes with both blades. A sword's is likelier to crit, an axe's cleaves all round, a
- *  mace's staggers longer, a spear's reaches further. */
-export const STYLE_OVERPOWER: Record<'shield' | 'two' | 'dual', { damage: number; hits: number; every: number; arc: number; stagger: number; windup: number; clip: string; clipFrom: number; clipImpact: number; clipTo: number }> = {
-  shield: { damage: 1, hits: 1, every: 0, arc: 2.0, stagger: 1, windup: 0.12, clip: 'Block_Attack', clipFrom: 0.2, clipImpact: 0.43, clipTo: 0.95 },
-  two: { damage: 1.3, hits: 1, every: 0, arc: 2.6, stagger: 0, windup: 0.18, clip: '2H_Melee_Attack_Chop', clipFrom: 0.4, clipImpact: 0.72, clipTo: 1.35 },
-  dual: { damage: 0.65, hits: 2, every: 0.14, arc: 2.0, stagger: 0, windup: 0.1, clip: 'Dualwield_Melee_Attack_Chop', clipFrom: 0.35, clipImpact: 0.55, clipTo: 1.05 },
-};
-export const TYPE_OVERPOWER: Record<'sword' | 'axe' | 'mace' | 'spear', { crit: number; arc: number; targets: number; stagger: number; range: number }> = {
-  sword: { crit: 0.25, arc: 1, targets: Infinity, stagger: 0, range: 0 },
-  axe: { crit: 0, arc: 1.6, targets: Infinity, stagger: 0, range: 0 },
-  mace: { crit: 0, arc: 1, targets: Infinity, stagger: 1.4, range: -0.15 },
-  spear: { crit: 0, arc: 0.5, targets: Infinity, stagger: 0, range: 1.5 },
-};
-/** Charge by style (then type): sword and shield bash; two-handed lands a heavier blow; dual wield hits twice. A mace's
- *  stuns longer; a spear's reaches further. */
-export const STYLE_CHARGE: Record<'shield' | 'two' | 'dual', { damage: number; hits: number }> = { shield: { damage: 1, hits: 1 }, two: { damage: 1.3, hits: 1 }, dual: { damage: 0.65, hits: 2 } };
-export const TYPE_CHARGE: Record<'sword' | 'axe' | 'mace' | 'spear', { stun: number; range: number }> = { sword: { stun: 0, range: 0 }, axe: { stun: 0, range: 0 }, mace: { stun: 0.5, range: 0 }, spear: { stun: 0, range: 3 } };
-/** Gear: armour cuts a hit by armour / (armour + K), K = armourK × the attacker's level scale (so a set of your level's
- *  armour takes off about a fifth). */
-export const DEFENCE = { armourK: 128 };
-
-/** Rage: 0–100, built by dealing damage and taking it, plus a little for blocks, parries and Charge. Dealing damage
- *  gives `perEnemy` for taking an enemy from full health to nothing (brutes and guards count `heavy` times, the
- *  Chieftain `boss` times), whatever your damage or the run level, so a camp gives about one rage ability. Taking damage
- *  gives `taken` per point. It never drains (no time pressure: docs/design.md). Only rage
- *  abilities spend it. */
-export const RAGE = { max: 100, perEnemy: 14, heavy: 2, boss: 6, taken: 0.8, blocked: 4, parry: 6, charge: 10 };
+/** Rage: 0–100. Your main-hand swings give `swing` × the swing's seconds (the off hand half), taking damage gives
+ *  `taken` × the share of your health it took, and Charge gives its own; abilities spend it. It never drains (no time
+ *  pressure: docs/design.md). */
+export const RAGE = { max: 100, swing: 3.2, taken: 40 };
 
 /** Thunderclap, the rage ability: slam the ground, hitting and stunning everything around you (the Chieftain only
  *  takes the damage). */
 export const THUNDERCLAP = {
-  // cost: a third of a full rage bar (the bar's sections show the uses)
-  cost: 100 / 3, radius: 4, damage: 60, stun: 2.5, knock: 4, hitstop: 0.12,
+  knock: 4, hitstop: 0.12, // (the rest in ABILITIES.thunderclap)
   windup: 0.32, recover: 0.38,
   clip: '2H_Melee_Attack_Chop', clipFrom: 0.3, clipImpact: 0.78, clipTo: 1.4,
 };
 
-/** Whirlwind, the other rage ability: spin with the sword out, hitting everything around you three times. You can
- *  steer while you spin; nothing is stunned, but the Chieftain takes it all. */
-export const WHIRLWIND = {
-  cost: 100 / 3, radius: 3.4, damage: 32, hits: 3, knock: 1.5, hitstop: 0.05, move: 0.55,
-  dur: 1.0, first: 0.22, every: 0.26, // the hits land at 0.22, 0.48 and 0.74 s
-  clip: '2H_Melee_Attack_Spin', clipFrom: 0.05, clipTo: 1.0,
-};
-
+/** (Left from when the rage ability was chosen: saves still carry it. Thunder Clap is an ability now.) */
 export type RageAbility = 'thunderclap' | 'whirlwind';
-/** The rage abilities you can use: Whirlwind only for now (Thunderclap is set aside), learned as a talent (from level 10). */
-export const RAGE_ABILITIES: RageAbility[] = ['whirlwind'];
+export const RAGE_ABILITIES: RageAbility[] = ['thunderclap'];
 
 /* Enemy health (ENEMIES below) is set so a camp mob takes about three times the hits it used to at the character
  * level meant for its run level (your level's power keeps pace with the run levels: talents.ts levelPower); one- and
@@ -253,6 +225,8 @@ export const isBoss = (t: EnemyType) => Object.values(BOSSES).some(b => b.boss =
 
 /** How much slower a slowed enemy does everything. */
 export const SLOWED = 0.55;
+/** The enemies with a weapon in hand: they can parry your blows (every enemy can dodge). */
+export const ARMED: EnemyType[] = ['goblin', 'minion', 'brute', 'chieftain', 'guard', 'bandit', 'raider', 'hobgoblin', 'sandreaver', 'zombie'];
 
 /** Projectiles: how fast a reflected shot flies back, and how hard it hits. */
 export const SHOT = { reflectSpeed: 20, reflectDamage: 2.5, radius: 0.35, life: 3 };

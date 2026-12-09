@@ -4,8 +4,8 @@ import type { GearSlot, Item, Style } from '../engine/loot';
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
-import { comboOf, mods, swingFor, type ShrineKind } from '../engine/talents';
-import { AWAKEN, ENEMIES, OVERPOWER, isBoss, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
+import type { ShrineKind } from '../engine/talents';
+import { AWAKEN, ENEMIES, isBoss, THUNDERCLAP, type EnemyType, SWING, STRIKE, SWING_CLIPS, ABILITY_CLIPS } from '../engine/tuning';
 import { CELL, depthIn, dungeonAt, zone, type Cave, type DungeonKind } from '../engine/world';
 import { QUESTS, con, type Con } from '../engine/talents';
 import { GAME_ICONS } from './gameIcons';
@@ -438,11 +438,10 @@ export class View {
     this.folk.update(dt, { x: px, z: pz }, this.time);
     // The swoosh follows the blade from just before the hit through the follow-through (the Warrior's sword only).
     const a = p1.action;
-    const sw = a.kind === 'swing' ? swingFor(cur, a.step) : null;
-    const swinging = sw && a.kind === 'swing' ? a.t > sw.windup * 0.4 && a.t < sw.windup + sw.active + sw.recover * 0.45
-      : a.kind === 'overpower' ? a.t > mods(cur).opStyle.windup * 0.4 && a.t < mods(cur).opStyle.windup + OVERPOWER.active + OVERPOWER.recover * 0.4 + mods(cur).opStyle.every
-      : a.kind === 'clap' ? a.t > THUNDERCLAP.windup * 0.4 && a.t < THUNDERCLAP.windup + 0.08 : a.kind === 'spin' ? a.t > 0.1 && a.t < WHIRLWIND.dur - 0.12 : false;
-    this.trail.update(realDt, swinging, a.kind === 'overpower' || a.kind === 'clap' || a.kind === 'spin' ? 1 : a.kind === 'swing' && a.step === comboOf(cur).length - 1 ? 0.35 : 0);
+    const swinging = a.kind === 'swing' ? a.t > SWING.windup * 0.4 && a.t < SWING.windup + SWING.recover * 0.5
+      : a.kind === 'ability' ? a.t > STRIKE.windup * 0.4 && a.t < STRIKE.windup + STRIKE.recover * 0.5
+      : a.kind === 'clap' ? a.t > THUNDERCLAP.windup * 0.4 && a.t < THUNDERCLAP.windup + 0.08 : false;
+    this.trail.update(realDt, swinging, a.kind === 'ability' || a.kind === 'clap' ? 1 : a.kind === 'swing' && a.with !== 'auto' ? 0.6 : 0);
     this.drawLoot(cur, realDt);
     this.drawShrines(cur, px, pz, realDt);
     this.drawShots(prev, cur, alpha, realDt);
@@ -497,14 +496,14 @@ export class View {
     }
     if (s.phase === 'dead') { if (!this.dead) { this.dead = true; once(f, 'Death_A', 0.1); } return; }
     if (a.kind === 'swing') {
-      const sw = swingFor(s, a.step);
-      scrub(f, sw.clip, clipTime(a.t, sw.windup, sw.active + sw.recover, sw.clipFrom, sw.clipImpact, sw.clipTo), 0.05);
+      // Auto attack's swings take turns through the style's (the off hand its own); Heroic Strike and Cleave theirs.
+      const c = SWING_CLIPS[s.style], k = a.hand === 'off' ? c.off ?? c.main[0] : a.with === 'heroic' ? c.heroic : a.with === 'cleave' ? c.cleave : c.main[a.n % c.main.length];
+      scrub(f, k.clip, clipTime(a.t, SWING.windup, SWING.recover, k.from, k.impact, k.to), 0.05);
       return;
     }
-    if (a.kind === 'overpower') {
-      // (by style: a shield bash, a great two-handed chop, both blades)
-      const o = mods(s).opStyle;
-      scrub(f, o.clip, clipTime(a.t, o.windup + o.every * (o.hits - 1), OVERPOWER.active + OVERPOWER.recover, o.clipFrom, o.clipImpact, o.clipTo), 0.04);
+    if (a.kind === 'ability') {
+      const k = ABILITY_CLIPS[a.id][s.style];
+      scrub(f, k.clip, clipTime(a.t, STRIKE.windup, STRIKE.recover, k.from, k.impact, k.to), 0.04);
       return;
     }
     if (a.kind === 'clap') {
@@ -512,14 +511,8 @@ export class View {
       scrub(f, c.clip, clipTime(a.t, c.windup, c.recover, c.clipFrom, c.clipImpact, c.clipTo), 0.04);
       return;
     }
-    if (a.kind === 'spin') {
-      const w = WHIRLWIND, dur = f.actions[w.clip]?.getClip().duration ?? 1;
-      scrub(f, w.clip, Math.min(dur * w.clipTo, dur * (w.clipFrom + (a.t / w.dur) * (w.clipTo - w.clipFrom))), 0.05);
-      return;
-    }
     if (a.kind === 'charge') { scrub(f, 'Blocking', 0.4, 0.05); return; }
     if (a.kind === 'recover') { scrub(f, 'Block_Attack', 0.35 + a.t * 2, 0.04); return; }
-    if (p.blocking) { loop(f, 'Blocking', 0.08); return; }
     if (this.cheer && Math.hypot(p.vel.x, p.vel.z) < 0.2 && p.action.kind === 'none') { this.cheer = false; once(f, 'Cheer', 0.2); return; }
     if (f.current === f.actions.Cheer && f.actions.Cheer.isRunning() && Math.hypot(p.vel.x, p.vel.z) < 0.2) return;
     const speed = Math.hypot(p.vel.x, p.vel.z);
@@ -612,7 +605,7 @@ export class View {
     const p = s.player;
     for (const e of events) {
       switch (e.type) {
-        case 'swing': sfx.swing(e.step); break;
+        case 'swing': sfx.swing(e.with === 'auto' ? (e.hand === 'off' ? 1 : 0) : 2); break;
         case 'hit': {
           const v = this.enemies.get(e.id);
           if (v) v.flashT = e.heavy ? 0.1 : 0.07;
@@ -631,12 +624,17 @@ export class View {
         case 'charge': sfx.charge(); this.fx.ring(at(p.pos.x, p.pos.z), 0.9, 0xffffff, 0.25, 0.1, 0.5); break;
         case 'shot': if (!e.mine) { if (e.kind === 'bolt') sfx.twang(); else sfx.fireball(); } break;
         case 'shotHit': this.fx.sparksAt(at(e.pos.x, e.pos.z, 1.1), new THREE.Vector3(0, 0.5, 0), 8, e.kind === 'fireball' ? 0xff8a30 : 0xfff0c0); break;
-        case 'reflect':
-          sfx.parry(); buzz([15, 30, 25]);
-          this.fx.ring(at(p.pos.x, p.pos.z), 1.2, 0xfff2a0, 0.45, 0.16);
-          this.fx.text(at(p.pos.x, p.pos.z), 'REFLECT!', 'parry');
-          this.fx.kick(0.25); hitstop = Math.max(hitstop, 0.06); slowmo = true;
+        case 'miss': {
+          // Your blow dodged or parried: the word over it, and a clink for a parry.
+          const v = this.enemies.get(e.id);
+          if (e.how === 'parry') sfx.blocked();
+          this.fx.text(at(e.pos.x, e.pos.z, 0.3), e.how === 'dodge' ? 'Dodge' : 'Parry', 'miss');
+          if (v) v.flashT = 0.04;
           break;
+        }
+        case 'dodge': this.fx.text(at(p.pos.x, p.pos.z), 'Dodge', 'miss'); sfx.swing(1); break;
+        case 'overpowerReady': this.fx.text(at(p.pos.x, p.pos.z, 0.4), 'Overpower!', 'parry'); buzz(10); break;
+        case 'ability': if (e.id === 'heroic' || e.id === 'cleave') sfx.equip(); break;
         case 'shock':
           sfx.blast(); buzz(35); this.fx.kick(0.5);
           this.fx.ring(at(e.pos.x, e.pos.z), e.radius, 0xffe0a0, 0.5, 0.35);
@@ -665,14 +663,6 @@ export class View {
           const g = this.beams.get(e.id);
           if (g && s.phase === 'fight') { this.fx.sparksAt(g.position.clone().setY(0.6), new THREE.Vector3(0, 1, 0), 12, LOOT_COLOURS[e.item.rarity ?? 'green'].trail); this.scene.remove(g); this.beams.delete(e.id); }
           this.fx.text(at(p.pos.x, p.pos.z, 1.6), e.item.name, e.item.rarity === 'blue' ? 'loot rare' : 'loot');
-          break;
-        }
-        case 'whirlwind': {
-          // A turn of the spin: a whoosh, a blade-arc all the way round, a light shake.
-          sfx.whirlwind(e.hit); buzz(18); this.fx.kick(0.25);
-          const c = at(e.pos.x, e.pos.z, 0);
-          this.fx.ring(c, e.radius, 0xffe0b0, 0.25, 0.3, 0.7);
-          this.fx.slash(at(e.pos.x, e.pos.z, 1.0), e.hit * 2.1, Math.PI * 2, e.radius * 0.85, 0xffffff);
           break;
         }
         case 'questItem': {
@@ -704,7 +694,7 @@ export class View {
         case 'swapStyle': sfx.equip(); break;
         case 'windup': if (this.enemies.get(e.id)?.type === 'brute') sfx.windup(); break;
         case 'hurt': sfx.hurt(); buzz(40); this.playerFlash = 0.15; this.fx.kick(0.35); this.fx.text(at(p.pos.x, p.pos.z), `-${e.damage}`, 'hurt');
-          if (p.action.kind === 'none' && !p.blocking) once(this.player, 'Hit_A', 0.05, 1.5);
+          if (p.action.kind === 'none') once(this.player, 'Hit_A', 0.05, 1.5);
           break;
         case 'blocked': sfx.blocked(); buzz(12); this.fx.kick(0.15); this.fx.sparksAt(at(p.pos.x, p.pos.z, 1.1), new THREE.Vector3(0, 0, -1), 5, 0xc8d8ff);
           once(this.player, 'Block_Hit', 0.04, 1.6); break;
@@ -1124,9 +1114,9 @@ export class View {
     }
   }
 
-  /** Overpower's shockwave the moment it lands (the sword trail covers every swing). */
+  /** Overpower's and Execute's shockwave the moment they land (the sword trail covers every swing). */
   impacts(prev: State, cur: State) {
     const a = cur.player.action, b = prev.player.action, pos = new THREE.Vector3(cur.player.pos.x, 0, cur.player.pos.z);
-    if (a.kind === 'overpower' && a.hit && !(b.kind === 'overpower' && b.hit)) this.fx.ring(pos, 1.5, 0xffc040, 0.35, 0.16);
+    if (a.kind === 'ability' && a.id !== 'rend' && a.hit && !(b.kind === 'ability' && b.hit)) this.fx.ring(pos, 1.5, a.id === 'execute' ? 0xff5040 : 0xffc040, 0.35, 0.16);
   }
 }

@@ -1,8 +1,9 @@
 # Last Stand: design
 
 ## The pitch
-A satisfying fight you can play **one-handed in portrait**, with minimal moving. Not twitchy like Hades: Strike
-auto-aims, Charge finds its own target, Block covers every side, and a clear cue says when to parry. The grind is
+A satisfying fight you can play **one-handed in portrait**, with minimal moving. Not twitchy like Hades: the fight
+is WoW's: auto attack on a target, instant abilities on a global cooldown, and dodge, parry and block are chances, not
+timing. The grind is
 the game, as in WoW, so progression has to stay enticing; moment to moment it should feel good, not demanding.
 
 **No time pressure.** Nothing the player has earned or built may run out with time: no buff timers, no draining
@@ -14,13 +15,11 @@ anything away.
 - The warrior only moves and attacks when you tell him to.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb): any nudge past a few pixels runs at
   full speed, however far you push.
-- **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Strike in the corner and four
-  ability slots in an arc round its upper left (186°, 135°, 75°): Block left, Charge upper-left, Whirlwind (the rage
-  ability, once learned) above. Overpower has no button: a blocked hit readies it, Strike turns gold, and the next strike is one.
+- **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Attack in the corner (starts auto
+  attack) and the abilities in two arcs round its upper left, each appearing at the level it's learned: Heroic Strike
+  on the inner arc, Charge, Rend, Cleave and Thunder Clap on the outer; Overpower and Execute pop up gold on the inner
+  arc only when they can be used.
 - **Pause** at the top right (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
-- **Block cue:** when an attack is about to land on you, a red ring closes in on the Block button and a red "!" floats
-  over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and reads
-  **NOW**, the "!" turns gold, with a tick and a buzz. Press then to parry.
 
 ## Progression: early WoW
 Why progress feels worth it (from comparing WoW and Diablo 3 with Archero and Deep Rock Survivor): loot that changes
@@ -89,6 +88,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-09 | WoW-style combat: Attack starts auto attack (swings only while the target is in reach), a 1.2 s global cooldown on the instant abilities, no Block button (dodge from Agility, parry from style and Strength, block with a shield), enemies dodge (more when higher level) and armed ones parry, enemy health ×2. Abilities by level: Heroic Strike 2, Charge 4, Cleave 6, Rend 8, Thunder Clap 12, Overpower 14 (on a dodge or parry), Execute 16; two-handed from 10, dual wield from 18, the horse at 20. Buttons in an arc, Overpower and Execute popping up when usable. Whirlwind and Riding left the talent tree; no talent waits for its own level. Character screen weapon slots: Main hand, Off hand, Two hand, Shield (one main hand for shield and dual wield). |
 | 2026-12-09 | The cave's boss is the Hollow King ("the Sporeking" sounded like a swamp boss). The guide arrow at an area's mouth keeps pointing in. |
 | 2026-12-09 | Gear gives attributes again, not direct stats: suffixes split points between Strength, Stamina, Agility and Spirit (the ten old suffixes, one pool for armour and weapons; blues two different ones). Armour stays as each piece's base; damage reduction and stagger chance went. |
 | 2026-12-09 | Gear overhaul (talents untouched, a separate piece): all plate; six armour slots (helm, shoulders, chest, gloves, leggings, boots) and a new class every five item levels (Recruit's, Iron, Steel, Knight's, Reinforced, Champion's), each with its own look on the warrior (recoloured plate, piece by piece) and its own weapon models. Armour pieces have base armour, weapons a damage rating (an old weapon falls behind). Suffixes give direct stats (health, armour, damage reduction, block, regen, damage, attack speed, crit, crit damage, stagger), one pool for everything; greens one suffix, blues two different ones and a name of their own. Movement speed left out of suffixes (it stacks with the horse). Three fighting styles (weapon and shield, two-handed, dual wield) and four weapon types (sword, axe, mace; spear two-handed only) with the same damage over a combo but different swings, block (80 / 45 / 30%), Overpower and Charge; switched any time with a style button left of Charge. Old items carried over (Strength → Damage, Stamina → Health, Agility → Crit, Spirit → Regen). |

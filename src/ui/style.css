@@ -54,7 +54,7 @@ button { font-family: var(--body); }
   border: 1px solid var(--bronze); background: var(--panel); box-shadow: 0 0 0 1px #000, 0 2px 8px #000c; padding: 0; }
 #pause { display: flex; align-items: center; justify-content: center; gap: 6px; }
 #pause i { width: 5px; height: 16px; border-radius: 1px; background: var(--text); }
-#pause.hidden, #statsbtn.hidden, .btn.hidden, .rage.hidden { display: none; } /* (.btn.hidden: the rage ability until Whirlwind is learned) */
+#pause.hidden, #statsbtn.hidden, .rage.hidden { display: none; } /* (.rage.hidden: no rage bar until Heroic Strike) */
 #statsbtn { display: grid; place-items: center; z-index: 11; } /* (the home and pause Settings gear: above the menu overlay, which it sits over) */
 #statsbtn svg { width: 24px; height: 24px; fill: var(--text); }
 /* A talent point waiting: a gold dot on the pause button (Talents is in the pause menu). */
@@ -77,60 +77,44 @@ button { font-family: var(--body); }
 
 /* Buttons: Diablo Immortal's bottom-right cluster (positions in src/ui/layout.ts). Each is a dark enamel disc set in
    a bronze-rimmed iron ring, with a parchment icon. */
-#buttons { position: fixed; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 10px); width: 270px; height: 236px; pointer-events: none; }
+#buttons { position: fixed; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 14px); width: 300px; height: 280px; pointer-events: none; }
 /* Each button's left/bottom is its centre (src/ui/layout.ts). */
-#buttons .btn, .empty-slot { position: absolute; transform: translate(-50%, 50%); }
+#buttons .btn { position: absolute; transform: translate(-50%, 50%); }
 #buttons .btn.down { transform: translate(-50%, 50%) translateY(2px) scale(.96); }
-.empty-slot { position: absolute; width: 70px; height: 70px; transform: translate(-50%, 50%); border-radius: 50%; border: 1px dashed #c9a06233; pointer-events: none; }
 .btn { position: relative; border-radius: 50%; border: 0; color: #efe2c4; pointer-events: auto; padding: 0; flex: none;
   display: grid; place-items: center; align-content: center; gap: 1px; touch-action: none;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze), 0 0 0 5px #0a0809, 0 5px 12px #000d, inset 0 2px 5px #ffffff1c, inset 0 -8px 14px #000a;
   transition: filter .12s; }
-.btn svg { width: 58%; height: 58%; fill: currentColor; filter: drop-shadow(0 2px 1px #000b); }
-.btn span { font: 700 10px var(--title); letter-spacing: .06em; text-shadow: 0 1px 2px #000; }
+.btn svg { width: 58%; height: 58%; fill: currentColor; filter: drop-shadow(0 2px 1px #000b); position: relative; }
 .btn.down { filter: brightness(1.25); }
+.btn.hidden { display: none; }
+/* Attack (auto attack): the big red one; a gold rim while auto attack is running. */
 .strike { width: 104px; height: 104px; background: radial-gradient(circle at 50% 30%, #8e2a1e, #3c0e0a 75%); }
 .strike svg { width: 80%; height: 80%; } /* the broadsword is a thin diagonal, so it needs more of the big button to read */
-.block { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
-.charge { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #8a6a32, #2e200c 75%); overflow: hidden; }
-/* Overpower ready (after a block or parry): Strike turns gold, and the next strike is an Overpower. */
-.strike.op { background: radial-gradient(circle at 50% 30%, #e0b24a, #5a3a08 75%); color: #fff6dc;
-  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 22px #f0c86a99, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008;
-  animation: opglow .7s ease-in-out infinite alternate; }
-@keyframes opglow { to { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 34px #f6d27acc, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008; } }
-.charge .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
-.charge.cooling svg { opacity: .5; }
-/* The Block cue: a red ring that closes on the button as the attack winds up, meeting its edge at the parry window,
-   where the button turns gold and reads NOW. */
-.block span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 15px var(--title); letter-spacing: .08em; }
-.block .cue { position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; border-radius: 50%; pointer-events: none;
-  border: 3px solid #d8462c; opacity: 0; transform: translate(-50%, -50%) scale(calc(2.1 - var(--k, 0) * 1.1)); }
-.block.cueing .cue { opacity: 1; }
-.block.now { background: radial-gradient(circle at 50% 30%, #f0d080, #9a6a14 75%); color: #2a1800;
-  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #f0d898, 0 0 0 5px #0a0809, 0 0 26px #e3c07acc, inset 0 2px 5px #ffffff40; }
-.block.now svg { opacity: .2; }
-.block.now span { text-shadow: none; }
-.block.now .cue { border-color: #f6e2a8; transform: translate(-50%, -50%) scale(1.1); }
-/* Strike as the movement wheel: the icon stays put; the button tilts towards your thumb and a glowing arc on its rim
+.strike.on { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 16px #e3c07a66, 0 5px 12px #000d, inset 0 2px 5px #ffffff1c, inset 0 -8px 14px #000a; }
+/* The abilities: 60 px discs. A dark sweep shows a cooldown (or the global cooldown); dim without the rage; a queued
+   Heroic Strike or Cleave glows gold; Overpower and Execute (popping up only while usable) are gold. */
+.ab { width: 60px; height: 60px; background: radial-gradient(circle at 50% 30%, #6a3a26, #22100a 75%); overflow: hidden; }
+.ab.charge { background: radial-gradient(circle at 50% 30%, #8a6a32, #2e200c 75%); }
+.ab.clap { background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
+.ab.pop { background: radial-gradient(circle at 50% 30%, #e0b24a, #5a3a08 75%); color: #fff6dc; animation: popin .18s ease-out;
+  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 20px #f0c86a99, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008; }
+@keyframes popin { from { transform: translate(-50%, 50%) scale(.4); opacity: 0; } }
+.ab .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
+.ab.cooling svg, .ab.poor svg { opacity: .45; }
+.ab.queued { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 18px #f0c86acc, inset 0 2px 5px #ffffff2a, inset 0 -8px 14px #0008; }
+.ab.nope { animation: nope .25s; }
+@keyframes nope { 25% { transform: translate(-50%, 50%) translateX(-4px); } 75% { transform: translate(-50%, 50%) translateX(4px); } }
+/* Attack as the movement wheel: the icon stays put; the button tilts towards your thumb and a glowing arc on its rim
    points the way you're going. */
 #buttons .strike.steer { transform: translate(-50%, 50%) perspective(260px) rotateX(calc(var(--ty, 0) * -16deg)) rotateY(calc(var(--tx, 0) * 16deg)); filter: none; }
 .strike .tilt { position: absolute; inset: -8px; border-radius: 50%; pointer-events: none; opacity: 0; transform: rotate(var(--wa, 0deg));
   background: conic-gradient(from -40deg, var(--gold) 0deg, var(--gold) 80deg, transparent 80deg);
   mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); transition: opacity .1s; }
 .strike.steer .tilt { opacity: calc(.35 + var(--wm, 0) * .65); }
-/* Thunderclap (the rage ability): fills with rage up to its cost, glows when you can use it, with the cost on it. */
 /* The fighting-style button: smaller, steel; its icon shows the style in use. */
-.style { width: 56px; height: 56px; background: radial-gradient(circle at 50% 30%, #5a6068, #1c2026 75%); }
+.style { width: 52px; height: 52px; background: radial-gradient(circle at 50% 30%, #5a6068, #1c2026 75%); }
 .style svg { width: 62%; height: 62%; }
-.btn.style.hidden { display: none; }
-.clap { width: 70px; height: 70px; background: radial-gradient(circle at 50% 30%, #3a2422, #140a0a 75%); overflow: hidden; color: #b8a090; }
-.clap .fill { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#a8301e, #4a0c06); clip-path: inset(calc((1 - var(--fill, 0)) * 100%) 0 0 0); opacity: .6; }
-.clap svg { position: relative; }
-.clap.ready { background: radial-gradient(circle at 50% 30%, #c8442a, #4a0c06 75%); color: #fff0e0;
-  box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #c87a52, 0 0 0 5px #0a0809, 0 0 18px #d8462c77, inset 0 2px 5px #ffffff2a, inset 0 -8px 14px #0008; }
-.clap.ready .fill { opacity: 0; }
-.clap.nope { animation: nope .25s; }
-@keyframes nope { 25% { transform: translate(-50%, 50%) translateX(-4px); } 75% { transform: translate(-50%, 50%) translateX(4px); } }
 
 /* Floating numbers and words: smaller and crisper than before. */
 #pops { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
@@ -141,6 +125,7 @@ button { font-family: var(--body); }
 .pop.crit { font-size: 21px; color: #f08a4a; }
 .pop.hurt { color: #e8584a; font-size: 16px; }
 .pop.parry { font: 700 19px var(--title); color: #f6e2a8; letter-spacing: .1em; animation-duration: .9s; }
+.pop.miss { font: 600 14px var(--body, sans-serif); color: #d8d0c0; letter-spacing: .04em; }
 .pop.xpgain { color: var(--gold); font-size: 16px; font-weight: 800; animation: xphold 2.2s cubic-bezier(.2, .7, .3, 1) forwards; } /* a kill's XP, gold like the XP bar: held long enough to read */
 .pop.xpquest { font: 700 22px var(--title); color: var(--gold); letter-spacing: .04em; animation: xphold 2.8s cubic-bezier(.2, .7, .3, 1) forwards; } /* a quest's reward XP */
 .pop.loot { color: #4ae04a; font-size: 14px; animation-duration: 1.6s; }
@@ -242,8 +227,8 @@ body.menu #hud, body.menu #buttons, body.menu #pause, body.menu #vitals, body.me
 .doll { display: grid; grid-template-columns: 64px 1fr 64px; gap: 10px; align-items: center; width: min(350px, 92vw); }
 .doll .col { display: grid; gap: 12px; }
 /* The weapon slots under the doll, by fighting style; the style in use lit in gold. */
-.wslots { display: flex; justify-content: center; gap: 14px; margin: 4px 0 2px; }
-.wstyle { display: grid; justify-items: center; gap: 4px; padding: 6px 8px 8px; border-radius: 10px; border: 1px solid #ffffff12; }
+.wslots { display: flex; justify-content: center; gap: 8px; margin: 4px 0 2px; }
+.wstyle { display: grid; justify-items: center; gap: 4px; padding: 6px 6px 8px; border-radius: 10px; border: 1px solid #ffffff12; }
 .wstyle small { font-size: 11px; color: var(--muted, #9a8f80); white-space: nowrap; }
 .wstyle > div { display: flex; gap: 6px; }
 #overlay .wstyle button.slot { width: 52px; height: 52px; }

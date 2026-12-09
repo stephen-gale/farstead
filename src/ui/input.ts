@@ -1,8 +1,9 @@
-// One-thumb touch controls. Strike doubles as the movement wheel: tap it to swing, hold it still to keep the combo
-// going, or press and drag it to walk that way. Dragging anywhere else on the screen also moves (a floating stick
-// appears under your thumb). Keyboard for testing on a computer (WASD move, J strike, K block,
-// L charge, U Thunderclap).
+// One-thumb touch controls. The big Attack button doubles as the movement wheel: tap it to start auto attack, or
+// press and drag it to walk that way. Dragging anywhere else on the screen also moves (a floating stick appears under
+// your thumb). The ability buttons are taps. Keyboard for testing on a computer (WASD move, J attack, 1–7 the
+// abilities in ABILITY_IDS order, O the style button).
 import type { Input, Vec } from '../engine/types';
+import { ABILITY_IDS, type AbilityId } from '../engine/tuning';
 
 /** Pixels the thumb must move before the warrior runs (then always at full speed). */
 const STICK_DEAD = 8;
@@ -12,15 +13,16 @@ export class Controls {
   private move: Vec = { x: 0, z: 0 };
   private stickId: number | null = null;
   private origin = { x: 0, y: 0 };
-  private held = { block: false, strike: false };
-  private pressed = { charge: false, style: false, strike: false, block: false, thunderclap: false };
+  private held = { strike: false };
+  private pressed = { style: false, strike: false };
+  private ability: AbilityId | null = null; // (the last tapped, kept until a tick uses it)
   // Strike's wheel: 'pending' until the thumb either lifts (a tap), stays put (a held combo) or drags (walking).
   private wheel: { id: number; x: number; y: number; t: number; mode: 'pending' | 'hold' | 'move' } | null = null;
   private wheelMove: Vec = { x: 0, z: 0 };
   private keys = new Set<string>();
   onFirstTouch: () => void = () => {};
 
-  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'block' | 'charge' | 'thunderclap' | 'style', HTMLElement>) {
+  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'style' | AbilityId, HTMLElement>) {
     zone.addEventListener('pointerdown', e => this.stickDown(e));
     window.addEventListener('pointermove', e => this.stickMove(e));
     window.addEventListener('pointerup', e => this.stickUp(e));
@@ -32,9 +34,9 @@ export class Controls {
         e.preventDefault(); this.onFirstTouch();
         el.setPointerCapture(e.pointerId);
         el.classList.add('down');
-        if (name === 'block') { this.held.block = true; this.pressed.block = true; } else this.pressed[name] = true;
+        if (name === 'style') this.pressed.style = true; else this.ability = name;
       };
-      const up = () => { el.classList.remove('down'); if (name === 'block') this.held.block = false; };
+      const up = () => { el.classList.remove('down'); };
       el.addEventListener('pointerdown', down);
       el.addEventListener('pointerup', up);
       el.addEventListener('pointercancel', up);
@@ -44,9 +46,9 @@ export class Controls {
       if (e.repeat) return;
       this.onFirstTouch();
       this.keys.add(e.code);
-      if (e.code === 'KeyL') this.pressed.charge = true;
-      if (e.code === 'KeyK') this.pressed.block = true;
-      if (e.code === 'KeyU') this.pressed.thunderclap = true;
+      const n = Number(e.key);
+      if (n >= 1 && n <= ABILITY_IDS.length) this.ability = ABILITY_IDS[n - 1];
+      if (e.code === 'KeyJ') this.pressed.strike = true;
       if (e.code === 'KeyO') this.pressed.style = true;
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
@@ -129,17 +131,17 @@ export class Controls {
   /** Let go of everything: the stick, a drag on Strike, held buttons and keys (the window lost focus, or the app went
    *  to the background, so no lift or key-up will come). */
   private releaseAll() {
-    this.keys.clear(); this.held.block = this.held.strike = false; this.release();
+    this.keys.clear(); this.held.strike = false; this.release();
     this.wheel = null; this.wheelMove = { x: 0, z: 0 };
     document.querySelectorAll('#buttons .down, #buttons .steer').forEach(el => el.classList.remove('down', 'steer'));
   }
 
   private setKnob(dx: number, dy: number) { this.knob.style.transform = `translate(${dx}px, ${dy}px)`; }
 
-  /** This tick's input. Taps on Charge and Overpower are kept until a tick uses them. */
+  /** This tick's input. Taps are kept until a tick uses them. */
   read(): Input {
-    // Strike held still for a moment keeps the combo going.
-    if (this.wheel?.mode === 'pending' && performance.now() - this.wheel.t > 200) { this.wheel.mode = 'hold'; this.held.strike = true; }
+    // Attack held still for a moment counts as a press (auto attack keeps going by itself).
+    if (this.wheel?.mode === 'pending' && performance.now() - this.wheel.t > 200) { this.wheel.mode = 'hold'; this.pressed.strike = true; }
     let { x, z } = this.wheel?.mode === 'move' ? this.wheelMove : this.move;
     const k = this.keys;
     if (k.size) {
@@ -149,14 +151,11 @@ export class Controls {
     }
     const input: Input = {
       move: { x, z },
-      strike: this.held.strike || this.pressed.strike || k.has('KeyJ'),
-      block: this.held.block || k.has('KeyK'),
-      blockTap: this.pressed.block,
-      charge: this.pressed.charge,
-      rageAbility: this.pressed.thunderclap,
+      strike: this.pressed.strike,
+      ability: this.ability,
       swap: this.pressed.style,
     };
-    this.pressed.charge = this.pressed.style = this.pressed.strike = this.pressed.block = this.pressed.thunderclap = false;
+    this.pressed.style = this.pressed.strike = false; this.ability = null;
     return input;
   }
 }

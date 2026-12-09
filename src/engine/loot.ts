@@ -17,7 +17,7 @@ export const WEAPON_SLOTS: GearSlot[] = ['main', 'off', 'shield', 'two'];
 export const GEAR_SLOTS: GearSlot[] = [...ARMOUR_SLOTS, ...WEAPON_SLOTS];
 export const SLOT_NAMES: Record<GearSlot, string> = {
   head: 'Helm', shoulders: 'Shoulders', chest: 'Chest', hands: 'Gloves', legs: 'Leggings', feet: 'Boots',
-  main: 'Main hand', off: 'Off hand', shield: 'Shield', two: 'Two-handed',
+  main: 'Main hand', off: 'Off hand', shield: 'Shield', two: 'Two hand',
 };
 export const KIND_NAMES: Record<ItemKind, string> = {
   head: 'Helm', shoulders: 'Shoulders', chest: 'Chest', hands: 'Gloves', legs: 'Leggings', feet: 'Boots',
@@ -40,7 +40,7 @@ export const TWO_TYPES: WeaponType[] = ['sword', 'axe', 'mace', 'spear'];
 export type Stat = 'str' | 'sta' | 'agi' | 'spi';
 export const STAT_NAMES: Record<Stat, string> = { str: 'Strength', sta: 'Stamina', agi: 'Agility', spi: 'Spirit' };
 /** What one point of each attribute gives. */
-export const STAT_FX: Record<Stat, Effects> = { str: { damage: 0.01 }, sta: { hp: 2 }, agi: { crit: 0.004 }, spi: { regen: 0.03 } };
+export const STAT_FX: Record<Stat, Effects> = { str: { damage: 0.01, parry: 0.0005 }, sta: { hp: 2 }, agi: { crit: 0.004, dodge: 0.001 }, spi: { regen: 0.03 } };
 /** The character's own attributes from its level: a value at level 1 and a gain per level. Only what's above the
  *  level-1 value has an effect. */
 export const BASE_STATS: Record<Stat, { at1: number; per: number }> = { str: { at1: 20, per: 3 }, sta: { at1: 20, per: 2 }, agi: { at1: 15, per: 1 }, spi: { at1: 15, per: 1 } };
@@ -175,15 +175,17 @@ const sum = (fxs: Effects[]) => { const out: Effects = {}; for (const e of fxs) 
 /** What a style fights with: its weapons' stats, the weapon type that sets the swings, and the damage rating (both
  *  weapons' average when dual wielding). With no weapon in the main hand he uses his own sword (a Recruit's Sword's
  *  rating at level 1) and his own shield. */
-export interface StyleKit { fx: Effects; weapon: WeaponType; rating: number; off?: WeaponType }
+export interface StyleKit { fx: Effects; weapon: WeaponType; rating: number; off?: WeaponType; block?: number }
 /** Everything worn, as the run needs it: the armour's effects and each available style. */
 export interface Kit { armour: Effects; styles: Partial<Record<Style, StyleKit>> }
 export const OWN_RATING = ratingFor(1);
+/** A shield's chance to block: 10%, +1% for each class above Recruit's (his own shield counts as Recruit's). */
+export const SHIELD_BLOCK = { base: 0.1, per: 0.01 };
 export function kitOf(worn: Partial<Record<GearSlot, Item>>): Kit {
   const armour = sum(ARMOUR_SLOTS.map(s => worn[s]).filter((x): x is Item => !!x).map(itemFx));
   const main = worn.main, off = worn.off, shield = worn.shield, two = worn.two;
   const styles: Kit['styles'] = {
-    shield: { fx: sum([main, shield].filter((x): x is Item => !!x).map(itemFx)), weapon: main?.weapon ?? 'sword', rating: main?.damage ?? OWN_RATING },
+    shield: { fx: sum([main, shield].filter((x): x is Item => !!x).map(itemFx)), weapon: main?.weapon ?? 'sword', rating: main?.damage ?? OWN_RATING, block: SHIELD_BLOCK.base + SHIELD_BLOCK.per * (shield ? bracketOf(shield.level) : 0) },
   };
   if (two) styles.two = { fx: itemFx(two), weapon: two.weapon ?? 'sword', rating: two.damage ?? OWN_RATING };
   if (off) styles.dual = { fx: sum([main, off].filter((x): x is Item => !!x).map(itemFx)), weapon: main?.weapon ?? 'sword', off: off.weapon ?? 'sword', rating: Math.round(((main?.damage ?? OWN_RATING) + (off.damage ?? OWN_RATING)) / 2) };
@@ -191,8 +193,9 @@ export function kitOf(worn: Partial<Record<GearSlot, Item>>): Kit {
 }
 /** The effects of what's worn in a style. */
 export const gearFxOf = (kit: Kit, style: Style): Effects => sum([kit.armour, kit.styles[style]?.fx ?? kit.styles.shield!.fx]);
-/** The styles you can switch between, in order (sword and shield always). */
-export const stylesOf = (kit: Kit): Style[] => STYLES.filter(s => kit.styles[s]);
+/** The styles you can switch between, in order (sword and shield always; two-handed from level 10, dual wield from 18). */
+export const stylesOf = (kit: Kit, level = 99): Style[] => STYLES.filter(s => kit.styles[s] && level >= STYLE_LEVEL[s]);
+const STYLE_LEVEL: Record<Style, number> = { shield: 1, two: 10, dual: 18 }; // (as in tuning.ts)
 
 /** An item's attributes, for showing: "+5 Strength, +3 Stamina". */
 export const statLine = (it: Item) => (Object.entries(it.stats) as [Stat, number][]).map(([k, v]) => statText(k, v)).join(', ');

@@ -2,10 +2,10 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, type Ground, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
+  ABILITIES, AIM_RANGE, ARMED, ATTACKERS, AWAKEN, CAMP, CHARGE, CIRCLE_DIST, DEFENCE, ENEMIES, GCD, PARRY, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, STRIKE, SWING, WEAPON_TYPES, type Ground, SLOWED, THUNDERCLAP, TICK, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
-import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, comboOf, dealtBy, defence, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
+import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, defence, mobScale, questLevel, takenFrom, xpFor, mods, talentFx, validTalents, xpToNext, type Build } from './talents';
 import { LOOT, gearFxOf, kitOf, rollItem, stylesOf } from './loot';
 import { along, route } from './nav';
 import { inTown } from './town';
@@ -14,7 +14,6 @@ import { CHUNKS, WORLD, WORLD_SEED, woodAt, collide, depthIn, dungeonAt, inCave,
 
 const len = (v: Vec) => Math.hypot(v.x, v.z);
 const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, z: a.z - b.z });
-const dirOf = (a: number): Vec => ({ x: Math.sin(a), z: Math.cos(a) });
 const angleOf = (v: Vec) => Math.atan2(v.x, v.z);
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const turnTo = (from: number, to: number, max: number) => { const d = wrap(to - from); return from + Math.max(-max, Math.min(max, d)); };
@@ -23,14 +22,14 @@ const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn' && e.state !== 
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
-    blocking: false, blockT: 0, sincePress: 99, chargeCd: 0, overpowerT: 0, invuln: 0, queued: false, grace: 0, lastStep: -1, rage: 0, mounted: false, runT: 0 };
+    auto: false, target: null, swingT: 0, offT: 0, swings: 0, next: null, gcd: 0, chargeCd: 0, clapCd: 0, overpowerT: 0, invuln: 0, rage: 0, mounted: false, runT: 0 };
 }
 
 /** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
  *  `worldSeed`, every camp asleep. */
 export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { level: 1, xp: 0 }): State {
-  const z = zone(worldSeed), kit = build.kit ?? kitOf({}), style = build.style && kit.styles[build.style] ? build.style : 'shield', gear = gearFxOf(kit, style);
-  const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level);
+  const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), z = zone(worldSeed), kit = build.kit ?? kitOf({}), style = build.style && stylesOf(kit, level).includes(build.style) ? build.style : 'shield', gear = gearFxOf(kit, style);
+  const runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level);
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
     level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents), gear), kit, style, loot: [], found: [],
@@ -171,7 +170,7 @@ function spawnBoss(s: State, ev: GameEvent[], ground: Ground) {
   const d = ENEMIES[boss], level = bossLevel(s.runLevel), hp = Math.round(d.hp * mobScale(level).hp);
   const id = s.nextId++;
   s.enemies.push({ id, type: boss, level, camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
-    state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0 });
+    state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 });
   s.boss = id;
   ev.push({ type: 'spawn', id }, { type: 'bossRises', id, pos: { ...at } });
   // His escort rises either side of him: two of his ground's toughest, as hardy as the Chieftain's guards.
@@ -184,7 +183,7 @@ function spawnBoss(s: State, ev: GameEvent[], ground: Ground) {
     collide(s.worldSeed, pos, g.radius);
     const gid = s.nextId++;
     s.enemies.push({ id: gid, type: escort, level: glevel, camp: 0, home: { ...pos }, pos, knock: { x: 0, z: 0 }, facing: Math.PI, hp: ghp, maxHp: ghp,
-      state: 'spawn', t: g.spawn, cd: 1.5, token: false, orbit: side, slow: 0 });
+      state: 'spawn', t: g.spawn, cd: 1.5, token: false, orbit: side, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 });
     ev.push({ type: 'spawn', id: gid });
   }
 }
@@ -226,10 +225,10 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
 // ---------------------------------------------------------------------------------------------------------------- player
 
 /** Auto-aim: the enemy nearest to you, weighted towards the direction you're pushing (or facing). */
-export function pickTarget(s: State, range: number, aim: number): Enemy | null {
+export function pickTarget(s: State, range: number, aim: number, ok: (e: Enemy) => boolean = () => true): Enemy | null {
   let best: Enemy | null = null, bestScore = Infinity;
   for (const e of s.enemies) {
-    if (!targetable(e)) continue;
+    if (!targetable(e) || !ok(e)) continue;
     const d = sub(e.pos, s.player.pos), dist = len(d);
     if (dist > range) continue;
     const score = dist + Math.abs(wrap(angleOf(d) - aim)) * 1.6;
@@ -238,162 +237,175 @@ export function pickTarget(s: State, range: number, aim: number): Enemy | null {
   return best;
 }
 
+/** How far a target can get before you lose it. */
+const LOSE_TARGET = 14;
+
 function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const mv = len(input.move) > 0.12 ? input.move : { x: 0, z: 0 };
   const moving = len(mv) > 0;
   const aim = moving ? angleOf(mv) : p.facing;
   p.chargeCd = Math.max(0, p.chargeCd - TICK);
   p.invuln = Math.max(0, p.invuln - TICK);
-  p.grace = Math.max(0, p.grace - TICK);
   // Out of the fight for a while, health comes back.
   p.calm += TICK;
   const m = mods(s);
   if (p.calm > m.regenAfter && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + m.regen * TICK);
+  // Timers: the swing timers, the GCD and cooldowns run all the time.
+  p.swingT = Math.max(0, p.swingT - TICK); p.offT = Math.max(0, p.offT - TICK);
+  p.gcd = Math.max(0, p.gcd - TICK); p.clapCd = Math.max(0, p.clapCd - TICK);
   const a = p.action;
-  // Block works any time except mid-charge, mid-overpower or mid-Thunderclap, cutting a swing short, so the cue can
-  // always be answered.
-  const busy = a.kind === 'charge' || a.kind === 'overpower' || a.kind === 'clap' || a.kind === 'spin';
+  const busy = a.kind === 'charge' || a.kind === 'clap' || a.kind === 'ability';
 
-  // Block: hold to block.
-  const wasBlocking = p.blocking;
-  p.blocking = input.block && !busy;
-  if (p.blocking) { if (!wasBlocking) p.blockT = 0; else p.blockT += TICK; }
-  // Every press opens the parry window (even a tap too quick to see as held, and every press when spamming).
-  p.sincePress += TICK;
-  if ((input.blockTap || (p.blocking && !wasBlocking)) && !busy) p.sincePress = 0;
-  if ((p.blocking || p.sincePress === 0) && (a.kind === 'swing' || a.kind === 'recover')) p.action = { kind: 'none' };
-
-  // The style button: on to the next fighting style you have the weapons for, any time but mid-charge, mid-Overpower or
-  // mid-Whirlwind (it cuts a swing short). Its gear comes with it.
+  // The style button: on to the next fighting style you have the weapons (and the level) for, any time but mid-charge
+  // or mid-ability. Its gear comes with it; the swing timers start afresh.
   if (input.swap && !busy) {
-    const all = stylesOf(s.kit), next = all[(all.indexOf(s.style) + 1) % all.length];
-    if (next !== s.style) {
+    const all = stylesOf(s.kit, s.level), next = all[(all.indexOf(s.style) + 1) % all.length];
+    if (next && next !== s.style) {
       setStyle(s, next);
       if (p.action.kind === 'swing' || p.action.kind === 'recover') p.action = { kind: 'none' };
-      p.grace = 0; p.lastStep = -1; p.queued = false;
+      p.swingT = m.swingTime * 0.5; p.offT = m.offTime;
       ev.push({ type: 'swapStyle', style: next });
     }
   }
+  const mm = mods(s); // (after a switch)
 
-  // Start actions.
-  const free = p.action.kind !== 'charge' && p.action.kind !== 'overpower' && p.action.kind !== 'clap' && p.action.kind !== 'spin';
-  // (The rage ability comes at character level RAGE_UNLOCK: Whirlwind for now, Thunderclap set aside.)
-  const rageOn = input.rageAbility && m.whirlwind; // (the Whirlwind talent, from level 10)
-  if (rageOn && free && p.rage < m.clapCost) ev.push({ type: 'noRage' });
-  if (rageOn && free && p.rage >= m.clapCost) {
-    // The rage ability: spend the rage, then slam the ground (Thunderclap) or spin (Whirlwind).
-    p.rage -= m.clapCost;
-    p.action = s.rageAbility === 'whirlwind' ? { kind: 'spin', t: 0, hits: 0 } : { kind: 'clap', t: 0, hit: false };
-    p.blocking = false; p.queued = false;
-    if (m.rageHeal) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * m.rageHeal); // Fervour
-  } else if (input.charge && p.chargeCd <= 0 && free) {
-    const t = pickTarget(s, CHARGE.range + m.chargeType.range, aim);
-    const dir = t ? norm(sub(t.pos, p.pos)) : dirOf(aim);
-    p.action = { kind: 'charge', t: 0, target: t?.id ?? null, dir, hit: false };
-    p.chargeCd = m.chargeCd; p.blocking = false; p.queued = false; p.facing = angleOf(dir);
-    addRage(s, RAGE.charge);
-    ev.push({ type: 'charge' });
-  } else if (input.strike && !p.blocking) {
-    // Strike: swing at the nearest enemy (auto-aimed); holding it chains the combo.
-    const cur = p.action;
-    // With Overpower ready (from a block or a parry) and someone in reach, the strike is an Overpower instead.
-    if (cur.kind === 'none' && startOverpower(s, p, aim, ev)) { /* (it is) */ }
-    else if (cur.kind === 'none') startSwing(s, p, p.grace > 0 && p.lastStep < comboOf(s).length - 1 ? p.lastStep + 1 : 0, aim, ev);
-    else if (cur.kind === 'swing') p.queued = true;
+  // Your target: kept while it lives and stays near; a dead or lost one gives way to the nearest enemy fighting you.
+  let tgt = s.enemies.find(e => e.id === p.target && targetable(e) && len(sub(e.pos, p.pos)) < LOSE_TARGET);
+  if (!tgt && p.auto) {
+    const near = pickTarget(s, AIM_RANGE, aim, e => e.state !== 'idle' && e.state !== 'home');
+    p.target = near?.id ?? null; tgt = near ?? undefined;
+    if (!near) { p.auto = false; p.next = null; } else ev.push({ type: 'autoOn', target: near.id });
+  }
+  const inReach = (e: Enemy | undefined, extra = 0) => !!e && len(sub(e.pos, p.pos)) <= mm.reach + PLAYER.radius + ENEMIES[e.type].radius + extra;
+  /** Turn auto attack on at an enemy (the one asked for, or yours, or the nearest you're pushing at). */
+  const attack = (e?: Enemy) => {
+    const t = e ?? (tgt && (inReach(tgt, 1) || !inReach(pickTarget(s, AIM_RANGE, aim) ?? undefined)) ? tgt : pickTarget(s, AIM_RANGE, aim) ?? undefined);
+    if (!t) return undefined;
+    if (!p.auto || p.target !== t.id) ev.push({ type: 'autoOn', target: t.id });
+    p.auto = true; p.target = t.id; tgt = t;
+    return t;
+  };
+
+  // The big button: auto attack on the nearest enemy (or the one you're pushing at).
+  if (input.strike) attack(pickTarget(s, AIM_RANGE, aim) ?? undefined);
+
+  // Abilities.
+  const want = input.ability;
+  if (want) {
+    const id = want, cost = mm.cost(id);
+    const fail = () => ev.push({ type: 'noRage', id });
+    if (!mm.knows(id)) { /* not learned yet: the button isn't there */ }
+    else if (id === 'heroic' || id === 'cleave') {
+      // On the next main-hand swing (paid then); no GCD.
+      if (p.rage < cost) fail(); else { p.next = id; attack(); ev.push({ type: 'ability', id }); }
+    } else if (p.gcd > 0 || busy) { /* on the global cooldown */ }
+    else if (id === 'charge') {
+      const t = pickTarget(s, CHARGE.range + (WEAPON_TYPES[mm.weapon].reach ? 3 : 0), aim);
+      if (p.chargeCd > 0 || !t || len(sub(t.pos, p.pos)) < CHARGE.min) fail();
+      else {
+        const dir = norm(sub(t.pos, p.pos));
+        p.action = { kind: 'charge', t: 0, target: t.id, dir, hit: false };
+        p.chargeCd = mm.chargeCd; p.gcd = GCD; p.facing = angleOf(dir);
+        addRage(s, -ABILITIES.charge.rage);
+        attack(t);
+        ev.push({ type: 'charge' }, { type: 'ability', id });
+      }
+    } else if (id === 'thunderclap') {
+      if (p.rage < cost || p.clapCd > 0) fail();
+      else { p.rage -= cost; p.gcd = GCD; p.clapCd = ABILITIES.thunderclap.cooldown; p.action = { kind: 'clap', t: 0, hit: false }; ev.push({ type: 'ability', id }); }
+    } else {
+      // Rend, Overpower, Execute: at your target (or the nearest) in reach.
+      const t = tgt && inReach(tgt, 0.5) ? tgt : pickTarget(s, mm.reach + 1.5, aim) ?? undefined;
+      const ok = !!t && inReach(t, 0.5) && p.rage >= cost
+        && (id !== 'overpower' || p.overpowerT > 0) && (id !== 'execute' || t.hp <= t.maxHp * ABILITIES.execute.below);
+      if (!ok) fail();
+      else {
+        attack(t);
+        p.rage -= cost; p.gcd = GCD;
+        if (id === 'overpower') p.overpowerT = 0;
+        p.facing = angleOf(sub(t!.pos, p.pos));
+        p.action = { kind: 'ability', id, t: 0, target: t!.id, hit: false };
+        ev.push({ type: 'ability', id });
+        if (id === 'overpower') ev.push({ type: 'overpower' });
+      }
+    }
+  }
+
+  // Auto attack: each hand swings when its timer's up and the target's in reach (it waits at 0 till then).
+  if (p.auto && tgt && p.action.kind === 'none' && inReach(tgt)) {
+    const off = mm.offTime > 0 && p.offT <= 0 && p.swingT > TICK * 4;
+    if (p.swingT <= 0 || off) {
+      const hand = off ? 'off' : 'main', w = hand === 'main' ? p.next ?? 'auto' : 'auto';
+      p.facing = angleOf(sub(tgt.pos, p.pos));
+      p.action = { kind: 'swing', hand, t: 0, target: tgt.id, hit: false, with: w, n: p.swings++ };
+      if (hand === 'main') p.swingT = mm.swingTime; else p.offT = mm.offTime;
+      ev.push({ type: 'swing', step: p.swings, hand, with: w });
+    }
   }
 
   // Run the current action.
   const act = p.action;
   let speed = 0;
   if (act.kind === 'swing') {
-    const sw = swingFor(s, act.step), tgt = s.enemies.find(e => e.id === act.target && targetable(e));
-    act.t += TICK;
-    if (act.t <= sw.windup + sw.active) lungeTowards(p, tgt, sw.lunge / (sw.windup + sw.active));
-    else damp(p, 0.75);
-    if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 2 * TICK);
-    const last = comboOf(s).length - 1;
-    if (!act.hit && act.t >= sw.windup) { act.hit = true; meleeHit(s, p, sw.range, sw.arc, sw.damage, sw.knock, sw.hitstop, act.step === last, 'strike', ev, (sw.targets ?? 1) + m.strikeTargets - 1, { crit: sw.crit, stagger: sw.stagger }); }
-    const total = sw.windup + sw.active + sw.recover;
-    // A queued tap cuts the recovery short and starts the next swing.
-    if (p.queued && act.step < last && act.t >= sw.windup + sw.active + sw.recover * 0.4) { p.queued = false; if (!startOverpower(s, p, aim, ev)) startSwing(s, p, act.step + 1, aim, ev); }
-    else if (act.t >= total) { p.lastStep = act.step; p.grace = act.step < last ? COMBO_GRACE : 0; p.action = { kind: 'none' }; p.queued = false; }
+    const t2 = s.enemies.find(e => e.id === act.target && targetable(e));
+    act.t += TICK; damp(p, 0.6);
+    if (t2) p.facing = turnTo(p.facing, angleOf(sub(t2.pos, p.pos)), PLAYER.turn * 2 * TICK);
+    if (!act.hit && act.t >= SWING.windup) {
+      act.hit = true;
+      if (t2) autoHit(s, p, t2, act.hand, act.with, ev);
+    }
+    if (act.t >= SWING.windup + SWING.recover) p.action = { kind: 'none' };
   } else if (act.kind === 'charge') {
     act.t += TICK;
-    const tgt = s.enemies.find(e => e.id === act.target && alive(e));
-    if (tgt) act.dir = norm(sub(tgt.pos, p.pos));
+    const t2 = s.enemies.find(e => e.id === act.target && alive(e));
+    if (t2) act.dir = norm(sub(t2.pos, p.pos));
     p.vel = { x: act.dir.x * CHARGE.speed, z: act.dir.z * CHARGE.speed };
     p.facing = angleOf(act.dir);
     p.invuln = Math.max(p.invuln, 0.1);
-    const contact = tgt && len(sub(tgt.pos, p.pos)) <= PLAYER.radius + ENEMIES[tgt.type].radius + 0.25;
-    if (contact || act.t >= (tgt ? CHARGE.maxTime : CHARGE.noTargetDist / CHARGE.speed)) {
-      if (tgt || contact) chargeImpact(s, p, ev);
+    const contact = t2 && len(sub(t2.pos, p.pos)) <= PLAYER.radius + ENEMIES[t2.type].radius + 0.25;
+    if (contact || act.t >= (t2 ? CHARGE.maxTime : CHARGE.noTargetDist / CHARGE.speed)) {
+      if (t2 || contact) chargeImpact(s, p, ev);
       p.vel = { x: p.vel.x * 0.15, z: p.vel.z * 0.15 };
       p.action = { kind: 'recover', t: 0, dur: CHARGE.recover };
     }
-  } else if (act.kind === 'overpower') {
-    // By style and weapon (STYLE_OVERPOWER, TYPE_OVERPOWER): its wind-up, how many blows, how wide and far.
-    const os = m.opStyle, ot = m.opType, wu = os.windup, dur = wu + OVERPOWER.active + OVERPOWER.recover + os.every * (os.hits - 1);
-    const tgt = s.enemies.find(e => e.id === act.target && targetable(e));
-    act.t += TICK;
-    if (act.t <= wu + OVERPOWER.active) lungeTowards(p, tgt, (OVERPOWER.lunge + ot.range) / (wu + OVERPOWER.active));
-    else damp(p, 0.7);
-    if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 3 * TICK);
-    const done = act.hits ?? 0;
-    if (done < os.hits && act.t >= wu + os.every * done) {
-      act.hits = done + 1; act.hit = true;
-      // Sweeping Strike: all the way round, a little further.
-      const range = OVERPOWER.range + ot.range + (m.sweep ? 1 : 0), arc = m.sweep ? Math.PI * 2 : os.arc * ot.arc;
-      meleeHit(s, p, range, arc, m.overpower * os.damage, OVERPOWER.knock, done ? OVERPOWER.hitstop * 0.5 : OVERPOWER.hitstop, true, 'overpower', ev, ot.targets, { crit: ot.crit, stagger: Math.max(os.stagger, ot.stagger) });
-      if (m.sweep && !done) ev.push({ type: 'shock', pos: { ...p.pos }, radius: range });
+  } else if (act.kind === 'ability') {
+    const t2 = s.enemies.find(e => e.id === act.target && targetable(e));
+    act.t += TICK; damp(p, 0.6);
+    if (t2) p.facing = turnTo(p.facing, angleOf(sub(t2.pos, p.pos)), PLAYER.turn * 3 * TICK);
+    if (!act.hit && act.t >= STRIKE.windup) {
+      act.hit = true;
+      if (t2) abilityHit(s, p, t2, act.id, ev);
     }
-    if (act.t >= dur) p.action = { kind: 'none' };
+    if (act.t >= STRIKE.windup + STRIKE.recover) p.action = { kind: 'none' };
   } else if (act.kind === 'clap') {
-    const c = THUNDERCLAP;
+    const c = THUNDERCLAP, d = ABILITIES.thunderclap;
     act.t += TICK; damp(p, 0.6);
     if (!act.hit && act.t >= c.windup) {
       act.hit = true;
-      ev.push({ type: 'thunderclap', pos: { ...p.pos }, radius: c.radius });
+      ev.push({ type: 'thunderclap', pos: { ...p.pos }, radius: d.radius });
       let hits = 0;
       for (const e of s.enemies) {
-        if (!targetable(e) || len(sub(e.pos, p.pos)) > c.radius + ENEMIES[e.type].radius) continue;
-        damageEnemy(s, e, c.damage, norm(sub(e.pos, p.pos)), c.knock, true, 'clap', hits ? 0 : c.hitstop, ev);
+        if (!targetable(e) || len(sub(e.pos, p.pos)) > d.radius + ENEMIES[e.type].radius) continue;
+        damageEnemy(s, e, mm.unit * d.damage, norm(sub(e.pos, p.pos)), c.knock, true, 'clap', hits ? 0 : c.hitstop, ev);
         hits++;
-        // Stunned, except the Chieftain, who only takes the damage.
-        if (alive(e) && !isBoss(e.type)) { e.state = 'stunned'; e.t = c.stun; e.token = false; }
+        if (alive(e)) e.slow = d.slow; // its attacks (everything it does) slowed
       }
-      if (m.rampage && hits >= 3) p.rage = Math.min(m.rageMax, p.rage + 15);
+      if (mm.rageHeal) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * mm.rageHeal); // Fervour
+      if (mm.rampage && hits >= 3) p.rage = Math.min(mm.rageMax, p.rage + 15);
     }
     if (act.t >= c.windup + c.recover) p.action = { kind: 'none' };
-  } else if (act.kind === 'spin') {
-    // Whirlwind: three turns of the blade, each hitting everything in reach; you can steer as you spin.
-    const w = WHIRLWIND;
-    act.t += TICK;
-    const want = { x: mv.x * PLAYER.speed * m.move * w.move, z: mv.z * PLAYER.speed * m.move * w.move };
-    p.vel = { x: p.vel.x + (want.x - p.vel.x) * 0.25, z: p.vel.z + (want.z - p.vel.z) * 0.25 };
-    if (act.hits < w.hits && act.t >= w.first + act.hits * w.every) {
-      ev.push({ type: 'whirlwind', pos: { ...p.pos }, radius: w.radius, hit: act.hits });
-      let n = 0;
-      for (const e of s.enemies) {
-        if (!targetable(e) || len(sub(e.pos, p.pos)) > w.radius + ENEMIES[e.type].radius) continue;
-        damageEnemy(s, e, w.damage, norm(sub(e.pos, p.pos)), w.knock, true, 'spin', n ? 0 : w.hitstop, ev);
-        n++;
-      }
-      act.hits++;
-      if (m.rampage && n >= 3 && act.hits === 1) p.rage = Math.min(m.rageMax, p.rage + 15);
-    }
-    if (act.t >= w.dur) p.action = { kind: 'none' };
   } else if (act.kind === 'recover') {
     act.t += TICK; damp(p, 0.8);
     if (act.t >= act.dur) p.action = { kind: 'none' };
   } else {
-    speed = PLAYER.speed * m.move * (p.blocking ? PLAYER.blockSpeed : 1);
+    speed = PLAYER.speed * mm.move;
   }
 
   // The horse: run a while (moving, not fighting) and you're mounted; fighting or being hurt puts you back on foot.
-  const fighting = p.action.kind !== 'none' || p.blocking, hurt = p.calm < TICK * 1.5;
+  const fighting = p.action.kind !== 'none' || input.strike || !!input.ability || (p.auto && p.target !== null), hurt = p.calm < TICK * 1.5;
   if (p.mounted && (fighting || hurt || s.phase !== 'fight')) { p.mounted = false; p.runT = 0; ev.push({ type: 'mount', on: false }); }
   else if (!p.mounted) {
-    p.runT = moving && !fighting && !hurt && m.riding ? p.runT + TICK : 0; // (the Riding talent, from level 20)
+    p.runT = moving && !fighting && !hurt && m.riding ? p.runT + TICK : 0; // (the horse, from level 20)
     if (p.runT >= m.mountAfter) { p.mounted = true; ev.push({ type: 'mount', on: true }); }
   }
   // Free movement: accelerate towards the stick, ease to a stop, turn smoothly. He only moves when you drag.
@@ -404,12 +416,9 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     const dv = sub(want, p.vel), dl = len(dv);
     const rate = (going ? PLAYER.accel : PLAYER.decel) * TICK;
     if (dl <= rate) p.vel = want; else p.vel = { x: p.vel.x + dv.x / dl * rate, z: p.vel.z + dv.z / dl * rate };
-    if (p.blocking) {
-      // Blocking turns you to face whoever is about to hit you (generous on a touchscreen).
-      const threat = s.enemies.filter(e => e.state === 'windup' || e.state === 'strike').sort((x, y) => len(sub(x.pos, p.pos)) - len(sub(y.pos, p.pos)))[0];
-      const to = threat ? angleOf(sub(threat.pos, p.pos)) : moving ? angleOf(mv) : p.facing;
-      p.facing = turnTo(p.facing, to, PLAYER.turn * TICK);
-    } else if (going) p.facing = turnTo(p.facing, angleOf(go), PLAYER.turn * TICK);
+    // Standing with a target in reach he faces it (to swing); moving, he faces the way he goes.
+    if (going) p.facing = turnTo(p.facing, angleOf(go), PLAYER.turn * TICK);
+    else if (p.auto && tgt && inReach(tgt, 1)) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * TICK);
   }
   p.pos = { x: p.pos.x + p.vel.x * TICK, z: p.pos.z + p.vel.z * TICK };
   collide(s.worldSeed, p.pos, PLAYER.radius);
@@ -435,7 +444,7 @@ function updateShots(s: State, ev: GameEvent[]) {
       for (const e of s.enemies) {
         if (gone || !targetable(e) || sh.hit.includes(e.id)) continue;
         if (len(sub(e.pos, sh.pos)) > ENEMIES[e.type].radius + SHOT.radius) continue;
-        damageEnemy(s, e, sh.damage, norm(sh.vel), 4, true, 'reflect', 0.08, ev);
+        damageEnemy(s, e, sh.damage, norm(sh.vel), 4, true, 'strike', 0.08, ev);
         sh.hit.push(e.id);
         ev.push({ type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
         if (sh.pierce-- <= 0) gone = true;
@@ -444,23 +453,17 @@ function updateShots(s: State, ev: GameEvent[]) {
       if (p.action.kind === 'charge' || p.invuln > 0) { keep.push(sh); continue; }
       gone = true;
       const shooter = s.enemies.find(e => e.id === sh.owner), def = defence(s, shooter?.level ?? s.level); // (armour against the shooter's level)
-      if (p.sincePress <= m.parryWindow) {
-        // Parried: it flies back at whoever fired it, harder.
-        const owner = s.enemies.find(e => e.id === sh.owner && alive(e));
-        const dir = owner ? norm(sub(owner.pos, p.pos)) : norm({ x: -sh.vel.x, z: -sh.vel.z });
-        fire(s, { kind: sh.kind, mine: true, owner: 0, from: p.pos, dir, speed: SHOT.reflectSpeed, damage: sh.damage * SHOT.reflectDamage }, ev);
-        ev.push({ type: 'reflect', pos: { ...p.pos } });
-        readyOverpower(p, ev);
-      } else if (p.blocking) {
+      const how = defend(s, false);
+      if (how === 'dodge') ev.push({ type: 'dodge', id: sh.owner });
+      else if (how === 'block') {
         const dmg = Math.round(sh.damage * def * (1 - m.blockReduce) * m.taken);
         p.hp -= dmg; p.calm = 0; p.facing = angleOf({ x: -sh.vel.x, z: -sh.vel.z });
-        addRage(s, RAGE.blocked + dmg * RAGE.taken);
+        addRage(s, RAGE.taken * dmg / p.maxHp);
         ev.push({ type: 'blocked', id: sh.owner, damage: dmg });
-        readyOverpower(p, ev);
       } else {
         const dmg = Math.round(sh.damage * def * m.taken);
         p.hp -= dmg; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
-        addRage(s, dmg * RAGE.taken);
+        addRage(s, RAGE.taken * dmg / p.maxHp);
         ev.push({ type: 'hurt', damage: dmg }, { type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
       }
     }
@@ -497,54 +500,6 @@ export function nearest(s: State): Enemy | null {
   return best;
 }
 
-/** The attack about to land on you, if any: for the Block button's cue. `now` is true inside the parry window. */
-export function threat(s: State): { id: number; left: number; total: number; now: boolean } | null {
-  const p = s.player;
-  let best: Enemy | null = null;
-  for (const e of s.enemies) {
-    if (e.state !== 'windup') continue;
-    const d = ENEMIES[e.type], to = sub(p.pos, e.pos);
-    if (len(to) > d.reach + PLAYER.radius + 0.5) continue;
-    if (!best || e.t < best.t) best = e;
-  }
-  // A shot on its way counts too: its time to arrive is the countdown.
-  const win = mods(s).parryWindow;
-  let shot: { id: number; left: number; total: number } | null = null;
-  for (const sh of s.shots) {
-    if (sh.mine) continue;
-    const rel = sub(p.pos, sh.pos), along = (rel.x * sh.vel.x + rel.z * sh.vel.z) / len(sh.vel);
-    if (along < 0) continue;
-    const miss = Math.abs(rel.x * sh.vel.z - rel.z * sh.vel.x) / len(sh.vel);
-    if (miss > PLAYER.radius + SHOT.radius + 0.2) continue;
-    const left = along / len(sh.vel);
-    if (!shot || left < shot.left) shot = { id: sh.owner, left, total: Math.max(left, 0.6) };
-  }
-  if (shot && (!best || shot.left < best.t)) return { ...shot, now: shot.left <= win };
-  if (!best) return null;
-  return { id: best.id, left: best.t, total: ENEMIES[best.type].windup, now: best.t <= win };
-}
-
-function startSwing(s: State, p: Player, stepIdx: number, aim: number, ev: GameEvent[]) {
-  const t = pickTarget(s, AIM_RANGE, aim);
-  if (t) p.facing = angleOf(sub(t.pos, p.pos));
-  else p.facing = aim;
-  p.action = { kind: 'swing', step: stepIdx, t: 0, target: t?.id ?? null, hit: false };
-  p.grace = 0;
-  ev.push({ type: 'swing', step: stepIdx });
-}
-
-/** Step towards the target, stopping at arm's length (or just forwards when there's no target). */
-function lungeTowards(p: Player, tgt: Enemy | undefined, speed: number) {
-  if (tgt) {
-    const d = sub(tgt.pos, p.pos), dist = len(d), stop = PLAYER.radius + ENEMIES[tgt.type].radius + 0.35;
-    const go = Math.max(0, Math.min(speed, (dist - stop) / TICK));
-    p.vel = { x: d.x / (dist || 1) * go, z: d.z / (dist || 1) * go };
-  } else {
-    const f = dirOf(p.facing);
-    p.vel = { x: f.x * speed * 0.5, z: f.z * speed * 0.5 };
-  }
-}
-
 const damp = (p: Player, k: number) => { p.vel = { x: p.vel.x * k, z: p.vel.z * k }; };
 const norm = (v: Vec): Vec => { const l = len(v) || 1; return { x: v.x / l, z: v.z / l }; };
 
@@ -560,39 +515,72 @@ export function setStyle(s: State, style: State['style']) {
   p.hp = Math.max(1, Math.min(p.maxHp, Math.round(p.hp * p.maxHp / before)));
 }
 
-/** A blocked (or parried) hit readies Overpower: the next strike at someone in reach is one. It keeps until used. */
-function readyOverpower(p: Player, ev: GameEvent[]) {
-  if (p.overpowerT > 0) return;
-  p.overpowerT = 1;
-  ev.push({ type: 'overpowerReady' });
-}
+/** A hit's extras: + chance to crit, a stagger (seconds) whatever its poise (not a boss), and whether the enemy can
+ *  dodge or parry it (your swings and Rend and Execute: yes; Overpower, Charge, Thunder Clap: no). */
+interface HitExtra { crit?: number; stagger?: number }
 
-/** Overpower, if it's ready and someone's in reach: a lunging stab for big damage. */
-function startOverpower(s: State, p: Player, aim: number, ev: GameEvent[]) {
-  if (p.overpowerT <= 0) return false;
-  const t = pickTarget(s, AIM_RANGE + 1, aim);
-  if (!t) return false;
-  p.action = { kind: 'overpower', t: 0, target: t.id, hit: false };
-  p.overpowerT = 0; p.blocking = false; p.queued = false;
-  ev.push({ type: 'overpower' });
+/** An enemy's chance to dodge your blow (any enemy) and to parry it (armed ones): more the higher it is above you. */
+export const mobAvoid = (e: Enemy, me: number) => Math.max(DEFENCE.mobMin, Math.min(DEFENCE.mobMax, DEFENCE.mob + DEFENCE.mobPer * (e.level - me)));
+/** Your blow against an enemy's hit table: dodged, parried (armed enemies) or landed. A dodge or parry readies
+ *  Overpower (once you know it). */
+function avoided(s: State, e: Enemy, ev: GameEvent[]): boolean {
+  const c = mobAvoid(e, s.level);
+  let r: number; [r, s.seed] = rand(s.seed);
+  const how = r < c ? 'dodge' : ARMED.includes(e.type) && r < c * 2 ? 'parry' : null;
+  if (!how) return false;
+  ev.push({ type: 'miss', id: e.id, pos: { ...e.pos }, how });
+  aggroCamp(s, e.camp);
+  if (mods(s).knows('overpower') && s.player.overpowerT <= 0) { s.player.overpowerT = 1; ev.push({ type: 'overpowerReady' }); }
   return true;
 }
 
-function meleeHit(s: State, p: Player, range: number, arc: number, damage: number, knock: number, hitstop: number, heavy: boolean, kind: 'strike' | 'overpower', ev: GameEvent[], most = Infinity, extra: HitExtra = {}) {
-  const hits = s.enemies.filter(e => {
-    if (!targetable(e)) return false;
-    const d = sub(e.pos, p.pos), dist = len(d);
-    if (dist > range + ENEMIES[e.type].radius) return false;
-    return Math.abs(wrap(angleOf(d) - p.facing)) <= arc / 2 || dist <= PLAYER.radius + ENEMIES[e.type].radius + 0.2;
-  }).sort((a, b) => len(sub(a.pos, p.pos)) - len(sub(b.pos, p.pos))).slice(0, most);
-  hits.forEach((e, k) => damageEnemy(s, e, damage, norm(sub(e.pos, p.pos)), knock, heavy, kind, k ? 0 : hitstop, ev, extra));
+/** An auto-attack swing landing (or Heroic Strike's or Cleave's in its place). */
+function autoHit(s: State, p: Player, e: Enemy, hand: 'main' | 'off', w: 'auto' | 'heroic' | 'cleave', ev: GameEvent[]) {
+  const m = mods(s), base = hand === 'main' ? m.swingDamage : m.offDamage, dir = norm(sub(e.pos, p.pos));
+  // Heroic Strike and Cleave are paid as they land (if the rage is gone, it's a plain swing); that swing gives no rage.
+  let kind = w;
+  if (w !== 'auto') { if (p.rage >= m.cost(w)) { p.rage -= m.cost(w); p.next = null; } else { kind = 'auto'; p.next = null; } }
+  else addRage(s, RAGE.swing * (hand === 'main' ? m.swingTime : m.offTime * 0.5) * m.speed);
+  if (kind === 'cleave') {
+    // Cleave: the target and the nearest others in reach, each the swing and a bit.
+    const near = s.enemies.filter(o => targetable(o) && o !== e && len(sub(o.pos, p.pos)) <= ABILITIES.cleave.radius + ENEMIES[o.type].radius)
+      .sort((a, b) => len(sub(a.pos, p.pos)) - len(sub(b.pos, p.pos))).slice(0, m.cleaveTargets - 1);
+    for (const [k, o] of [e, ...near].entries()) if (!avoided(s, o, ev)) damageEnemy(s, o, base + m.unit * ABILITIES.cleave.bonus, norm(sub(o.pos, p.pos)), SWING.knock * 1.5, true, 'cleave', k ? 0 : SWING.hitstop * 1.6, ev);
+    return;
+  }
+  if (avoided(s, e, ev)) return;
+  const heroic = kind === 'heroic';
+  damageEnemy(s, e, base + (heroic ? m.unit * ABILITIES.heroic.bonus : 0), dir, heroic ? SWING.knock * 2 : SWING.knock, heroic, heroic ? 'heroic' : 'strike', heroic ? SWING.hitstop * 1.8 : SWING.hitstop, ev, { crit: m.swingCrit, stagger: m.swingStagger && rnd(s) < m.swingStagger ? 0.8 : 0 });
+  // Two-handed swings, and axes, catch others in reach for half.
+  if (hand === 'main' && m.splash > 0) {
+    const others = s.enemies.filter(o => targetable(o) && o !== e && len(sub(o.pos, p.pos)) <= m.reach + PLAYER.radius + ENEMIES[o.type].radius)
+      .sort((a, b) => len(sub(a.pos, p.pos)) - len(sub(b.pos, p.pos))).slice(0, m.splash);
+    for (const o of others) damageEnemy(s, o, base * 0.5, norm(sub(o.pos, p.pos)), SWING.knock, false, 'strike', 0, ev);
+  }
 }
-/** A hit's extras: + chance to crit, and a stagger (seconds) whatever its poise (not a boss). */
-interface HitExtra { crit?: number; stagger?: number }
+const rnd = (s: State) => { let r: number; [r, s.seed] = rand(s.seed); return r; };
+
+/** Rend, Overpower or Execute landing. */
+function abilityHit(s: State, p: Player, e: Enemy, id: 'rend' | 'overpower' | 'execute', ev: GameEvent[]) {
+  const m = mods(s), dir = norm(sub(e.pos, p.pos));
+  if (id === 'overpower') {
+    // Can't be dodged or parried; Sweeping Strikes takes it all the way round.
+    const all = m.sweep ? s.enemies.filter(o => targetable(o) && len(sub(o.pos, p.pos)) <= m.reach + 1 + PLAYER.radius + ENEMIES[o.type].radius) : [e];
+    if (m.sweep) ev.push({ type: 'shock', pos: { ...p.pos }, radius: m.reach + 1 });
+    all.forEach((o, k) => damageEnemy(s, o, m.unit * m.overpower, norm(sub(o.pos, p.pos)), STRIKE.knock * 2, true, 'overpower', k ? 0 : STRIKE.hitstop * 1.4, ev, { crit: ABILITIES.overpower.crit }));
+    return;
+  }
+  if (avoided(s, e, ev)) return;
+  if (id === 'execute') { damageEnemy(s, e, m.unit * ABILITIES.execute.damage, dir, STRIKE.knock * 2, true, 'execute', STRIKE.hitstop * 1.6, ev); return; }
+  // Rend: a bleed, ticking every few seconds (a fresh one replaces it).
+  const d = ABILITIES.rend;
+  e.bleed = d.ticks; e.bleedT = 0; e.bleedDmg = Math.max(1, Math.round(m.unit * d.damage * m.out * dealtBy(e.level, s.level))); // (the first tick at once)
+  aggroCamp(s, e.camp);
+}
 
 function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
   let first = true;
-  const m = mods(s), shock = m.shock, cs = m.chargeStyle, ct = m.chargeType;
+  const m = mods(s), shock = m.shock;
   // Shockwave: everything near where you land is stunned too.
   if (shock) {
     for (const e of s.enemies) if (targetable(e) && len(sub(e.pos, p.pos)) < shock.radius) { e.state = 'stunned'; e.t = shock.stun; e.token = false; }
@@ -602,9 +590,8 @@ function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
     if (!targetable(e)) continue;
     const d = sub(e.pos, p.pos);
     if (len(d) > CHARGE.splash + ENEMIES[e.type].radius) continue;
-    // By style: a shield bash, a heavier two-handed blow, or both blades (two hits).
-    for (let k = 0; k < cs.hits && alive(e); k++) damageEnemy(s, e, m.chargeDamage * cs.damage, norm(d), CHARGE.knock / cs.hits, true, 'charge', first && !k ? CHARGE.hitstop : 0, ev);
-    if (alive(e)) { e.state = 'stunned'; e.t = CHARGE.stun + ct.stun; e.token = false; }
+    damageEnemy(s, e, m.chargeDamage, norm(d), CHARGE.knock, true, 'charge', first ? CHARGE.hitstop : 0, ev);
+    if (alive(e)) { e.state = 'stunned'; e.t = CHARGE.stun; e.token = false; }
     first = false;
   }
 }
@@ -620,14 +607,9 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   aggroCamp(s, e.camp);
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
-  const crit = kind !== 'thorns' && r < m.crit + (extra.crit ?? 0);
-  damage = Math.round(damage * m.out * dealtBy(e.level, s.level) * (crit ? m.critMult : 1)); // (harder on lower-level mobs, softer on higher)
-  if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
-  // Rage from what you deal, by how much of the enemy's health it took (Thunderclap and shrine lightning don't build it).
-  if (kind !== 'clap' && kind !== 'spin' && kind !== 'zap') {
-    const weight = isBoss(e.type) ? RAGE.boss : d.poise ? RAGE.heavy : 1;
-    addRage(s, Math.min(damage, Math.max(0, e.hp)) / e.maxHp * RAGE.perEnemy * weight);
-  }
+  const crit = kind !== 'thorns' && kind !== 'bleed' && r < m.crit + (extra.crit ?? 0);
+  if (kind !== 'bleed') damage = Math.round(damage * m.out * dealtBy(e.level, s.level) * (crit ? m.critMult : 1)); // (harder on lower-level mobs, softer on higher; a bleed was worked out when applied)
+  if (kind !== 'thorns' && kind !== 'bleed' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   e.hp -= damage;
   const k = knock * d.knockScale;
   e.knock = { x: e.knock.x + dir.x * k, z: e.knock.z + dir.z * k };
@@ -683,6 +665,11 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
   // Slowed: everything it does runs at a little over half speed.
   const pace = e.slow > 0 ? SLOWED : 1;
   e.slow = Math.max(0, e.slow - TICK);
+  // Rend: a bleed ticking every few seconds.
+  if (e.bleed > 0 && e.state !== 'dead') {
+    e.bleedT -= TICK;
+    if (e.bleedT <= 0) { e.bleed--; e.bleedT = ABILITIES.rend.every; damageEnemy(s, e, e.bleedDmg, { x: 0, z: 0 }, 0, false, 'bleed', 0, ev); if (!alive(e)) return; }
+  }
   e.t -= TICK * pace; e.cd -= TICK * pace;
   if (e.state === 'dead') { e.t += TICK * (2 + pace); return; }
   // You've gone through a cave mouth: nothing follows you; whatever was after you goes home.
@@ -771,35 +758,42 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
   if (dist > d.reach + PLAYER.radius || Math.abs(wrap(angleOf(to) - e.facing)) > d.arc / 2) return;
   if (p.action.kind === 'charge' || p.invuln > 0) return;
   const m = mods(s), hit = d.damage * mobScale(e.level).damage * takenFrom(e.level, s.level) * defence(s, e.level); // (harder from higher-level mobs; armour and damage reduction take some off)
-  if (p.blocking || p.sincePress <= m.parryWindow) {
-    // Blocks from any side, turning to face the hit; a press just before it lands parries.
+  // Your hit table: dodge, parry, block (with a shield), or it lands. A parry knocks it off balance for a moment.
+  const how = defend(s, true);
+  if (how === 'dodge') { ev.push({ type: 'dodge', id: e.id }); return; }
+  if (how === 'parry') {
     p.facing = angleOf(sub(e.pos, p.pos));
-    if (p.sincePress <= m.parryWindow) {
-      e.state = 'staggered'; e.t = BLOCK.parryStagger; e.token = false;
-      const away = norm(sub(e.pos, p.pos));
-      e.knock = { x: away.x * 3 * d.knockScale, z: away.z * 3 * d.knockScale };
-      addRage(s, RAGE.parry);
-      ev.push({ type: 'parry', id: e.id, pos: { ...e.pos } });
-      readyOverpower(p, ev);
-      return;
-    }
+    e.state = 'staggered'; e.t = PARRY.stagger; e.token = false;
+    ev.push({ type: 'parry', id: e.id, pos: { ...e.pos } });
+    return;
+  }
+  if (how === 'block') {
+    p.facing = angleOf(sub(e.pos, p.pos));
     const dmg = Math.round(hit * (1 - m.blockReduce) * m.taken);
     p.hp -= dmg; p.calm = 0;
     // Spiked Shield: blocked hits hurt the attacker.
     if (m.thorns) damageEnemy(s, e, m.thorns, norm(sub(e.pos, p.pos)), 1, false, 'thorns', 0, ev);
     const away = norm(sub(p.pos, e.pos)), push = d.poise ? 4 : 1.5;
     p.vel = { x: p.vel.x + away.x * push, z: p.vel.z + away.z * push };
-    addRage(s, RAGE.blocked + dmg * RAGE.taken);
+    addRage(s, RAGE.taken * dmg / p.maxHp);
     ev.push({ type: 'blocked', id: e.id, damage: dmg });
-    readyOverpower(p, ev);
     return;
   }
   const dmg = Math.round(hit * m.taken);
   p.hp -= dmg; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
   const away = norm(sub(p.pos, e.pos)), push = d.poise ? 6 : 2;
   p.vel = { x: p.vel.x + away.x * push, z: p.vel.z + away.z * push };
-  addRage(s, dmg * RAGE.taken);
+  addRage(s, RAGE.taken * dmg / p.maxHp);
   ev.push({ type: 'hurt', damage: dmg });
+}
+
+/** Your hit table against an enemy's blow (a shot can't be parried): dodge, parry, block, or null (it lands). */
+function defend(s: State, melee: boolean): 'dodge' | 'parry' | 'block' | null {
+  const m = mods(s), r = rnd(s);
+  if (r < m.dodge) return 'dodge';
+  if (melee && r < m.dodge + m.parry) return 'parry';
+  if (r < m.dodge + (melee ? m.parry : 0) + m.blockChance) return 'block';
+  return null;
 }
 
 /** The nearest few enemies get to attack; the rest wait. Anyone mid-swing keeps their turn. */
@@ -850,7 +844,7 @@ function updateCamps(s: State, ev: GameEvent[]) {
         const home = { x: def.x + Math.sin(a) * ring, z: def.z + Math.cos(a) * ring };
         const d = ENEMIES[type], level = campLevel(s.runLevel, def.tier, !!d.poise), hp = Math.round(d.hp * mobScale(level).hp);
         s.enemies.push({ id: s.nextId++, type, level, camp: c.id, home: { ...home }, pos: { ...home }, knock: { x: 0, z: 0 }, facing: r * 6.28,
-          hp, maxHp: hp, state: lying ? 'lying' : 'spawn', t: lying ? 0 : d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0 });
+          hp, maxHp: hp, state: lying ? 'lying' : 'spawn', t: lying ? 0 : d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 });
         if (!lying) ev.push({ type: 'spawn', id: s.nextId - 1 });
       });
       c.status = 'awake';

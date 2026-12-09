@@ -1,6 +1,6 @@
 export type DungeonKindName = 'cave' | 'crypt' | 'swamp' | 'desert' | 'snow';
 import type { QuestId } from './talents';
-import type { RageAbility } from './tuning';
+import type { AbilityId, RageAbility } from './tuning';
 import type { Item, Kit, Style } from './loot';
 import type { Effects, ShrineKind, Talents } from './talents';
 import type { EnemyType } from './tuning';
@@ -9,12 +9,11 @@ export interface Vec { x: number; z: number }
 
 export type PlayerAction =
   | { kind: 'none' }
-  | { kind: 'swing'; step: number; t: number; target: number | null; hit: boolean }
+  | { kind: 'swing'; hand: 'main' | 'off'; t: number; target: number | null; hit: boolean; with: 'auto' | 'heroic' | 'cleave'; n: number } // n: which of the style's swings (for the animation)
   | { kind: 'charge'; t: number; target: number | null; dir: Vec; hit: boolean }
   | { kind: 'recover'; t: number; dur: number }
-  | { kind: 'overpower'; t: number; target: number | null; hit: boolean; hits?: number }
-  | { kind: 'clap'; t: number; hit: boolean }
-  | { kind: 'spin'; t: number; hits: number };
+  | { kind: 'ability'; id: 'rend' | 'overpower' | 'execute'; t: number; target: number | null; hit: boolean }
+  | { kind: 'clap'; t: number; hit: boolean };
 
 /** Anything flying: archers' bolts, skeleton mages' fireballs, and shots parried back. */
 export interface Shot {
@@ -29,10 +28,12 @@ export interface Player {
   pos: Vec; vel: Vec; facing: number; hp: number; maxHp: number;
   calm: number; // seconds since last hurt (health comes back after a while)
   action: PlayerAction;
-  blocking: boolean; blockT: number;
-  sincePress: number; // seconds since Block was last pressed: every press opens the parry window, held or not
-  chargeCd: number; overpowerT: number; invuln: number;
-  queued: boolean; grace: number; lastStep: number;
+  /** Auto attack: on, at whom, and each hand's swing timer (seconds to the next swing; it waits at 0 until the target is
+   *  in reach). `next`: Heroic Strike or Cleave queued on the next main-hand swing. */
+  auto: boolean; target: number | null; swingT: number; offT: number; swings: number; next: 'heroic' | 'cleave' | null;
+  gcd: number; // seconds left of the global cooldown
+  chargeCd: number; clapCd: number; invuln: number;
+  overpowerT: number; // > 0: Overpower ready (a target dodged or parried); it keeps until used
   rage: number; // kept for the whole run: it never drains
   mounted: boolean; runT: number; // on the horse; seconds run (moving, not fighting) toward mounting
 }
@@ -45,7 +46,8 @@ export interface Enemy {
   pos: Vec; knock: Vec; facing: number; hp: number; maxHp: number;
   state: EnemyState; t: number; cd: number; token: boolean;
   orbit: number; // which way it circles while waiting
-  slow: number; // seconds left of being slowed (Frost Bolt)
+  slow: number; // seconds left of being slowed (Thunder Clap: everything it does at a little over half speed)
+  bleed: number; bleedT: number; bleedDmg: number; // Rend: ticks left, seconds to the next, and each tick's damage
 }
 
 export type Phase = 'fight' | 'dead'; // (a run goes on, quest after quest, until you fall or quit)
@@ -78,37 +80,36 @@ export interface State {
 
 export interface Input {
   move: Vec; // drag to move, length 0..1, screen up = -z
-  strike: boolean; // held: swing, chaining the combo
-  block: boolean; // held
-  blockTap: boolean; // pressed this tick (so quick taps and spamming count)
-  charge: boolean; // pressed this tick
-  rageAbility: boolean; // the rage ability (Thunderclap or Whirlwind, whichever is chosen) pressed this tick
+  strike: boolean; // the big button pressed this tick: auto attack on the nearest enemy (or the one you're pushing at)
+  ability?: AbilityId | null; // an ability's button pressed this tick
   swap?: boolean; // the style button pressed this tick: on to the next fighting style you have the weapons for
 }
 
 export type GameEvent =
-  | { type: 'swing'; step: number }
+  | { type: 'swing'; step: number; hand: 'main' | 'off'; with: 'auto' | 'heroic' | 'cleave' }
   | { type: 'hit'; id: number; damage: number; pos: Vec; heavy: boolean; hitstop: number; kind: HitKind; crit: boolean }
   | { type: 'shot'; id: number; kind: Shot['kind']; mine: boolean }
   | { type: 'shotHit'; kind: Shot['kind']; pos: Vec }
-  | { type: 'reflect'; pos: Vec }
+  | { type: 'miss'; id: number; pos: Vec; how: 'dodge' | 'parry' } // your blow dodged or parried by an enemy
   | { type: 'kill'; id: number; pos: Vec }
   | { type: 'charge' }
   | { type: 'windup'; id: number }
   | { type: 'enemySwing'; id: number }
   | { type: 'hurt'; damage: number }
   | { type: 'blocked'; id: number; damage: number }
-  | { type: 'parry'; id: number; pos: Vec }
+  | { type: 'parry'; id: number; pos: Vec } // you parried an enemy's blow
+  | { type: 'dodge'; id: number } // you dodged an enemy's blow (or shot)
   | { type: 'overpowerReady' }
   | { type: 'swapStyle'; style: Style }
   | { type: 'overpower' }
+  | { type: 'ability'; id: AbilityId } // an ability used (Heroic Strike and Cleave: queued)
+  | { type: 'autoOn'; target: number } // auto attack started (or turned on someone new)
   | { type: 'thunderclap'; pos: Vec; radius: number }
   | { type: 'questItem'; id: QuestId; pos: Vec; have: number; need: number } // one of a collect quest's items from a kill
   | { type: 'questDone'; id: QuestId; xp: number } // a quest's finished (its reward drops)
   | { type: 'questStart'; id: QuestId } // the next quest's been taken up
   | { type: 'awaken'; id: number } // a skeleton lying on the crypt floor starts to get up
-  | { type: 'whirlwind'; pos: Vec; radius: number; hit: number } // one turn of the spin landing (hit 0, 1, 2)
-  | { type: 'noRage' } // a rage ability pressed without enough rage
+  | { type: 'noRage'; id: AbilityId } // an ability pressed without enough rage (or nothing in reach)
   | { type: 'spawn'; id: number }
   | { type: 'campCleared'; id: number; boss: boolean }
   | { type: 'xp'; amount: number; pos: Vec; quest?: true } // (quest: a quest's reward XP)
@@ -126,4 +127,4 @@ export type GameEvent =
   | { type: 'campWoke'; id: number }
   | { type: 'die' };
 
-export type HitKind = 'strike' | 'charge' | 'overpower' | 'thorns' | 'reflect' | 'zap' | 'clap' | 'spin';
+export type HitKind = 'strike' | 'heroic' | 'cleave' | 'rend' | 'bleed' | 'execute' | 'charge' | 'overpower' | 'thorns' | 'zap' | 'clap';

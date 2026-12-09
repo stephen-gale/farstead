@@ -19,20 +19,21 @@ stats. Everything is saved in the browser (`warrior-character`).
   points). That's +3% damage, +4 max health, +0.4% crit and 3% faster health back per level, plus a **talent point**. No menu: the fight carries on.
 - **Level power:** with that Strength, your damage grows **×1.5 every six levels** (the same as enemies' health from
   one run level to the next), so at the level meant for a run level a fight takes the same number of hits whichever
-  run it is. A camp mob takes about **eight hits** of the combo there; one or two only when you go back down a run
-  level or two.
+  run it is. A camp mob takes about **sixteen swings' worth** there (enemy health is doubled for the WoW-style fight:
+  fewer with abilities); a few only when you go back down a run level or two.
 - **Talents** (home screen, between runs; the button appears at level 2): **one point per level up**, the first at level 2 (29 at level 30), spent in a tree of six rows of
   three (below); Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
-- **The horse** (once you've learned **Riding**, a talent from level 20): run for **3 s** (moving, not attacking or blocking, not hurt) and
-  you're instantly mounted: a horse under you, **60% faster**. You stay up standing still; Strike, Block, Charge,
-  Overpower or the rage ability, or being hurt, puts you straight back on foot (and stopping before you're up starts
+- **The horse** (from **level 20**): run for **3 s** (moving, not fighting, not hurt) and
+  you're instantly mounted: a horse under you, **60% faster**. You stay up standing still; Attack, any ability, or
+  being hurt, puts you straight back on foot (and stopping before you're up starts
   the count again). Nothing changes its speed (MOUNT in tuning.ts). No timer takes it away.
 - **Character** (home screen and pause menu): a paper doll with the six armour slots round the warrior (helm,
-  shoulders and chest on the left; gloves, leggings and boots on the right), level and XP under him, then the weapon
-  slots by style (weapon and shield: main hand, shield; two-handed; dual wield: main hand, off hand; the style in use
-  lit), then stats (health, damage bonus, crit, armour and what it takes off a hit from your level, block; Strength,
+  shoulders and chest on the left; gloves, leggings and boots on the right), level and XP under him, then one row of
+  weapon slots: **Main hand, Off hand, Two hand, Shield** (the main hand serves both weapon and shield and dual wield;
+  the slots the style in use lit), then stats (health, damage bonus, crit, armour and what it takes off a hit from
+  your level, dodge, parry, block; Strength,
   Stamina, Agility and Spirit: your level's, and gear's in green), then the **inventory** of **24**: a grid of item
   icons, each with a green ▲ or red ▼ when its item level is higher or lower than what's worn in its slot (for a
   one-handed weapon, the lower of the two hands; none when equal; ▲ for an empty slot). Tap one to compare it with
@@ -221,91 +222,90 @@ down.
 - **A boss** waits in his lair on his own ground for his quest: the forest's in the ruins, each area's in its far room.
 
 ## Combat
+WoW-style, protection warrior: **auto attack** plus instant abilities on a **global cooldown**. Nothing is timed: no
+block button, no parry window.
+- **Attack** (the big button): starts **auto attack** on the nearest enemy within 4.5 m (favouring the way you're
+  pushing); its ring marks your target. You swing on the weapon's timer **while the target is in reach**; you never
+  walk to it yourself. When it dies, auto attack turns to the nearest enemy fighting you, or stops. Using an ability
+  starts it too.
+- **Auto attack by style** (sword; damage at level 1, before level power and gear):
+
+| Style | Swing | Damage | Damage a second |
+|---|---|---|---|
+| With a shield | 1.8 s | 43 | 24 |
+| With a two-hander | 2.8 s | 67 | 24, and a second enemy in reach takes half |
+| Dual wielding | 1.8 s | 29 main hand, 14.5 off hand | 24 |
+
+- Reach **1.7 m**; a swing's blow lands 0.16 s in.
+- **The global cooldown:** **1.2 s** after Charge, Rend, Thunder Clap, Overpower or Execute, none of them can be used
+  (Heroic Strike and Cleave aren't on it). The buttons show it as a sweep.
+- **Your hit table** against an enemy's blow: **dodge** 5% + 0.1% per Agility; **parry** by style (shield 5%,
+  two-handed 8%, dual wield 6%) + 0.05% per Strength (talents add); each at most **30%**. A parry staggers the attacker
+  for 0.5 s. With a **shield**, **block** 10% + 1% per class of the shield (Recruit's 10% … Champion's 15%; talents add),
+  at most 50%: a blocked hit loses **60%** of its damage. Shots can be dodged or blocked, never parried.
+- **Enemies' hit table** against your swings, Rend and Execute: they **dodge** 5% + 2% per level above yours (none
+  three or more levels below you; at most 25%), and **armed** ones (goblins, skeletons, guards, the bosses) **parry**
+  as often. A dodge or parry readies **Overpower** (once learned). Overpower, Charge and Thunder Clap can't be dodged
+  or parried.
 - At most **three** melee enemies attack you at once; the rest circle at 2.8 m, waiting their turn. Ranged enemies
   don't wait.
-- Every enemy attack has a wind-up shown by a red wedge on the ground where it will land, filling as it winds up. An
-  enemy tracks you for the first two thirds of its wind-up, then commits.
+- Every enemy attack has a wind-up shown by a red wedge on the ground where it will land, filling as it winds up.
 - Light enemies (goblins, skeletons, archers, skeleton mages) flinch out of their wind-up when hit. Brutes and the
-  Chieftain have **poise**: they finish their swing whatever you do.
-- **Block:** hold to block **80%** of a hit with a shield (45% two-handed, 30% dual wield: below) **from any side**; you turn to face it and move at 40% speed. Block can be
-  pressed at any time except mid-charge or mid-overpower, cutting a swing short. **Every blocked hit readies
-  Overpower** (no timing needed).
-- **Parry:** a hit landing within **0.3 s** of a press of Block is parried, whether you're still holding it or not, so
-  tapping or spamming Block works: no damage, the attacker staggers for **1.4 s**
-  (knocked back), the game slows to 30% for 0.3 s, and **Overpower** is readied.
-- **The cue:** when an attack (or a shot) is about to land on you, a red ring closes in on the Block button and a red
-  "!" floats over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and
-  reads **NOW**, with a tick and a buzz.
-- **Shots** (crossbow bolts, fireballs): holding Block stops the same share. A shot arriving within the parry window is **sent
-  back** at whoever fired it at 20 m/s for **2.5×** its damage; blocked or sent back, it readies Overpower.
+  bosses have **poise**: they finish their swing whatever you do.
 - **Crits** (from Cruelty and Agility) double a hit's damage (more with Impale).
-- Hits from the player have hit-stop: 50 ms (light), 90 ms (combo finisher), 80 ms (Charge), 140 ms (Overpower),
-  70 ms on a crit.
+- Hits have hit-stop: 50 ms (a swing), 80 ms (Charge), 100–160 ms (abilities), 70 ms on a crit.
 
 ## Warrior
-- **Strike:** tap for a swing, hold (or keep tapping) for the combo, which is the fighting style's with the weapon
-  type's changes (below). With a sword and shield: three hits, **10, 10, 18** damage; swings 0.1 s wind-up, 0.2 s
-  recovery (the finisher 0.14 and 0.32); reach 1.9 m (finisher 2.1 m). Auto-aims at the nearest enemy within 4.5 m
-  (favouring the way you're pushing) and lunges towards it, stopping at arm's length. A tap within 0.25 s of a swing
-  ending continues the combo.
-- **Charge:** **5 s** cooldown. Rushes the nearest enemy within 9 m at 24 m/s (invulnerable while charging), hits
-  everything within 1.6 m of the impact for **30** and stuns them for **1.1 s**, ending in a shield bash. With nobody
-  in range it dashes 4 m forward. Two-handed it hits for ×1.3; dual wield hits twice for ×0.65 each; with a mace it
-  stuns 0.5 s longer, with a spear it finds a target 3 m further.
-- **Block:** as above.
-- **Overpower:** no button of its own. A blocked or parried hit readies it, and the **Strike button turns gold**
-  (glowing) until it's used: it keeps, with no time limit. The next strike with an enemy within 5.5 m (a tap, or the
-  next swing of a held combo) is an Overpower instead: a 3 m lunge at the nearest enemy for **100**, hitting
-  everything in a 2.4 m arc in front. With nobody in reach the strike is an ordinary swing and Overpower keeps.
-  By style: with a shield it's a shield bash and strike that staggers what it hits for 1 s; two-handed a great chop
-  (×1.3, a wider arc); dual wield strikes with both blades (two hits of ×0.65, 0.14 s apart). By weapon: a sword's is
-  25% likelier to crit, an axe's arc is 60% wider, a mace's staggers for 1.4 s, a spear's reaches 1.5 m further in a
-  narrow line.
+Abilities are learned by level (the button appears then), in an arc round Attack; **Overpower** and **Execute** pop
+up, gold, only when they can be used. An ability pressed without the rage shakes and nothing happens. Their damage is
+in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed, ×0.85 dual wield.
+
+| Ability | Level | Rage | Effect |
+|---|---|---|---|
+| Heroic Strike | 2 | 15 | On next swing: the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
+| Charge | 4 | 15 | Gives the rage. Rushes an enemy 3–9 m away at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
+| Cleave | 6 | 20 | On next swing: the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
+| Rend | 8 | 10 | A bleed on your target: 3 ticks of 0.4 units, the first at once, then every 3 s |
+| Thunder Clap | 12 | 20 | 0.9 units to everything within 5 m, and they act at 55% speed for 10 s. 4 s cooldown |
+| Overpower | 14 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |
+| Execute | 16 | 15 | Only on a target under 20% health: 3 units |
+
+- **Fighting styles** are learned too: **two-handed at level 10**, **dual wield at level 18**. **The horse** at level 20.
+- Pressing Heroic Strike or Cleave again changes which is queued; the rage is paid when the swing lands (not if you
+  can't afford it then).
 
 ## Fighting styles and weapon types
-Three styles, by the weapons worn, and four weapon types. **Switch any time** with the **style button** (a smaller
-button left of Charge, shown once you have a second style's weapons: a two-handed weapon, or a one-handed weapon in
-the off hand), even mid-fight: it cycles weapon and shield → two-handed → dual wield, cutting a swing short (not
-mid-Charge, mid-Overpower or mid-Whirlwind). The style's weapons' stats come with it; health keeps its share of the
-most. A run starts in the style last used. Movement is the same in every style.
+Three styles, by the weapons worn, and four weapon types. **Switch any time** with the **style button** (left of the
+cluster, shown once you have a second style's weapons and its level: a two-handed weapon from level 10, or a
+one-handed weapon in the off hand from level 18), even mid-fight: it cycles weapon and shield → two-handed → dual
+wield. The style's weapons' stats come with it; health keeps its share of the most. A run starts in the style last
+used. Movement is the same in every style.
 
-**Every style and weapon deals the same damage over a held combo** at the same weapon rating (about 37 a second at
-level 1, within 5%: a test checks); they differ in how it comes.
+**Every style and weapon deals the same auto-attack damage a second** at the same weapon rating (a test checks); they
+differ in how it comes (above), and in their parry and block:
 
-| Style | Block | Combo (sword) |
+| Style | Parry | Block |
 |---|---|---|
-| Weapon and shield | 80% | 10, 10, 18: three swings, one target each |
-| Two-handed | 45% | 18, 27: a wide slice and a chop (0.2 / 0.26 s wind-ups), up to three targets each |
-| Dual wield | 30% | 8, 8, 8, 12: four quick cuts (0.08 s wind-ups), the last a stab at up to two |
+| Weapon and shield | 5% | 10% + 1% per class of shield |
+| Two-handed | 8% | none |
+| Dual wield | 6% | none |
 
-| Weapon | Speed | Last hit of the combo |
+| Weapon | Speed | Its swings |
 |---|---|---|
-| Sword | ×1 | +20% chance to crit |
-| Axe | ×0.88 | Cleaves: up to four targets, 40% wider |
-| Mace | ×0.8 | Staggers what it hits for 0.8 s, poise or not (not a boss); 0.15 m shorter reach |
-| Spear | ×1 | Two-handed only: three thrusts of 12, 12, 16, 3.2 m reach in a narrow line, each through up to three |
+| Sword | ×1 | +5% chance to crit |
+| Axe | ×1.1 | A second enemy in reach takes half |
+| Mace | ×1.2 | 10% chance to stagger what it hits for 0.8 s, poise or not (not a boss) |
+| Spear | ×1 | 1.2 m more reach |
 
-A slower weapon's swings take longer by its speed and hit harder by as much. Cleave adds its targets to a style's.
+A slower weapon's swings take longer by its speed and hit harder by as much.
 
 ## Rage
-- A red bar under the (green) health bar, **0–100**, empty at the start of a run.
-- Built by **dealing damage**: **14** rage for taking an enemy from full health to nothing (brutes and guards count
-  double, the Chieftain six times), so it's the same whatever your damage or the run level, and a camp gives about one
-  Thunderclap. Also by **taking damage** (**0.8** per point taken), blocking a hit or shot (**4**, plus 0.8 per point that gets through), a parry
-  (**6**) and Charge (**10**). The rage abilities and shrine lightning don't build it.
+- A red bar under the (green) health bar, **0–100**, empty at the start of a run; hidden until Heroic Strike is learned.
+- Built by your **main-hand swings** (3.2 per second of the swing: 5.8 a swing with a shield, 9 two-handed; the off
+  hand half as much), by **being hit** (40 × the share of your max health it took: a tenth of your health gives 4,
+  blocked hits too) and by **Charge** (15). Heroic Strike's and Cleave's swings give none.
 - It **never drains**: what you build stays for the rest of the run (no time pressure).
-- None of Strike, Block, Charge or Overpower cost rage; only the **rage ability** does: **Whirlwind**, learned
-  as a talent from **level 10** (its button in the fourth slot of the cluster appears once it's learned). **Thunderclap
-  is set aside for now** (its rules below stay for when it comes back). Rage still builds before then.
-- **Rage** runs from 0 to your **max rage**: 100 (other effects can raise it).
-  **The rage bar** (under the health bar, over the warrior) shows it in sections, one per use of the rage ability:
-  three on the base bar. It's hidden until Whirlwind is learned.
-- **Thunderclap:** costs **33 rage** (a third of the base bar). A two-handed slam (0.32 s wind-up, 0.38 s recovery): **60** damage to everything
-  within **4 m** and a **2.5 s** stun; the Chieftain only takes the damage. The button fills with rage up to the cost
-  and glows when it's ready (no number on it); pressed without enough rage it shakes and nothing happens.
-- **Whirlwind:** costs **33 rage** (a third of the base bar). A spin with the blade out lasting **1 s**: **3** hits (at 0.22, 0.48 and 0.74 s) of
-  **32** damage to everything within **3.4 m**. No stun, but the Chieftain takes all of it. You can steer while you spin
-  (at 55% speed).
+- Every ability but Charge costs rage (above); Focused Rage takes 1 off each.
 
 ## Talents
 | Talent | Row | Effect per rank | Max |
@@ -314,35 +314,33 @@ A slower weapon's swings take longer by its speed and hit harder by as much. Cle
 | Toughness | 1 | +8 max health | 5 |
 | Fleet Foot | 1 | +3% move speed | 5 |
 | Flurry | 2 | +4% attack speed | 5 |
-| Shield Mastery | 2 | Parry window +0.03 s, block 3% more | 5 |
-| Whirlwind | 2 | Spend rage to spin, hitting everything around you three times | 1 |
-| Cleave | 3 | Strike hits one more enemy, and swings wider | 4 |
+| Shield Mastery | 2 | +2% chance to block | 5 |
+| Focused Rage | 2 | Abilities cost 1 less rage | 3 |
+| Improved Cleave | 3 | Cleave hits one more enemy | 3 |
 | Blood Craze | 3 | Heal 1 per hit | 5 |
 | Improved Charge | 3 | Charge cooldown 8% shorter | 5 |
 | Impale | 4 | Crits deal +20% more | 5 |
 | Shockwave | 4 | Charge stuns everything near where you land for 0.5 s | 3 |
-| Riding | 4 | Run for 3 s to mount a horse: 60% faster | 1 |
+| Improved Overpower | 4 | Overpower deals +15% more | 3 |
 | Battle Fury | 5 | +5% damage while at half rage or more | 3 |
-| Fervour | 5 | Rage abilities heal 5% of max health | 3 |
+| Fervour | 5 | Thunder Clap heals 5% of max health | 3 |
 | Momentum | 5 | Charge deals +12% more | 5 |
 | Executioner | 6 | +4% damage | 5 |
-| Unbreakable | 6 | +10 max health, block 3% more | 5 |
+| Unbreakable | 6 | +10 max health, +1% chance to block | 5 |
 | Sweeping Strikes | 6 | Overpower hits everything around you, +10% damage | 3 |
 
 - **Rows of three**, one talent in each column for a way to play: offence (left), defence and health (middle),
   movement and the rest (right).
 - A **row opens once 5 points per row above it** are spent in the rows above (any of their talents count): row 2
-  needs 5, row 4 needs 15.
-- **New abilities** are one-rank talents, framed in gold, that also wait for a level: **Whirlwind** (row 2) from
-  **level 10**, **Riding** (row 4) from **level 20**. Everything else can be bought up to 3, 4 or 5 ranks.
+  needs 5, row 4 needs 15. Nothing on a row waits for a level of its own (abilities, styles and the horse come by
+  level instead).
 - **Impale** needs all 5 ranks of Cruelty first, and **Momentum** all 5 of Improved Charge.
-- **Cleave:** a Strike hits only the nearest enemy in its arc; each rank of Cleave adds one more (2, 3, 4, 5), and from
-  the first rank it swings 75% wider and 0.9 m longer.
+- A talent that only does something with an ability you haven't learned yet can still be bought.
 - What can't be had yet is greyed out. A save from before the tree changed keeps what still fits and gives the rest back
   as points.
-- **Shockwave:** stuns everything within 3.5 m of where you land, 0.5 s per rank. **Sweeping Strikes:** Overpower hits all the way round, 1 m further. Charge's cooldown can't go below 40% (2 s).
-  Block can't stop more than 95%. All talent damage, like everything you deal, is then multiplied
-  by your level and gear bonus.
+- **Shockwave:** stuns everything within 3.5 m of where you land, 0.5 s per rank. **Sweeping Strikes:** Overpower hits
+  all the way round, 1 m further. Charge's cooldown can't go below 40% (2 s). All talent damage, like everything you
+  deal, is then multiplied by your level and gear bonus.
 
 ## Gear
 All plate: he's a warrior. Greens (uncommon) and blues (rare) for now; no prefixes, epics or set bonuses yet. An item

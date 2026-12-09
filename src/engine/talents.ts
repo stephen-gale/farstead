@@ -2,7 +2,7 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has a quest (its items summon the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { BLOCK, CHARGE, DEFENCE, MOUNT, OVERPOWER, PLAYER, RAGE, STYLE_BLOCK, STYLE_CHARGE, STYLE_OVERPOWER, THUNDERCLAP, TYPE_CHARGE, TYPE_OVERPOWER, WHIRLWIND, comboFor, type EnemyType, type Ground, type RageAbility, type Swing } from './tuning';
+import { ABILITIES, ABILITY_SCALE, AUTO, CHARGE, DEFENCE, MOUNT, MOUNT_LEVEL, NORMAL_SWING, PLAYER, RAGE, SWING, WEAPON_TYPES, type AbilityId, type EnemyType, type Ground, type RageAbility } from './tuning';
 import type { State } from './types';
 import { BASE_STATS, OWN_RATING, STAT_FX, levelFx, levelScale, ratingFor, type Kit, type Style } from './loot';
 
@@ -18,21 +18,20 @@ export interface Effects {
   regen?: number; // health comes back this much faster (and a little sooner)
   chargeCd?: number; // −fraction Charge cooldown
   chargeDamage?: number; // +fraction Charge damage
-  parry?: number; // +seconds on the parry window
-  block?: number; // +fraction of a hit blocked (to 95%)
+  parry?: number; // +chance to parry an enemy's blow
+  dodge?: number; // +chance to dodge an enemy's blow
+  block?: number; // +chance to block with a shield
   overpower?: number; // +fraction Overpower damage
   thorns?: number; // damage back when you block a hit
-  cleave?: number; // per rank: Strike hits one more enemy (and from the first rank swings wider and further)
+  cleave?: number; // per rank: Cleave hits one more enemy
   shock?: number; // per rank: Charge stuns everything near where you land for this many seconds
   sweep?: number; // 1: Overpower hits everything around you
-  whirlwind?: number; // 1: the Whirlwind rage ability
-  riding?: number; // 1: the horse
   rageGain?: number; // +fraction rage from everything
-  rageCost?: number; // rage abilities cost this much less
+  rageCost?: number; // abilities cost this much less rage
   rageMax?: number; // more rage you can hold
   rageDamage?: number; // +fraction damage while you have at least half your rage
-  rageHeal?: number; // a rage ability heals this fraction of max health
-  rampage?: number; // 1: a rage ability that hits three or more enemies gives some rage back
+  rageHeal?: number; // Thunder Clap heals this fraction of max health
+  rampage?: number; // 1: Thunder Clap hitting three or more enemies gives some rage back
   armour?: number; // gear: armour (cuts hits, by the attacker's level)
 }
 export type Effect = keyof Effects;
@@ -46,27 +45,27 @@ export interface Talent {
 }
 
 /** The Warrior's talent tree: rows of three, a choice of how to play (hit harder, last longer, get about faster). A row
- *  opens once ROW_POINTS per row above it are spent in the rows above. New abilities are one-rank talents that wait for
- *  a level too (Whirlwind 10, Riding 20); everything else can be bought up to a few ranks. Some need every rank of one
+ *  opens once ROW_POINTS per row above it are spent in the rows above, so everything on a row opens at the same level
+ *  (abilities are learned by level, not here). Talents can be bought up to a few ranks; some need every rank of one
  *  above. */
 export const TALENTS: Talent[] = [
   { id: 'cruelty', name: 'Cruelty', text: '+2% chance to crit', max: 5, tier: 0, col: 0, fx: { crit: 0.02 } },
   { id: 'toughness', name: 'Toughness', text: '+8 max health', max: 5, tier: 0, col: 1, fx: { hp: 8 } },
   { id: 'fleet', name: 'Fleet Foot', text: '+3% move speed', max: 5, tier: 0, col: 2, fx: { move: 0.03 } },
   { id: 'flurry', name: 'Flurry', text: '+4% attack speed', max: 5, tier: 1, col: 0, fx: { haste: 0.04 } },
-  { id: 'shieldMastery', name: 'Shield Mastery', text: 'Parry window +0.03 s, block 3% more', max: 5, tier: 1, col: 1, fx: { parry: 0.03, block: 0.03 } },
-  { id: 'whirlwind', name: 'Whirlwind', text: 'Spend rage to spin, hitting everything around you three times', max: 1, tier: 1, col: 2, fx: { whirlwind: 1 }, level: 10 },
-  { id: 'cleave', name: 'Cleave', text: 'Strike hits one more enemy, and swings wider', max: 4, tier: 2, col: 0, fx: { cleave: 1 } },
+  { id: 'shieldMastery', name: 'Shield Mastery', text: '+2% chance to block', max: 5, tier: 1, col: 1, fx: { block: 0.02 } },
+  { id: 'focusedRage', name: 'Focused Rage', text: 'Abilities cost 1 less rage', max: 3, tier: 1, col: 2, fx: { rageCost: 1 } },
+  { id: 'cleave', name: 'Improved Cleave', text: 'Cleave hits one more enemy', max: 3, tier: 2, col: 0, fx: { cleave: 1 } },
   { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 5, tier: 2, col: 1, fx: { leech: 1 } },
   { id: 'impCharge', name: 'Improved Charge', text: 'Charge cooldown 8% shorter', max: 5, tier: 2, col: 2, fx: { chargeCd: 0.08 } },
   { id: 'impale', name: 'Impale', text: 'Crits deal +20% more', max: 5, tier: 3, col: 0, fx: { critDamage: 0.2 }, req: 'cruelty' },
   { id: 'shockwave', name: 'Shockwave', text: 'Charge stuns everything near where you land for 0.5 s', max: 3, tier: 3, col: 1, fx: { shock: 0.5 } },
-  { id: 'riding', name: 'Riding', text: 'Run for 3 s to mount a horse: 60% faster', max: 1, tier: 3, col: 2, fx: { riding: 1 }, level: 20 },
+  { id: 'impOverpower', name: 'Improved Overpower', text: 'Overpower deals +15% more', max: 3, tier: 3, col: 2, fx: { overpower: 0.15 } },
   { id: 'battleFury', name: 'Battle Fury', text: '+5% damage while at half rage or more', max: 3, tier: 4, col: 0, fx: { rageDamage: 0.05 } },
-  { id: 'fervour', name: 'Fervour', text: 'Rage abilities heal 5% of max health', max: 3, tier: 4, col: 1, fx: { rageHeal: 0.05 } },
+  { id: 'fervour', name: 'Fervour', text: 'Thunder Clap heals 5% of max health', max: 3, tier: 4, col: 1, fx: { rageHeal: 0.05 } },
   { id: 'momentum', name: 'Momentum', text: 'Charge deals +12% more', max: 5, tier: 4, col: 2, fx: { chargeDamage: 0.12 }, req: 'impCharge' },
   { id: 'executioner', name: 'Executioner', text: '+4% damage', max: 5, tier: 5, col: 0, fx: { damage: 0.04 } },
-  { id: 'unbreakable', name: 'Unbreakable', text: '+10 max health, block 3% more', max: 5, tier: 5, col: 1, fx: { hp: 10, block: 0.03 } },
+  { id: 'unbreakable', name: 'Unbreakable', text: '+10 max health, +1% chance to block', max: 5, tier: 5, col: 1, fx: { hp: 10, block: 0.01 } },
   { id: 'sweep', name: 'Sweeping Strikes', text: 'Overpower hits everything around you, +10% damage', max: 3, tier: 5, col: 2, fx: { sweep: 1, overpower: 0.1 } },
 ];
 /** Points that must be spent in the rows above to open each row (per row above). */
@@ -141,7 +140,7 @@ export const runScale = (n: number) => ({ hp: Math.pow(RUN.hp, n - 1), damage: M
  *  and changes the fight both ways, by `step` a level (each way capped):
  *  grey (10+ below: no contest, no XP), green (3–9 below: easy), white (within 2), red (3–9 above: hard),
  *  skull (10+ above: certain death). */
-export const MOB = { band: 4, step: 1.12, dealt: [0.25, 3] as const, taken: [0.25, 4] as const, grey: -10, green: -3, red: 3, skull: 10, xpDown: 0.12, xpUp: 0.05, xpMin: 0.1, xpMax: 1.3, greyQuest: 0.05 };
+export const MOB = { hp: 2, band: 4, step: 1.12, dealt: [0.25, 3] as const, taken: [0.25, 4] as const, grey: -10, green: -3, red: 3, skull: 10, xpDown: 0.12, xpUp: 0.05, xpMin: 0.1, xpMax: 1.3, greyQuest: 0.05 };
 export type Con = 'grey' | 'green' | 'white' | 'red' | 'skull';
 export const con = (mob: number, me: number): Con => {
   const d = mob - me;
@@ -151,7 +150,7 @@ const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, M
 /** What your hits do to a mob of `mob` level (×), and what its hits do to you (×). */
 export const dealtBy = (mob: number, me: number) => clamp(Math.pow(MOB.step, me - mob), MOB.dealt);
 export const takenFrom = (mob: number, me: number) => clamp(Math.pow(MOB.step, mob - me), MOB.taken);
-export const mobScale = (level: number) => ({ hp: Math.pow(RUN.hp, (level - 1) / 6), damage: Math.pow(RUN.damage, (level - 1) / 6), xp: Math.pow(RUN.xp, (level - 1) / 6) });
+export const mobScale = (level: number) => ({ hp: MOB.hp * Math.pow(RUN.hp, (level - 1) / 6), damage: Math.pow(RUN.damage, (level - 1) / 6), xp: Math.pow(RUN.xp, (level - 1) / 6) });
 /** XP for a kill (or quest) of `mob` level: falling away fast below you (−12% a level, to a tenth) so lower runs
  *  aren't worth farming, a little more above (+5% a level, to ×1.3), none for grey (a grey quest a twentieth). */
 export const xpFor = (mob: number, me: number, quest = false) => {
@@ -232,6 +231,7 @@ export const SHRINE_NAMES: Record<ShrineKind, { name: string; text: string }> = 
 };
 
 const f = (s: State, k: Effect) => s.fx[k] ?? 0;
+const clamp01 = (most: number, x: number) => Math.max(0, Math.min(most, x)); // (a chance: never below nothing)
 // The level's attributes, cached per level (mods() runs often).
 const lvCache = new Map<number, Effects>();
 const lv = (s: State, k: Effect) => { let e = lvCache.get(s.level); if (!e) lvCache.set(s.level, e = levelFx(s.level)); return e[k] ?? 0; };
@@ -245,7 +245,8 @@ export const levelPower = (level: number) => Math.pow(RUN.hp, (level - 1) / 6) /
 /** Every effect, in one place. */
 export const mods = (s: State) => {
   const frenzy = buff(s, 'frenzy');
-  const style: Style = s.style ?? 'shield', kit = s.kit?.styles?.[style], weapon = kit?.weapon ?? 'sword';
+  const style: Style = s.style ?? 'shield', kit = s.kit?.styles?.[style], weapon = kit?.weapon ?? 'sword', wt = WEAPON_TYPES[weapon];
+  const speed = (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1), auto = AUTO[style];
   return {
     style, weapon, off: kit?.off,
     /** Everything you deal is multiplied by `out` (gear and level, the weapon's damage against your level's, Shrine of
@@ -253,28 +254,37 @@ export const mods = (s: State) => {
     out: (1 + f(s, 'damage') + lv(s, 'damage')) * levelPower(s.level) * weaponFactor(kit?.rating ?? OWN_RATING, s.level) * (buff(s, 'power') ? SHRINE.power.damage : 1)
       * ((s.player?.rage ?? 0) >= (RAGE.max + f(s, 'rageMax')) / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
-    speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),
+    speed,
+    /** Auto attack: seconds between main-hand (and off-hand) swings, their damage, reach, and the weapon's extras. */
+    swingTime: auto.speed * wt.speed / speed, swingDamage: auto.damage * wt.speed,
+    offTime: auto.off ? auto.speed * WEAPON_TYPES[kit?.off ?? 'sword'].speed / speed : 0, offDamage: (auto.off ?? 0) * WEAPON_TYPES[kit?.off ?? 'sword'].speed,
+    reach: SWING.reach + wt.reach, splash: SWING.splash[style] + wt.splash, swingCrit: wt.crit, swingStagger: wt.stagger,
+    /** An ability's damage unit: a normal swing, by style (two-handed abilities hit harder, dual wield's less). */
+    unit: NORMAL_SWING * ABILITY_SCALE[style],
+    cost: (id: AbilityId) => Math.max(0, ABILITIES[id].rage - (ABILITIES[id].rage > 0 ? f(s, 'rageCost') : 0)),
+    knows: (id: AbilityId) => s.level >= ABILITIES[id].level,
     mountAfter: MOUNT.after, // seconds of running before you mount
     mountSpeed: 1 + MOUNT.speed, // × move speed on the horse
     move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
     maxHp: Math.round(PLAYER.hp + f(s, 'hp') + lv(s, 'hp')),
     crit: f(s, 'crit') + lv(s, 'crit'), critMult: 2 + f(s, 'critDamage'),
     leech: f(s, 'leech'),
-    arc: f(s, 'cleave') ? 1.75 : 1, reach: f(s, 'cleave') ? 0.9 : 0, strikeTargets: 1 + f(s, 'cleave'), // (Strike hits one enemy, one more per rank of Cleave)
-    whirlwind: f(s, 'whirlwind') > 0, riding: f(s, 'riding') > 0,
+    cleaveTargets: ABILITIES.cleave.targets + f(s, 'cleave'),
+    riding: s.level >= MOUNT_LEVEL,
     chargeCd: CHARGE.cooldown * (1 - Math.min(0.6, f(s, 'chargeCd'))), chargeDamage: CHARGE.damage * (1 + f(s, 'chargeDamage')),
     shock: f(s, 'shock') ? { radius: 3.5, stun: f(s, 'shock') } : null,
-    parryWindow: BLOCK.parryWindow + f(s, 'parry'), blockReduce: Math.min(0.95, STYLE_BLOCK[style] + (BLOCK.reduce - STYLE_BLOCK.shield) + f(s, 'block')),
-    overpower: OVERPOWER.damage * (1 + f(s, 'overpower')),
-    opStyle: STYLE_OVERPOWER[style], opType: TYPE_OVERPOWER[weapon],
-    chargeStyle: STYLE_CHARGE[style], chargeType: TYPE_CHARGE[weapon],
+    /** Your hit table against an enemy's blow: dodge (Agility), parry (style and Strength), block (a shield). */
+    dodge: clamp01(DEFENCE.max, DEFENCE.dodge + f(s, 'dodge') + lv(s, 'dodge')),
+    parry: clamp01(DEFENCE.max, DEFENCE.parry[style] + f(s, 'parry') + lv(s, 'parry')),
+    blockChance: style === 'shield' ? clamp01(DEFENCE.blockMax, (kit?.block ?? DEFENCE.block) + f(s, 'block')) : 0,
+    blockReduce: DEFENCE.blockReduce,
+    overpower: ABILITIES.overpower.damage * (1 + f(s, 'overpower')),
     /** Gear's armour (against an attacker's level). */
     armour: f(s, 'armour'),
     sweep: f(s, 'sweep') > 0,
     thorns: f(s, 'thorns'),
     rageGain: 1 + f(s, 'rageGain'),
-    clapCost: Math.max(10, (s.rageAbility === 'whirlwind' ? WHIRLWIND.cost : THUNDERCLAP.cost) - f(s, 'rageCost')), // (whichever rage ability is chosen: a third of the base bar)
-    rageMax: RAGE.max + f(s, 'rageMax'), // how much rage you can hold (more with Deep Reserves)
+    rageMax: RAGE.max + f(s, 'rageMax'), // how much rage you can hold
     rageHeal: f(s, 'rageHeal'), rampage: f(s, 'rampage') > 0,
     regenAfter: Math.max(1.5, PLAYER.regenAfter - 2.4 * (f(s, 'regen') + lv(s, 'regen'))), regen: PLAYER.regen * (1 + f(s, 'regen') + lv(s, 'regen')),
   };
@@ -288,11 +298,3 @@ export const defence = (s: State, mobLevel: number) => {
   const m = mods(s);
   return 1 - m.armour / (m.armour + DEFENCE.armourK * levelScale(mobLevel));
 };
-/** The combo you have: your style's with your weapon type. */
-export const comboOf = (s: State) => { const m = mods(s); return comboFor(m.style, m.weapon); };
-/** One swing of the combo with attack speed and Cleave applied (the view uses the same numbers to time the animation). */
-export function swingFor(s: State, step: number): Swing {
-  const combo = comboOf(s), sw = combo[Math.min(step, combo.length - 1)], m = mods(s);
-  return { ...sw, windup: sw.windup / m.speed, active: sw.active / m.speed, recover: sw.recover / m.speed,
-    arc: sw.arc * m.arc, range: sw.range + m.reach };
-}

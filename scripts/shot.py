@@ -41,7 +41,7 @@ with sync_playwright() as p:
     box = pg.locator('#doll3d').bounding_box(); pg.mouse.move(box['x'] + 20, box['y'] + 90); pg.mouse.down(); pg.mouse.move(box['x'] + 110, box['y'] + 90, steps=6); pg.mouse.up(); pg.wait_for_timeout(500); pg.screenshot(path='shots/doll-spun.png')
     pg.click('#back')
     pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="cruelty"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents.png')
-    pg.click('[data-tal="whirlwind"]'); pg.wait_for_timeout(450); pg.screenshot(path='shots/talents-rage.png'); pg.click('#back')
+    pg.click('#back')
     pg.click('#rlup'); pg.wait_for_timeout(450); pg.screenshot(path='shots/runlevel.png'); pg.click('#rldown')
     pg.click('#statsbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/settings.png')
     pg.click('#sstats'); pg.wait_for_timeout(450); pg.screenshot(path='shots/stats.png'); pg.click('#back')
@@ -50,22 +50,20 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2500); pg.screenshot(path='shots/start.png')
     pg.wait_for_timeout(2500)
     pg.screenshot(path='shots/room.png')
-    # Walk up and fight: hold Strike.
+    # Walk up and fight: Attack starts auto attack (level 9: Heroic Strike, Charge, Cleave and Rend known).
     pg.keyboard.down('KeyW'); pg.wait_for_timeout(900); pg.keyboard.up('KeyW')
-    pg.keyboard.down('KeyJ'); pg.wait_for_timeout(700); pg.screenshot(path='shots/auto.png'); pg.keyboard.up('KeyJ')
-    # A goblin winding up next to him: the Block cue, then NOW.
+    pg.keyboard.press('KeyJ'); pg.wait_for_timeout(700); pg.screenshot(path='shots/auto.png')
     pg.evaluate('__tp(8, 60)'); pg.wait_for_timeout(2500); pg.screenshot(path='shots/camp.png')
-    # Overpower ready (after a block): Strike turns gold.
-    pg.evaluate("__set(s => { s.player.overpowerT = 1; })"); pg.wait_for_timeout(400); pg.screenshot(path='shots/overpower.png')
-    pg.evaluate("__set(s => { s.player.overpowerT = 0; })")
-    pg.evaluate("__set(s => { const e = s.enemies.find(e => e.state !== 'dead'); if (!e) return; e.pos = { x: s.player.pos.x + 1.1, z: s.player.pos.z }; e.state = 'windup'; e.t = 0.7; e.token = true; })")
-    pg.wait_for_timeout(120); pg.screenshot(path='shots/cue.png')
-    pg.evaluate("__set(s => { const e = s.enemies.find(e => e.state === 'windup'); if (e) e.t = 0.25; })")
-    pg.wait_for_timeout(60); pg.screenshot(path='shots/now.png')
-    pg.keyboard.press('KeyK'); pg.wait_for_timeout(300); pg.screenshot(path='shots/parry.png')
-    # Rage and Whirlwind (as if learned): enough rage, the button glowing, then the spin.
-    pg.evaluate("__set(s => { s.player.rage = 70; s.fx = { ...s.fx, whirlwind: 1 }; })"); pg.wait_for_timeout(150); pg.screenshot(path='shots/rage.png')
-    pg.keyboard.press('KeyU'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
+    # In a fight at level 16 (every ability): auto attack on, Heroic Strike queued, then the pop-ups.
+    pg.evaluate("__set(s => { s.level = 16; s.player.rage = 70; const e = s.enemies.find(e => e.state !== 'dead'); if (!e) return; e.pos = { x: s.player.pos.x + 1.2, z: s.player.pos.z }; e.cd = 99; e.hp = e.maxHp; })")
+    pg.keyboard.press('KeyJ'); pg.wait_for_timeout(100); pg.keyboard.press('Digit1'); pg.wait_for_timeout(80); pg.screenshot(path='shots/abilities.png')
+    pg.keyboard.press('Digit4'); pg.wait_for_timeout(150); pg.screenshot(path='shots/gcd.png')
+    pg.evaluate("__set(s => { s.player.overpowerT = 1; s.player.gcd = 0; const e = s.enemies.find(e => e.id === s.player.target); if (e) e.hp = Math.round(e.maxHp * 0.15); })"); pg.wait_for_timeout(400); pg.screenshot(path='shots/overpower.png')
+    pg.keyboard.press('Digit6'); pg.wait_for_timeout(250); pg.screenshot(path='shots/overpower-hit.png')
+    pg.wait_for_timeout(1300); pg.keyboard.press('Digit7'); pg.wait_for_timeout(250); pg.screenshot(path='shots/execute.png')
+    # Thunder Clap among them.
+    pg.evaluate("__set(s => { s.player.rage = 70; s.player.gcd = 0; s.player.clapCd = 0; })")
+    pg.keyboard.press('Digit5'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
     pg.wait_for_timeout(120); pg.screenshot(path='shots/clap.png')
     pg.wait_for_timeout(500); pg.screenshot(path='shots/clap-after.png')
     box = pg.locator('#b-strike').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
@@ -74,9 +72,9 @@ with sync_playwright() as p:
     installable = pg.evaluate('''async () => { const r = await navigator.serviceWorker.getRegistration(); const m = await (await fetch('manifest.webmanifest')).json(); return !!r && m.icons.length >= 2; }''')
     print('installable:', installable)
     # A level-up: the ding (no menu; the fight carries on).
-    pg.evaluate("__set(s => { s.xp = 1609; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.quest.have = 3; })")
-    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0 }]; })")
-    pg.keyboard.press('KeyJ'); pg.wait_for_timeout(350); pg.screenshot(path='shots/ding.png'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding2.png')
+    pg.evaluate("__set(s => { s.level = 9; s.xp = 1609; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.quest.have = 3; })")
+    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, level: 1 }]; })")
+    pg.keyboard.press('KeyJ'); pg.wait_for_timeout(1200); pg.screenshot(path='shots/ding.png'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding2.png')
     # A green on the ground: its beam.
     pg.evaluate("__set(s => { s.loot.push({ id: 950, pos: { x: s.player.pos.x + 2.5, z: s.player.pos.z - 2 }, item: { id: 950, slot: 'hands', name: 'Padded Gloves of the Boar', level: 4, stats: { str: 2, spi: 2 } } }); })")
     pg.evaluate("__set(() => {})")
@@ -108,10 +106,6 @@ with sync_playwright() as p:
     pg.evaluate("__set(s => { s.enemies = []; for (const c of s.camps) c.status = 'dormant'; })")
     pg.evaluate(f"__tp({cc['x']}, {cc['z'] + 12})"); pg.wait_for_timeout(1500); pg.screenshot(path='shots/crypt-lying.png')
     pg.evaluate(f"__tp({cc['x']}, {cc['z'] + 8})"); pg.wait_for_timeout(1100); pg.screenshot(path='shots/crypt-awaken.png')
-    # Whirlwind (learned above) in the middle of them.
-    pg.evaluate("__set(s => { s.player.rage = 100; s.enemies.forEach(e => { e.cd = 99; }); })")
-    pg.wait_for_timeout(1500)
-    pg.keyboard.press('KeyU'); pg.wait_for_timeout(450); pg.screenshot(path='shots/whirlwind.png')
     # The swamp: its way in, and a room inside.
     sw = pg.evaluate("(() => { const c = window.__zone().dungeons[2]; return { e: c.entrance, d: c.mouths[0].dir, rooms: c.rooms }; })()")
     pg.evaluate(f"__tp({sw['e']['x'] - sw['d']['x'] * 7}, {sw['e']['z'] - sw['d']['z'] * 7})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/swamp-way.png')
@@ -129,7 +123,7 @@ with sync_playwright() as p:
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h'] / 2) * 4})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/snow.png')
     # The bosses, one to each kind of ground, in a line.
     for i, group in enumerate([['chieftain', 'sporeking', 'lich'], ['bogtyrant', 'sandreaver', 'rimefiend']]):
-        pg.evaluate("""([g, i]) => __set(s => { s.enemies = g.map((type, k) => ({ id: 700 + 10 * i + k, type, level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + (k - 1) * 3.4, z: s.player.pos.z - 4.5 }, knock: { x: 0, z: 0 }, facing: 0, hp: 100, maxHp: 100, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0 })); })""", [group, i])
+        pg.evaluate("""([g, i]) => __set(s => { s.enemies = g.map((type, k) => ({ id: 700 + 10 * i + k, type, level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + (k - 1) * 3.4, z: s.player.pos.z - 4.5 }, knock: { x: 0, z: 0 }, facing: 0, hp: 100, maxHp: 100, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 })); })""", [group, i])
         pg.wait_for_timeout(1500); pg.screenshot(path=f'shots/bosses-{i + 1}.png')
     pg.evaluate("__set(s => { s.enemies = []; })")
     pg.evaluate("__tp(0, 60)"); pg.wait_for_timeout(600)
@@ -177,7 +171,7 @@ with sync_playwright() as p:
         if name != 'shield': pg.keyboard.press('KeyO'); pg.wait_for_timeout(1400)
         print('style:', pg.evaluate('__game().style'))
         pg.screenshot(path=f'shots/gear-run-{name}.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260})
-    pg.keyboard.down('KeyJ'); pg.wait_for_timeout(260); pg.screenshot(path='shots/gear-dual-swing.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260}); pg.keyboard.up('KeyJ')
+    pg.keyboard.press('KeyJ'); pg.wait_for_timeout(260); pg.screenshot(path='shots/gear-dual-swing.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260})
     pg.wait_for_timeout(300); pg.screenshot(path='shots/gear-hud.png')
     print('page errors:', errors or 'none')
     b.close()

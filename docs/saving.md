@@ -6,6 +6,7 @@ repo, so progress survives a cleared browser and moves between devices, a run in
 | What | Browser key | Code |
 |---|---|---|
 | The character: level, XP, talents, gear worn, bag, run level, rage ability, the upgrade dot | `warrior-character` | `src/ui/profile.ts` |
+| The camera: behind him or top-down (Settings → Camera) | `warrior-camera` | `src/main.ts` |
 | Lifetime stats | `warrior-stats` | `src/ui/stats.ts` |
 | The run in progress (the engine's whole state, run time, greens left behind) | `warrior-run` | `src/ui/runSave.ts` |
 | The other characters (each one's character, stats and run in progress): `{ active, chars }` | `warrior-roster` | `src/ui/roster.ts` |

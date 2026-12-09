@@ -197,7 +197,7 @@ describe('abilities', () => {
     expect(r.events.some(e => e.type === 'hit' && e.kind === 'execute')).toBe(true);
   });
 
-  it('Charge rushes an enemy (not one already close), stuns everyone near the impact, gives rage and goes on cooldown', () => {
+  it('Charge rushes an enemy (however close), stuns everyone near the impact, gives rage and goes on cooldown', () => {
     const s = sure(at(4, ['minion', 0, -6], ['minion', 1, -6.6], ['minion', 4, 6])); s.enemies.forEach(e => { e.hp = 999; e.cd = 99; });
     const { s: after, events } = run(s, secs(0.6), press('charge'));
     expect(events.filter(x => x.type === 'hit' && x.kind === 'charge')).toHaveLength(2);
@@ -207,7 +207,7 @@ describe('abilities', () => {
     expect(after.player.chargeCd).toBeGreaterThan(CHARGE.cooldown - 1);
     expect(after.player.auto).toBe(true);
     const near = at(4, ['minion', 0, -1.5]);
-    expect(run(near, 3, press('charge')).events.some(x => x.type === 'charge')).toBe(false);
+    expect(run(near, 3, press('charge')).events.some(x => x.type === 'charge')).toBe(true);
   });
 });
 

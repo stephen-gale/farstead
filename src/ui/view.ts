@@ -108,10 +108,13 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
   brute: { idle: 'Idle_Combat', run: 'Walking_D_Skeletons', hurt: 'Hit_A', stun: 'Block_Hit', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1.2 },
 };
 
+/** The behind-the-back camera: how far back and up, where it looks, and how fast it swings round behind him. */
+const CAM_BEHIND = { back: 9.5, up: 7.5, ahead: 2, lookY: 0.6, turn: 2.5 };
+
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(44, 1, 0.5, 90);
+  readonly camera = new THREE.PerspectiveCamera(44, 1, 0.3, 90);
   readonly fx: Fx;
   world: WorldView;
   private folk: Folk;
@@ -591,12 +594,29 @@ export class View {
     }
   }
 
+  /** 'behind': WoW's third person, the camera following behind him as he turns; 'top': the original high Diablo
+   *  Immortal view, always looking north. A setting (Settings → Camera), so it's one tap back. */
+  cameraMode: 'behind' | 'top' = 'behind';
+  /** The way the camera looks (radians, as the engine's facing: 0 = +z), eased round behind him. */
+  camYaw = Math.PI;
   private updateCamera(px: number, pz: number, dt: number) {
     // Follow the warrior, eased.
     const k = 1 - Math.exp(-dt * 7);
     this.camPos.x += (px - this.camPos.x) * k;
     this.camPos.z += (pz - this.camPos.z) * k;
     const s = this.fx.shake;
+    if (this.cameraMode === 'behind') {
+      // Swing round behind him, unhurried (so a turn doesn't whip the view), then sit 9.5 m back and 7.5 m up, looking
+      // over his shoulder at a point ahead of him.
+      const want = this.player.root.rotation.y;
+      let d = want - this.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.camYaw += d * (1 - Math.exp(-dt * CAM_BEHIND.turn));
+      const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
+      this.camera.position.set(this.camPos.x - fx * CAM_BEHIND.back + s.x, CAM_BEHIND.up + s.y, this.camPos.z - fz * CAM_BEHIND.back + s.z);
+      this.camera.lookAt(this.camPos.x + fx * CAM_BEHIND.ahead, CAM_BEHIND.lookY, this.camPos.z + fz * CAM_BEHIND.ahead);
+      return;
+    }
+    this.camYaw = Math.PI; // (looking north)
     // About 50° down and far back, so characters are small on screen as in Diablo Immortal.
     this.camera.position.set(this.camPos.x + s.x, 22.5 + s.y, this.camPos.z + 19 + s.z);
     this.camera.lookAt(this.camPos.x + s.x * 0.5, 0, this.camPos.z - 0.8);
@@ -1126,5 +1146,11 @@ export class View {
   impacts(prev: State, cur: State) {
     const a = cur.player.action, b = prev.player.action, pos = new THREE.Vector3(cur.player.pos.x, 0, cur.player.pos.z);
     if (a.kind === 'ability' && a.id !== 'rend' && a.hit && !(b.kind === 'ability' && b.hit)) this.fx.ring(pos, 1.5, a.id === 'execute' ? 0xff5040 : 0xffc040, 0.35, 0.16);
+    // Heroic Strike: red streaks slashing down; Cleave: a wide green sweep across, as the swing lands.
+    if (a.kind === 'swing' && a.hit && !(b.kind === 'swing' && b.hit && b.t <= a.t)) {
+      const f = cur.player.facing, ahead = pos.clone().add(new THREE.Vector3(Math.sin(f), 0, Math.cos(f)).multiplyScalar(1.1));
+      if (a.with === 'heroic') for (const k of [-0.35, 0, 0.35]) this.fx.slash(ahead.clone().add(new THREE.Vector3(Math.cos(f) * k, 0, -Math.sin(f) * k)), f, 1.1, 1.6, 0xff3020, Math.PI / 2);
+      if (a.with === 'cleave') for (const r of [2.2, 2.7]) this.fx.slash(pos, f, 2.6, r, 0x40f070);
+    }
   }
 }

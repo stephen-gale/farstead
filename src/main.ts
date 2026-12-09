@@ -18,7 +18,7 @@ import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
 import { Portrait } from './ui/portrait';
 import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
-import type { State } from './engine/types';
+import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
 import { ARC_IDS, ICONS, NAMES, POPUPS, PROCS, SLOTS, STRIKE, STYLE_BTN } from './ui/layout';
@@ -35,6 +35,9 @@ const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bStyle = $('b-style'), bStrike = $('b-strike');
 const procs = $('procs');
+/** Camera: behind him (WoW's third person) or the original top-down view; kept in the browser (Settings → Camera). */
+const CAMERA_KEY = 'warrior-camera';
+const cameraMode = (): 'behind' | 'top' => (localStorage.getItem(CAMERA_KEY) === 'top' ? 'top' : 'behind');
 const abilityBtn = Object.fromEntries(ABILITY_IDS.map(id => [id, $(`b-${id}`)])) as Record<AbilityId, HTMLElement>;
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 /** A moment of slow motion (on a parry). */
@@ -51,7 +54,7 @@ const SWORDS = gameIcon('start', 'swords');
 
 // Fill the buttons with their icons, and put them in their places (src/ui/layout.ts).
 function dressButtons() {
-  bStrike.innerHTML = `<b class="tilt"></b>${ICONS.strike}`;
+  bStrike.innerHTML = `<b class="tilt"></b><b class="queue"></b>${ICONS.strike}`;
   bStrike.setAttribute('aria-label', NAMES.strike);
   for (const id of ABILITY_IDS) {
     const el = abilityBtn[id];
@@ -88,6 +91,12 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
+  view.cameraMode = cameraMode();
+  /** The stick pushes relative to the camera: up the screen is the way it looks (north, top-down). */
+  const toWorld = (i: Input): Input => {
+    const fx = Math.sin(view.camYaw), fz = Math.cos(view.camYaw), { x, z } = i.move;
+    return { ...i, move: { x: -fz * x - fx * z, z: fx * x - fz * z } };
+  };
   const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: bStrike, style: bStyle, ...abilityBtn });
   controls.onFirstTouch = unlockAudio;
   const resize = () => view.resize(innerWidth, innerHeight);
@@ -373,7 +382,8 @@ async function start() {
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const settingsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
-    show(`<h1>Settings</h1><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">${gameIcon('cloud')}<span>Cloud save</span></button><button id="scredits" class="alt">${gameIcon('credits')}<span>Credits</span></button><button id="back">Back</button>`);
+    show(`<h1>Settings</h1><button id="scam" class="alt">${gameIcon('camera')}<span>Camera: ${cameraMode() === 'behind' ? 'Behind' : 'Top-down'}</span></button><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">${gameIcon('cloud')}<span>Cloud save</span></button><button id="scredits" class="alt">${gameIcon('credits')}<span>Credits</span></button><button id="back">Back</button>`);
+    $('scam').addEventListener('click', () => { localStorage.setItem(CAMERA_KEY, cameraMode() === 'behind' ? 'top' : 'behind'); view.cameraMode = cameraMode(); settingsScreen(from); });
     $('sstats').addEventListener('click', () => statsScreen(from));
     $('sgit').addEventListener('click', () => githubScreen(from));
     $('scredits').addEventListener('click', () => creditsScreen(from));
@@ -541,7 +551,7 @@ async function start() {
         if (state.phase === 'fight') { runTime += realDt; trackTime(realDt); }
         while (acc >= TICK) {
           prev = state;
-          const r = step(state, controls.read());
+          const r = step(state, toWorld(controls.read()));
           state = r.state;
           acc -= TICK;
           view.impacts(prev, state);
@@ -619,6 +629,7 @@ async function start() {
       b.classList.toggle('queued', p.next === id);
     }
     bStrike.classList.toggle('on', p.auto); // (auto attack running)
+    bStrike.classList.toggle('heroic', p.next === 'heroic'); bStrike.classList.toggle('cleave', p.next === 'cleave'); // (queued on the next swing)
     document.body.classList.toggle('fighting', p.auto && !!tgt && state.phase === 'fight'); // (and a glow round the screen's edge)
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
     rageFill.parentElement!.classList.toggle('hidden', !m0.knows('heroic')); // (no rage shown until he has something to spend it on)

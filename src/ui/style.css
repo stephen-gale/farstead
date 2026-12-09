@@ -107,6 +107,19 @@ body.menu #procs { display: none; }
 .ab.clap { background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
 .ab.pop { background: radial-gradient(circle at 50% 30%, #e0b24a, #5a3a08 75%); color: #fff6dc; animation: popin .18s ease-out;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 20px #f0c86a99, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008; }
+/* Heroic Strike or Cleave queued on the next swing: streaks race across the Attack button (red slashing down, green
+   sweeping across) and its ring takes their colour. */
+.strike .queue { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; overflow: hidden; }
+.strike.heroic .queue, .strike.cleave .queue { opacity: 1; }
+.strike.heroic .queue { background: repeating-linear-gradient(180deg, transparent 0 10px, #ff4a2acc 10px 13px, transparent 13px 26px),
+  repeating-linear-gradient(90deg, transparent 0 18px, #0000 18px 26px); background-size: 100% 52px; animation: qdown .45s linear infinite;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 16px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 16px); }
+.strike.cleave .queue { background: repeating-linear-gradient(90deg, transparent 0 10px, #4af07acc 10px 13px, transparent 13px 26px); background-size: 52px 100%; animation: qacross .45s linear infinite;
+  -webkit-mask: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 16px); mask: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 16px); }
+@keyframes qdown { to { background-position: 0 52px; } }
+@keyframes qacross { to { background-position: 52px 0; } }
+.strike.heroic { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ff5a3a, 0 0 0 5px #0a0809, 0 0 22px #ff4020cc, 0 5px 12px #000d; animation: none; }
+.strike.cleave { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #5af08a, 0 0 0 5px #0a0809, 0 0 22px #30e070cc, 0 5px 12px #000d; animation: none; }
 /* Auto attack on: the button throbs, a gold glow swelling and fading, as WoW's attack button flashes. */
 @keyframes throb { 50% { filter: brightness(1.25); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ffe09a, 0 0 0 5px #0a0809, 0 0 30px #f2c46acc, 0 5px 12px #000d, inset 0 2px 5px #ffffff2a, inset 0 0 22px #ffcf6a55; } }
 @keyframes popin { from { transform: scale(.4); opacity: 0; } }

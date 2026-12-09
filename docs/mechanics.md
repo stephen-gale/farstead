@@ -221,6 +221,11 @@ down.
   camp gets up (**1.5 s**, up to 0.45 s apart) before fighting. Lying or getting up, they can't be hit.
 - **A boss** waits in his lair on his own ground for his quest: the forest's in the ruins, each area's in its far room.
 
+## The camera
+- **Behind** (the default, being tried): WoW's third person, 9.5 m behind him and 7.5 m up, easing round behind him
+  as he turns; the stick pushes relative to the view (up is the way the camera looks). **Top-down**: the original high
+  view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`).
+
 ## Combat
 WoW-style, protection warrior: **auto attack** plus instant abilities on a **global cooldown**. Nothing is timed: no
 block button, no parry window.
@@ -263,9 +268,9 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
-| Heroic Strike | 2 | 15 | On next swing: the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
-| Charge | 4 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy 3–9 m away at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
-| Cleave | 6 | 20 | On next swing: the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
+| Heroic Strike | 2 | 15 | On next swing (the Attack button streaked red till it lands; red slashes as it hits): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
+| Charge | 4 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy up to 9 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
+| Cleave | 6 | 20 | On next swing (streaked green; a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
 | Rend | 8 | 10 | A bleed on your target: 3 ticks of 0.4 units, the first at once, then every 3 s |
 | Thunder Clap | 12 | 20 | 0.9 units to everything within 5 m, and they act at 55% speed for 10 s. 4 s cooldown |
 | Overpower | 14 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |

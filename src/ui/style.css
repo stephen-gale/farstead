@@ -77,6 +77,14 @@ button { font-family: var(--body); }
 
 /* Buttons: Diablo Immortal's bottom-right cluster (positions in src/ui/layout.ts). Each is a dark enamel disc set in
    a bronze-rimmed iron ring, with a parchment icon. */
+/* In combat (auto attack on a target): a warm glow breathing round the screen's edge. */
+#combat { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; box-shadow: inset 0 0 60px 6px #c0301ecc; }
+body.fighting #combat { opacity: 1; animation: edge 1.1s ease-in-out infinite; }
+body.menu #combat { display: none; }
+@keyframes edge { 50% { box-shadow: inset 0 0 80px 14px #d8402acc; } }
+#procs { position: fixed; left: 0; top: 0; display: flex; pointer-events: none; z-index: 2; will-change: transform; }
+#procs .btn.down { transform: translateY(2px) scale(.96); }
+body.menu #procs { display: none; }
 #buttons { position: fixed; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 14px); width: 300px; height: 280px; pointer-events: none; }
 /* Each button's left/bottom is its centre (src/ui/layout.ts). */
 #buttons .btn { position: absolute; transform: translate(-50%, 50%); }
@@ -85,13 +93,13 @@ button { font-family: var(--body); }
   display: grid; place-items: center; align-content: center; gap: 1px; touch-action: none;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze), 0 0 0 5px #0a0809, 0 5px 12px #000d, inset 0 2px 5px #ffffff1c, inset 0 -8px 14px #000a;
   transition: filter .12s; }
-.btn svg { width: 58%; height: 58%; fill: currentColor; filter: drop-shadow(0 2px 1px #000b); position: relative; }
+.btn svg { width: 84%; height: 84%; fill: currentColor; filter: drop-shadow(0 2px 1px #000b); position: relative; }
 .btn.down { filter: brightness(1.25); }
 .btn.hidden { display: none; }
 /* Attack (auto attack): the big red one; a gold rim while auto attack is running. */
 .strike { width: 104px; height: 104px; background: radial-gradient(circle at 50% 30%, #8e2a1e, #3c0e0a 75%); }
-.strike svg { width: 80%; height: 80%; } /* the broadsword is a thin diagonal, so it needs more of the big button to read */
-.strike.on { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 16px #e3c07a66, 0 5px 12px #000d, inset 0 2px 5px #ffffff1c, inset 0 -8px 14px #000a; }
+.strike svg { width: 86%; height: 86%; } /* the icons fill the buttons, bar a little padding */
+.strike.on { animation: throb 1.1s ease-in-out infinite; box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 16px #e3c07a66, 0 5px 12px #000d, inset 0 2px 5px #ffffff1c, inset 0 -8px 14px #000a; }
 /* The abilities: 60 px discs. A dark sweep shows a cooldown (or the global cooldown); dim without the rage; a queued
    Heroic Strike or Cleave glows gold; Overpower and Execute (popping up only while usable) are gold. */
 .ab { width: 60px; height: 60px; background: radial-gradient(circle at 50% 30%, #6a3a26, #22100a 75%); overflow: hidden; }
@@ -99,7 +107,9 @@ button { font-family: var(--body); }
 .ab.clap { background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
 .ab.pop { background: radial-gradient(circle at 50% 30%, #e0b24a, #5a3a08 75%); color: #fff6dc; animation: popin .18s ease-out;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 20px #f0c86a99, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008; }
-@keyframes popin { from { transform: translate(-50%, 50%) scale(.4); opacity: 0; } }
+/* Auto attack on: the button throbs, a gold glow swelling and fading, as WoW's attack button flashes. */
+@keyframes throb { 50% { filter: brightness(1.25); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ffe09a, 0 0 0 5px #0a0809, 0 0 30px #f2c46acc, 0 5px 12px #000d, inset 0 2px 5px #ffffff2a, inset 0 0 22px #ffcf6a55; } }
+@keyframes popin { from { transform: scale(.4); opacity: 0; } }
 .ab .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
 .ab.cooling svg, .ab.poor svg { opacity: .45; }
 .ab.queued { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 18px #f0c86acc, inset 0 2px 5px #ffffff2a, inset 0 -8px 14px #0008; }
@@ -114,7 +124,7 @@ button { font-family: var(--body); }
 .strike.steer .tilt { opacity: calc(.35 + var(--wm, 0) * .65); }
 /* The fighting-style button: smaller, steel; its icon shows the style in use. */
 .style { width: 52px; height: 52px; background: radial-gradient(circle at 50% 30%, #5a6068, #1c2026 75%); }
-.style svg { width: 62%; height: 62%; }
+.style svg { width: 84%; height: 84%; }
 
 /* Floating numbers and words: smaller and crisper than before. */
 #pops { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }

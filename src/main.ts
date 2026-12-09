@@ -21,7 +21,7 @@ import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, track
 import type { State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ICONS, NAMES, POPUPS, SLOTS, STRIKE, STYLE_BTN } from './ui/layout';
+import { ARC_IDS, ICONS, NAMES, POPUPS, PROCS, SLOTS, STRIKE, STYLE_BTN } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
 import { View } from './ui/view';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
@@ -34,6 +34,7 @@ const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
 const bStyle = $('b-style'), bStrike = $('b-strike');
+const procs = $('procs');
 const abilityBtn = Object.fromEntries(ABILITY_IDS.map(id => [id, $(`b-${id}`)])) as Record<AbilityId, HTMLElement>;
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 /** A moment of slow motion (on a parry). */
@@ -65,7 +66,8 @@ addEventListener('pointerdown', () => unlockAudio(), { once: true, capture: true
 const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`; el.style.bottom = `${y}px`; };
 function placeButtons() {
   at(bStrike, STRIKE.x, STRIKE.y);
-  for (const id of ABILITY_IDS) at(abilityBtn[id], SLOTS[id].x, SLOTS[id].y);
+  for (const id of ARC_IDS) at(abilityBtn[id], SLOTS[id].x, SLOTS[id].y);
+  procs.style.gap = `${PROCS.gap}px`;
   at(bStyle, STYLE_BTN.x, STYLE_BTN.y);
 }
 placeButtons();
@@ -607,7 +609,7 @@ async function start() {
     for (const id of ABILITY_IDS) {
       const b = abilityBtn[id], known = m0.knows(id);
       const usable = id === 'overpower' ? p.overpowerT > 0 : id === 'execute' ? !!tgt && tgt.hp <= tgt.maxHp * ABILITIES.execute.below : true;
-      b.classList.toggle('hidden', !known || (POPUPS.includes(id) && !usable));
+      b.classList.toggle('hidden', !known || ((POPUPS as readonly string[]).includes(id) && !usable));
       if (!known) continue;
       const cd = id === 'charge' ? p.chargeCd / m0.chargeCd : id === 'thunderclap' ? p.clapCd / ABILITIES.thunderclap.cooldown : 0;
       const gcd = id === 'heroic' || id === 'cleave' ? 0 : p.gcd / GCD;
@@ -617,10 +619,13 @@ async function start() {
       b.classList.toggle('queued', p.next === id);
     }
     bStrike.classList.toggle('on', p.auto); // (auto attack running)
+    document.body.classList.toggle('fighting', p.auto && !!tgt && state.phase === 'fight'); // (and a glow round the screen's edge)
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
     rageFill.parentElement!.classList.toggle('hidden', !m0.knows('heroic')); // (no rage shown until he has something to spend it on)
     // Health and rage over his head.
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
+    // Overpower and Execute under his feet.
+    const ft = view.underFeet(); procs.style.transform = `translate(calc(${Math.round(ft.x)}px - 50%), ${Math.round(ft.y + PROCS.below - 30)}px)`;
     // The style button: once there's a second style to switch to; it shows the style in use.
     const styles = stylesOf(state.kit, state.level);
     bStyle.classList.toggle('hidden', styles.length < 2);

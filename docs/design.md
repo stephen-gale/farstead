@@ -16,9 +16,10 @@ anything away.
 - **Drag anywhere above the buttons** to move (a stick appears under your thumb): any nudge past a few pixels runs at
   full speed, however far you push.
 - **Buttons (Diablo Immortal style):** a cluster in the bottom-right corner: a big Attack in the corner (starts auto
-  attack) and the abilities in two arcs round its upper left, each appearing at the level it's learned: Heroic Strike
-  on the inner arc, Charge, Rend, Cleave and Thunder Clap on the outer; Overpower and Execute pop up gold on the inner
-  arc only when they can be used.
+  attack) and the abilities in one arc round its upper left, each appearing at the level it's learned: Heroic Strike,
+  Charge, Rend, Cleave, Thunder Clap. Attack throbs gold while auto attack is on, and a red glow breathes round the
+  screen's edge.
+  Overpower and Execute pop up gold **under the warrior** only while they can be used.
 - **Pause** at the top right (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
 
 ## Progression: early WoW
@@ -88,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-09 | Overpower and Execute pop up under the warrior (not in the cluster). Attack throbs while auto attack is on. Icons fill their buttons bar a little padding. Charge costs no rage and gives 15, enough for a Heroic Strike. The abilities in a single arc. A red glow round the screen's edge while auto attack is on. Shoulders' icon: pauldrons. |
 | 2026-12-09 | WoW-style combat: Attack starts auto attack (swings only while the target is in reach), a 1.2 s global cooldown on the instant abilities, no Block button (dodge from Agility, parry from style and Strength, block with a shield), enemies dodge (more when higher level) and armed ones parry, enemy health ×2. Abilities by level: Heroic Strike 2, Charge 4, Cleave 6, Rend 8, Thunder Clap 12, Overpower 14 (on a dodge or parry), Execute 16; two-handed from 10, dual wield from 18, the horse at 20. Buttons in an arc, Overpower and Execute popping up when usable. Whirlwind and Riding left the talent tree; no talent waits for its own level. Character screen weapon slots: Main hand, Off hand, Two hand, Shield (one main hand for shield and dual wield). |
 | 2026-12-09 | The cave's boss is the Hollow King ("the Sporeking" sounded like a swamp boss). The guide arrow at an area's mouth keeps pointing in. |
 | 2026-12-09 | Gear gives attributes again, not direct stats: suffixes split points between Strength, Stamina, Agility and Spirit (the ten old suffixes, one pool for armour and weapons; blues two different ones). Armour stays as each piece's base; damage reduction and stagger chance went. |

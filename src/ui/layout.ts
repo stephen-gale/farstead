@@ -21,18 +21,20 @@ export const ICONS: Record<AbilityId | 'strike', string> = {
 };
 
 /** The cluster sits in the bottom-right corner (300 × 280): Auto attack big in the corner; round its upper left an
- *  inner arc (94 px out: Heroic Strike at 180°, and Overpower at 135° and Execute at 90°, which show only while they
- *  can be used) and an outer arc (166 px out: Charge 170°, Rend 140°, Cleave 110°, Thunder Clap 80°), 60 px buttons;
+ *  single arc 120 px out, 33° apart (Heroic Strike 200°, Charge 167°, Rend 134°, Cleave 101°, Thunder Clap 68°), 60 px buttons;
  *  the style button (52 px) at the far left. Positions are centres in px from the cluster's bottom-left corner. */
 export const CLUSTER = { w: 300, h: 280 };
 export const STRIKE = { x: 222, y: 80, size: 104 };
 export const SLOT_SIZE = 60;
 const at = (r: number, deg: number) => ({ x: Math.round(STRIKE.x + Math.cos(deg * Math.PI / 180) * r), y: Math.round(STRIKE.y + Math.sin(deg * Math.PI / 180) * r) });
-export const SLOTS: Record<AbilityId, { x: number; y: number }> = {
-  heroic: at(94, 180), overpower: at(94, 135), execute: at(94, 90),
-  charge: at(166, 170), rend: at(166, 140), cleave: at(166, 110), thunderclap: at(166, 80),
+/** Overpower and Execute aren't in the cluster: they pop up under the warrior only while they can be used. */
+export const POPUPS = ['overpower', 'execute'] as const;
+export type ArcAbility = Exclude<AbilityId, typeof POPUPS[number]>;
+export const ARC_IDS: ArcAbility[] = ['heroic', 'charge', 'cleave', 'rend', 'thunderclap'];
+export const SLOTS: Record<ArcAbility, { x: number; y: number }> = {
+  heroic: at(120, 200), charge: at(120, 167), rend: at(120, 134), cleave: at(120, 101), thunderclap: at(120, 68),
 };
-/** Overpower and Execute pop up only while usable. */
-export const POPUPS: AbilityId[] = ['overpower', 'execute'];
+/** The pop-ups' row: centred this far (px, to the buttons' centres) under the warrior's feet, 60 px buttons 14 px apart. */
+export const PROCS = { below: 40, gap: 14 };
 /** The fighting-style button (shown once you have a second style's weapons and level): tap for the next style. */
 export const STYLE_BTN = { x: 30, y: 192, size: 52 };

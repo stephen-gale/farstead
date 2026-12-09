@@ -13,6 +13,7 @@
 </head>
 <body class="menu">
   <canvas id="game"></canvas>
+  <div id="combat"></div>
   <div id="vignette"></div>
   <div id="pops"></div>
   <div id="hud">
@@ -36,9 +37,12 @@
     <button id="b-cleave" class="btn ab" aria-label="Cleave"><b class="cd"></b></button>
     <button id="b-rend" class="btn ab" aria-label="Rend"><b class="cd"></b></button>
     <button id="b-thunderclap" class="btn ab clap" aria-label="Thunder Clap"><b class="cd"></b></button>
-    <button id="b-overpower" class="btn ab pop" aria-label="Overpower"><b class="cd"></b></button>
-    <button id="b-execute" class="btn ab pop" aria-label="Execute"><b class="cd"></b></button>
     <button id="b-style" class="btn style hidden" aria-label="Fighting style"></button>
+  </div>
+  <!-- Overpower and Execute: under the warrior, only while they can be used. -->
+  <div id="procs">
+    <button id="b-overpower" class="btn ab pop hidden" aria-label="Overpower"><b class="cd"></b></button>
+    <button id="b-execute" class="btn ab pop hidden" aria-label="Execute"><b class="cd"></b></button>
   </div>
   <div id="guide" hidden><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6 L34 20 L8 34 L15 20 Z"/></svg></div>
   <div id="banner"></div>

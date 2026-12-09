@@ -213,6 +213,14 @@ export class View {
   }
 
   /** Where on screen (px) to put the health and rage bars: just over the warrior's head. */
+  /** Where his feet are on screen (for the pop-ups under him). */
+  underFeet(): { x: number; y: number } {
+    const v = this.player.root.position.clone();
+    v.project(this.camera);
+    const c = this.renderer.domElement;
+    return { x: (v.x + 1) / 2 * c.clientWidth, y: (1 - v.y) / 2 * c.clientHeight };
+  }
+
   overHead(): { x: number; y: number } {
     const v = this.player.root.position.clone(); v.y += VITALS_HEIGHT;
     v.project(this.camera);

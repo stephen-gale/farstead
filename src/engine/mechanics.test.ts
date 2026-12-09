@@ -30,7 +30,7 @@ describe('docs/mechanics.md', () => {
     expect(row('Weapon and shield')?.[1]).toBe(`${DEFENCE.parry.shield * 100}%`);
     expect(row('Two-handed')?.[1]).toBe(`${DEFENCE.parry.two * 100}%`);
     expect(row('Dual wield')?.[1]).toBe(`${DEFENCE.parry.dual * 100}%`);
-    for (const a of Object.values(ABILITIES)) expect(row(a.name)?.slice(1, 3), a.name).toEqual([String(a.level), String(Math.abs(a.rage))]);
+    for (const a of Object.values(ABILITIES)) expect(row(a.name)?.slice(1, 3), a.name).toEqual([String(a.level), a.rage < 0 ? `+${-a.rage}` : String(a.rage)]);
   });
 
   it('lists every enemy with its health, hit, wind-up and XP', () => {

@@ -256,14 +256,15 @@ block button, no parry window.
 - Hits have hit-stop: 50 ms (a swing), 80 ms (Charge), 100–160 ms (abilities), 70 ms on a crit.
 
 ## Warrior
-Abilities are learned by level (the button appears then), in an arc round Attack; **Overpower** and **Execute** pop
-up, gold, only when they can be used. An ability pressed without the rage shakes and nothing happens. Their damage is
+Abilities are learned by level (the button appears then), in an arc round Attack (which throbs gold while auto
+attack is on); **Overpower** and **Execute** pop up, gold, **under the warrior** (side by side when both are ready)
+only while they can be used. An ability pressed without the rage shakes and nothing happens. Their damage is
 in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed, ×0.85 dual wield.
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
 | Heroic Strike | 2 | 15 | On next swing: the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
-| Charge | 4 | 15 | Gives the rage. Rushes an enemy 3–9 m away at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
+| Charge | 4 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy 3–9 m away at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
 | Cleave | 6 | 20 | On next swing: the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
 | Rend | 8 | 10 | A bleed on your target: 3 ticks of 0.4 units, the first at once, then every 3 s |
 | Thunder Clap | 12 | 20 | 0.9 units to everything within 5 m, and they act at 55% speed for 10 s. 4 s cooldown |

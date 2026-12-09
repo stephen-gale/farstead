@@ -203,7 +203,7 @@ describe('abilities', () => {
     expect(events.filter(x => x.type === 'hit' && x.kind === 'charge')).toHaveLength(2);
     expect(after.enemies.filter(e => e.state === 'stunned')).toHaveLength(2);
     expect(after.player.pos.z).toBeLessThan(O.z - 4.5);
-    expect(after.player.rage).toBeGreaterThanOrEqual(-ABILITIES.charge.rage);
+    expect(after.player.rage).toBeGreaterThanOrEqual(ABILITIES.heroic.rage); // (costs none, gives enough for a Heroic Strike)
     expect(after.player.chargeCd).toBeGreaterThan(CHARGE.cooldown - 1);
     expect(after.player.auto).toBe(true);
     const near = at(4, ['minion', 0, -1.5]);

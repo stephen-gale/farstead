@@ -33,13 +33,16 @@ import { characters, deleteCharacter, newCharacter, selectCharacter } from './ui
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
-const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
+const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext'), riftCount = $('riftcount');
 const bStyle = $('b-style'), bStrike = $('b-charge'); // (the big button: Charge)
 const procs = $('procs');
 /** Camera: behind him (WoW's third person) or the original top-down view; kept in the browser (Settings → Camera). */
 const CAMERA_KEY = 'warrior-camera';
 const cameraMode = (): 'behind' | 'top' => (localStorage.getItem(CAMERA_KEY) === 'top' ? 'top' : 'behind');
 /** Camera zoom, 70–160% (more is closer: the camera's distance is divided by it), in steps of 10; kept in the browser. */
+/** The mini map turns with the view, unless set to keep north up (Settings → Mini map). */
+const MAP_KEY = 'warrior-mapnorth';
+const mapNorth = () => localStorage.getItem(MAP_KEY) === '1';
 const ZOOM_KEY = 'warrior-zoom', ZOOM = { min: 0.7, max: 1.6, step: 0.1 };
 const zoomLevel = () => { const z = Number(localStorage.getItem(ZOOM_KEY)); return z >= ZOOM.min && z <= ZOOM.max ? z : 1; };
 const abilityBtn = Object.fromEntries(ABILITY_IDS.map(id => [id, $(`b-${id}`)])) as Record<AbilityId, HTMLElement>;
@@ -60,7 +63,7 @@ const SWORDS = gameIcon('start', 'swords');
 function dressButtons() {
   for (const id of ABILITY_IDS) {
     const el = abilityBtn[id];
-    el.querySelectorAll(':scope > svg').forEach(n => n.remove());
+    el.querySelectorAll(':scope > svg, :scope > img').forEach(n => n.remove());
     el.insertAdjacentHTML('beforeend', ICONS[id]);
     el.setAttribute('aria-label', NAMES[id]);
   }
@@ -94,6 +97,14 @@ async function start() {
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
   const minimap = new MiniMap($('minimap') as HTMLCanvasElement);
+  // Tap the mini map: the whole map takes over the screen (the game waits); × or a tap closes it.
+  const worldmap = $('worldmap');
+  $('minimap').addEventListener('click', () => {
+    if (paused || state.phase !== 'fight') return;
+    paused = true; worldmap.hidden = false;
+    minimap.drawAll(worldmap.querySelector('canvas')!, state.player.pos, state.player.facing);
+  });
+  worldmap.addEventListener('click', () => { worldmap.hidden = true; paused = false; last = performance.now(); });
   /** What a level brings that you didn't have: an ability, a fighting style or the horse. */
   const LEARN_LINE: Record<string, string> = {
     heroic: 'Your next swing hits harder', charge: 'Rush an enemy and stun it', cleave: 'Your next swing hits two',
@@ -418,9 +429,10 @@ async function start() {
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const settingsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
-    show(`<h1>Settings</h1><button id="scam" class="alt">${gameIcon('camera')}<span>Camera: ${cameraMode() === 'behind' ? 'Behind' : 'Top-down'}</span></button><div class="row zoom"><button id="zout" class="alt" aria-label="Zoom out">−</button><span>Zoom ${Math.round(zoomLevel() * 100)}%</span><button id="zin" class="alt" aria-label="Zoom in">+</button></div><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">${gameIcon('cloud')}<span>Cloud save</span></button><button id="scredits" class="alt">${gameIcon('credits')}<span>Credits</span></button><button id="back">Back</button>`);
+    show(`<h1>Settings</h1><button id="scam" class="alt">${gameIcon('camera')}<span>Camera: ${cameraMode() === 'behind' ? 'Behind' : 'Top-down'}</span></button><button id="smap" class="alt">${gameIcon('camera')}<span>Mini map: ${mapNorth() ? 'North up' : 'Turns'}</span></button><div class="row zoom"><button id="zout" class="alt" aria-label="Zoom out">−</button><span>Zoom ${Math.round(zoomLevel() * 100)}%</span><button id="zin" class="alt" aria-label="Zoom in">+</button></div><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">${gameIcon('cloud')}<span>Cloud save</span></button><button id="scredits" class="alt">${gameIcon('credits')}<span>Credits</span></button><button id="back">Back</button>`);
     const zoomBy = (d: number) => { const z = Math.round(Math.min(ZOOM.max, Math.max(ZOOM.min, zoomLevel() + d)) * 10) / 10; localStorage.setItem(ZOOM_KEY, String(z)); view.zoom = 1 / z; settingsScreen(from); };
     $('zin').addEventListener('click', () => zoomBy(ZOOM.step)); $('zout').addEventListener('click', () => zoomBy(-ZOOM.step));
+    $('smap').addEventListener('click', () => { localStorage.setItem(MAP_KEY, mapNorth() ? '0' : '1'); settingsScreen(from); });
     $('scam').addEventListener('click', () => { localStorage.setItem(CAMERA_KEY, cameraMode() === 'behind' ? 'top' : 'behind'); view.cameraMode = cameraMode(); settingsScreen(from); });
     $('sstats').addEventListener('click', () => statsScreen(from));
     $('sgit').addEventListener('click', () => githubScreen(from));
@@ -434,7 +446,7 @@ async function start() {
       ${who('Models', ['KayKit by Kay Lousberg: Adventurers, Skeletons, Dungeon, Medieval Hexagon, Forest Nature, Resource Bits, Halloween Bits, Fantasy Weapons Bits (CC0)', 'Quaternius: goblin, Ultimate Animated Animals, Ultimate Animated Character Pack, Ultimate Monsters, Fantasy Props MegaKit, Ultimate Nature Pack, Easy Animated Enemy Pack, Nature Crops Pack (CC0)'])}
       ${who('Sound', ['Kenney: Impact Sounds, RPG Audio', 'MedicineStorm: Medieval Weapon Sounds', 'StarNinjas, Almitory, EZduzziteh, qubodup, TinyWorlds, IgnasD, HaelDB, untamedpixels (OpenGameArt, CC0)'])}
       ${who('Music', ['Ragnar Random: Orchestral and World Music Pack', 'Joth: Fantasy Orchestral Theme', 'Tsorthan Grove: The Deeper Caverns', 'Tozan: Ooskla Swamplands', 'Jonathan So: Fields of Ice (OpenGameArt, CC0)'])}
-      ${who('Icons', [`game-icons.net by ${ICON_AUTHORS.map(a => a[0].toUpperCase() + a.slice(1)).join(', ')} (CC BY 3.0)`])}
+      ${who('Icons', [`game-icons.net by ${ICON_AUTHORS.map(a => a[0].toUpperCase() + a.slice(1)).join(', ')} (CC BY 3.0)`, 'Ability icons: Painterly Spell Icons by J. W. Bjerk (eleazzaar), jwbjerk.com/art, opengameart.org (CC BY 3.0)'])}
       ${who('Fonts', ['Cinzel by Natanael Gama, Alegreya Sans by Huerta Tipográfica (SIL Open Font License)'])}
       <button id="back">Back</button>`, true);
     $('back').addEventListener('click', () => settingsScreen(from));
@@ -661,8 +673,9 @@ async function start() {
     const boss = state.boss === null ? undefined : state.enemies.find(e => e.id === state.boss);
     rift.classList.toggle('boss', !!boss);
     const qd = questOf(state);
-    riftFill.style.width = `${boss ? boss.hp / boss.maxHp * 100 : Math.min(1, state.quest.have / qd.need) * 100}%`;
-    riftText.textContent = boss ? ENEMY_NAMES[boss.type].replace(/^The /, '') : qd.kind === 'boss' ? qd.item : `${qd.items} ${Math.min(state.quest.have, qd.need)} / ${qd.need}`;
+    riftFill.style.width = boss ? `${Math.max(0, boss.hp / boss.maxHp) * 120}px` : '0';
+    riftText.textContent = boss ? ENEMY_NAMES[boss.type].replace(/^The /, '') : qd.kind === 'boss' ? qd.item : qd.items;
+    riftCount.textContent = boss || qd.kind === 'boss' ? '' : `${Math.min(state.quest.have, qd.need)}/${qd.need}`;
     // The abilities: learned ones shown (by level), greyed without the rage or on the global cooldown, Charge's and
     // Thunder Clap's cooldowns sweeping round; Overpower and Execute only while they can be used. A queued Heroic Strike
     // or Cleave glows.
@@ -691,7 +704,7 @@ async function start() {
     bStyle.classList.toggle('hidden', styles.length < 2);
     if (bStyle.dataset.style !== state.style) { bStyle.dataset.style = state.style; bStyle.innerHTML = gameIcon(`style_${state.style}`); bStyle.setAttribute('aria-label', STYLE_NAMES[state.style]); }
     view.marker(p.auto ? p.target : null, false); // (your target, marked)
-    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing);
+    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing, mapNorth() ? Math.PI : view.camYaw);
     // The way to the quest's mobs, worked out four times a second (routing over the paths is too much for every frame).
     if (now - goalAt > 250 || goalQuest !== `${state.quest.id}:${state.boss}`) { goal = objective(state); goalAt = now; goalQuest = `${state.quest.id}:${state.boss}`; }
     view.pointTo(goal, state.phase === 'dead');

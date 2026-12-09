@@ -232,8 +232,11 @@ down.
   view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
   or further out, 70–160%, more is closer (`warrior-zoom`).
 
-- **The mini map** (top right, round): north always up, the warrior a white arrow in the middle pointing his way, 42 m
-  each way: the forest's paths and clearings, the rock ridges, the town and the areas (their open ground lighter, the
+- **The quest** shows on the right, half way down: its name over the count so far ("Wolf pelts" / "5/10"); once a
+  boss is up, his name over his health bar.
+- **The mini map** (top-right corner, round): turns with the view (up is the way the camera looks; Settings → Mini map keeps
+  north up instead, `warrior-mapnorth`), an N on its rim, the warrior a white arrow in the middle pointing his way, 42 m
+  each way. Tap it for **the full map**, the whole world north up with him on it (the game waits; tap to close): the forest's paths and clearings, the rock ridges, the town and the areas (their open ground lighter, the
   swamp's water blue).
 
 ## Combat

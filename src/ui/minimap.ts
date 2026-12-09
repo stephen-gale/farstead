@@ -70,26 +70,47 @@ export class MiniMap {
     }
   }
 
-  /** The window round him: north up, him in the middle, the arrow his facing (0 = south, as the engine's). */
-  draw(p: Vec, facing: number) {
+  /** The window round him, him in the middle. `up`: the way (as the engine's angles: 0 = south, π = north) that's up
+   *  the window: north for a fixed map, or the camera's way so it turns as he does. The arrow is his facing. */
+  draw(p: Vec, facing: number, up = Math.PI) {
     const el = this.el, g = this.g, dpr = Math.min(devicePixelRatio, 2), size = el.clientWidth;
     if (!size) return;
     if (el.width !== Math.round(size * dpr)) { el.width = el.height = Math.round(size * dpr); }
-    const S = el.width, r = S / 2;
+    const S = el.width, r = S / 2, k = S / (SPAN * 2 * PX);
+    const turn = -Math.PI / 2 - Math.atan2(Math.cos(up), Math.sin(up)); // (rotates the way `up` onto the window's up)
     g.clearRect(0, 0, S, S);
     g.save();
     g.beginPath(); g.arc(r, r, r, 0, Math.PI * 2); g.clip();
     g.fillStyle = '#0d0c0a'; g.fillRect(0, 0, S, S);
-    const src = SPAN * 2 * PX;
-    g.drawImage(this.map, (p.x + WORLD.hw - SPAN) * PX, (p.z + WORLD.hh - SPAN) * PX, src, src, 0, 0, S, S);
-    // Him: a white arrow the way he faces, round a dot.
-    g.translate(r, r); g.rotate(Math.atan2(Math.sin(facing), -Math.cos(facing)));
-    const u = S / 100;
-    g.beginPath(); g.moveTo(0, -9 * u); g.lineTo(6 * u, 6 * u); g.lineTo(0, 3 * u); g.lineTo(-6 * u, 6 * u); g.closePath();
-    g.fillStyle = '#ffffff'; g.strokeStyle = '#000000cc'; g.lineWidth = 1.6 * u; g.lineJoin = 'round'; g.stroke(); g.fill();
+    g.translate(r, r); g.rotate(turn); g.scale(k, k);
+    const reach = SPAN * 1.45 * PX; // (a little past the corners, as it turns)
+    g.drawImage(this.map, (p.x + WORLD.hw) * PX - reach, (p.z + WORLD.hh) * PX - reach, reach * 2, reach * 2, -reach, -reach, reach * 2, reach * 2);
     g.restore();
-    // N at the top.
-    g.font = `700 ${11 * S / 100}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'top';
-    g.lineWidth = 3 * S / 100; g.strokeStyle = '#000000'; g.strokeText('N', r, 2 * S / 100); g.fillStyle = '#f2d48a'; g.fillText('N', r, 2 * S / 100);
+    arrow(g, r, r, S / 100, facing, turn);
+    // N on the rim, wherever north is.
+    const n = Math.PI * 3 / 2 + turn, nx = r + Math.cos(n) * r * 0.8, ny = r + Math.sin(n) * r * 0.8;
+    g.font = `700 ${11 * S / 100}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 3 * S / 100; g.strokeStyle = '#000000'; g.strokeText('N', nx, ny); g.fillStyle = '#f2d48a'; g.fillText('N', nx, ny);
   }
+
+  /** The whole world, north up, fitted to a canvas (the full map), him the arrow. */
+  drawAll(el: HTMLCanvasElement, p: Vec, facing: number) {
+    const dpr = Math.min(devicePixelRatio, 2), w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
+    if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
+    const g = el.getContext('2d')!, m = this.map, k = Math.min(w / m.width, h / m.height);
+    const ox = (w - m.width * k) / 2, oy = (h - m.height * k) / 2;
+    g.clearRect(0, 0, w, h);
+    g.imageSmoothingEnabled = false;
+    g.drawImage(m, ox, oy, m.width * k, m.height * k);
+    g.strokeStyle = '#b08a4a'; g.lineWidth = 2 * dpr; g.strokeRect(ox, oy, m.width * k, m.height * k);
+    arrow(g, ox + (p.x + WORLD.hw) * PX * k, oy + (p.z + WORLD.hh) * PX * k, 1.6 * dpr, facing, 0);
+  }
+}
+
+/** Him on a map: a white arrow (u: its scale) pointing his way, on a map turned by `turn`. */
+function arrow(g: CanvasRenderingContext2D, x: number, y: number, u: number, facing: number, turn: number) {
+  g.save(); g.translate(x, y); g.rotate(Math.atan2(Math.sin(facing), -Math.cos(facing)) + turn);
+  g.beginPath(); g.moveTo(0, -9 * u); g.lineTo(6 * u, 6 * u); g.lineTo(0, 3 * u); g.lineTo(-6 * u, 6 * u); g.closePath();
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#000000cc'; g.lineWidth = 1.6 * u; g.lineJoin = 'round'; g.stroke(); g.fill();
+  g.restore();
 }

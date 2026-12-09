@@ -1,4 +1,3 @@
-import { gameIcon } from './gameIcons';
 import type { AbilityId } from '../engine/tuning';
 // The button cluster, Diablo Immortal style: Charge big in the bottom-right corner, the other abilities in an arc
 // round it, and the fighting-style button. (Auto attack has no button: it starts by itself.)
@@ -8,15 +7,11 @@ export const NAMES: Record<AbilityId, string> = {
   heroic: 'Heroic Strike', charge: 'Charge', cleave: 'Cleave', rend: 'Rend', thunderclap: 'Thunder Clap', overpower: 'Overpower', execute: 'Execute',
 };
 /** The buttons' icons: game-icons.net (credited), except Charge's two chevrons, which Steve chose. */
+/** Painted icons (J. W. Bjerk's Painterly Spell Icons, CC BY 3.0; `scripts/make-ability-icons.py` picks them). */
+const paint = (id: AbilityId) => `<img class="paint" src="${import.meta.env.BASE_URL}abilities/${id}.webp" alt="">`;
 export const ICONS: Record<AbilityId, string> = {
-  heroic: gameIcon('heroic'),
-  // Two chevrons pointing up: forward, fast.
-  charge: '<svg viewBox="0 0 24 24"><path d="M2 11L12 2l10 9v4.5l-10-9-10 9z"/><path d="M2 19l10-9 10 9v4.5l-10-9-10 9z"/></svg>',
-  cleave: gameIcon('cleaveAbility'),
-  rend: gameIcon('rend'),
-  thunderclap: gameIcon('thunderclap'),
-  overpower: gameIcon('overpower'),
-  execute: gameIcon('execute'),
+  heroic: paint('heroic'), charge: paint('charge'), cleave: paint('cleave'), rend: paint('rend'),
+  thunderclap: paint('thunderclap'), overpower: paint('overpower'), execute: paint('execute'),
 };
 
 /** The cluster sits in the bottom-right corner (300 × 280): Charge big in the corner (dragging it also walks); round

@@ -16,14 +16,18 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; c
 button { font-family: var(--body); }
 
 /* HUD: the rift bar, then the level badge with health, rage and XP. Slim bars in dark frames with a bronze edge. */
-#hud { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 66px; right: 12px; /* (pause on the left) */ pointer-events: none; display: grid; gap: 7px; }
-/* The rift bar: muted violet camps towards the Chieftain; red with his health once he's up. */
-#rift { position: relative; height: 14px; border-radius: 2px; background: #0e0b10; border: 1px solid var(--bronze); overflow: hidden;
-  box-shadow: 0 0 0 1px #000, 0 2px 6px #000a; }
-#rift i { position: absolute; inset: 0; width: 0; background: linear-gradient(#7a4aa8, #3e2266); transition: width .3s ease-out; }
-#rift span { position: absolute; inset: 0; display: grid; place-items: center; font: 600 10px var(--title); letter-spacing: .1em; text-transform: uppercase;
-  color: var(--text); text-shadow: 0 1px 2px #000; }
-#rift.boss i { background: linear-gradient(#b02a1c, #5a0e08); }
+#hud { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 66px; right: 128px; /* (pause on the left, the mini map on the right) */ pointer-events: none; display: grid; gap: 7px; }
+/* The quest, right side half way down: its name over the count ("Wolf pelts / 5/10"); once the boss is up, his name over a
+   red health bar. Plain text on a soft dark shade, so it reads over anything without a box. */
+#rift { position: fixed; right: 10px; top: 46%; transform: translateY(-50%); max-width: 150px; padding: 6px 10px 6px 18px; text-align: right;
+  pointer-events: none; display: grid; gap: 2px; background: linear-gradient(90deg, transparent, #0009 30%); border-radius: 4px; }
+#rift span { font: 600 13px var(--title); letter-spacing: .06em; color: #f2d48a; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+#rift b { font: 700 17px var(--title); color: var(--text); text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+#rift b:empty { display: none; }
+#rift span::first-letter { text-transform: uppercase; }
+#rift i { display: none; height: 8px; width: 0; justify-self: end; border-radius: 2px; background: linear-gradient(#b02a1c, #5a0e08); box-shadow: 0 0 0 1px #000; transition: width .3s ease-out; }
+#rift.boss i { display: block; max-width: 120px; }
+body.menu #rift { display: none; }
 /* Health and rage above the warrior's head (the view moves it each frame to just over him). */
 #vitals { position: fixed; left: 0; top: 0; width: 104px; display: grid; gap: 2px; pointer-events: none; z-index: 1; will-change: transform; }
 #vitals .hp { height: 12px; }
@@ -64,9 +68,13 @@ button { font-family: var(--body); }
 #learned .ok { width: 140px; height: 48px; font: 700 16px var(--title); letter-spacing: .14em; color: #f2d48a; border: 1px solid #b08a4a; border-radius: 4px; background: linear-gradient(#4a3418, #241708); }
 #learned .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #c9b48a; background: none; border: 0; }
 /* The mini map: top right, under the pause button; north up. */
-#minimap { position: fixed; top: calc(env(safe-area-inset-top) + 60px); right: 10px; width: 104px; height: 104px; border-radius: 50%; pointer-events: none;
+#minimap { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 8px; width: 104px; height: 104px; border-radius: 50%; z-index: 3; cursor: pointer;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #b08a4a, 0 0 0 5px #0a0809, 0 4px 12px #000c; }
 body.menu #minimap { display: none; }
+#worldmap { position: fixed; inset: 0; z-index: 30; background: #0b0a08f2; padding: calc(env(safe-area-inset-top) + 56px) 12px 24px; }
+#worldmap[hidden] { display: none; }
+#worldmap canvas { width: 100%; height: 100%; display: block; }
+#worldmap .x { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 8px; width: 44px; height: 44px; font-size: 30px; line-height: 1; color: #c9b48a; background: none; border: 0; }
 #pause, #statsbtn { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: 12px; width: 46px; height: 46px; border-radius: 4px;
   border: 1px solid var(--bronze); background: var(--panel); box-shadow: 0 0 0 1px #000, 0 2px 8px #000c; padding: 0; }
 #pause { display: flex; align-items: center; justify-content: center; gap: 6px; right: auto; left: 12px; } /* top left */
@@ -131,8 +139,12 @@ body.menu #procs { display: none; }
 /* Auto attack on: the button throbs, a gold glow swelling and fading, as WoW's attack button flashes. */
 @keyframes throb { 50% { filter: brightness(1.25); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ffe09a, 0 0 0 5px #0a0809, 0 0 30px #f2c46acc, 0 5px 12px #000d, inset 0 2px 5px #ffffff2a, inset 0 0 22px #ffcf6a55; } }
 @keyframes popin { from { transform: scale(.4); opacity: 0; } }
-.ab .cd, .strike .cd { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
+.ab .cd, .strike .cd { position: absolute; inset: 0; z-index: 1; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
 .ab.cooling svg, .strike.cooling svg { opacity: .45; }
+/* The painted ability icons: the whole button face, round, under a dark rim. */
+.btn img.paint { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; object-fit: cover; pointer-events: none; box-shadow: inset 0 0 0 1px #000; }
+.ab.cooling img.paint, .strike.cooling img.paint { filter: brightness(.45) saturate(.5); }
+#learned .ic img.paint { width: 100%; height: 100%; border-radius: 50%; }
 /* Not enough rage: much darker, plainly unusable. */
 .ab.poor, .strike.poor { filter: brightness(.38) saturate(.4); }
 .ab.poor svg, .strike.poor svg { opacity: .55; }

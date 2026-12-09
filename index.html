@@ -17,15 +17,17 @@
   <div id="vignette"></div>
   <div id="pops"></div>
   <div id="hud">
-    <!-- The rift: kills towards the Chieftain, then his health. -->
-    <div id="rift"><i id="riftfill"></i><span id="rifttext"></span></div>
     <!-- The shrine buff, with a bar for the kills left. -->
     <div id="buff"></div>
   </div>
   <!-- Health and rage float above the warrior (placed by the view each frame); level and XP along the bottom. -->
+  <!-- The quest: right side, half way down: what to get and how many so far (the boss's health bar once he's up). -->
+  <div id="rift"><span id="rifttext"></span><b id="riftcount"></b><i id="riftfill"></i></div>
   <div id="vitals"><div class="hp"><i id="hpfill"></i><span id="hptext">100</span></div><div class="rage"><i id="ragefill"></i></div></div>
   <div id="xpbar"><b id="lvl">1</b><div class="xp"><i id="xpfill"></i></div></div>
-  <canvas id="minimap"></canvas>
+  <canvas id="minimap" role="button" aria-label="Map"></canvas>
+  <!-- The full map: tap the mini map. -->
+  <div id="worldmap" hidden><canvas></canvas><button class="x" aria-label="Close">×</button></div>
   <!-- Something new learned at a level up: the game waits till you close it. -->
   <div id="learned" hidden></div>
   <button id="pause" aria-label="Pause"><i></i><i></i></button>

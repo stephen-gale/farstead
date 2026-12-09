@@ -38,6 +38,9 @@ const procs = $('procs');
 /** Camera: behind him (WoW's third person) or the original top-down view; kept in the browser (Settings → Camera). */
 const CAMERA_KEY = 'warrior-camera';
 const cameraMode = (): 'behind' | 'top' => (localStorage.getItem(CAMERA_KEY) === 'top' ? 'top' : 'behind');
+/** Camera zoom, 70–160% (more is closer: the camera's distance is divided by it), in steps of 10; kept in the browser. */
+const ZOOM_KEY = 'warrior-zoom', ZOOM = { min: 0.7, max: 1.6, step: 0.1 };
+const zoomLevel = () => { const z = Number(localStorage.getItem(ZOOM_KEY)); return z >= ZOOM.min && z <= ZOOM.max ? z : 1; };
 const abilityBtn = Object.fromEntries(ABILITY_IDS.map(id => [id, $(`b-${id}`)])) as Record<AbilityId, HTMLElement>;
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 /** A moment of slow motion (on a parry). */
@@ -89,7 +92,7 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
-  view.cameraMode = cameraMode();
+  view.cameraMode = cameraMode(); view.zoom = 1 / zoomLevel();
   /** The stick pushes relative to the camera: up the screen is the way it looks (north, top-down). The camera's way is
    *  taken when the push starts and kept till you let go, so as the camera swings round behind him a held push keeps
    *  him running straight, never chasing the camera round in circles. */
@@ -104,6 +107,7 @@ async function start() {
   const { charge: _big, ...taps } = abilityBtn;
   const controls = new Controls($('stickzone'), $('stick'), $('knob'), { big: bStrike, style: bStyle, ...taps });
   controls.onFirstTouch = unlockAudio;
+  controls.enemyAt = (x, y) => view.enemyAt(x, y);
   const resize = () => view.resize(innerWidth, innerHeight);
   addEventListener('resize', resize); resize();
 
@@ -387,7 +391,9 @@ async function start() {
     .map(t => `<span>${ENEMY_NAMES[t]}</span><b>${by[t]!.toLocaleString('en-GB')}</b>`).join('');
   const settingsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
-    show(`<h1>Settings</h1><button id="scam" class="alt">${gameIcon('camera')}<span>Camera: ${cameraMode() === 'behind' ? 'Behind' : 'Top-down'}</span></button><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">${gameIcon('cloud')}<span>Cloud save</span></button><button id="scredits" class="alt">${gameIcon('credits')}<span>Credits</span></button><button id="back">Back</button>`);
+    show(`<h1>Settings</h1><button id="scam" class="alt">${gameIcon('camera')}<span>Camera: ${cameraMode() === 'behind' ? 'Behind' : 'Top-down'}</span></button><div class="row zoom"><button id="zout" class="alt" aria-label="Zoom out">−</button><span>Zoom ${Math.round(zoomLevel() * 100)}%</span><button id="zin" class="alt" aria-label="Zoom in">+</button></div><button id="sstats" class="alt">${STATS_ICON}<span>Stats</span></button><button id="sgit" class="alt">${gameIcon('cloud')}<span>Cloud save</span></button><button id="scredits" class="alt">${gameIcon('credits')}<span>Credits</span></button><button id="back">Back</button>`);
+    const zoomBy = (d: number) => { const z = Math.round(Math.min(ZOOM.max, Math.max(ZOOM.min, zoomLevel() + d)) * 10) / 10; localStorage.setItem(ZOOM_KEY, String(z)); view.zoom = 1 / z; settingsScreen(from); };
+    $('zin').addEventListener('click', () => zoomBy(ZOOM.step)); $('zout').addEventListener('click', () => zoomBy(-ZOOM.step));
     $('scam').addEventListener('click', () => { localStorage.setItem(CAMERA_KEY, cameraMode() === 'behind' ? 'top' : 'behind'); view.cameraMode = cameraMode(); settingsScreen(from); });
     $('sstats').addEventListener('click', () => statsScreen(from));
     $('sgit').addEventListener('click', () => githubScreen(from));

@@ -291,7 +291,9 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
 
   // Auto attack (no button: J on a keyboard, for testing): it starts by itself once an enemy fighting you is in reach
   // (or attacks you, below).
-  if (input.strike) attack(pickTarget(s, AIM_RANGE, aim) ?? undefined);
+  const tapped = input.target != null ? s.enemies.find(e => e.id === input.target && targetable(e) && len(sub(e.pos, p.pos)) < LOSE_TARGET) : undefined;
+  if (tapped) attack(tapped); // (tapped: your target now, and auto attack on it)
+  else if (input.strike) attack(pickTarget(s, AIM_RANGE, aim) ?? undefined);
   else if (!p.auto && s.phase === 'fight') {
     const close = pickTarget(s, mm.reach + 1.2, aim, e => hostile(e) && inReach(e));
     if (close) attack(close);

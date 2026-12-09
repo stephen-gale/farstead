@@ -223,6 +223,20 @@ export class View {
   }
 
   /** Where on screen (px) to put the health and rage bars: just over the warrior's head. */
+  /** The enemy drawn nearest a point on the screen (within 56 px of its body), for tapping one to target it. */
+  enemyAt(x: number, y: number): number | null {
+    const c = this.renderer.domElement;
+    let best: number | null = null, bestD = 56;
+    for (const [id, v] of this.enemies) {
+      if (!v.bar.visible) continue; // (dead, lying)
+      const p = v.fig.root.position.clone(); p.y += v.stars.position.y * 0.5; p.project(this.camera);
+      if (p.z > 1) continue;
+      const d = Math.hypot((p.x + 1) / 2 * c.clientWidth - x, (1 - p.y) / 2 * c.clientHeight - y);
+      if (d < bestD) { bestD = d; best = id; }
+    }
+    return best;
+  }
+
   /** Where his feet are on screen (for the pop-ups under him). */
   underFeet(): { x: number; y: number } {
     const v = this.player.root.position.clone();
@@ -619,6 +633,8 @@ export class View {
   /** 'behind': WoW's third person, the camera following behind him as he turns; 'top': the original high Diablo
    *  Immortal view, always looking north. A setting (Settings → Camera), so it's one tap back. */
   cameraMode: 'behind' | 'top' = 'behind';
+  /** How far out the camera sits: 1 as designed, less is closer (1 / Settings → Zoom). */
+  zoom = 1;
   /** The way the camera looks (radians, as the engine's facing: 0 = +z), eased round behind him. */
   camYaw = Math.PI;
   private lastCam = new THREE.Vector3();
@@ -646,13 +662,14 @@ export class View {
       this.yawVel = Math.max(-C.most, Math.min(C.most, this.yawVel));
       this.camYaw = wrapA(this.camYaw + this.yawVel * dt);
       const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
-      this.camera.position.set(this.camPos.x - fx * CAM_BEHIND.back + s.x, CAM_BEHIND.up + s.y, this.camPos.z - fz * CAM_BEHIND.back + s.z);
+      const z = this.zoom;
+      this.camera.position.set(this.camPos.x - fx * CAM_BEHIND.back * z + s.x, CAM_BEHIND.up * z + s.y, this.camPos.z - fz * CAM_BEHIND.back * z + s.z);
       this.camera.lookAt(this.camPos.x + fx * CAM_BEHIND.ahead, CAM_BEHIND.lookY, this.camPos.z + fz * CAM_BEHIND.ahead);
       return;
     }
     this.camYaw = Math.PI; // (looking north)
     // About 50° down and far back, so characters are small on screen as in Diablo Immortal.
-    this.camera.position.set(this.camPos.x + s.x, 22.5 + s.y, this.camPos.z + 19 + s.z);
+    this.camera.position.set(this.camPos.x + s.x, 22.5 * this.zoom + s.y, this.camPos.z + 19 * this.zoom + s.z);
     this.camera.lookAt(this.camPos.x + s.x * 0.5, 0, this.camPos.z - 0.8);
   }
 

@@ -16,6 +16,10 @@ export class Controls {
   private held = { strike: false };
   private pressed = { style: false, strike: false };
   private ability: AbilityId | null = null; // (the last tapped, kept until a tick uses it)
+  private target: number | null = null; // (an enemy tapped, kept until a tick uses it)
+  private tapAt = { x: 0, y: 0, t: 0 };
+  /** A tap on the world (not a drag): the enemy there, if any (main.ts finds it on screen). */
+  enemyAt: (x: number, y: number) => number | null = () => null;
   // Strike's wheel: 'pending' until the thumb either lifts (a tap), stays put (a held combo) or drags (walking).
   private wheel: { id: number; x: number; y: number; t: number; mode: 'pending' | 'hold' | 'move' } | null = null;
   private wheelMove: Vec = { x: 0, z: 0 };
@@ -94,6 +98,7 @@ export class Controls {
     this.onFirstTouch();
     this.stickId = e.pointerId;
     this.origin = { x: e.clientX, y: e.clientY };
+    this.tapAt = { x: e.clientX, y: e.clientY, t: performance.now() };
     this.base.style.left = `${e.clientX}px`; this.base.style.top = `${e.clientY}px`;
     this.base.classList.add('on');
     this.setKnob(0, 0);
@@ -120,6 +125,11 @@ export class Controls {
 
   private stickUp(e: PointerEvent) {
     if (e.pointerId !== this.stickId) return;
+    // A tap (hardly moved, quickly lifted) on an enemy: target it.
+    if (Math.hypot(e.clientX - this.tapAt.x, e.clientY - this.tapAt.y) < 14 && performance.now() - this.tapAt.t < 350) {
+      const id = this.enemyAt(e.clientX, e.clientY);
+      if (id !== null) this.target = id;
+    }
     this.release();
   }
 
@@ -152,8 +162,9 @@ export class Controls {
       strike: this.pressed.strike,
       ability: this.ability,
       swap: this.pressed.style,
+      target: this.target,
     };
-    this.pressed.style = this.pressed.strike = false; this.ability = null;
+    this.pressed.style = this.pressed.strike = false; this.ability = null; this.target = null;
     return input;
   }
 }

@@ -229,7 +229,8 @@ down.
   moves it); it waits until he's run more than about 25° off its line for 0.35 s, then turns till it's squarely behind
   him, easing in and out (a damped spring, at most about 63°/s); and a push on the stick keeps the direction it had
   when it started until you let go, so he runs straight while the camera comes round; the stick pushes relative to the view (up is the way the camera looks). **Top-down**: the original high
-  view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`).
+  view, always looking north. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
+  or further out, 70–160%, more is closer (`warrior-zoom`).
 
 ## Combat
 WoW-style, protection warrior: **auto attack** plus instant abilities on a **global cooldown**. Nothing is timed: no
@@ -237,7 +238,8 @@ block button, no parry window.
 - **Auto attack** has no button: it starts by itself when an enemy fighting you comes within reach, when one attacks
   you (even an archer), or when you use an ability; a ring marks your target. You swing on the weapon's timer **while
   the target is in reach**; you never walk to it yourself. When it dies, auto attack turns to the nearest enemy
-  fighting you (within 4.5 m), or stops. A red glow breathes round the screen's edge while it's on.
+  fighting you (within 4.5 m), or stops. **Tap an enemy** to make it your target (auto attack turns on at it). A red
+  glow breathes round the screen's edge while it's on.
 - **Auto attack by style** (sword; damage at level 1, before level power and gear):
 
 | Style | Swing | Damage | Damage a second |

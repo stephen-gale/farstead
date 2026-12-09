@@ -70,6 +70,15 @@ describe('combat', () => {
     expect(away.events.some(x => x.type === 'swing')).toBe(false); expect(away.s.player.auto).toBe(true);
   });
 
+  it('tapping an enemy makes it your target and turns auto attack on at it', () => {
+    const s = sure(arena(['goblin', 0, -1.4], ['goblin', 1.1, -1.1])); s.enemies.forEach(e => { e.cd = 99; e.hp = 999; });
+    let r = run(s, secs(0.5), k => ({ strike: k === 0 }));
+    expect(r.s.player.target).toBe(1);
+    r = run(r.s, secs(2), k => ({ target: k === 0 ? 2 : null }));
+    expect(r.s.player.target).toBe(2); expect(r.s.player.auto).toBe(true);
+    expect(r.events.some(e => e.type === 'hit' && e.id === 2)).toBe(true);
+  });
+
   it('with the target dead, auto attack turns on the next enemy fighting you, or stops', () => {
     const s = sure(arena(['goblin', 0, -1.4], ['goblin', 1.2, -1.2])); s.enemies.forEach(e => { e.cd = 99; }); s.enemies[0].hp = 1; s.enemies[1].hp = 9999;
     const r = run(s, secs(1), k => ({ strike: k === 0 }));

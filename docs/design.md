@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-09 | Tapping an enemy makes it your target and starts auto attack on it. Camera zoom in Settings (70–160%, more is closer). |
 | 2026-12-09 | The behind camera stays behind him, kept from swaying by the usual third-person tricks: follows his running, not his facing; a dead zone and a short wait before it turns; a damped spring with a top speed; and the stick's direction held from when a push starts, so the camera swinging round never sends him in circles. |
 | 2026-12-09 | Rend shows a debuff over the enemy's health bar. Charge reaches 14 m. The behind camera sits further out (13 m back, 10.5 m up) and only swings round while he runs away from it, so strafing doesn't spin the view. New characters start with a poor sword and shield and nothing else; empty armour slots show him in a brown cloth shirt and trousers, bare-headed, in sandals. |
 | 2026-12-09 | Charge is the big button; auto attack has no button and starts by itself when an enemy fighting you is in reach or attacks you. Heroic Strike's and Cleave's streaks are in the game, on the swing (a red or green sword trail, red slashes down or a green sweep across), not on a button; their buttons pulse red or green while queued. |

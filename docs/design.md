@@ -20,7 +20,7 @@ anything away.
   learned: Heroic Strike, Rend, Cleave, Thunder Clap. **Auto attack has no button**: it starts by itself when an
   enemy fighting you is in reach or attacks you, and a red glow breathes round the screen's edge while it's on.
   Overpower and Execute pop up gold **under the warrior** only while they can be used.
-- **Pause** at the top right (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
+- **Pause** at the top left (Resume, Character, Talents, Quit run); the game also pauses when the app goes to the background.
 
 ## Progression: early WoW
 Why progress feels worth it (from comparing WoW and Diablo 3 with Archero and Deep Rock Survivor): loot that changes
@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-09 | Pause moves to the top left (the quest bar beside it, the mini map top right). |
 | 2026-12-09 | A mini map, top right: north up, the warrior a dot with an arrow his way, the paths, town and areas round him. A red arrow bobs slowly over the enemy you're attacking. Learning something at a level up (an ability, a fighting style, the horse) pauses the game on a card closed with × or OK. Run levels start at 1, 6, 12, 18, 24 and open on reaching that level (12 opens Run III). Buttons without the rage go much darker. |
 | 2026-12-09 | Tapping an enemy makes it your target and starts auto attack on it. Camera zoom in Settings (70–160%, more is closer). |
 | 2026-12-09 | The behind camera stays behind him, kept from swaying by the usual third-person tricks: follows his running, not his facing; a dead zone and a short wait before it turns; a damped spring with a top speed; and the stick's direction held from when a push starts, so the camera swinging round never sends him in circles. |

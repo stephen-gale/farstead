@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO_GRACE, DEFENCE, ENEMIES, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, type Ground, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
+  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, type Ground, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, comboOf, dealtBy, defence, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -661,10 +661,8 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     }
     return;
   }
-  // A stagger (a mace's finisher, Overpower's, or gear's chance on any blow of yours) holds it still, poise or not;
-  // bosses only take the damage.
-  let st = extra.stagger ?? 0;
-  if (!st && m.stagger && (kind === 'strike' || kind === 'overpower' || kind === 'charge')) { let r2: number; [r2, s.seed] = rand(s.seed); if (r2 < m.stagger) st = DEFENCE.stagger; }
+  // A stagger (a mace's finisher, Overpower's) holds it still, poise or not; bosses only take the damage.
+  const st = extra.stagger ?? 0;
   if (st && !isBoss(e.type) && e.state !== 'stunned' && !(e.state === 'staggered' && e.t > st)) { e.state = 'staggered'; e.t = st; e.token = false; return; }
   // A hit interrupts a wind-up, unless the enemy has poise; stuns and staggers keep running.
   if (e.state === 'stunned' || e.state === 'staggered') return;

@@ -163,7 +163,7 @@ with sync_playwright() as p:
     ctx = b.new_context(viewport={'width': 393, 'height': 744}, device_scale_factor=3, has_touch=True)
     pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
     pg.goto(f'http://127.0.0.1:{port}/#autotest'); pg.wait_for_selector('#go', timeout=60000)
-    pg.evaluate('''(() => { const it = (id, kind, level, extra = {}) => ({ id, kind, name: kind, level, suffixes: ['of the Bear'], stats: { hp: 4, resist: 2 }, ...extra });
+    pg.evaluate('''(() => { const it = (id, kind, level, extra = {}) => ({ id, kind, name: kind, level, suffixes: ['of the Bear'], stats: { str: 4, sta: 3 }, ...extra });
       localStorage.setItem('warrior-character', JSON.stringify({ level: 18, xp: 0, talents: {}, nextItem: 40, runLevel: 3, bag: [],
         worn: { head: it(1, 'head', 18, { armour: 20 }), shoulders: it(2, 'shoulders', 27, { armour: 30 }), chest: it(3, 'chest', 13, { armour: 30 }), hands: it(4, 'hands', 22, { armour: 20 }),
           legs: it(5, 'legs', 8, { armour: 15 }), feet: it(6, 'feet', 3, { armour: 4 }), main: it(7, 'one', 18, { weapon: 'axe', damage: 25, rarity: 'blue' }), shield: it(8, 'shield', 18, { armour: 30 }),

@@ -34,8 +34,6 @@ export interface Effects {
   rageHeal?: number; // a rage ability heals this fraction of max health
   rampage?: number; // 1: a rage ability that hits three or more enemies gives some rage back
   armour?: number; // gear: armour (cuts hits, by the attacker's level)
-  resist?: number; // gear: fraction off every hit (up to half)
-  stagger?: number; // gear: chance a hit staggers what it hits
 }
 export type Effect = keyof Effects;
 
@@ -270,8 +268,8 @@ export const mods = (s: State) => {
     overpower: OVERPOWER.damage * (1 + f(s, 'overpower')),
     opStyle: STYLE_OVERPOWER[style], opType: TYPE_OVERPOWER[weapon],
     chargeStyle: STYLE_CHARGE[style], chargeType: TYPE_CHARGE[weapon],
-    /** Gear's defence: armour (against an attacker's level) and damage reduction; and the chance a hit staggers. */
-    armour: f(s, 'armour'), resist: Math.min(DEFENCE.resistMax, f(s, 'resist')), stagger: f(s, 'stagger'),
+    /** Gear's armour (against an attacker's level). */
+    armour: f(s, 'armour'),
     sweep: f(s, 'sweep') > 0,
     thorns: f(s, 'thorns'),
     rageGain: 1 + f(s, 'rageGain'),
@@ -285,10 +283,10 @@ export const mods = (s: State) => {
 /** A weapon's damage against what your level expects: a weapon of your level ×1, older ones less, newer more (by the
  *  square root, between ×0.6 and ×1.3). */
 export const weaponFactor = (rating: number, level: number) => Math.max(0.6, Math.min(1.3, Math.sqrt(rating / ratingFor(level))));
-/** What's left of a hit from a mob of `mobLevel` after armour and damage reduction. */
+/** What's left of a hit from a mob of `mobLevel` after armour. */
 export const defence = (s: State, mobLevel: number) => {
   const m = mods(s);
-  return (1 - m.armour / (m.armour + DEFENCE.armourK * levelScale(mobLevel))) * (1 - m.resist);
+  return 1 - m.armour / (m.armour + DEFENCE.armourK * levelScale(mobLevel));
 };
 /** The combo you have: your style's with your weapon type. */
 export const comboOf = (s: State) => { const m = mods(s); return comboFor(m.style, m.weapon); };

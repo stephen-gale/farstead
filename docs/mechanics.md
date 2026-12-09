@@ -32,8 +32,8 @@ stats. Everything is saved in the browser (`warrior-character`).
 - **Character** (home screen and pause menu): a paper doll with the six armour slots round the warrior (helm,
   shoulders and chest on the left; gloves, leggings and boots on the right), level and XP under him, then the weapon
   slots by style (weapon and shield: main hand, shield; two-handed; dual wield: main hand, off hand; the style in use
-  lit), then stats (health, damage bonus, crit, armour and what it takes off a hit from your level, block, damage
-  reduction; Strength, Stamina, Agility, Spirit from your level), then the **inventory** of **24**: a grid of item
+  lit), then stats (health, damage bonus, crit, armour and what it takes off a hit from your level, block; Strength,
+  Stamina, Agility and Spirit: your level's, and gear's in green), then the **inventory** of **24**: a grid of item
   icons, each with a green ▲ or red ▼ when its item level is higher or lower than what's worn in its slot (for a
   one-handed weapon, the lower of the two hands; none when equal; ▲ for an empty slot). Tap one to compare it with
   what's worn (base and stat differences) and Equip it (a one-handed weapon: Main hand or Off hand) or Discard it;
@@ -377,44 +377,40 @@ averages the two blades), so an old weapon falls behind as you level and a new c
 hand weapon he fights with his own sword (rating 10) and shield.
 
 **Armour** cuts a hit by armour / (armour + 128 × 1.5^((attacker level − 1) / 6)): a full set of your level's armour
-takes off about a fifth. **Damage reduction** then takes its share off what's left (up to half).
+takes off about a fifth.
 
-**Suffixes** give the stats: an item has `1 + round(0.6 × item level)` points (one-handed weapons and shields ×1.3,
-two-handed weapons ×2.6, so every style's weapons add up to the same), split between the suffix's two stats (35–65%
+**Suffixes** give attributes: an item has `1 + round(0.6 × item level)` points (one-handed weapons and shields ×1.3,
+two-handed weapons ×2.6, so every style's weapons add up to the same), split between the suffix's attributes (35–65%
 to the first). One pool for armour and weapons:
 
 | Suffix | Stats |
 |---|---|
-| of the Bear | Health, Damage reduction |
-| of the Boar | Health, Armour |
-| of the Tiger | Crit chance, Crit damage |
-| of the Wolf | Attack speed, Damage |
-| of the Bull | Damage, Stagger chance |
-| of the Stag | Health regen, Health |
-| of the Eagle | Crit chance, Attack speed |
-| of the Titan | Armour, Damage |
-| of the Tortoise | Armour, Block |
+| of Strength | Strength |
+| of Stamina | Stamina |
+| of Agility | Agility |
+| of Spirit | Spirit |
+| of the Bear | Strength, Stamina |
+| of the Tiger | Strength, Agility |
+| of the Monkey | Agility, Stamina |
+| of the Boar | Strength, Spirit |
+| of the Whale | Stamina, Spirit |
+| of the Wolf | Agility, Spirit |
 
-| Stat | One point gives |
+| Attribute | One point gives |
 |---|---|
-| Health | +2 max health |
-| Armour | +3 armour |
-| Damage reduction | +0.4% off every hit (up to 50%) |
-| Block | +0.5% of a blocked hit stopped (to 95%) |
-| Health regen | Health comes back 3% faster (and a little sooner) |
-| Damage | +1% damage |
-| Attack speed | +0.6% faster swings |
-| Crit chance | +0.4% chance to crit |
-| Crit damage | +2% on a crit |
-| Stagger chance | +0.5% chance a blow (Strike, Overpower, Charge) staggers what it hits for 0.6 s, poise or not (not a boss) |
+| Strength | +1% damage |
+| Stamina | +2 max health |
+| Agility | +0.4% chance to crit |
+| Spirit | Health comes back 3% faster (and a little sooner) |
 
 **Blues:** a quest's reward is a blue **10%** of the time instead of a green. A blue has **two different suffixes**
 (each with half of 1.5× a green's points) and a name of its own: its class's word and a word for the piece
 ("Gravewatch Helm", "Bonesplitter"). Blues show in blue (names, icon frames, beam, sky trail) and go only if you Sell
 all.
 
-Items saved before plate keep their slot (the old weapon slot is the main hand), item level and points: Strength
-points become Damage, Stamina Health, Agility Crit chance, Spirit Health regen, and they get their class's base.
+Items saved before plate keep their slot (the old weapon slot is the main hand), item level and attribute points, and
+get their class's base. Items from the brief spell of direct stats (9 December) turn back into attributes (Damage →
+Strength, Health, Armour, Damage reduction and Block → Stamina, Crit and Attack speed → Agility, Regen → Spirit).
 
 ## Gear you can see
 Each armour piece worn shows on the warrior in its class's colours: the knight's own plate with its metal recoloured

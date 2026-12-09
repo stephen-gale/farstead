@@ -8,7 +8,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
-import { GEAR_STATS, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, baseLine, baseStat, gearFxOf, kitOf, slotsFor, statLine, statText, stylesOf, type GearSlot, type GearStat, type Item, type Stat, type Style } from './engine/loot';
+import { ARMOUR_SLOTS, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, baseLine, baseStat, gearFxOf, kitOf, slotsFor, statLine, statText, stylesOf, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
 import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
@@ -115,7 +115,7 @@ async function start() {
   if (location.hash.includes('autotest')) { window.__game = () => state; (window as unknown as { __view: unknown; __THREE: unknown }).__view = view; (window as unknown as { __THREE: unknown }).__THREE = THREE; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed); (window as unknown as { __props: unknown }).__props = (cx: number, cz: number) => cellProps(state.worldSeed, cx, cz);
     // A green dropping 6 m ahead of the warrior, to see its flight.
     window.__doll = (k: string) => { dollKey = k as ModelKey; characterScreen(); };
-    window.__drop = () => { const p = state.player.pos, to = { x: p.x + 2, z: p.z - 3 }; state.loot.push({ id: 990, pos: to, item: { id: 990, kind: 'feet', name: 'Recruit\'s Sabatons of the Wolf', level: 3, armour: 4, suffixes: ['of the Wolf'], stats: { haste: 1, damage: 1 } } }); prev = state; view.launch(990, p.x - 2, p.z - 7, to.x, to.z); }; }
+    window.__drop = () => { const p = state.player.pos, to = { x: p.x + 2, z: p.z - 3 }; state.loot.push({ id: 990, pos: to, item: { id: 990, kind: 'feet', name: 'Recruit\'s Sabatons of the Wolf', level: 3, armour: 4, suffixes: ['of the Wolf'], stats: { agi: 1, spi: 1 } } }); prev = state; view.launch(990, p.x - 2, p.z - 7, to.x, to.z); }; }
 
   const showBanner = (text: string, sub = '') => {
     banner.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`;
@@ -257,17 +257,21 @@ async function start() {
     statsBtn.classList.add('hidden');
     const b = buildOf(profile), style = from === 'pause' ? state.style : (b.kit!.styles[profile.style ?? 'shield'] ? profile.style ?? 'shield' : 'shield');
     const s = { fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}), gearFxOf(b.kit!, style)), kit: b.kit, style, level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
+    // Gear's attributes, from what's worn (armour, and the weapons of the style in use).
+    const tot: Record<Stat, number> = { str: 0, sta: 0, agi: 0, spi: 0 };
+    const counted = [...ARMOUR_SLOTS, ...(style === 'shield' ? ['main', 'shield'] : style === 'two' ? ['two'] : ['main', 'off']) as GearSlot[]];
+    for (const sl of counted) for (const [k, v] of Object.entries(profile.worn[sl]?.stats ?? {})) tot[k as Stat] += v as number;
     const slot = (sl: GearSlot, size = 60) => { const it = profile.worn[sl]; return `<button class="slot" ${it ? `data-worn="${sl}"` : 'disabled'} aria-label="${SLOT_NAMES[sl]}">${it ? itemIcon(it, size) : slotIcon(sl, size)}</button>`; };
     // Armour against a mob of your own level, as the share of a hit it takes off.
-    const armourCut = Math.round((1 - defence(s, s.level) / (1 - m.resist)) * 100);
+    const armourCut = Math.round((1 - defence(s, s.level)) * 100);
     show(`<h1>Character</h1>
       <div class="doll"><div class="col">${LEFT.map(sl => slot(sl)).join('')}</div>
         <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
         <div class="col">${RIGHT.map(sl => slot(sl)).join('')}</div></div>
       <div class="wslots">${STYLE_SLOTS.map(([st, sls]) => `<div class="wstyle${st === style ? ' on' : ''}"><small>${STYLE_NAMES[st]}</small><div>${sls.map(sl => slot(sl, 52)).join('')}</div></div>`).join('')}</div>
       <div class="derived"><span>Health <b>${m.maxHp}</b></span><span>Damage <b>+${Math.round((m.out - 1) * 100)}%</b></span><span>Crit <b>${Math.round(m.crit * 100)}%</b></span>
-        <span>Armour <b>${Math.round(m.armour)} <i>−${armourCut}%</i></b></span><span>Block <b>${Math.round(m.blockReduce * 100)}%</b></span>${m.resist ? `<span>Reduction <b>${Math.round(m.resist * 100)}%</b></span>` : ''}</div>
-      <div class="attrs">${(Object.keys(STAT_NAMES) as Stat[]).map(k => `<div><small>${STAT_NAMES[k]}</small><b>${baseStat(k, s.level)}</b><i></i></div>`).join('')}</div>
+        <span>Armour <b>${Math.round(m.armour)} <i>−${armourCut}%</i></b></span><span>Block <b>${Math.round(m.blockReduce * 100)}%</b></span></div>
+      <div class="attrs">${(Object.keys(STAT_NAMES) as Stat[]).map(k => `<div><small>${STAT_NAMES[k]}</small><b>${baseStat(k, s.level)}</b>${tot[k] ? `<i>+${tot[k]}</i>` : '<i></i>'}</div>`).join('')}</div>
       <h2>Inventory <small>${profile.bag.length} / ${BAG_SIZE}</small></h2>
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
@@ -323,9 +327,9 @@ async function start() {
     const base = (it.armour ?? 0) - (cur?.armour ?? 0), dmg = (it.damage ?? 0) - (cur?.damage ?? 0);
     if (it.armour !== undefined && base) lines.push(`<span class="${base > 0 ? 'plus' : 'minus'}">${base > 0 ? '+' : ''}${base} Armour</span>`);
     if (it.damage !== undefined && dmg) lines.push(`<span class="${dmg > 0 ? 'plus' : 'minus'}">${dmg > 0 ? '+' : ''}${dmg} Damage</span>`);
-    for (const k of GEAR_STATS) {
+    for (const k of Object.keys(STAT_NAMES) as Stat[]) {
       const d = (it.stats[k] ?? 0) - (cur?.stats[k] ?? 0);
-      if (d) lines.push(`<span class="${d > 0 ? 'plus' : 'minus'}">${d > 0 ? statText(k as GearStat, d) : statText(k as GearStat, -d).replace('+', '−')}</span>`);
+      if (d) lines.push(`<span class="${d > 0 ? 'plus' : 'minus'}">${d > 0 ? statText(k, d) : `−${-d} ${STAT_NAMES[k]}`}</span>`);
     }
     const hands = slotsFor(it.kind);
     const box = tip(el, `${itemCard(it)}${lines.length ? `<div class="diff">${lines.join('')}</div>` : ''}

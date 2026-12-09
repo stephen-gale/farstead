@@ -1,7 +1,8 @@
 // Gear: all plate (he's a warrior). A new class of gear every five levels (Recruit's, Iron, Steel, Knight's, Reinforced,
 // Champion's), each with its own look: six armour pieces and the weapons. An item's class gives its base (armour for
-// armour and shields, a damage rating for weapons); its suffix ("of the Bear") gives the rest. Greens (uncommon) have
-// one suffix; blues (rare) two different ones and a name of their own. One suffix pool for everything.
+// armour and shields, a damage rating for weapons); its suffix ("of the Bear") gives attributes (Strength, Stamina,
+// Agility, Spirit). Greens (uncommon) have one suffix; blues (rare) two different ones and a name of their own. One
+// suffix pool for everything.
 import { rand } from './rng';
 import type { Effects } from './talents';
 
@@ -35,7 +36,7 @@ export const ONE_TYPES: WeaponType[] = ['sword', 'axe', 'mace'];
 export const TWO_TYPES: WeaponType[] = ['sword', 'axe', 'mace', 'spear'];
 
 // ── Stats ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-/** The character's own attributes, from his level (gear gives stats directly, below). */
+/** The attributes: the character's own from his level, and gear's from its suffixes. */
 export type Stat = 'str' | 'sta' | 'agi' | 'spi';
 export const STAT_NAMES: Record<Stat, string> = { str: 'Strength', sta: 'Stamina', agi: 'Agility', spi: 'Spirit' };
 /** What one point of each attribute gives. */
@@ -53,35 +54,15 @@ export function levelFx(level: number): Effects {
   return out;
 }
 
-/** Gear's stats: an item has points in some of these (from its suffixes), each point worth GEAR_FX. */
-export type GearStat = 'hp' | 'resist' | 'armour' | 'damage' | 'haste' | 'crit' | 'critDmg' | 'regen' | 'stagger' | 'block';
-export const GEAR_STATS: GearStat[] = ['hp', 'armour', 'resist', 'block', 'regen', 'damage', 'haste', 'crit', 'critDmg', 'stagger'];
-export const GEAR_FX: Record<GearStat, Effects> = {
-  hp: { hp: 2 }, resist: { resist: 0.004 }, armour: { armour: 3 }, damage: { damage: 0.01 }, haste: { haste: 0.006 },
-  crit: { crit: 0.004 }, critDmg: { critDamage: 0.02 }, regen: { regen: 0.03 }, stagger: { stagger: 0.005 }, block: { block: 0.005 },
-};
-/** How a stat reads on an item: "+12 Health", "+4% Damage". */
-export const GEAR_STAT_NAMES: Record<GearStat, string> = {
-  hp: 'Health', resist: 'Damage reduction', armour: 'Armour', damage: 'Damage', haste: 'Attack speed', crit: 'Crit chance',
-  critDmg: 'Crit damage', regen: 'Health regen', stagger: 'Stagger chance', block: 'Block',
-};
-export function statText(k: GearStat, points: number): string {
-  const [e, per] = Object.entries(GEAR_FX[k])[0] as [keyof Effects, number];
-  const v = per * points;
-  return e === 'hp' || e === 'armour' ? `+${Math.round(v)} ${GEAR_STAT_NAMES[k]}` : `+${Math.round(v * 1000) / 10}% ${GEAR_STAT_NAMES[k]}`;
-}
+/** How an attribute reads on an item: "+5 Strength". */
+export const statText = (k: Stat, points: number) => `+${points} ${STAT_NAMES[k]}`;
 
-/** The suffixes, and the stats each splits its points between (shared by armour and weapons). */
-export const SUFFIXES: { name: string; stats: [GearStat, GearStat] }[] = [
-  { name: 'of the Bear', stats: ['hp', 'resist'] },
-  { name: 'of the Boar', stats: ['hp', 'armour'] },
-  { name: 'of the Tiger', stats: ['crit', 'critDmg'] },
-  { name: 'of the Wolf', stats: ['haste', 'damage'] },
-  { name: 'of the Bull', stats: ['damage', 'stagger'] },
-  { name: 'of the Stag', stats: ['regen', 'hp'] },
-  { name: 'of the Eagle', stats: ['crit', 'haste'] },
-  { name: 'of the Titan', stats: ['armour', 'damage'] },
-  { name: 'of the Tortoise', stats: ['armour', 'block'] },
+/** The suffixes, and the attributes each splits its points between (shared by armour and weapons). */
+export const SUFFIXES: { name: string; stats: Stat[] }[] = [
+  { name: 'of Strength', stats: ['str'] }, { name: 'of Stamina', stats: ['sta'] }, { name: 'of Agility', stats: ['agi'] },
+  { name: 'of Spirit', stats: ['spi'] }, { name: 'of the Bear', stats: ['str', 'sta'] }, { name: 'of the Tiger', stats: ['str', 'agi'] },
+  { name: 'of the Monkey', stats: ['agi', 'sta'] }, { name: 'of the Boar', stats: ['str', 'spi'] }, { name: 'of the Whale', stats: ['sta', 'spi'] },
+  { name: 'of the Wolf', stats: ['agi', 'spi'] },
 ];
 
 // ── Classes (every five levels) ───────────────────────────────────────────────────────────────────────────────────
@@ -142,7 +123,7 @@ export interface Item {
   armour?: number; // armour pieces and shields: base armour
   damage?: number; // weapons: damage rating
   suffixes: string[]; // one (green) or two (blue)
-  stats: Partial<Record<GearStat, number>>; // points, from the suffixes
+  stats: Partial<Record<Stat, number>>; // attribute points, from the suffixes
 }
 /** Rarity colours, WoW-style: green uncommon, blue rare. */
 export const RARITY_COLOUR: Record<Rarity, number> = { green: 0x1eff00, blue: 0x2a8cff };
@@ -158,15 +139,16 @@ export function rollItem(seed: number, run: number, id: number, rarity: Rarity =
   const level = Math.min(30, 1 + 6 * (run - 1) + Math.floor(r() * 6));
   const weapon = kind === 'one' ? pick(ONE_TYPES) : kind === 'two' ? pick(TWO_TYPES) : undefined;
   const points = Math.max(1, Math.round(LOOT.budget(level) * (LOOT.weight[kind] ?? 1) * (rarity === 'blue' ? LOOT.blue : 1)));
-  // The suffixes: one, or two different ones, each with an even share of the points, split between its stats (35–65%
-  // to the first).
+  // The suffixes: one, or two different ones, each with an even share of the points, split between its attributes
+  // (35–65% to the first).
   const sufs = [pick(SUFFIXES)];
   if (rarity === 'blue') { let b = pick(SUFFIXES); while (b === sufs[0]) b = pick(SUFFIXES); sufs.push(b); }
-  const stats: Partial<Record<GearStat, number>> = {};
+  const stats: Partial<Record<Stat, number>> = {};
   sufs.forEach((suf, i) => {
     const share = rarity === 'blue' ? (i === 0 ? Math.ceil(points / 2) : Math.floor(points / 2)) : points;
-    const a = Math.max(1, Math.round(share * (0.35 + r() * 0.3)));
-    stats[suf.stats[0]] = (stats[suf.stats[0]] ?? 0) + Math.min(a, share);
+    if (suf.stats.length === 1) { stats[suf.stats[0]] = (stats[suf.stats[0]] ?? 0) + share; return; }
+    const a = Math.min(share, Math.max(1, Math.round(share * (0.35 + r() * 0.3))));
+    stats[suf.stats[0]] = (stats[suf.stats[0]] ?? 0) + a;
     if (share - a > 0) stats[suf.stats[1]] = (stats[suf.stats[1]] ?? 0) + share - a;
   });
   const b = bracketOf(level);
@@ -180,11 +162,11 @@ export function rollItem(seed: number, run: number, id: number, rarity: Rarity =
   return [item, s];
 }
 
-/** An item's stats (and base armour) as effects. */
+/** An item's attributes (and base armour) as effects. */
 export function itemFx(it: Item): Effects {
   const out: Effects = {};
   const add = (e: Effects, n: number) => { for (const [k, x] of Object.entries(e)) out[k as keyof Effects] = (out[k as keyof Effects] ?? 0) + (x as number) * n; };
-  for (const [k, v] of Object.entries(it.stats)) add(GEAR_FX[k as GearStat], v as number);
+  for (const [k, v] of Object.entries(it.stats)) add(STAT_FX[k as Stat] ?? {}, v as number);
   if (it.armour) add({ armour: 1 }, it.armour);
   return out;
 }
@@ -212,25 +194,26 @@ export const gearFxOf = (kit: Kit, style: Style): Effects => sum([kit.armour, ki
 /** The styles you can switch between, in order (sword and shield always). */
 export const stylesOf = (kit: Kit): Style[] => STYLES.filter(s => kit.styles[s]);
 
-/** An item's stats, for showing: "+12 Health, +2% Damage reduction". */
-export const statLine = (it: Item) => (Object.entries(it.stats) as [GearStat, number][]).map(([k, v]) => statText(k, v)).join(', ');
+/** An item's attributes, for showing: "+5 Strength, +3 Stamina". */
+export const statLine = (it: Item) => (Object.entries(it.stats) as [Stat, number][]).map(([k, v]) => statText(k, v)).join(', ');
 /** Its base line: "48 Armour" or "Damage 14". */
 export const baseLine = (it: Item) => (it.damage ? `Damage ${it.damage}` : it.armour ? `${it.armour} Armour` : '');
 /** A rough worth, for comparing items in the same slot. */
 export const score = (it: Item) => Object.values(it.stats).reduce((a, b) => a + b, 0) + (it.armour ?? 0) / 3 + (it.damage ?? 0) / 2;
 
-/** Items saved before plate (Strength/Stamina/Agility/Spirit, a single weapon slot): the same item in today's terms
- *  (each attribute point becomes the stat it gave: Strength → Damage, Stamina → Health, Agility → Crit, Spirit → Regen),
- *  with its class's base armour or damage. */
+/** Items saved before plate (a single weapon slot), or with this morning's direct stats: the same item in today's
+ *  terms: its slot (the old weapon slot is the main hand), item level and points, as attributes (Damage → Strength,
+ *  Health → Stamina, Crit → Agility, Regen → Spirit; armour, damage reduction and block → Stamina, attack speed and crit
+ *  damage → Agility, stagger → Strength), with its class's base armour or damage. */
+const BACK: Record<string, Stat> = { str: 'str', sta: 'sta', agi: 'agi', spi: 'spi', damage: 'str', hp: 'sta', crit: 'agi', regen: 'spi', armour: 'sta', resist: 'sta', block: 'sta', haste: 'agi', critDmg: 'agi', stagger: 'str' };
 export function upgradeItem(old: Record<string, unknown>): Item | null {
   if (typeof old !== 'object' || !old || typeof old.level !== 'number' || typeof old.name !== 'string') return null;
-  if (old.kind) return old as unknown as Item;
+  const stats: Partial<Record<Stat, number>> = {};
+  for (const [k, v] of Object.entries((old.stats ?? {}) as Record<string, number>)) if (BACK[k]) stats[BACK[k]] = (stats[BACK[k]] ?? 0) + v;
+  if (old.kind) return { ...(old as unknown as Item), stats };
   const slotMap: Record<string, ItemKind> = { weapon: 'one', head: 'head', chest: 'chest', hands: 'hands', legs: 'legs', feet: 'feet' };
   const kind = slotMap[old.slot as string];
   if (!kind) return null;
-  const map: Record<string, GearStat> = { str: 'damage', sta: 'hp', agi: 'crit', spi: 'regen' };
-  const stats: Partial<Record<GearStat, number>> = {};
-  for (const [k, v] of Object.entries((old.stats ?? {}) as Record<string, number>)) if (map[k]) stats[map[k]] = (stats[map[k]] ?? 0) + v;
   const level = old.level;
   const it: Item = { id: old.id as number, kind, name: old.name, level, suffixes: [], stats };
   if (old.rarity === 'blue') it.rarity = 'blue';

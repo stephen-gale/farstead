@@ -1,7 +1,7 @@
 // docs/mechanics.md must keep up with the game: every talent, shrine and enemy listed, with the real numbers.
 import { describe, expect, it } from 'vitest';
 import { SHRINE_NAMES, TALENTS, XP } from './talents';
-import { BRACKETS, GEAR_STAT_NAMES, SUFFIXES } from './loot';
+import { BRACKETS, STAT_NAMES, SUFFIXES } from './loot';
 import { STYLE_BLOCK, WEAPON_TYPES } from './tuning';
 import { ENEMIES, ENEMY_NAMES, type EnemyType } from './tuning';
 
@@ -24,7 +24,7 @@ describe('docs/mechanics.md', () => {
   });
 
   it('lists every suffix with its stats, every class of gear, each weapon type\'s speed and each style\'s block', () => {
-    for (const s of SUFFIXES) expect(row(s.name)?.[1], s.name).toBe(s.stats.map(k => GEAR_STAT_NAMES[k]).join(', '));
+    for (const s of SUFFIXES) expect(row(s.name)?.[1], s.name).toBe(s.stats.map(k => STAT_NAMES[k]).join(', '));
     BRACKETS.forEach((b, i) => expect(row(b)?.[1], b).toBe(`${i * 5 + 1}–${i * 5 + 5}`));
     for (const [w, d] of Object.entries(WEAPON_TYPES)) expect(row(w[0].toUpperCase() + w.slice(1))?.[1], w).toBe(`×${d.speed}`);
     expect(row('Weapon and shield')?.[1]).toBe(`${STYLE_BLOCK.shield * 100}%`);

@@ -723,23 +723,23 @@ describe('gear', () => {
   });
 
   it('stats turn into effects; armour cuts hits; only the style in use counts its weapons', () => {
-    const helm: Item = { id: 1, kind: 'head', name: 'Recruit\'s Helm of the Bear', level: 3, armour: 60, suffixes: ['of the Bear'], stats: { hp: 3, resist: 2 } };
+    const helm: Item = { id: 1, kind: 'head', name: 'Recruit\'s Helm of the Bear', level: 3, armour: 60, suffixes: ['of the Bear'], stats: { str: 2, sta: 3 } };
     const fx = itemFx(helm);
-    expect(fx.hp).toBe(6); expect(fx.resist).toBeCloseTo(0.008); expect(fx.armour).toBe(60);
-    const axe: Item = { id: 2, kind: 'two', name: 'Iron Greataxe of the Bull', level: 8, weapon: 'axe', damage: ratingFor(8), suffixes: ['of the Bull'], stats: { damage: 5 } };
+    expect(fx.hp).toBe(6); expect(fx.damage).toBeCloseTo(0.02); expect(fx.armour).toBe(60);
+    const axe: Item = { id: 2, kind: 'two', name: 'Iron Greataxe of the Bull', level: 8, weapon: 'axe', damage: ratingFor(8), suffixes: ['of Strength'], stats: { str: 5 } };
     const kit = kitOf({ head: helm, two: axe });
     expect(Object.keys(kit.styles).sort()).toEqual(['shield', 'two']);
     const s = arena(['goblin', 0, -1.3]); s.kit = kit;
-    setStyle(s, 'two'); expect(s.fx.damage).toBeCloseTo(0.05);
-    setStyle(s, 'shield'); expect(s.fx.damage ?? 0).toBe(0); expect(s.fx.armour).toBe(60);
+    setStyle(s, 'two'); expect(s.fx.damage).toBeCloseTo(0.07);
+    setStyle(s, 'shield'); expect(s.fx.damage).toBeCloseTo(0.02); expect(s.fx.armour).toBe(60);
     // Armour (60, a lot for level 1) against a same-level hit: about a third off.
     const e = s.enemies[0]; e.state = 'windup'; e.t = 0.05;
     const before = s.player.hp, hurt = before - run(s, 10).s.player.hp;
     expect(hurt).toBeLessThan(ENEMIES.goblin.damage * 0.8); expect(hurt).toBeGreaterThan(ENEMIES.goblin.damage * 0.5);
   });
 
-  it('every suffix pairs two different stats', () => {
-    for (const s of SUFFIXES) expect(s.stats[0]).not.toBe(s.stats[1]);
+  it('every suffix gives one attribute or two different ones', () => {
+    for (const s of SUFFIXES) { expect(s.stats.length).toBeGreaterThan(0); expect(new Set(s.stats).size).toBe(s.stats.length); }
   });
 
   it('cleared camps sometimes drop a green; walking over it picks it up', () => {

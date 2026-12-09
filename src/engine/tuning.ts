@@ -135,10 +135,9 @@ export const TYPE_OVERPOWER: Record<'sword' | 'axe' | 'mace' | 'spear', { crit: 
  *  stuns longer; a spear's reaches further. */
 export const STYLE_CHARGE: Record<'shield' | 'two' | 'dual', { damage: number; hits: number }> = { shield: { damage: 1, hits: 1 }, two: { damage: 1.3, hits: 1 }, dual: { damage: 0.65, hits: 2 } };
 export const TYPE_CHARGE: Record<'sword' | 'axe' | 'mace' | 'spear', { stun: number; range: number }> = { sword: { stun: 0, range: 0 }, axe: { stun: 0, range: 0 }, mace: { stun: 0.5, range: 0 }, spear: { stun: 0, range: 3 } };
-/** Gear: armour cuts a hit by armour / (armour + K), K = ARMOUR_K × the attacker's level scale (so a set of your level's
- *  armour takes off about a fifth); damage reduction (Bear) takes its share off what's left, up to half. A stagger
- *  (Bull) holds a mob still this long. */
-export const DEFENCE = { armourK: 128, resistMax: 0.5, stagger: 0.6 };
+/** Gear: armour cuts a hit by armour / (armour + K), K = armourK × the attacker's level scale (so a set of your level's
+ *  armour takes off about a fifth). */
+export const DEFENCE = { armourK: 128 };
 
 /** Rage: 0–100, built by dealing damage and taking it, plus a little for blocks, parries and Charge. Dealing damage
  *  gives `perEnemy` for taking an enemy from full health to nothing (brutes and guards count `heavy` times, the

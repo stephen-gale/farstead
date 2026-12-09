@@ -1,7 +1,7 @@
 export type DungeonKindName = 'cave' | 'crypt' | 'swamp' | 'desert' | 'snow';
 import type { QuestId } from './talents';
 import type { RageAbility } from './tuning';
-import type { Item } from './loot';
+import type { Item, Kit, Style } from './loot';
 import type { Effects, ShrineKind, Talents } from './talents';
 import type { EnemyType } from './tuning';
 
@@ -12,7 +12,7 @@ export type PlayerAction =
   | { kind: 'swing'; step: number; t: number; target: number | null; hit: boolean }
   | { kind: 'charge'; t: number; target: number | null; dir: Vec; hit: boolean }
   | { kind: 'recover'; t: number; dur: number }
-  | { kind: 'overpower'; t: number; target: number | null; hit: boolean }
+  | { kind: 'overpower'; t: number; target: number | null; hit: boolean; hits?: number }
   | { kind: 'clap'; t: number; hit: boolean }
   | { kind: 'spin'; t: number; hits: number };
 
@@ -60,6 +60,8 @@ export interface State {
   /** The character's level and XP (kept between runs), XP gained this run, its talents, and their effects added up
    *  with gear's. Then this run's kills, its quest and the Chieftain. */
   level: number; xp: number; xpRun: number; runLevel: number; rageAbility: RageAbility; talents: Talents; gear: Effects; fx: Effects; kills: number;
+  /** What's worn (armour, and each fighting style's weapons) and the style in use: switch any time. */
+  kit: Kit; style: Style;
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
   quest: { id: QuestId; have: number }; // the quest you're on, and how many of its items (or kills) you have
   quests: number; // quests finished this run
@@ -81,6 +83,7 @@ export interface Input {
   blockTap: boolean; // pressed this tick (so quick taps and spamming count)
   charge: boolean; // pressed this tick
   rageAbility: boolean; // the rage ability (Thunderclap or Whirlwind, whichever is chosen) pressed this tick
+  swap?: boolean; // the style button pressed this tick: on to the next fighting style you have the weapons for
 }
 
 export type GameEvent =
@@ -97,6 +100,7 @@ export type GameEvent =
   | { type: 'blocked'; id: number; damage: number }
   | { type: 'parry'; id: number; pos: Vec }
   | { type: 'overpowerReady' }
+  | { type: 'swapStyle'; style: Style }
   | { type: 'overpower' }
   | { type: 'thunderclap'; pos: Vec; radius: number }
   | { type: 'questItem'; id: QuestId; pos: Vec; have: number; need: number } // one of a collect quest's items from a kill

@@ -1,5 +1,5 @@
-import { wield } from './weapons';
-import type { Item } from '../engine/loot';
+import { dress } from './gearLook';
+import type { GearSlot, Item, Style } from '../engine/loot';
 // The paper doll's warrior: the real knight model in a small 3D view of its own (idle, softly lit, on a transparent
 // background), made when the Character screen opens and thrown away when it closes. The game isn't drawing then, so a
 // second small renderer costs little.
@@ -18,7 +18,7 @@ export class Portrait {
   private raf = 0;
   private last = performance.now();
 
-  constructor(canvas: HTMLCanvasElement, key: ModelKey = 'knight', weapon?: Item | null) {
+  constructor(canvas: HTMLCanvasElement, key: ModelKey = 'knight', worn: Partial<Record<GearSlot, Item>> = {}, style: Style = 'shield') {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -32,7 +32,7 @@ export class Portrait {
     const key1 = new THREE.DirectionalLight(0xffd8a8, 2.6); key1.position.set(2, 3, 4); this.scene.add(key1);
     const rim = new THREE.DirectionalLight(0x8ab0ff, 1.8); rim.position.set(-3, 2.5, -3); this.scene.add(rim);
     const f = makeFigure(key);
-    if (key === 'knight') wield(f, weapon);
+    if (key === 'knight') dress(f, worn, style);
     f.root.rotation.y = turn; // turned a little, like a character sheet (or as you last left him)
     this.scene.add(f.root);
     if (location.hash.includes('autotest')) (window as unknown as { __dollFig: unknown }).__dollFig = f; // (for checks)

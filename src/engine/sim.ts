@@ -2,11 +2,11 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO, COMBO_GRACE, ENEMIES, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, type Ground, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
+  AIM_RANGE, ATTACKERS, AWAKEN, BLOCK, CAMP, CHARGE, CIRCLE_DIST, COMBO_GRACE, DEFENCE, ENEMIES, OVERPOWER, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, type Ground, SLOWED, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
-import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
-import { LOOT, rollItem } from './loot';
+import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, comboOf, dealtBy, defence, mobScale, questLevel, takenFrom, xpFor, mods, swingFor, talentFx, validTalents, xpToNext, type Build } from './talents';
+import { LOOT, gearFxOf, kitOf, rollItem, stylesOf } from './loot';
 import { along, route } from './nav';
 import { inTown } from './town';
 import { BIOME_LABEL } from './names';
@@ -29,11 +29,11 @@ export function newPlayer(at: Vec): Player {
 /** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
  *  `worldSeed`, every camp asleep. */
 export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { level: 1, xp: 0 }): State {
-  const z = zone(worldSeed), gear = { ...build.gear };
+  const z = zone(worldSeed), kit = build.kit ?? kitOf({}), style = build.style && kit.styles[build.style] ? build.style : 'shield', gear = gearFxOf(kit, style);
   const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level);
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
-    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents), gear), loot: [], found: [],
+    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents), gear), kit, style, loot: [], found: [],
     kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null,
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: 'town' };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
@@ -263,6 +263,18 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   if ((input.blockTap || (p.blocking && !wasBlocking)) && !busy) p.sincePress = 0;
   if ((p.blocking || p.sincePress === 0) && (a.kind === 'swing' || a.kind === 'recover')) p.action = { kind: 'none' };
 
+  // The style button: on to the next fighting style you have the weapons for, any time but mid-charge, mid-Overpower or
+  // mid-Whirlwind (it cuts a swing short). Its gear comes with it.
+  if (input.swap && !busy) {
+    const all = stylesOf(s.kit), next = all[(all.indexOf(s.style) + 1) % all.length];
+    if (next !== s.style) {
+      setStyle(s, next);
+      if (p.action.kind === 'swing' || p.action.kind === 'recover') p.action = { kind: 'none' };
+      p.grace = 0; p.lastStep = -1; p.queued = false;
+      ev.push({ type: 'swapStyle', style: next });
+    }
+  }
+
   // Start actions.
   const free = p.action.kind !== 'charge' && p.action.kind !== 'overpower' && p.action.kind !== 'clap' && p.action.kind !== 'spin';
   // (The rage ability comes at character level RAGE_UNLOCK: Whirlwind for now, Thunderclap set aside.)
@@ -275,7 +287,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     p.blocking = false; p.queued = false;
     if (m.rageHeal) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * m.rageHeal); // Fervour
   } else if (input.charge && p.chargeCd <= 0 && free) {
-    const t = pickTarget(s, CHARGE.range, aim);
+    const t = pickTarget(s, CHARGE.range + m.chargeType.range, aim);
     const dir = t ? norm(sub(t.pos, p.pos)) : dirOf(aim);
     p.action = { kind: 'charge', t: 0, target: t?.id ?? null, dir, hit: false };
     p.chargeCd = m.chargeCd; p.blocking = false; p.queued = false; p.facing = angleOf(dir);
@@ -286,7 +298,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     const cur = p.action;
     // With Overpower ready (from a block or a parry) and someone in reach, the strike is an Overpower instead.
     if (cur.kind === 'none' && startOverpower(s, p, aim, ev)) { /* (it is) */ }
-    else if (cur.kind === 'none') startSwing(s, p, p.grace > 0 && p.lastStep < COMBO.length - 1 ? p.lastStep + 1 : 0, aim, ev);
+    else if (cur.kind === 'none') startSwing(s, p, p.grace > 0 && p.lastStep < comboOf(s).length - 1 ? p.lastStep + 1 : 0, aim, ev);
     else if (cur.kind === 'swing') p.queued = true;
   }
 
@@ -299,11 +311,12 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     if (act.t <= sw.windup + sw.active) lungeTowards(p, tgt, sw.lunge / (sw.windup + sw.active));
     else damp(p, 0.75);
     if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 2 * TICK);
-    if (!act.hit && act.t >= sw.windup) { act.hit = true; meleeHit(s, p, sw.range, sw.arc, sw.damage, sw.knock, sw.hitstop, act.step === 2, 'strike', ev, m.strikeTargets); }
+    const last = comboOf(s).length - 1;
+    if (!act.hit && act.t >= sw.windup) { act.hit = true; meleeHit(s, p, sw.range, sw.arc, sw.damage, sw.knock, sw.hitstop, act.step === last, 'strike', ev, (sw.targets ?? 1) + m.strikeTargets - 1, { crit: sw.crit, stagger: sw.stagger }); }
     const total = sw.windup + sw.active + sw.recover;
     // A queued tap cuts the recovery short and starts the next swing.
-    if (p.queued && act.step < COMBO.length - 1 && act.t >= sw.windup + sw.active + sw.recover * 0.4) { p.queued = false; if (!startOverpower(s, p, aim, ev)) startSwing(s, p, act.step + 1, aim, ev); }
-    else if (act.t >= total) { p.lastStep = act.step; p.grace = act.step < COMBO.length - 1 ? COMBO_GRACE : 0; p.action = { kind: 'none' }; p.queued = false; }
+    if (p.queued && act.step < last && act.t >= sw.windup + sw.active + sw.recover * 0.4) { p.queued = false; if (!startOverpower(s, p, aim, ev)) startSwing(s, p, act.step + 1, aim, ev); }
+    else if (act.t >= total) { p.lastStep = act.step; p.grace = act.step < last ? COMBO_GRACE : 0; p.action = { kind: 'none' }; p.queued = false; }
   } else if (act.kind === 'charge') {
     act.t += TICK;
     const tgt = s.enemies.find(e => e.id === act.target && alive(e));
@@ -318,18 +331,22 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
       p.action = { kind: 'recover', t: 0, dur: CHARGE.recover };
     }
   } else if (act.kind === 'overpower') {
+    // By style and weapon (STYLE_OVERPOWER, TYPE_OVERPOWER): its wind-up, how many blows, how wide and far.
+    const os = m.opStyle, ot = m.opType, wu = os.windup, dur = wu + OVERPOWER.active + OVERPOWER.recover + os.every * (os.hits - 1);
     const tgt = s.enemies.find(e => e.id === act.target && targetable(e));
     act.t += TICK;
-    if (act.t <= OVERPOWER.windup + OVERPOWER.active) lungeTowards(p, tgt, OVERPOWER.lunge / (OVERPOWER.windup + OVERPOWER.active));
+    if (act.t <= wu + OVERPOWER.active) lungeTowards(p, tgt, (OVERPOWER.lunge + ot.range) / (wu + OVERPOWER.active));
     else damp(p, 0.7);
     if (tgt) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * 3 * TICK);
-    if (!act.hit && act.t >= OVERPOWER.windup) {
-      act.hit = true;
+    const done = act.hits ?? 0;
+    if (done < os.hits && act.t >= wu + os.every * done) {
+      act.hits = done + 1; act.hit = true;
       // Sweeping Strike: all the way round, a little further.
-      meleeHit(s, p, OVERPOWER.range + (m.sweep ? 1 : 0), m.sweep ? Math.PI * 2 : OVERPOWER.arc, m.overpower, OVERPOWER.knock, OVERPOWER.hitstop, true, 'overpower', ev);
-      if (m.sweep) ev.push({ type: 'shock', pos: { ...p.pos }, radius: OVERPOWER.range + 1 });
+      const range = OVERPOWER.range + ot.range + (m.sweep ? 1 : 0), arc = m.sweep ? Math.PI * 2 : os.arc * ot.arc;
+      meleeHit(s, p, range, arc, m.overpower * os.damage, OVERPOWER.knock, done ? OVERPOWER.hitstop * 0.5 : OVERPOWER.hitstop, true, 'overpower', ev, ot.targets, { crit: ot.crit, stagger: Math.max(os.stagger, ot.stagger) });
+      if (m.sweep && !done) ev.push({ type: 'shock', pos: { ...p.pos }, radius: range });
     }
-    if (act.t >= OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover) p.action = { kind: 'none' };
+    if (act.t >= dur) p.action = { kind: 'none' };
   } else if (act.kind === 'clap') {
     const c = THUNDERCLAP;
     act.t += TICK; damp(p, 0.6);
@@ -426,6 +443,7 @@ function updateShots(s: State, ev: GameEvent[]) {
     } else if (!gone && len(sub(p.pos, sh.pos)) < PLAYER.radius + SHOT.radius && s.phase === 'fight') {
       if (p.action.kind === 'charge' || p.invuln > 0) { keep.push(sh); continue; }
       gone = true;
+      const shooter = s.enemies.find(e => e.id === sh.owner), def = defence(s, shooter?.level ?? s.level); // (armour against the shooter's level)
       if (p.sincePress <= m.parryWindow) {
         // Parried: it flies back at whoever fired it, harder.
         const owner = s.enemies.find(e => e.id === sh.owner && alive(e));
@@ -434,13 +452,13 @@ function updateShots(s: State, ev: GameEvent[]) {
         ev.push({ type: 'reflect', pos: { ...p.pos } });
         readyOverpower(p, ev);
       } else if (p.blocking) {
-        const dmg = Math.round(sh.damage * (1 - m.blockReduce) * m.taken);
+        const dmg = Math.round(sh.damage * def * (1 - m.blockReduce) * m.taken);
         p.hp -= dmg; p.calm = 0; p.facing = angleOf({ x: -sh.vel.x, z: -sh.vel.z });
         addRage(s, RAGE.blocked + dmg * RAGE.taken);
         ev.push({ type: 'blocked', id: sh.owner, damage: dmg });
         readyOverpower(p, ev);
       } else {
-        const dmg = Math.round(sh.damage * m.taken);
+        const dmg = Math.round(sh.damage * def * m.taken);
         p.hp -= dmg; p.invuln = PLAYER.hurtInvuln; p.calm = 0;
         addRage(s, dmg * RAGE.taken);
         ev.push({ type: 'hurt', damage: dmg }, { type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
@@ -531,6 +549,17 @@ const damp = (p: Player, k: number) => { p.vel = { x: p.vel.x * k, z: p.vel.z * 
 const norm = (v: Vec): Vec => { const l = len(v) || 1; return { x: v.x / l, z: v.z / l }; };
 
 /** A melee swing: everything in its reach and arc, nearest first, up to `most` of them (Strike: one, more with Cleave). */
+/** Fight in another style: its weapons' stats come in (and its block, combo, Overpower and Charge); health keeps its
+ *  share of the most. */
+export function setStyle(s: State, style: State['style']) {
+  const p = s.player, before = p.maxHp;
+  s.style = style;
+  s.gear = gearFxOf(s.kit, style);
+  s.fx = addFx(talentFx(s.talents), s.gear);
+  p.maxHp = mods(s).maxHp;
+  p.hp = Math.max(1, Math.min(p.maxHp, Math.round(p.hp * p.maxHp / before)));
+}
+
 /** A blocked (or parried) hit readies Overpower: the next strike at someone in reach is one. It keeps until used. */
 function readyOverpower(p: Player, ev: GameEvent[]) {
   if (p.overpowerT > 0) return;
@@ -549,19 +578,21 @@ function startOverpower(s: State, p: Player, aim: number, ev: GameEvent[]) {
   return true;
 }
 
-function meleeHit(s: State, p: Player, range: number, arc: number, damage: number, knock: number, hitstop: number, heavy: boolean, kind: 'strike' | 'overpower', ev: GameEvent[], most = Infinity) {
+function meleeHit(s: State, p: Player, range: number, arc: number, damage: number, knock: number, hitstop: number, heavy: boolean, kind: 'strike' | 'overpower', ev: GameEvent[], most = Infinity, extra: HitExtra = {}) {
   const hits = s.enemies.filter(e => {
     if (!targetable(e)) return false;
     const d = sub(e.pos, p.pos), dist = len(d);
     if (dist > range + ENEMIES[e.type].radius) return false;
     return Math.abs(wrap(angleOf(d) - p.facing)) <= arc / 2 || dist <= PLAYER.radius + ENEMIES[e.type].radius + 0.2;
   }).sort((a, b) => len(sub(a.pos, p.pos)) - len(sub(b.pos, p.pos))).slice(0, most);
-  hits.forEach((e, k) => damageEnemy(s, e, damage, norm(sub(e.pos, p.pos)), knock, heavy, kind, k ? 0 : hitstop, ev));
+  hits.forEach((e, k) => damageEnemy(s, e, damage, norm(sub(e.pos, p.pos)), knock, heavy, kind, k ? 0 : hitstop, ev, extra));
 }
+/** A hit's extras: + chance to crit, and a stagger (seconds) whatever its poise (not a boss). */
+interface HitExtra { crit?: number; stagger?: number }
 
 function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
   let first = true;
-  const shock = mods(s).shock;
+  const m = mods(s), shock = m.shock, cs = m.chargeStyle, ct = m.chargeType;
   // Shockwave: everything near where you land is stunned too.
   if (shock) {
     for (const e of s.enemies) if (targetable(e) && len(sub(e.pos, p.pos)) < shock.radius) { e.state = 'stunned'; e.t = shock.stun; e.token = false; }
@@ -571,8 +602,9 @@ function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
     if (!targetable(e)) continue;
     const d = sub(e.pos, p.pos);
     if (len(d) > CHARGE.splash + ENEMIES[e.type].radius) continue;
-    damageEnemy(s, e, mods(s).chargeDamage, norm(d), CHARGE.knock, true, 'charge', first ? CHARGE.hitstop : 0, ev);
-    if (alive(e)) { e.state = 'stunned'; e.t = CHARGE.stun; e.token = false; }
+    // By style: a shield bash, a heavier two-handed blow, or both blades (two hits).
+    for (let k = 0; k < cs.hits && alive(e); k++) damageEnemy(s, e, m.chargeDamage * cs.damage, norm(d), CHARGE.knock / cs.hits, true, 'charge', first && !k ? CHARGE.hitstop : 0, ev);
+    if (alive(e)) { e.state = 'stunned'; e.t = CHARGE.stun + ct.stun; e.token = false; }
     first = false;
   }
 }
@@ -583,12 +615,12 @@ function addRage(s: State, amount: number) {
   s.player.rage = Math.min(m.rageMax, s.player.rage + amount * m.rageGain);
 }
 
-function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number, heavy: boolean, kind: HitKind, hitstop: number, ev: GameEvent[]) {
+function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number, heavy: boolean, kind: HitKind, hitstop: number, ev: GameEvent[], extra: HitExtra = {}) {
   const d = ENEMIES[e.type], m = mods(s);
   aggroCamp(s, e.camp);
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
-  const crit = kind !== 'thorns' && r < m.crit;
+  const crit = kind !== 'thorns' && r < m.crit + (extra.crit ?? 0);
   damage = Math.round(damage * m.out * dealtBy(e.level, s.level) * (crit ? m.critMult : 1)); // (harder on lower-level mobs, softer on higher)
   if (kind !== 'thorns' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   // Rage from what you deal, by how much of the enemy's health it took (Thunderclap and shrine lightning don't build it).
@@ -629,6 +661,11 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     }
     return;
   }
+  // A stagger (a mace's finisher, Overpower's, or gear's chance on any blow of yours) holds it still, poise or not;
+  // bosses only take the damage.
+  let st = extra.stagger ?? 0;
+  if (!st && m.stagger && (kind === 'strike' || kind === 'overpower' || kind === 'charge')) { let r2: number; [r2, s.seed] = rand(s.seed); if (r2 < m.stagger) st = DEFENCE.stagger; }
+  if (st && !isBoss(e.type) && e.state !== 'stunned' && !(e.state === 'staggered' && e.t > st)) { e.state = 'staggered'; e.t = st; e.token = false; return; }
   // A hit interrupts a wind-up, unless the enemy has poise; stuns and staggers keep running.
   if (e.state === 'stunned' || e.state === 'staggered') return;
   if (d.poise && (e.state === 'windup' || e.state === 'strike')) return;
@@ -735,7 +772,7 @@ function enemyStrike(s: State, e: Enemy, ev: GameEvent[]) {
   const to = sub(p.pos, e.pos), dist = len(to);
   if (dist > d.reach + PLAYER.radius || Math.abs(wrap(angleOf(to) - e.facing)) > d.arc / 2) return;
   if (p.action.kind === 'charge' || p.invuln > 0) return;
-  const m = mods(s), hit = d.damage * mobScale(e.level).damage * takenFrom(e.level, s.level); // (harder from higher-level mobs)
+  const m = mods(s), hit = d.damage * mobScale(e.level).damage * takenFrom(e.level, s.level) * defence(s, e.level); // (harder from higher-level mobs; armour and damage reduction take some off)
   if (p.blocking || p.sincePress <= m.parryWindow) {
     // Blocks from any side, turning to face the hit; a press just before it lands parries.
     p.facing = angleOf(sub(e.pos, p.pos));

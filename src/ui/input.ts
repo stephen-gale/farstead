@@ -13,14 +13,14 @@ export class Controls {
   private stickId: number | null = null;
   private origin = { x: 0, y: 0 };
   private held = { block: false, strike: false };
-  private pressed = { charge: false, strike: false, block: false, thunderclap: false };
+  private pressed = { charge: false, style: false, strike: false, block: false, thunderclap: false };
   // Strike's wheel: 'pending' until the thumb either lifts (a tap), stays put (a held combo) or drags (walking).
   private wheel: { id: number; x: number; y: number; t: number; mode: 'pending' | 'hold' | 'move' } | null = null;
   private wheelMove: Vec = { x: 0, z: 0 };
   private keys = new Set<string>();
   onFirstTouch: () => void = () => {};
 
-  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'block' | 'charge' | 'thunderclap', HTMLElement>) {
+  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'strike' | 'block' | 'charge' | 'thunderclap' | 'style', HTMLElement>) {
     zone.addEventListener('pointerdown', e => this.stickDown(e));
     window.addEventListener('pointermove', e => this.stickMove(e));
     window.addEventListener('pointerup', e => this.stickUp(e));
@@ -47,6 +47,7 @@ export class Controls {
       if (e.code === 'KeyL') this.pressed.charge = true;
       if (e.code === 'KeyK') this.pressed.block = true;
       if (e.code === 'KeyU') this.pressed.thunderclap = true;
+      if (e.code === 'KeyO') this.pressed.style = true;
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.releaseAll());
@@ -153,8 +154,9 @@ export class Controls {
       blockTap: this.pressed.block,
       charge: this.pressed.charge,
       rageAbility: this.pressed.thunderclap,
+      swap: this.pressed.style,
     };
-    this.pressed.charge = this.pressed.strike = this.pressed.block = this.pressed.thunderclap = false;
+    this.pressed.charge = this.pressed.style = this.pressed.strike = this.pressed.block = this.pressed.thunderclap = false;
     return input;
   }
 }

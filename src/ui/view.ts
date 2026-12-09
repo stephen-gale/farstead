@@ -1,10 +1,10 @@
 import { baked } from './bake';
-import { wield } from './weapons';
-import type { Item } from '../engine/loot';
+import { dress } from './gearLook';
+import type { GearSlot, Item, Style } from '../engine/loot';
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
-import { swingFor, type ShrineKind } from '../engine/talents';
+import { comboOf, mods, swingFor, type ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, OVERPOWER, isBoss, THUNDERCLAP, WHIRLWIND, type EnemyType } from '../engine/tuning';
 import { CELL, depthIn, dungeonAt, zone, type Cave, type DungeonKind } from '../engine/world';
 import { QUESTS, con, type Con } from '../engine/talents';
@@ -440,9 +440,9 @@ export class View {
     const a = p1.action;
     const sw = a.kind === 'swing' ? swingFor(cur, a.step) : null;
     const swinging = sw && a.kind === 'swing' ? a.t > sw.windup * 0.4 && a.t < sw.windup + sw.active + sw.recover * 0.45
-      : a.kind === 'overpower' ? a.t > OVERPOWER.windup * 0.4 && a.t < OVERPOWER.windup + OVERPOWER.active + OVERPOWER.recover * 0.4
+      : a.kind === 'overpower' ? a.t > mods(cur).opStyle.windup * 0.4 && a.t < mods(cur).opStyle.windup + OVERPOWER.active + OVERPOWER.recover * 0.4 + mods(cur).opStyle.every
       : a.kind === 'clap' ? a.t > THUNDERCLAP.windup * 0.4 && a.t < THUNDERCLAP.windup + 0.08 : a.kind === 'spin' ? a.t > 0.1 && a.t < WHIRLWIND.dur - 0.12 : false;
-    this.trail.update(realDt, swinging, a.kind === 'overpower' || a.kind === 'clap' || a.kind === 'spin' ? 1 : a.kind === 'swing' && a.step === 2 ? 0.35 : 0);
+    this.trail.update(realDt, swinging, a.kind === 'overpower' || a.kind === 'clap' || a.kind === 'spin' ? 1 : a.kind === 'swing' && a.step === comboOf(cur).length - 1 ? 0.35 : 0);
     this.drawLoot(cur, realDt);
     this.drawShrines(cur, px, pz, realDt);
     this.drawShots(prev, cur, alpha, realDt);
@@ -502,7 +502,9 @@ export class View {
       return;
     }
     if (a.kind === 'overpower') {
-      scrub(f, OVERPOWER.clip, clipTime(a.t, OVERPOWER.windup, OVERPOWER.active + OVERPOWER.recover, OVERPOWER.clipFrom, OVERPOWER.clipImpact, OVERPOWER.clipTo), 0.04);
+      // (by style: a shield bash, a great two-handed chop, both blades)
+      const o = mods(s).opStyle;
+      scrub(f, o.clip, clipTime(a.t, o.windup + o.every * (o.hits - 1), OVERPOWER.active + OVERPOWER.recover, o.clipFrom, o.clipImpact, o.clipTo), 0.04);
       return;
     }
     if (a.kind === 'clap') {
@@ -523,7 +525,7 @@ export class View {
     const speed = Math.hypot(p.vel.x, p.vel.z);
     if (speed > 0.6) loop(f, 'Running_A', 0.12, Math.max(0.7, speed / 5.6 * 1.15));
     else if (f.current === f.actions.Hit_A && f.actions.Hit_A.isRunning()) return;
-    else loop(f, 'Idle', 0.18);
+    else loop(f, s.style === 'two' ? '2H_Melee_Idle' : 'Idle', 0.18); // (two-handed: the weapon held ready)
   }
 
   private animateEnemy(v: EnemyView, e: Enemy, x: number, z: number, dt: number) {
@@ -601,7 +603,8 @@ export class View {
 
   /** Turn events into feel: sound, buzz, sparks, flashes, shake, numbers. Returns hit-stop seconds wanted. */
   /** Show the weapon he has on in his hand. */
-  setWeapon(item?: Item | null) { wield(this.player, item); }
+  /** What's worn, on the warrior, holding the weapons of the style he's fighting in. */
+  dress(worn: Partial<Record<GearSlot, Item>>, style: Style) { dress(this.player, worn, style); }
 
   handle(events: GameEvent[], s: State): { hitstop: number; slowmo: boolean } {
     let hitstop = 0, slowmo = false;
@@ -698,6 +701,7 @@ export class View {
         }
         case 'noRage': sfx.noRage(); break;
         case 'overpower': sfx.overpower(); break;
+        case 'swapStyle': sfx.equip(); break;
         case 'windup': if (this.enemies.get(e.id)?.type === 'brute') sfx.windup(); break;
         case 'hurt': sfx.hurt(); buzz(40); this.playerFlash = 0.15; this.fx.kick(0.35); this.fx.text(at(p.pos.x, p.pos.z), `-${e.damage}`, 'hurt');
           if (p.action.kind === 'none' && !p.blocking) once(this.player, 'Hit_A', 0.05, 1.5);

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, objective, step, threat } from './sim';
+import { newGame, objective, setStyle, step, threat } from './sim';
 import { route } from './nav';
-import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, xpToNext } from './talents';
-import { BLUES, LOOT, gearFx, rollItem } from './loot';
+import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
+import { BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, bracketOf, itemFx, kitOf, ratingFor, rollItem, type Item } from './loot';
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, zone } from './world';
 import { inTown } from './town';
 import { PLACE_NAMES } from './names';
-import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, BOSSES, MOUNT, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
+import { AWAKEN, BLOCK, CAMP, CHARGE, COMBO, ENEMIES, STYLE_BLOCK, comboFor, BOSSES, MOUNT, OVERPOWER, PLAYER, RAGE, SHOT, THUNDERCLAP, TICK, WHIRLWIND, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, block: false, blockTap: false, charge: false, rageAbility: false };
@@ -358,7 +358,7 @@ describe('a run', () => {
     expect(r.s.level).toBe(2);
     expect(r.s.player.maxHp).toBe(104);
     expect(r.s.player.hp).toBe(104);
-    expect(mods(r.s).out).toBeCloseTo(Math.pow(RUN.hp, 1 / 6)); // level power keeps pace with the run levels' health (×1.5 every six levels)
+    expect(mods(r.s).out / weaponFactor(OWN_RATING, 2)).toBeCloseTo(Math.pow(RUN.hp, 1 / 6)); // level power keeps pace with the run levels' health (×1.5 every six levels; his own sword falls behind)
     expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).not.toEqual(r.s.player.pos);
   });
 
@@ -618,6 +618,63 @@ describe('talents', () => {
   });
 });
 
+describe('fighting styles and weapon types', () => {
+  const kitWith = (worn: Parameters<typeof kitOf>[0]) => kitOf(worn);
+  const weapon = (kind: 'one' | 'two', w: 'sword' | 'axe' | 'mace' | 'spear', id = 1): Item => ({ id, kind, name: 'x', level: 1, weapon: w, damage: ratingFor(1), suffixes: [], stats: {} });
+
+  it('every style and weapon deals the same damage over a held combo (within 5%)', () => {
+    const dps = (style: 'shield' | 'two' | 'dual', w: 'sword' | 'axe' | 'mace' | 'spear') => {
+      const c = comboFor(style, w);
+      const time = c.slice(0, -1).reduce((a, x) => a + x.windup + x.active + x.recover * 0.4, 0) + c[c.length - 1].windup + c[c.length - 1].active + c[c.length - 1].recover;
+      return c.reduce((a, x) => a + x.damage, 0) / time;
+    };
+    const base = dps('shield', 'sword');
+    for (const style of ['shield', 'two', 'dual'] as const) for (const w of ['sword', 'axe', 'mace'] as const) expect(dps(style, w) / base, `${style} ${w}`).toBeGreaterThan(0.95), expect(dps(style, w) / base, `${style} ${w}`).toBeLessThan(1.05);
+    expect(dps('two', 'spear') / base).toBeGreaterThan(0.95); expect(dps('two', 'spear') / base).toBeLessThan(1.05);
+  });
+
+  it('the style button switches to the next style you have the weapons for, and its swings and block come with it', () => {
+    const s = arena(); s.kit = kitWith({ two: weapon('two', 'axe'), off: weapon('one', 'mace', 2) });
+    expect(s.style).toBe('shield');
+    let r = run(s, 2, k => ({ swap: k === 0 }));
+    expect(r.s.style).toBe('two'); expect(r.events.some(e => e.type === 'swapStyle')).toBe(true);
+    r = run(r.s, 2, k => ({ swap: k === 0 })); expect(r.s.style).toBe('dual');
+    r = run(r.s, 2, k => ({ swap: k === 0 })); expect(r.s.style).toBe('shield');
+    const t = arena(); expect(run(t, 2, k => ({ swap: k === 0 })).s.style).toBe('shield'); // (nothing else to switch to)
+    expect(mods(r.s).blockReduce).toBeCloseTo(STYLE_BLOCK.shield);
+    setStyle(r.s, 'two'); expect(mods(r.s).blockReduce).toBeCloseTo(STYLE_BLOCK.two);
+    setStyle(r.s, 'dual'); expect(mods(r.s).blockReduce).toBeCloseTo(STYLE_BLOCK.dual);
+  });
+
+  it('two-handed swings hit several at once; sword and shield one', () => {
+    const hits = (style: 'shield' | 'two') => {
+      const s = arena(['goblin', -0.5, -1.4], ['goblin', 0.5, -1.4], ['goblin', 0, -1.6]); s.enemies.forEach(e => { e.hp = 999; });
+      s.kit = kitWith({ two: weapon('two', 'sword') }); setStyle(s, style);
+      return run(s, secs(0.4), k => ({ strike: k === 0 })).events.filter(e => e.type === 'hit').length;
+    };
+    expect(hits('shield')).toBe(1); expect(hits('two')).toBe(3);
+  });
+
+  it('a mace\'s last hit staggers even a brute; a spear reaches further', () => {
+    const s = arena(['brute', 0, -1.6]); s.enemies[0].hp = 9999;
+    s.kit = kitWith({ main: weapon('one', 'mace') }); setStyle(s, 'shield');
+    // Hold Strike through the combo: after the third hit (the finisher), the brute stands staggered.
+    let cur = s, hits = 0;
+    for (let k = 0; k < secs(3) && hits < 3; k++) { const o = step(cur, { ...idle, strike: true }); cur = o.state; hits += o.events.filter(e => e.type === 'hit').length; }
+    expect(hits).toBe(3);
+    expect(cur.enemies[0].state).toBe('staggered');
+    const far = arena(['goblin', 0, -3.4]); far.enemies[0].hp = 999; far.enemies[0].state = 'stunned'; far.enemies[0].t = 99;
+    far.kit = kitWith({ two: weapon('two', 'spear') }); setStyle(far, 'two');
+    expect(run(far, secs(0.4), k => ({ strike: k === 0 })).events.some(e => e.type === 'hit')).toBe(true);
+  });
+
+  it('dual wield\'s Overpower strikes twice', () => {
+    const s = arena(['minion', 0, -1.6]); s.enemies[0].hp = 9999;
+    s.kit = kitWith({ off: weapon('one', 'sword') }); setStyle(s, 'dual'); s.player.overpowerT = 1;
+    expect(run(s, secs(0.7), k => ({ strike: k === 0 })).events.filter(e => e.type === 'hit' && e.kind === 'overpower')).toHaveLength(2);
+  });
+});
+
 describe('gear', () => {
   it('greens: within the run level\'s six item levels, stats from the suffix, weapons with more', () => {
     let seed = 5;
@@ -628,21 +685,25 @@ describe('gear', () => {
       expect(it.level).toBeLessThan(RUN.level(run) + 6);
       expect(Object.keys(it.stats).length).toBeGreaterThan(0);
       expect(it.name).toMatch(/ of /);
+      expect(it.name.startsWith(BRACKETS[bracketOf(it.level)])).toBe(true); // its class, by item level (every five)
+      expect(it.suffixes).toHaveLength(1);
+      if (it.kind === 'one' || it.kind === 'two') { expect(it.weapon).toBeDefined(); expect(it.damage).toBe(ratingFor(it.level)); }
+      else expect(it.armour).toBe(armourFor(it.kind, it.level));
+      if (it.kind === 'one') expect(it.weapon).not.toBe('spear'); // (spears are two-handed only)
     }
   });
 
-  it('blues: six per run level, one per slot, every name different (no suffixes), more points than a green', () => {
-    const all = Object.values(BLUES).flatMap(r => Object.values(r).map(b => b.name));
-    expect(all).toHaveLength(30); expect(new Set(all).size).toBe(30);
+  it('blues: two different suffixes, a name of their own, more points than a green', () => {
     let seed = 9; const names = new Set<string>();
     for (let k = 0; k < 120; k++) {
       let b, g; [b, seed] = rollItem(seed, 2, k, 'blue'); const s2 = seed; [g] = rollItem(s2, 2, k);
-      expect(b.rarity).toBe('blue'); expect(b.name).not.toMatch(/ of /); expect(b.name).toBe(BLUES[2][b.slot].name);
+      expect(b.rarity).toBe('blue'); expect(b.name).not.toMatch(/ of /);
+      expect(b.suffixes).toHaveLength(2); expect(b.suffixes[0]).not.toBe(b.suffixes[1]);
       names.add(b.name);
       const pts = (it: typeof b) => Object.values(it.stats).reduce((a, x) => a + x, 0);
-      if (g.slot === b.slot && g.level === b.level) expect(pts(b)).toBeGreaterThan(pts(g));
+      if (g.kind === b.kind && g.level === b.level) expect(pts(b)).toBeGreaterThan(pts(g));
     }
-    expect(names.size).toBe(6);
+    expect(names.size).toBeGreaterThan(40);
   });
 
   it('a quest\'s reward is a blue about one time in ten; the Chieftain drops nothing himself', () => {
@@ -661,9 +722,24 @@ describe('gear', () => {
     expect(run(s, secs(0.5), { strike: true }).events.some(e => e.type === 'drop')).toBe(false);
   });
 
-  it('stats turn into effects', () => {
-    const fx = gearFx([{ id: 1, slot: 'head', name: 'Padded Cap of the Bear', level: 3, stats: { str: 2, sta: 3 } }]);
-    expect(fx.damage).toBeCloseTo(0.02); expect(fx.hp).toBe(6);
+  it('stats turn into effects; armour cuts hits; only the style in use counts its weapons', () => {
+    const helm: Item = { id: 1, kind: 'head', name: 'Recruit\'s Helm of the Bear', level: 3, armour: 60, suffixes: ['of the Bear'], stats: { hp: 3, resist: 2 } };
+    const fx = itemFx(helm);
+    expect(fx.hp).toBe(6); expect(fx.resist).toBeCloseTo(0.008); expect(fx.armour).toBe(60);
+    const axe: Item = { id: 2, kind: 'two', name: 'Iron Greataxe of the Bull', level: 8, weapon: 'axe', damage: ratingFor(8), suffixes: ['of the Bull'], stats: { damage: 5 } };
+    const kit = kitOf({ head: helm, two: axe });
+    expect(Object.keys(kit.styles).sort()).toEqual(['shield', 'two']);
+    const s = arena(['goblin', 0, -1.3]); s.kit = kit;
+    setStyle(s, 'two'); expect(s.fx.damage).toBeCloseTo(0.05);
+    setStyle(s, 'shield'); expect(s.fx.damage ?? 0).toBe(0); expect(s.fx.armour).toBe(60);
+    // Armour (60, a lot for level 1) against a same-level hit: about a third off.
+    const e = s.enemies[0]; e.state = 'windup'; e.t = 0.05;
+    const before = s.player.hp, hurt = before - run(s, 10).s.player.hp;
+    expect(hurt).toBeLessThan(ENEMIES.goblin.damage * 0.8); expect(hurt).toBeGreaterThan(ENEMIES.goblin.damage * 0.5);
+  });
+
+  it('every suffix pairs two different stats', () => {
+    for (const s of SUFFIXES) expect(s.stats[0]).not.toBe(s.stats[1]);
   });
 
   it('cleared camps sometimes drop a green; walking over it picks it up', () => {
@@ -884,7 +960,8 @@ describe('levelling pace', () => {
   it('a fight is the same at the level meant for each run level, and lower runs fall fast', () => {
     // Hits for a goblin of a camp's level at the start of a run level, by a character of `me` level (combo damage).
     const hits = (me: number, run: number) => {
-      const s = newGame(1, 7, { level: me, xp: 0, runLevel: run }), lv = campLevel(run, 0);
+      // (with a weapon of his level: an older one falls behind)
+      const s = newGame(1, 7, { level: me, xp: 0, runLevel: run, kit: kitOf({ main: { id: 1, kind: 'one', name: 'x', level: me, weapon: 'sword', damage: ratingFor(me), suffixes: [], stats: {} } }) }), lv = campLevel(run, 0);
       return ENEMIES.goblin.hp * mobScale(lv).hp / (mods(s).out * dealtBy(lv, me) * 12);
     };
     for (const n of [1, 2, 3, 4, 5]) expect(hits(RUN.level(n), n)).toBeCloseTo(hits(1, 1), 0);

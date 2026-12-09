@@ -1,6 +1,6 @@
 # Gear and talents plan (to review and build)
 
-Logged 2026-12-08 from Steve's conversation with another agent. Nothing here is built or decided yet; when Steve
+Logged 2026-12-08 from Steve's conversation with another agent. **Built 2026-12-09** (the gear and fighting styles: see `docs/mechanics.md` and the decisions table; talents are still to do, as their own piece). Before that nothing here was built or decided; when Steve
 confirms parts, record them in the decisions table in `docs/design.md` and the rules in `docs/mechanics.md`.
 
 Read in order; later files refine earlier ones, and where they disagree the later one wins:

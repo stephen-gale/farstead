@@ -22,7 +22,13 @@ export const PLAYER = {
 };
 
 /** One swing of a combo: wind-up, the frames that hit, recovery. Input during recovery chains the next swing. */
-export interface Swing { windup: number; active: number; recover: number; damage: number; range: number; arc: number; lunge: number; knock: number; hitstop: number; clip: string; clipFrom: number; clipImpact: number; clipTo: number }
+export interface Swing {
+  windup: number; active: number; recover: number; damage: number; range: number; arc: number; lunge: number; knock: number; hitstop: number;
+  clip: string; clipFrom: number; clipImpact: number; clipTo: number;
+  targets?: number; // how many it can hit (1 if not given; Cleave adds to it)
+  crit?: number; // + chance to crit on this swing (a sword's finisher)
+  stagger?: number; // staggers what it hits for this long, poise or not (a mace's finisher)
+}
 
 export const COMBO: Swing[] = [
   { windup: 0.1, active: 0.06, recover: 0.2, damage: 10, range: 1.9, arc: 2.0, lunge: 1.1, knock: 2.5, hitstop: 0.05, clip: '1H_Melee_Attack_Slice_Diagonal', clipFrom: 0.2, clipImpact: 0.42, clipTo: 0.85 },
@@ -65,6 +71,74 @@ export const OVERPOWER = {
   hitstop: 0.14,
   clip: '1H_Melee_Attack_Stab', clipFrom: 0.35, clipImpact: 0.75, clipTo: 1.35,
 };
+
+// ── Fighting styles and weapon types ──────────────────────────────────────────────────────────────────────────
+// Every style and weapon has the same damage over a held combo (about 37 a second at level 1 with a level-1 weapon;
+// a test checks); they differ in how it comes: two-handed in big, slow, wide hits; sword and shield in the middle; dual
+// wield in many small ones. Clip times are where the hand moves fastest in each animation (measured from the clips).
+const rep = (sw: Swing, o: Partial<Swing>): Swing => ({ ...sw, ...o });
+const TWO_SLICE: Swing = { windup: 0.2, active: 0.08, recover: 0.34, damage: 18, range: 2.3, arc: 2.6, lunge: 1.2, knock: 5, hitstop: 0.08, clip: '2H_Melee_Attack_Slice', clipFrom: 0.12, clipImpact: 0.38, clipTo: 0.85, targets: 3 };
+const TWO_CHOP: Swing = { windup: 0.26, active: 0.1, recover: 0.44, damage: 27, range: 2.4, arc: 1.8, lunge: 1.6, knock: 8, hitstop: 0.12, clip: '2H_Melee_Attack_Chop', clipFrom: 0.35, clipImpact: 0.72, clipTo: 1.35, targets: 3 };
+const THRUST: Swing = { windup: 0.13, active: 0.06, recover: 0.22, damage: 12, range: 3.2, arc: 0.8, lunge: 0.8, knock: 3, hitstop: 0.06, clip: '2H_Melee_Attack_Stab', clipFrom: 0.15, clipImpact: 0.38, clipTo: 0.8, targets: 3 };
+const DUAL_SLICE: Swing = { windup: 0.08, active: 0.05, recover: 0.16, damage: 8, range: 1.8, arc: 2.0, lunge: 1.0, knock: 2, hitstop: 0.04, clip: 'Dualwield_Melee_Attack_Slice', clipFrom: 0.3, clipImpact: 0.55, clipTo: 0.95 };
+const DUAL_CHOP: Swing = rep(DUAL_SLICE, { clip: 'Dualwield_Melee_Attack_Chop', clipFrom: 0.3, clipImpact: 0.55, clipTo: 0.8, arc: 1.8 });
+const DUAL_STAB: Swing = { windup: 0.1, active: 0.06, recover: 0.22, damage: 12, range: 1.9, arc: 1.6, lunge: 1.3, knock: 4, hitstop: 0.07, clip: 'Dualwield_Melee_Attack_Stab', clipFrom: 0.15, clipImpact: 0.38, clipTo: 0.8, targets: 2 };
+/** Each style's combo with a sword (spears have their own). */
+export const STYLE_COMBOS: Record<'shield' | 'two' | 'dual' | 'spear', Swing[]> = {
+  shield: COMBO,
+  two: [TWO_SLICE, TWO_CHOP],
+  dual: [DUAL_SLICE, DUAL_CHOP, DUAL_SLICE, DUAL_STAB],
+  spear: [THRUST, THRUST, rep(THRUST, { windup: 0.16, active: 0.07, recover: 0.3, damage: 16, knock: 5, hitstop: 0.09 })],
+};
+/** Weapon types: `speed` (slower swings hit harder by as much, so damage over time stays the same), reach, and what the
+ *  combo's last hit does: a sword's is likelier to crit, an axe's cleaves, a mace's staggers; a spear's every thrust
+ *  pierces. */
+export const WEAPON_TYPES: Record<'sword' | 'axe' | 'mace' | 'spear', { speed: number; reach: number; finisher: Partial<Swing> }> = {
+  sword: { speed: 1, reach: 0, finisher: { crit: 0.2 } },
+  axe: { speed: 0.88, reach: 0, finisher: { targets: 4 } },
+  mace: { speed: 0.8, reach: -0.15, finisher: { stagger: 0.8 } },
+  spear: { speed: 1, reach: 0, finisher: {} },
+};
+/** The combo for a style and weapon type. */
+const combos = new Map<string, Swing[]>();
+export function comboFor(style: 'shield' | 'two' | 'dual', weapon: 'sword' | 'axe' | 'mace' | 'spear'): Swing[] {
+  const key = `${style}:${weapon}`;
+  let c = combos.get(key);
+  if (!c) combos.set(key, c = makeCombo(style, weapon));
+  return c;
+}
+function makeCombo(style: 'shield' | 'two' | 'dual', weapon: 'sword' | 'axe' | 'mace' | 'spear'): Swing[] {
+  const base = weapon === 'spear' ? STYLE_COMBOS.spear : STYLE_COMBOS[style], w = WEAPON_TYPES[weapon];
+  return base.map((sw, i) => {
+    const out = { ...sw, windup: sw.windup / w.speed, active: sw.active / w.speed, recover: sw.recover / w.speed, damage: sw.damage / w.speed, range: sw.range + w.reach };
+    if (i === base.length - 1) { Object.assign(out, w.finisher); if (w.finisher.targets) { out.arc = sw.arc * 1.4; out.targets = Math.max(sw.targets ?? 1, w.finisher.targets); } }
+    return out;
+  });
+}
+/** Block by style: a shield stops most of a hit, a two-handed weapon less, two blades least. */
+export const STYLE_BLOCK: Record<'shield' | 'two' | 'dual', number> = { shield: 0.8, two: 0.45, dual: 0.3 };
+/** Overpower by style (then weapon type): sword and shield bash with the shield and strike, staggering; two-handed is a
+ *  great wide chop; dual wield strikes with both blades. A sword's is likelier to crit, an axe's cleaves all round, a
+ *  mace's staggers longer, a spear's reaches further. */
+export const STYLE_OVERPOWER: Record<'shield' | 'two' | 'dual', { damage: number; hits: number; every: number; arc: number; stagger: number; windup: number; clip: string; clipFrom: number; clipImpact: number; clipTo: number }> = {
+  shield: { damage: 1, hits: 1, every: 0, arc: 2.0, stagger: 1, windup: 0.12, clip: 'Block_Attack', clipFrom: 0.2, clipImpact: 0.43, clipTo: 0.95 },
+  two: { damage: 1.3, hits: 1, every: 0, arc: 2.6, stagger: 0, windup: 0.18, clip: '2H_Melee_Attack_Chop', clipFrom: 0.4, clipImpact: 0.72, clipTo: 1.35 },
+  dual: { damage: 0.65, hits: 2, every: 0.14, arc: 2.0, stagger: 0, windup: 0.1, clip: 'Dualwield_Melee_Attack_Chop', clipFrom: 0.35, clipImpact: 0.55, clipTo: 1.05 },
+};
+export const TYPE_OVERPOWER: Record<'sword' | 'axe' | 'mace' | 'spear', { crit: number; arc: number; targets: number; stagger: number; range: number }> = {
+  sword: { crit: 0.25, arc: 1, targets: Infinity, stagger: 0, range: 0 },
+  axe: { crit: 0, arc: 1.6, targets: Infinity, stagger: 0, range: 0 },
+  mace: { crit: 0, arc: 1, targets: Infinity, stagger: 1.4, range: -0.15 },
+  spear: { crit: 0, arc: 0.5, targets: Infinity, stagger: 0, range: 1.5 },
+};
+/** Charge by style (then type): sword and shield bash; two-handed lands a heavier blow; dual wield hits twice. A mace's
+ *  stuns longer; a spear's reaches further. */
+export const STYLE_CHARGE: Record<'shield' | 'two' | 'dual', { damage: number; hits: number }> = { shield: { damage: 1, hits: 1 }, two: { damage: 1.3, hits: 1 }, dual: { damage: 0.65, hits: 2 } };
+export const TYPE_CHARGE: Record<'sword' | 'axe' | 'mace' | 'spear', { stun: number; range: number }> = { sword: { stun: 0, range: 0 }, axe: { stun: 0, range: 0 }, mace: { stun: 0.5, range: 0 }, spear: { stun: 0, range: 3 } };
+/** Gear: armour cuts a hit by armour / (armour + K), K = ARMOUR_K × the attacker's level scale (so a set of your level's
+ *  armour takes off about a fifth); damage reduction (Bear) takes its share off what's left, up to half. A stagger
+ *  (Bull) holds a mob still this long. */
+export const DEFENCE = { armourK: 128, resistMax: 0.5, stagger: 0.6 };
 
 /** Rage: 0–100, built by dealing damage and taking it, plus a little for blocks, parries and Charge. Dealing damage
  *  gives `perEnemy` for taking an enemy from full health to nothing (brutes and guards count `heavy` times, the

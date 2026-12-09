@@ -7,13 +7,13 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/alegreya-sans/latin-800.css';
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
-import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
-import { SLOT_NAMES, STAT_NAMES, baseStat, gearFx, statLine, type GearSlot, type Item, type Stat } from './engine/loot';
+import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
+import { GEAR_STATS, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, baseLine, baseStat, gearFxOf, kitOf, slotsFor, statLine, statText, stylesOf, type GearSlot, type GearStat, type Item, type Stat, type Style } from './engine/loot';
 import { newGame, objective, questName, questOf, step, threat } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { BLOCK, ENEMY_NAMES, RAGE_ABILITIES, TICK, type EnemyType, type RageAbility } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
-import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, worn } from './ui/profile';
+import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
 import { Portrait } from './ui/portrait';
@@ -21,7 +21,7 @@ import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, track
 import type { State } from './engine/types';
 import { buzz, groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ABILITIES, DEFAULT_LAYOUT, ICONS, NAMES, RAGE_INFO, SLOTS, STRIKE, type Ability } from './ui/layout';
+import { ABILITIES, DEFAULT_LAYOUT, ICONS, NAMES, RAGE_INFO, SLOTS, STRIKE, STYLE_BTN, type Ability } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
 import { View } from './ui/view';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
@@ -33,7 +33,7 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext');
-const bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
+const bStyle = $('b-style'), bCharge = $('b-charge'), bBlock = $('b-block'), bStrike = $('b-strike'), bClap = $('b-thunderclap');
 const abilityBtn: Record<Ability, HTMLElement> = { block: bBlock, charge: bCharge, thunderclap: bClap };
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 const roman = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
@@ -79,6 +79,7 @@ function placeButtons() {
     const e = document.createElement('div'); e.className = 'empty-slot'; at(e, p.x, p.y); cluster.appendChild(e);
   });
   for (const a of ABILITIES) if (!layout.includes(a.id)) abilityBtn[a.id].style.display = 'none';
+  at(bStyle, STYLE_BTN.x, STYLE_BTN.y);
 }
 placeButtons();
 
@@ -98,7 +99,7 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
-  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: bBlock, charge: bCharge, thunderclap: bClap });
+  const controls = new Controls($('stickzone'), $('stick'), $('knob'), { strike: $('b-strike'), block: bBlock, charge: bCharge, thunderclap: bClap, style: bStyle });
   controls.onFirstTouch = unlockAudio;
   const resize = () => view.resize(innerWidth, innerHeight);
   addEventListener('resize', resize); resize();
@@ -114,7 +115,7 @@ async function start() {
   if (location.hash.includes('autotest')) { window.__game = () => state; (window as unknown as { __view: unknown; __THREE: unknown }).__view = view; (window as unknown as { __THREE: unknown }).__THREE = THREE; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed); (window as unknown as { __props: unknown }).__props = (cx: number, cz: number) => cellProps(state.worldSeed, cx, cz);
     // A green dropping 6 m ahead of the warrior, to see its flight.
     window.__doll = (k: string) => { dollKey = k as ModelKey; characterScreen(); };
-    window.__drop = () => { const p = state.player.pos, to = { x: p.x + 2, z: p.z - 3 }; state.loot.push({ id: 990, pos: to, item: { id: 990, slot: 'feet', name: 'Padded Boots of the Wolf', level: 3, stats: { agi: 1, spi: 1 } } }); prev = state; view.launch(990, p.x - 2, p.z - 7, to.x, to.z); }; }
+    window.__drop = () => { const p = state.player.pos, to = { x: p.x + 2, z: p.z - 3 }; state.loot.push({ id: 990, pos: to, item: { id: 990, kind: 'feet', name: 'Recruit\'s Sabatons of the Wolf', level: 3, armour: 4, suffixes: ['of the Wolf'], stats: { haste: 1, damage: 1 } } }); prev = state; view.launch(990, p.x - 2, p.z - 7, to.x, to.z); }; }
 
   const showBanner = (text: string, sub = '') => {
     banner.innerHTML = `${text}${sub ? `<small>${sub}</small>` : ''}`;
@@ -158,9 +159,10 @@ async function start() {
     ended = false; live = true; runLost = r.runLost; runTime = r.runTime; cued = -1;
     state = r.state; seed = state.seed;
     state.talents = { ...profile.talents }; state.rageAbility = profile.rageAbility ?? state.rageAbility;
-    state.gear = gearFx(worn(profile)); state.fx = addFx(talentFx(state.talents), state.gear);
+    state.kit = kitOf(profile.worn); if (!state.kit.styles[state.style]) state.style = 'shield';
+    state.gear = gearFxOf(state.kit, state.style); state.fx = addFx(talentFx(state.talents), state.gear);
     const max = mods(state).maxHp; state.player.maxHp = max; state.player.hp = Math.min(max, state.player.hp);
-    prev = state; view.reset(state); view.setWeapon(profile.worn.weapon);
+    prev = state; view.reset(state); view.dress(profile.worn, state.style);
     document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden');
     paused = true; pauseMenu();
   };
@@ -182,7 +184,7 @@ async function start() {
     statsBtn.classList.add('hidden');
     // A new map every run: the world's seed is the run's seed.
     ended = false; runLost = 0;
-    state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); view.setWeapon(profile.worn.weapon); runTime = 0; cued = -1;
+    state = newGame(seed, seed, buildOf(profile)); prev = state; view.reset(state); view.dress(profile.worn, state.style); runTime = 0; cued = -1;
     paused = true;
     await view.prepare(state); // (the town's scenery and folk, so nothing pops in)
     trackRunStart();
@@ -238,34 +240,41 @@ async function start() {
   /** Gear changed mid-run: the run picks it up straight away. */
   const applyGear = (live = charFrom === 'pause') => {
     if (!live) return;
-    state.gear = gearFx(worn(profile));
-    view.setWeapon(profile.worn.weapon);
+    state.kit = kitOf(profile.worn);
+    if (!state.kit.styles[state.style]) state.style = 'shield';
+    state.gear = gearFxOf(state.kit, state.style);
+    view.dress(profile.worn, state.style);
     state.fx = addFx(talentFx(state.talents), state.gear);
     const max = mods(state).maxHp;
     state.player.hp = Math.min(max, Math.max(1, state.player.hp + max - state.player.maxHp)); state.player.maxHp = max;
     prev = state;
   };
-  const LEFT: GearSlot[] = ['head', 'chest', 'hands'], RIGHT: GearSlot[] = ['legs', 'feet', 'weapon'];
+  const LEFT: GearSlot[] = ['head', 'shoulders', 'chest'], RIGHT: GearSlot[] = ['hands', 'legs', 'feet'];
+  /** The weapon slots under the doll, by style: the style in use is lit. */
+  const STYLE_SLOTS: [Style, GearSlot[]][] = [['shield', ['main', 'shield']], ['two', ['two']], ['dual', ['main', 'off']]];
   const characterScreen = (from: 'home' | 'pause' = charFrom, refresh = false) => {
     charFrom = from;
     statsBtn.classList.add('hidden');
-    const tot: Record<Stat, number> = { str: 0, sta: 0, agi: 0, spi: 0 };
-    for (const it of worn(profile)) for (const [k, v] of Object.entries(it.stats)) tot[k as Stat] += v as number;
-    const b = buildOf(profile), s = { fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}), b.gear ?? {}), level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
-    const slot = (sl: GearSlot) => { const it = profile.worn[sl]; return `<button class="slot" ${it ? `data-worn="${sl}"` : 'disabled'} aria-label="${SLOT_NAMES[sl]}">${it ? itemIcon(it, 60) : slotIcon(sl, 60)}</button>`; };
+    const b = buildOf(profile), style = from === 'pause' ? state.style : (b.kit!.styles[profile.style ?? 'shield'] ? profile.style ?? 'shield' : 'shield');
+    const s = { fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}), gearFxOf(b.kit!, style)), kit: b.kit, style, level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
+    const slot = (sl: GearSlot, size = 60) => { const it = profile.worn[sl]; return `<button class="slot" ${it ? `data-worn="${sl}"` : 'disabled'} aria-label="${SLOT_NAMES[sl]}">${it ? itemIcon(it, size) : slotIcon(sl, size)}</button>`; };
+    // Armour against a mob of your own level, as the share of a hit it takes off.
+    const armourCut = Math.round((1 - defence(s, s.level) / (1 - m.resist)) * 100);
     show(`<h1>Character</h1>
-      <div class="doll"><div class="col">${LEFT.map(slot).join('')}</div>
+      <div class="doll"><div class="col">${LEFT.map(sl => slot(sl)).join('')}</div>
         <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
-        <div class="col">${RIGHT.map(slot).join('')}</div></div>
-      <div class="derived"><span>Health <b>${m.maxHp}</b></span><span>Damage <b>+${Math.round((m.out - 1) * 100)}%</b></span><span>Crit <b>${Math.round(m.crit * 100)}%</b></span></div>
-      <div class="attrs">${(Object.keys(tot) as Stat[]).map(k => `<div><small>${STAT_NAMES[k]}</small><b>${baseStat(k, s.level)}</b>${tot[k] ? `<i>+${tot[k]}</i>` : '<i></i>'}</div>`).join('')}</div>
+        <div class="col">${RIGHT.map(sl => slot(sl)).join('')}</div></div>
+      <div class="wslots">${STYLE_SLOTS.map(([st, sls]) => `<div class="wstyle${st === style ? ' on' : ''}"><small>${STYLE_NAMES[st]}</small><div>${sls.map(sl => slot(sl, 52)).join('')}</div></div>`).join('')}</div>
+      <div class="derived"><span>Health <b>${m.maxHp}</b></span><span>Damage <b>+${Math.round((m.out - 1) * 100)}%</b></span><span>Crit <b>${Math.round(m.crit * 100)}%</b></span>
+        <span>Armour <b>${Math.round(m.armour)} <i>−${armourCut}%</i></b></span><span>Block <b>${Math.round(m.blockReduce * 100)}%</b></span>${m.resist ? `<span>Reduction <b>${Math.round(m.resist * 100)}%</b></span>` : ''}</div>
+      <div class="attrs">${(Object.keys(STAT_NAMES) as Stat[]).map(k => `<div><small>${STAT_NAMES[k]}</small><b>${baseStat(k, s.level)}</b><i></i></div>`).join('')}</div>
       <h2>Inventory <small>${profile.bag.length} / ${BAG_SIZE}</small></h2>
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
         : ''}
       <div class="row"><button id="sellall" class="alt half" ${profile.bag.length ? '' : 'disabled'}>Sell all</button><button id="back" class="half">Back</button></div>`, true, refresh);
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemTip(el, Number(el.dataset.item))));
-    portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey, profile.worn.weapon);
+    portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey, profile.worn, style);
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornTip(el, el.dataset.worn as GearSlot)));
     // Sell all: everything in the inventory goes (blues too), once you've said you're sure.
     $('sellall').addEventListener('click', () => {
@@ -299,21 +308,29 @@ async function start() {
     return box;
   };
   const closeTip = () => { overlay.querySelectorAll('.tip, .tipcover').forEach(n => n.remove()); overlay.querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); };
-  const itemCard = (it: Item) => `<div class="itemcard ${it.rarity ?? 'green'}">${itemIcon(it, 56)}<div>${green(it)}<span>${SLOT_NAMES[it.slot]} · item level ${it.level}</span><span>${statLine(it)}</span></div></div>`;
+  const itemCard = (it: Item) => `<div class="itemcard ${it.rarity ?? 'green'}">${itemIcon(it, 56)}<div>${green(it)}<span>${KIND_NAMES[it.kind]} · item level ${it.level}</span>${baseLine(it) ? `<span class="base">${baseLine(it)}</span>` : ''}<span>${statLine(it)}</span></div></div>`;
   const wornTip = (el: HTMLElement, sl: GearSlot) => {
     const it = profile.worn[sl];
-    if (it) tip(el, `<small class="hint">Equipped</small>${itemCard(it)}`);
+    if (it) tip(el, `<small class="hint">Equipped · ${SLOT_NAMES[sl]}</small>${itemCard(it)}`);
   };
-  /** A bag item: its card, how it changes your stats against what's worn, and Equip / Discard. */
+  /** A bag item: its card, how it changes your stats against what's worn (for a one-handed weapon, the lower of the two
+   *  hands), and Equip (a hand each for a one-handed weapon) / Discard. */
   const itemTip = (el: HTMLElement, id: number) => {
     const it = profile.bag.find(i => i.id === id);
     if (!it) return;
-    const cur = profile.worn[it.slot];
-    const diff = (Object.keys(STAT_NAMES) as Stat[]).map(k => [k, (it.stats[k] ?? 0) - (cur?.stats[k] ?? 0)] as const).filter(([, d]) => d !== 0)
-      .map(([k, d]) => `<span class="${d > 0 ? 'plus' : 'minus'}">${d > 0 ? '+' : ''}${d} ${STAT_NAMES[k]}</span>`).join('');
-    const box = tip(el, `${itemCard(it)}${diff ? `<div class="diff">${diff}</div>` : ''}
-      <div class="row"><button class="tequip half">Equip</button><button class="tdiscard alt half">Discard</button></div>`);
-    box.querySelector('.tequip')!.addEventListener('click', () => { equip(profile, id); applyGear(); sfx.equip(); characterScreen(charFrom, true); });
+    const cur = against(profile, it);
+    const lines: string[] = [];
+    const base = (it.armour ?? 0) - (cur?.armour ?? 0), dmg = (it.damage ?? 0) - (cur?.damage ?? 0);
+    if (it.armour !== undefined && base) lines.push(`<span class="${base > 0 ? 'plus' : 'minus'}">${base > 0 ? '+' : ''}${base} Armour</span>`);
+    if (it.damage !== undefined && dmg) lines.push(`<span class="${dmg > 0 ? 'plus' : 'minus'}">${dmg > 0 ? '+' : ''}${dmg} Damage</span>`);
+    for (const k of GEAR_STATS) {
+      const d = (it.stats[k] ?? 0) - (cur?.stats[k] ?? 0);
+      if (d) lines.push(`<span class="${d > 0 ? 'plus' : 'minus'}">${d > 0 ? statText(k as GearStat, d) : statText(k as GearStat, -d).replace('+', '−')}</span>`);
+    }
+    const hands = slotsFor(it.kind);
+    const box = tip(el, `${itemCard(it)}${lines.length ? `<div class="diff">${lines.join('')}</div>` : ''}
+      <div class="row">${hands.length > 1 ? hands.map(h => `<button class="tequip half" data-hand="${h}">${SLOT_NAMES[h]}</button>`).join('') : '<button class="tequip half">Equip</button>'}<button class="tdiscard alt half">Discard</button></div>`);
+    box.querySelectorAll<HTMLElement>('.tequip').forEach(bt => bt.addEventListener('click', () => { equip(profile, id, bt.dataset.hand as GearSlot | undefined); applyGear(); sfx.equip(); characterScreen(charFrom, true); }));
     box.querySelector('.tdiscard')!.addEventListener('click', () => { discard(profile, id); characterScreen(charFrom, true); });
   };
 
@@ -565,6 +582,7 @@ async function start() {
               if (where === 'lost') { runLost++; showBanner('Bag full'); }
               if (where === 'worn') applyGear(true); // an empty slot: on it goes, working at once
             }
+            if (e.type === 'swapStyle') { profile.style = e.style; saveProfile(profile); view.dress(profile.worn, e.style); }
             if (e.type === 'bossDown') lastBoss = e.boss;
             if (e.type === 'bossRises') showBanner(`${bossName(state.enemies.find(x => x.id === e.id)?.type ?? 'chieftain')} rises!`);
           }
@@ -601,6 +619,10 @@ async function start() {
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
     // (The rage ability's button stays away until Whirlwind is learned.)
     bClap.classList.toggle('hidden', !m0.whirlwind);
+    // The style button: once there's a second style to switch to; it shows the style in use.
+    const styles = stylesOf(state.kit);
+    bStyle.classList.toggle('hidden', styles.length < 2);
+    if (bStyle.dataset.style !== state.style) { bStyle.dataset.style = state.style; bStyle.innerHTML = gameIcon(`style_${state.style}`); bStyle.setAttribute('aria-label', STYLE_NAMES[state.style]); }
     bClap.style.setProperty('--fill', String(Math.min(1, p.rage / m0.clapCost)));
     bClap.classList.toggle('ready', p.rage >= m0.clapCost);
     $('clapcost').textContent = String(Math.round(m0.clapCost));

@@ -36,7 +36,7 @@ with sync_playwright() as p:
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/character.png')
     pg.evaluate('document.getElementById("overlay").scrollTop = 400'); pg.wait_for_timeout(100); pg.screenshot(path='shots/character2.png')
     pg.click('[data-item="3"]'); pg.wait_for_timeout(300); pg.screenshot(path='shots/item.png'); pg.mouse.click(10, 10)
-    pg.evaluate('document.getElementById("overlay").scrollTop = 0'); pg.click('[data-worn="weapon"]'); pg.wait_for_timeout(300); pg.screenshot(path='shots/item-worn.png'); pg.mouse.click(10, 700)
+    pg.evaluate('document.getElementById("overlay").scrollTop = 0'); pg.click('[data-worn="main"]'); pg.wait_for_timeout(300); pg.screenshot(path='shots/item-worn.png'); pg.mouse.click(10, 700)
     # Spin the paper doll with a swipe.
     box = pg.locator('#doll3d').bounding_box(); pg.mouse.move(box['x'] + 20, box['y'] + 90); pg.mouse.down(); pg.mouse.move(box['x'] + 110, box['y'] + 90, steps=6); pg.mouse.up(); pg.wait_for_timeout(500); pg.screenshot(path='shots/doll-spun.png')
     pg.click('#back')
@@ -158,6 +158,27 @@ with sync_playwright() as p:
     pg.click('#resume'); pg.wait_for_timeout(300)
     if not installable: errors.append('not installable')
     print('sounds loaded:', sum(1 for s in sounds if s == 200), 'of', len(sounds))
+    # Plate: a set from several classes, a two-handed weapon and an off-hand blade, on the paper doll and in a run in each
+    # fighting style (the style button cycles them).
+    ctx = b.new_context(viewport={'width': 393, 'height': 744}, device_scale_factor=3, has_touch=True)
+    pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
+    pg.goto(f'http://127.0.0.1:{port}/#autotest'); pg.wait_for_selector('#go', timeout=60000)
+    pg.evaluate('''(() => { const it = (id, kind, level, extra = {}) => ({ id, kind, name: kind, level, suffixes: ['of the Bear'], stats: { hp: 4, resist: 2 }, ...extra });
+      localStorage.setItem('warrior-character', JSON.stringify({ level: 18, xp: 0, talents: {}, nextItem: 40, runLevel: 3, bag: [],
+        worn: { head: it(1, 'head', 18, { armour: 20 }), shoulders: it(2, 'shoulders', 27, { armour: 30 }), chest: it(3, 'chest', 13, { armour: 30 }), hands: it(4, 'hands', 22, { armour: 20 }),
+          legs: it(5, 'legs', 8, { armour: 15 }), feet: it(6, 'feet', 3, { armour: 4 }), main: it(7, 'one', 18, { weapon: 'axe', damage: 25, rarity: 'blue' }), shield: it(8, 'shield', 18, { armour: 30 }),
+          two: it(9, 'two', 18, { weapon: 'sword', damage: 25 }), off: it(10, 'one', 18, { weapon: 'mace', damage: 25 }) } })); })()''')
+    pg.reload(); pg.wait_for_selector('#go', timeout=60000); pg.wait_for_timeout(300)
+    pg.click('#charbtn'); pg.wait_for_timeout(900); pg.screenshot(path='shots/gear-character.png')
+    pg.locator('#doll3d').screenshot(path='shots/gear-doll.png')
+    pg.click('#back'); pg.wait_for_timeout(200)
+    pg.click('#go'); pg.wait_for_function('!document.body.classList.contains("menu")', timeout=60000); pg.wait_for_timeout(1500)
+    for name in ['shield', 'two', 'dual']:
+        if name != 'shield': pg.keyboard.press('KeyO'); pg.wait_for_timeout(1400)
+        print('style:', pg.evaluate('__game().style'))
+        pg.screenshot(path=f'shots/gear-run-{name}.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260})
+    pg.keyboard.down('KeyJ'); pg.wait_for_timeout(260); pg.screenshot(path='shots/gear-dual-swing.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260}); pg.keyboard.up('KeyJ')
+    pg.wait_for_timeout(300); pg.screenshot(path='shots/gear-hud.png')
     print('page errors:', errors or 'none')
     b.close()
 srv.shutdown()

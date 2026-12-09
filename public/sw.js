@@ -2,7 +2,7 @@
 // The page itself is fetched fresh from the network whenever there is one (the cached copy is only for offline), so
 // a new version shows on the next launch. Scripts (hashed names), models and icons are served from the cache.
 // Bump VERSION when files in public/ are added or removed.
-const VERSION = 'warrior-v39';
+const VERSION = 'warrior-v40';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'logo.webp',

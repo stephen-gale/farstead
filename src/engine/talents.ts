@@ -2,9 +2,9 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has a quest (its items summon the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { BLOCK, CHARGE, COMBO, MOUNT, OVERPOWER, PLAYER, RAGE, THUNDERCLAP, WHIRLWIND, type EnemyType, type Ground, type RageAbility, type Swing } from './tuning';
+import { BLOCK, CHARGE, DEFENCE, MOUNT, OVERPOWER, PLAYER, RAGE, STYLE_BLOCK, STYLE_CHARGE, STYLE_OVERPOWER, THUNDERCLAP, TYPE_CHARGE, TYPE_OVERPOWER, WHIRLWIND, comboFor, type EnemyType, type Ground, type RageAbility, type Swing } from './tuning';
 import type { State } from './types';
-import { BASE_STATS, STAT_FX, levelFx } from './loot';
+import { BASE_STATS, OWN_RATING, STAT_FX, levelFx, levelScale, ratingFor, type Kit, type Style } from './loot';
 
 /** Everything that can change how the character plays, in plain units. Talents set them, and so do gear's stats. */
 export interface Effects {
@@ -33,6 +33,9 @@ export interface Effects {
   rageDamage?: number; // +fraction damage while you have at least half your rage
   rageHeal?: number; // a rage ability heals this fraction of max health
   rampage?: number; // 1: a rage ability that hits three or more enemies gives some rage back
+  armour?: number; // gear: armour (cuts hits, by the attacker's level)
+  resist?: number; // gear: fraction off every hit (up to half)
+  stagger?: number; // gear: chance a hit staggers what it hits
 }
 export type Effect = keyof Effects;
 
@@ -113,7 +116,7 @@ export const talentFx = (t: Talents): Effects =>
   addFx(...Object.entries(t).map(([id, r]) => { const d = talent(id); return d ? Object.fromEntries(Object.entries(d.fx).map(([k, v]) => [k, v * r])) : {}; }));
 
 /** What the character brings into a run: level, XP, talents and gear's effects. */
-export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; gear?: Effects }
+export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; kit?: Kit; style?: Style }
 
 /** XP for each kill, and how much each character level takes. */
 export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 60, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5, rat: 1, spider: 4, wasp: 2, snake: 4, frog: 1, zombie: 3, bandit: 2, prickling: 1, thornhulk: 5, snowling: 1, icewolf: 2, raider: 2, yeti: 5, sporeking: 60, lich: 60, bogtyrant: 60, sandreaver: 60, rimefiend: 60 }; // (little: the quest gives most of a run's XP)
@@ -244,9 +247,12 @@ export const levelPower = (level: number) => Math.pow(RUN.hp, (level - 1) / 6) /
 /** Every effect, in one place. */
 export const mods = (s: State) => {
   const frenzy = buff(s, 'frenzy');
+  const style: Style = s.style ?? 'shield', kit = s.kit?.styles?.[style], weapon = kit?.weapon ?? 'sword';
   return {
-    /** Everything you deal is multiplied by `out` (gear and level, Shrine of Power); everything you take by `taken`. */
-    out: (1 + f(s, 'damage') + lv(s, 'damage')) * levelPower(s.level) * (buff(s, 'power') ? SHRINE.power.damage : 1)
+    style, weapon, off: kit?.off,
+    /** Everything you deal is multiplied by `out` (gear and level, the weapon's damage against your level's, Shrine of
+     *  Power); everything you take by `taken`. */
+    out: (1 + f(s, 'damage') + lv(s, 'damage')) * levelPower(s.level) * weaponFactor(kit?.rating ?? OWN_RATING, s.level) * (buff(s, 'power') ? SHRINE.power.damage : 1)
       * ((s.player?.rage ?? 0) >= (RAGE.max + f(s, 'rageMax')) / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
     speed: (1 + f(s, 'haste')) * (frenzy ? SHRINE.frenzy.speed : 1),
@@ -260,8 +266,12 @@ export const mods = (s: State) => {
     whirlwind: f(s, 'whirlwind') > 0, riding: f(s, 'riding') > 0,
     chargeCd: CHARGE.cooldown * (1 - Math.min(0.6, f(s, 'chargeCd'))), chargeDamage: CHARGE.damage * (1 + f(s, 'chargeDamage')),
     shock: f(s, 'shock') ? { radius: 3.5, stun: f(s, 'shock') } : null,
-    parryWindow: BLOCK.parryWindow + f(s, 'parry'), blockReduce: Math.min(0.95, BLOCK.reduce + f(s, 'block')),
+    parryWindow: BLOCK.parryWindow + f(s, 'parry'), blockReduce: Math.min(0.95, STYLE_BLOCK[style] + (BLOCK.reduce - STYLE_BLOCK.shield) + f(s, 'block')),
     overpower: OVERPOWER.damage * (1 + f(s, 'overpower')),
+    opStyle: STYLE_OVERPOWER[style], opType: TYPE_OVERPOWER[weapon],
+    chargeStyle: STYLE_CHARGE[style], chargeType: TYPE_CHARGE[weapon],
+    /** Gear's defence: armour (against an attacker's level) and damage reduction; and the chance a hit staggers. */
+    armour: f(s, 'armour'), resist: Math.min(DEFENCE.resistMax, f(s, 'resist')), stagger: f(s, 'stagger'),
     sweep: f(s, 'sweep') > 0,
     thorns: f(s, 'thorns'),
     rageGain: 1 + f(s, 'rageGain'),
@@ -272,9 +282,19 @@ export const mods = (s: State) => {
   };
 };
 
+/** A weapon's damage against what your level expects: a weapon of your level ×1, older ones less, newer more (by the
+ *  square root, between ×0.6 and ×1.3). */
+export const weaponFactor = (rating: number, level: number) => Math.max(0.6, Math.min(1.3, Math.sqrt(rating / ratingFor(level))));
+/** What's left of a hit from a mob of `mobLevel` after armour and damage reduction. */
+export const defence = (s: State, mobLevel: number) => {
+  const m = mods(s);
+  return (1 - m.armour / (m.armour + DEFENCE.armourK * levelScale(mobLevel))) * (1 - m.resist);
+};
+/** The combo you have: your style's with your weapon type. */
+export const comboOf = (s: State) => { const m = mods(s); return comboFor(m.style, m.weapon); };
 /** One swing of the combo with attack speed and Cleave applied (the view uses the same numbers to time the animation). */
 export function swingFor(s: State, step: number): Swing {
-  const sw = COMBO[step], m = mods(s);
+  const combo = comboOf(s), sw = combo[Math.min(step, combo.length - 1)], m = mods(s);
   return { ...sw, windup: sw.windup / m.speed, active: sw.active / m.speed, recover: sw.recover / m.speed,
     arc: sw.arc * m.arc, range: sw.range + m.reach };
 }

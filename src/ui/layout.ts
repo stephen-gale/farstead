@@ -36,6 +36,9 @@ export const SLOTS = [186, 135, 75].map(deg => ({
   y: Math.round(STRIKE.y + Math.sin(deg * Math.PI / 180) * 118),
 }));
 export const SLOT_SIZE = 70;
+/** The fighting-style button (shown once you have the weapons for a second style): smaller, to the left of Charge and
+ *  above Block, clear of both by 8 px or more. Tap to switch to the next style. */
+export const STYLE_BTN = { x: 30, y: 150, size: 56 };
 
 /** Which ability sits in which slot: the third holds the rage ability (Whirlwind). */
 export const DEFAULT_LAYOUT: (Ability | null)[] = ['block', 'charge', 'thunderclap'];

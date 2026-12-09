@@ -44,6 +44,7 @@ const hw = n => `${process.env.HALLOWEEN ?? 'halloween'}/KayKit_HalloweenBits_1.
 const fw = n => `${process.env.WEAPONS ?? 'weapons'}/KayKit_FantasyWeaponsBits_1.0_FREE/Assets/gltf/${n}.gltf`;
 const res = n => `${process.env.RESOURCE ?? 'resource'}/KayKit_ResourceBits_1.0_FREE/Assets/gltf/${n}.gltf`;
 const adv = n => `${ADV}/addons/kaykit_character_pack_adventures/Characters/gltf/${n}.glb`;
+const advAsset = n => `${ADV}/addons/kaykit_character_pack_adventures/Assets/gltf/${n}.gltf`;
 const skel = n => `${SKEL}/addons/kaykit_character_pack_skeletons/Characters/gltf/${n}.glb`;
 const skelAsset = n => `${SKEL}/addons/kaykit_character_pack_skeletons/Assets/gltf/${n}.gltf`;
 const hex = n => `${HEX}/addons/kaykit_medieval_hexagon_pack/Assets/gltf/decoration/${n}.gltf`;
@@ -78,6 +79,13 @@ const PROPS = {
   hw_dead_l: hw('tree_dead_large'), hw_dead_m: hw('tree_dead_medium'), hw_dead_s: hw('tree_dead_small'), hw_post_lantern: hw('post_lantern'), hw_post_skull: hw('post_skull'),
   // Weapons the warrior can wield (shown in his hand by the weapon he has on).
   fw_sword_a: fw('sword_A'), fw_sword_b: fw('sword_B'), fw_sword_c: fw('sword_C'), fw_sword_d: fw('sword_D'), fw_sword_e: fw('sword_E'),
+  // The gear's weapons and shields (src/ui/gearLook.ts picks one per class and type): the rest of Fantasy Weapons Bits,
+  // and the Adventurers and Skeletons packs' own weapons and shields.
+  fw_spear: fw('spear_A'), fw_halberd: fw('halberd'), fw_shield_a: fw('shield_A'), fw_shield_b: fw('shield_B'), fw_shield_c: fw('shield_C'),
+  aw_sword_1h: advAsset('sword_1handed'), aw_sword_2h: advAsset('sword_2handed'), aw_sword_2h_c: advAsset('sword_2handed_color'),
+  aw_axe_1h: advAsset('axe_1handed'), aw_axe_2h: advAsset('axe_2handed'),
+  aw_shield_round: advAsset('shield_round'), aw_shield_square: advAsset('shield_square'), aw_shield_badge: advAsset('shield_badge'), aw_shield_spikes: advAsset('shield_spikes'),
+  sk_axe: skelAsset('Skeleton_Axe'), sk_shield_a: skelAsset('Skeleton_Shield_Large_A'), sk_shield_b: skelAsset('Skeleton_Shield_Large_B'),
   fw_axe_a: fw('axe_A'), fw_axe_b: fw('axe_B'), fw_axe_c: fw('axe_C'), fw_hammer_a: fw('hammer_A'), fw_hammer_b: fw('hammer_B'), fw_hammer_c: fw('hammer_C'),
   hw_dirt_grave: hw('floor_dirt_grave'),
   // The swamp: reeds (rice), bamboo, berry bushes, mushrooms, palms, grass, flowers and a vine.
@@ -114,9 +122,10 @@ for (const f of readdirSync(forestDir)) {
 
 const MODELS = {
   knight: {
-    src: adv('Knight'), drop: ['1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield', 'Spike_Shield', '2H_Sword'],
+    src: adv('Knight'), drop: ['Badge_Shield', 'Rectangle_Shield', 'Spike_Shield'], // (his off-hand and two-handed swords stay, hidden: where gear's weapons go)
     clips: ['Idle', 'Running_A', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop',
-      '1H_Melee_Attack_Stab', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer', 'Sit_Chair_Pose'], // (Sit_Chair_Pose: in the saddle)
+      '1H_Melee_Attack_Stab', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Stab', '2H_Melee_Idle',
+      'Dualwield_Melee_Attack_Chop', 'Dualwield_Melee_Attack_Slice', 'Dualwield_Melee_Attack_Stab', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer', 'Sit_Chair_Pose'], // (Sit_Chair_Pose: in the saddle)
   },
   minion: {
     src: skel('Skeleton_Minion'),

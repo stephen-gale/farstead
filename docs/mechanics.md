@@ -29,11 +29,15 @@ stats. Everything is saved in the browser (`warrior-character`).
   you're instantly mounted: a horse under you, **60% faster**. You stay up standing still; Strike, Block, Charge,
   Overpower or the rage ability, or being hurt, puts you straight back on foot (and stopping before you're up starts
   the count again). Nothing changes its speed (MOUNT in tuning.ts). No timer takes it away.
-- **Character** (home screen and pause menu): a paper doll with the six slots round the warrior (head, chest and hands
-  on the left; legs, feet and weapon on the right), level and XP under him, then stats (health, damage bonus, crit,
-  Strength, Stamina, Agility, Spirit), then the **inventory** of **24**: a grid of item icons, each with a green ▲ or
-  red ▼ when its item level is higher or lower than what's worn in its slot (none when equal; ▲ for an empty slot).
-  Tap one to compare it with what's worn and Equip or Discard it; tap a worn piece to see it. **Sell all** empties the
+- **Character** (home screen and pause menu): a paper doll with the six armour slots round the warrior (helm,
+  shoulders and chest on the left; gloves, leggings and boots on the right), level and XP under him, then the weapon
+  slots by style (weapon and shield: main hand, shield; two-handed; dual wield: main hand, off hand; the style in use
+  lit), then stats (health, damage bonus, crit, armour and what it takes off a hit from your level, block, damage
+  reduction; Strength, Stamina, Agility, Spirit from your level), then the **inventory** of **24**: a grid of item
+  icons, each with a green ▲ or red ▼ when its item level is higher or lower than what's worn in its slot (for a
+  one-handed weapon, the lower of the two hands; none when equal; ▲ for an empty slot). Tap one to compare it with
+  what's worn (base and stat differences) and Equip it (a one-handed weapon: Main hand or Off hand) or Discard it;
+  tap a worn piece to see it. **Sell all** empties the
   inventory, blues too (what's worn stays), after an "Are you sure?" (Sell all / Cancel). Changes made from the pause menu work straight away.
 - Greens go into the inventory **the moment you pick them up**: on if their slot is empty (working at once),
   otherwise into the inventory; with it full they're lost ("Bag full"; the summary says how many).
@@ -223,7 +227,7 @@ down.
   enemy tracks you for the first two thirds of its wind-up, then commits.
 - Light enemies (goblins, skeletons, archers, skeleton mages) flinch out of their wind-up when hit. Brutes and the
   Chieftain have **poise**: they finish their swing whatever you do.
-- **Block:** hold to block **80%** of a hit **from any side**; you turn to face it and move at 40% speed. Block can be
+- **Block:** hold to block **80%** of a hit with a shield (45% two-handed, 30% dual wield: below) **from any side**; you turn to face it and move at 40% speed. Block can be
   pressed at any time except mid-charge or mid-overpower, cutting a swing short. **Every blocked hit readies
   Overpower** (no timing needed).
 - **Parry:** a hit landing within **0.3 s** of a press of Block is parried, whether you're still holding it or not, so
@@ -232,25 +236,56 @@ down.
 - **The cue:** when an attack (or a shot) is about to land on you, a red ring closes in on the Block button and a red
   "!" floats over the attacker. The ring meets the button's edge as the parry window opens: the button turns gold and
   reads **NOW**, with a tick and a buzz.
-- **Shots** (crossbow bolts, fireballs): holding Block stops 80%. A shot arriving within the parry window is **sent
+- **Shots** (crossbow bolts, fireballs): holding Block stops the same share. A shot arriving within the parry window is **sent
   back** at whoever fired it at 20 m/s for **2.5×** its damage; blocked or sent back, it readies Overpower.
 - **Crits** (from Cruelty and Agility) double a hit's damage (more with Impale).
 - Hits from the player have hit-stop: 50 ms (light), 90 ms (combo finisher), 80 ms (Charge), 140 ms (Overpower),
   70 ms on a crit.
 
 ## Warrior
-- **Strike:** tap for a swing, hold (or keep tapping) for the three-hit combo: **10, 10, 18** damage. Auto-aims at the
-  nearest enemy within 4.5 m (favouring the way you're pushing) and lunges towards it, stopping at arm's length. A tap
-  within 0.25 s of a swing ending continues the combo. Swings: 0.1 s wind-up, 0.2 s recovery (the finisher 0.14 and
-  0.32). Reach 1.9 m (finisher 2.1 m).
+- **Strike:** tap for a swing, hold (or keep tapping) for the combo, which is the fighting style's with the weapon
+  type's changes (below). With a sword and shield: three hits, **10, 10, 18** damage; swings 0.1 s wind-up, 0.2 s
+  recovery (the finisher 0.14 and 0.32); reach 1.9 m (finisher 2.1 m). Auto-aims at the nearest enemy within 4.5 m
+  (favouring the way you're pushing) and lunges towards it, stopping at arm's length. A tap within 0.25 s of a swing
+  ending continues the combo.
 - **Charge:** **5 s** cooldown. Rushes the nearest enemy within 9 m at 24 m/s (invulnerable while charging), hits
   everything within 1.6 m of the impact for **30** and stuns them for **1.1 s**, ending in a shield bash. With nobody
-  in range it dashes 4 m forward.
+  in range it dashes 4 m forward. Two-handed it hits for ×1.3; dual wield hits twice for ×0.65 each; with a mace it
+  stuns 0.5 s longer, with a spear it finds a target 3 m further.
 - **Block:** as above.
 - **Overpower:** no button of its own. A blocked or parried hit readies it, and the **Strike button turns gold**
   (glowing) until it's used: it keeps, with no time limit. The next strike with an enemy within 5.5 m (a tap, or the
   next swing of a held combo) is an Overpower instead: a 3 m lunge at the nearest enemy for **100**, hitting
   everything in a 2.4 m arc in front. With nobody in reach the strike is an ordinary swing and Overpower keeps.
+  By style: with a shield it's a shield bash and strike that staggers what it hits for 1 s; two-handed a great chop
+  (×1.3, a wider arc); dual wield strikes with both blades (two hits of ×0.65, 0.14 s apart). By weapon: a sword's is
+  25% likelier to crit, an axe's arc is 60% wider, a mace's staggers for 1.4 s, a spear's reaches 1.5 m further in a
+  narrow line.
+
+## Fighting styles and weapon types
+Three styles, by the weapons worn, and four weapon types. **Switch any time** with the **style button** (a smaller
+button left of Charge, shown once you have a second style's weapons: a two-handed weapon, or a one-handed weapon in
+the off hand), even mid-fight: it cycles weapon and shield → two-handed → dual wield, cutting a swing short (not
+mid-Charge, mid-Overpower or mid-Whirlwind). The style's weapons' stats come with it; health keeps its share of the
+most. A run starts in the style last used. Movement is the same in every style.
+
+**Every style and weapon deals the same damage over a held combo** at the same weapon rating (about 37 a second at
+level 1, within 5%: a test checks); they differ in how it comes.
+
+| Style | Block | Combo (sword) |
+|---|---|---|
+| Weapon and shield | 80% | 10, 10, 18: three swings, one target each |
+| Two-handed | 45% | 18, 27: a wide slice and a chop (0.2 / 0.26 s wind-ups), up to three targets each |
+| Dual wield | 30% | 8, 8, 8, 12: four quick cuts (0.08 s wind-ups), the last a stab at up to two |
+
+| Weapon | Speed | Last hit of the combo |
+|---|---|---|
+| Sword | ×1 | +20% chance to crit |
+| Axe | ×0.88 | Cleaves: up to four targets, 40% wider |
+| Mace | ×0.8 | Staggers what it hits for 0.8 s, poise or not (not a boss); 0.15 m shorter reach |
+| Spear | ×1 | Two-handed only: three thrusts of 12, 12, 16, 3.2 m reach in a narrow line, each through up to three |
+
+A slower weapon's swings take longer by its speed and hit harder by as much. Cleave adds its targets to a style's.
 
 ## Rage
 - A red bar under the (green) health bar, **0–100**, empty at the start of a run.
@@ -310,76 +345,86 @@ down.
   by your level and gear bonus.
 
 ## Gear
-**Green** items, and quests' occasional **blues** (below); epic and legendary items and set bonuses later. A green has a slot, an item
-level, and a suffix that decides its stats. Item levels follow the run level: run level 1 drops item levels 1–6, run
-level 2 drops 7–12, and so on. An item has `1 + round(0.6 × item level)` stat points (weapons ×1.6), split between
-the suffix's stats (35–65% to the first). Names: Padded / Chain / Banded pieces (item levels 1–9 / 10–19 / 20+), and
-the Chipped Sword, Soldier's Longsword and Runed Broadsword.
+All plate: he's a warrior. Greens (uncommon) and blues (rare) for now; no prefixes, epics or set bonuses yet. An item
+has a kind (an armour piece, a one-handed weapon, a shield or a two-handed weapon), an item level, a **class** by its
+item level, a base, and suffixes. Item levels follow the run level: run level 1 drops item levels 1–6, run level 2
+drops 7–12, and so on (`rollItem` in loot.ts).
 
-| Stat | One point gives |
+**Slots:** six armour pieces (helm, shoulders, chest, gloves, leggings, boots), always worn, and the weapon slots of
+the three fighting styles: **main hand**, **off hand**, **shield** and **two-handed**. A one-handed weapon goes in
+either hand. Only the style in use counts its weapons (armour always counts).
+
+**Classes**, a new one every five item levels, each with its own look on the warrior (below) and its own name:
+
+| Class | Item levels |
 |---|---|
-| Strength | +1% damage |
-| Stamina | +2 max health |
-| Agility | +0.4% chance to crit |
-| Spirit | Health comes back 3% faster (and a little sooner) |
+| Recruit's | 1–5 |
+| Iron | 6–10 |
+| Steel | 11–15 |
+| Knight's | 16–20 |
+| Reinforced | 21–25 |
+| Champion's | 26–30 |
+
+Names: the class, then the piece: Helm, Pauldrons, Breastplate, Gauntlets, Legplates, Sabatons, Shield; one-handed
+Sword, Axe or Mace; two-handed Greatsword, Greataxe, Maul or Spear (spears are two-handed only). A green adds its
+suffix ("Steel Breastplate of the Bear").
+
+**Bases:** armour pieces and shields have **armour** = share × 8 × 1.5^((item level − 1) / 6), rounded; shares: chest
+1, leggings 0.8, helm and shoulders 0.6, gloves and boots 0.5, shield 1.2 (counted only in the weapon and shield
+style). Weapons have a **damage** rating = 10 × 1.5^((item level − 1) / 6). Everything you deal is multiplied by the
+square root of your weapon's rating over the rating of a weapon of your level (between ×0.6 and ×1.3; dual wield
+averages the two blades), so an old weapon falls behind as you level and a new class is a real upgrade. With no main
+hand weapon he fights with his own sword (rating 10) and shield.
+
+**Armour** cuts a hit by armour / (armour + 128 × 1.5^((attacker level − 1) / 6)): a full set of your level's armour
+takes off about a fifth. **Damage reduction** then takes its share off what's left (up to half).
+
+**Suffixes** give the stats: an item has `1 + round(0.6 × item level)` points (one-handed weapons and shields ×1.3,
+two-handed weapons ×2.6, so every style's weapons add up to the same), split between the suffix's two stats (35–65%
+to the first). One pool for armour and weapons:
 
 | Suffix | Stats |
 |---|---|
-| of Strength | Strength |
-| of Stamina | Stamina |
-| of Agility | Agility |
-| of Spirit | Spirit |
-| of the Bear | Strength, Stamina |
-| of the Tiger | Strength, Agility |
-| of the Monkey | Agility, Stamina |
-| of the Boar | Strength, Spirit |
-| of the Whale | Stamina, Spirit |
-| of the Wolf | Agility, Spirit |
+| of the Bear | Health, Damage reduction |
+| of the Boar | Health, Armour |
+| of the Tiger | Crit chance, Crit damage |
+| of the Wolf | Attack speed, Damage |
+| of the Bull | Damage, Stagger chance |
+| of the Stag | Health regen, Health |
+| of the Eagle | Crit chance, Attack speed |
+| of the Titan | Armour, Damage |
+| of the Tortoise | Armour, Block |
 
-## Weapons you can see
-The warrior holds the weapon he has on (his own sword when he has none): greens by base name (Chipped Sword, Soldier's
-Longsword, Runed Broadsword: three different swords), blues each their own (Gloomreaver a rapier, Bonesplitter an axe,
-Ruinbringer a hammer, Stormcleaver a cleaver, Warlord's Edge a greatsword). In the run and on the paper doll.
+| Stat | One point gives |
+|---|---|
+| Health | +2 max health |
+| Armour | +3 armour |
+| Damage reduction | +0.4% off every hit (up to 50%) |
+| Block | +0.5% of a blocked hit stopped (to 95%) |
+| Health regen | Health comes back 3% faster (and a little sooner) |
+| Damage | +1% damage |
+| Attack speed | +0.6% faster swings |
+| Crit chance | +0.4% chance to crit |
+| Crit damage | +2% on a crit |
+| Stagger chance | +0.5% chance a blow (Strike, Overpower, Charge) staggers what it hits for 0.6 s, poise or not (not a boss) |
 
-## Blues
-A quest's reward is a **blue** (rare) **10%** of the time instead of a green. There are six blues per run level,
-one per slot, each with its own name and stats; which six depends on the run level, and the item level follows it
-like a green's, and it has **1.5×** a green's stat
-points (weapons ×1.6 on top), split by the weights below. Blues show in blue (names, icon frames, beam, sky trail)
-and go only if you Sell all.
+**Blues:** a quest's reward is a blue **10%** of the time instead of a green. A blue has **two different suffixes**
+(each with half of 1.5× a green's points) and a name of its own: its class's word and a word for the piece
+("Gravewatch Helm", "Bonesplitter"). Blues show in blue (names, icon frames, beam, sky trail) and go only if you Sell
+all.
 
-| Blue | Run | Slot | Stats (weights) |
-|---|---|---|---|
-| Gloomreaver | I | Weapon | Strength 3, Agility 2 |
-| Thornwarden Helm | I | Head | Stamina 2, Strength 1, Spirit 1 |
-| Oakheart Cuirass | I | Chest | Stamina 3, Strength 2 |
-| Ironbark Grips | I | Hands | Strength 2, Agility 2 |
-| Rootbound Greaves | I | Legs | Stamina 2, Agility 1, Spirit 1 |
-| Mossrunner Boots | I | Feet | Agility 2, Spirit 1, Stamina 1 |
-| Bonesplitter | II | Weapon | Strength 3, Stamina 1, Agility 1 |
-| Gravewatch Helm | II | Head | Stamina 2, Spirit 2 |
-| Ribcage Hauberk | II | Chest | Stamina 3, Agility 1 |
-| Marrowgrip Gauntlets | II | Hands | Strength 3, Spirit 1 |
-| Cairnstride Legguards | II | Legs | Stamina 2, Strength 2 |
-| Ashwalk Boots | II | Feet | Agility 3, Stamina 1 |
-| Ruinbringer | III | Weapon | Strength 4, Agility 1 |
-| Crownless Visor | III | Head | Strength 2, Agility 2, Stamina 1 |
-| Stonevein Breastplate | III | Chest | Stamina 3, Spirit 1, Strength 1 |
-| Rubblefist Gauntlets | III | Hands | Strength 2, Stamina 2 |
-| Pillarstand Legplates | III | Legs | Stamina 3, Strength 1 |
-| Duskmarch Sabatons | III | Feet | Agility 2, Stamina 2 |
-| Stormcleaver | IV | Weapon | Strength 3, Agility 3 |
-| Thundercrest Helm | IV | Head | Stamina 2, Strength 2 |
-| Galeforged Plate | IV | Chest | Stamina 3, Agility 2 |
-| Squallgrip Gauntlets | IV | Hands | Agility 3, Strength 1 |
-| Tempest Greaves | IV | Legs | Stamina 2, Spirit 2 |
-| Skyfall Sabatons | IV | Feet | Agility 2, Strength 1, Stamina 1 |
-| Warlord's Edge | V | Weapon | Strength 4, Agility 2 |
-| Dread Helm | V | Head | Stamina 3, Strength 2 |
-| Bloodoath Carapace | V | Chest | Stamina 3, Strength 2, Spirit 1 |
-| Ironclaw Fists | V | Hands | Strength 3, Agility 2 |
-| Kingslayer Legplates | V | Legs | Stamina 3, Agility 2 |
-| Ironwake Treads | V | Feet | Agility 2, Stamina 2, Spirit 1 |
+Items saved before plate keep their slot (the old weapon slot is the main hand), item level and points: Strength
+points become Damage, Stamina Health, Agility Crit chance, Spirit Health regen, and they get their class's base.
+
+## Gear you can see
+Each armour piece worn shows on the warrior in its class's colours: the knight's own plate with its metal recoloured
+(Recruit's worn rust-brown iron, Iron dull iron, Steel bright steel, Knight's blued steel, Reinforced blackened steel,
+Champion's gold) and its cloth too (drab, green, red, royal blue, crimson, white). The arms split at the elbow
+(shoulders, gloves) and the legs at the knee (leggings, boots), so every piece shows on its own; an empty slot shows
+his own steel. He holds the weapons of the style in use (sword and shield: main hand and shield; two-handed; dual
+wield: a blade in each hand), a model for each class and weapon type from the KayKit packs, tinted to the class's
+metal (`src/ui/gearLook.ts`). In the run and on the paper doll.
+
 
 ## Shrines
 | Shrine | Buff for 15 kills |

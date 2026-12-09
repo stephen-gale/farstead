@@ -14,6 +14,10 @@ ICONS = {
   'fervour': 'lorc/heartburn', 'rampage': 'delapouite/barbarian', 'reserves': 'lorc/fire-bottle', 'momentum': 'delapouite/charging-bull', 'riding': 'delapouite/cavalry', 'executioner': 'delapouite/executioner-hood', 'unbreakable': 'delapouite/heart-armor', 'juggernaut': 'darkzaitzev/ram',
   # Gear slots
   'weapon': 'lorc/broadsword', 'head': 'lorc/visored-helm', 'chest': 'lorc/breastplate', 'hands': 'delapouite/gauntlet', 'legs': 'delapouite/leg-armor', 'feet': 'lorc/boots',
+  'shoulders': 'delapouite/shoulder-armor', 'shield': 'lorc/checked-shield', 'one_axe': 'lorc/stone-axe', 'two_axe': 'lorc/battle-axe', 'one_mace': 'delapouite/flanged-mace',
+  'two_mace': 'lorc/spiked-mace', 'two_sword': 'lorc/relic-blade', 'two_spear': 'lorc/barbed-spear',
+  # Fighting styles (the style button)
+  'style_shield': 'lorc/checked-shield', 'style_two': 'lorc/broadsword', 'style_dual': 'lorc/crossed-swords',
   # Menus
   'settings': 'lorc/cog', 'stats': 'delapouite/histogram', 'sound': 'delapouite/speaker', 'muted': 'delapouite/speaker-off', 'start': 'lorc/crossed-swords', 'cloud': 'delapouite/cloud-upload', 'credits': 'delapouite/scroll-quill', 'trash': 'delapouite/trash-can',
 }

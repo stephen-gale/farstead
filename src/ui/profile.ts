@@ -1,7 +1,7 @@
 import type { RageAbility } from '../engine/tuning';
 // The character, kept between runs in the browser: level and XP, talents, gear worn and the bag (items go in as
 // they're picked up), the run level picked and the best run level completed.
-import { GEAR_SLOTS, gearFx, type GearSlot, type Item } from '../engine/loot';
+import { GEAR_SLOTS, kitOf, slotsFor, upgradeItem, type GearSlot, type Item, type Style } from '../engine/loot';
 import { MAX_LEVEL, RUN, runOpen, validTalents, type Build, type Talents } from '../engine/talents';
 import type { State } from '../engine/types';
 import { markSaved } from './cloud';
@@ -15,6 +15,7 @@ export interface Profile {
   runLevel: number; bestRun?: number; // (no longer used: run levels open by character level)
   rageAbility?: RageAbility; // which rage ability sits in the fourth slot (Whirlwind, the only one for now)
   upgrade?: boolean; // an item better than what's worn has gone in the bag since the Character screen was last open (the dot)
+  style?: Style; // the fighting style last used (a run starts in it if its weapons are still worn)
 }
 
 const fresh = (): Profile => ({ level: 1, xp: 0, talents: {}, worn: {}, bag: [], nextItem: 1, runLevel: 1 });
@@ -25,6 +26,11 @@ export function loadProfile(): Profile {
     p.level = Math.max(1, Math.min(MAX_LEVEL, p.level));
     p.talents = validTalents(p.talents, p.level);
     if (!runOpen(p.runLevel, p.level)) p.runLevel = 1;
+    // Gear from before plate: the weapon slot is the main hand, and every item in today's terms.
+    const worn = p.worn as Record<string, unknown>, out: Profile['worn'] = {};
+    for (const [k, v] of Object.entries(worn)) { const it = upgradeItem(v as Record<string, unknown>); const slot = (k === 'weapon' ? 'main' : k) as GearSlot; if (it && GEAR_SLOTS.includes(slot) && slotsFor(it.kind).includes(slot)) out[slot] = it; }
+    p.worn = out;
+    p.bag = p.bag.map(v => upgradeItem(v as unknown as Record<string, unknown>)).filter((x): x is Item => !!x);
     return p;
   } catch { return fresh(); }
 }
@@ -36,14 +42,15 @@ export function saveProfile(p: Profile) {
 export const worn = (p: Profile) => GEAR_SLOTS.map(s => p.worn[s]).filter((x): x is Item => !!x);
 
 /** What the character takes into a run. */
-export const buildOf = (p: Profile): Build => ({ level: p.level, xp: p.xp, runLevel: p.runLevel, rageAbility: p.rageAbility, talents: p.talents, gear: gearFx(worn(p)) }); // (newGame keeps it to the abilities you can use)
+export const buildOf = (p: Profile): Build => ({ level: p.level, xp: p.xp, runLevel: p.runLevel, rageAbility: p.rageAbility, talents: p.talents, kit: kitOf(p.worn), style: p.style }); // (newGame keeps it to the abilities you can use)
 
 /** An item picked up (straight away, mid-run): it goes on if its slot is empty, otherwise into the bag; with the
  *  bag full it's lost. */
 export function addItem(p: Profile, it: Item): 'worn' | 'bag' | 'lost' {
   const item = { ...it, id: p.nextItem++ };
   let where: 'worn' | 'bag' | 'lost' = 'lost';
-  if (!p.worn[item.slot]) { p.worn[item.slot] = item; where = 'worn'; }
+  const empty = slotsFor(item.kind).find(sl => !p.worn[sl]);
+  if (empty) { p.worn[empty] = item; where = 'worn'; }
   else if (p.bag.length < BAG_SIZE) { p.bag.push(item); where = 'bag'; if (compare(p, item) === 'up') p.upgrade = true; }
   saveProfile(p);
   return where;
@@ -55,12 +62,13 @@ export function absorb(p: Profile, s: State) {
   saveProfile(p);
 }
 
-/** Wear an item from the bag; what was worn goes into its place in the bag. */
-export function equip(p: Profile, id: number) {
+/** Wear an item from the bag (a one-handed weapon in the hand given, else the main hand); what was worn goes into its
+ *  place in the bag. */
+export function equip(p: Profile, id: number, slot?: GearSlot) {
   const k = p.bag.findIndex(i => i.id === id);
   if (k < 0) return;
-  const item = p.bag[k], old = p.worn[item.slot];
-  p.worn[item.slot] = item;
+  const item = p.bag[k], sl = slot && slotsFor(item.kind).includes(slot) ? slot : slotsFor(item.kind)[0], old = p.worn[sl];
+  p.worn[sl] = item;
   if (old) p.bag[k] = old; else p.bag.splice(k, 1);
   saveProfile(p);
 }
@@ -70,9 +78,15 @@ export function discard(p: Profile, id: number) {
   saveProfile(p);
 }
 
+/** What an item would replace: what's worn in its slot (for a one-handed weapon, the lower of the two hands, or an empty
+ *  one). */
+export const against = (p: Profile, it: Item): Item | undefined => {
+  const ws = slotsFor(it.kind).map(sl => p.worn[sl]);
+  return ws.some(w => !w) ? undefined : ws.reduce((a, b) => (b!.level < a!.level ? b : a));
+};
 /** How an item in the bag compares with what's worn in its slot, by item level: up, down or the same. */
 export const compare = (p: Profile, it: Item): 'up' | 'down' | 'same' => {
-  const w = p.worn[it.slot];
+  const w = against(p, it);
   return !w || it.level > w.level ? 'up' : it.level < w.level ? 'down' : 'same';
 };
 

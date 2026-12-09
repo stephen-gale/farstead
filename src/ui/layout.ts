@@ -7,7 +7,7 @@ export const NAMES: Record<AbilityId, string> = {
   heroic: 'Heroic Strike', charge: 'Charge', cleave: 'Cleave', rend: 'Rend', thunderclap: 'Thunder Clap', overpower: 'Overpower', execute: 'Execute',
 };
 /** The buttons' icons: game-icons.net (credited), except Charge's two chevrons, which Steve chose. */
-/** Painted icons (J. W. Bjerk's Painterly Spell Icons, CC BY 3.0; `scripts/make-ability-icons.py` picks them). */
+/** Icons rendered from the game's own low-poly models (`tools/icons.ts`, saved by `scripts/make-ability-icons.py`). */
 /** An ability's painted icon file (the buttons, the learned card and Rend's debuff all use it). */
 export const ABILITY_ICON = (id: AbilityId) => `${import.meta.env.BASE_URL}abilities/${id}.webp`;
 const paint = (id: AbilityId) => `<img class="paint" src="${ABILITY_ICON(id)}" alt="">`;

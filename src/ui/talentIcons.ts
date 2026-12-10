@@ -38,6 +38,9 @@ const FOR: Record<string, string> = {
   flurry: 'fury', cleave: 'cleave', spiked: 'thorns', impale: 'impale', shockwave: 'shock', secondWind: 'mend', fleet: 'swift', sweep: 'sweep',
   wrath: 'wrath', focus: 'focus', battleFury: 'bfury', fervour: 'fervour', rampage: 'rampage', reserves: 'reserves',
   momentum: 'ram', executioner: 'execute', unbreakable: 'bulwark', whirlwind: 'sweep', riding: 'swift',
+  // the Archer's, each tinted as its Knight twin
+  lethalShots: 'crit', swiftShots: 'fury', evasion: 'bulwark', focusedAim: 'focus', impMultishot: 'cleave', impDash: 'ram', mortalShots: 'impale',
+  entrapment: 'shock', impRapidFire: 'execute', huntersFury: 'bfury', frostWard: 'fervour', pathfinder: 'ram', marksman: 'execute', survivalist: 'bulwark', barrage: 'sweep',
 };
 
 /** A square icon, `size` px. */

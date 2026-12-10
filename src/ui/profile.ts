@@ -26,7 +26,7 @@ export function loadProfile(): Profile {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Profile>, cls: ClassId = stored.cls === 'archer' ? 'archer' : 'knight';
     const p = { ...fresh(cls), ...stored, cls } as Profile; // (a new character is stored as just its class: roster.ts)
     p.level = Math.max(1, Math.min(MAX_LEVEL, p.level));
-    p.talents = validTalents(p.talents, p.level);
+    p.talents = validTalents(p.talents, p.level, p.cls);
     if (!runOpen(p.runLevel, p.level)) p.runLevel = 1;
     // Gear from before plate: the weapon slot is the main hand, and every item in today's terms.
     const worn = p.worn as Record<string, unknown>, out: Profile['worn'] = {};
@@ -44,7 +44,7 @@ export function saveProfile(p: Profile) {
 export const worn = (p: Profile) => GEAR_SLOTS.map(s => p.worn[s]).filter((x): x is Item => !!x);
 
 /** What the character takes into a run. */
-export const buildOf = (p: Profile): Build => ({ cls: p.cls, level: p.level, xp: p.xp, runLevel: p.runLevel, rageAbility: p.rageAbility, talents: p.cls === 'archer' ? {} : p.talents, kit: kitOf(p.worn, p.cls, p.level), style: p.style }); // (newGame keeps it to the abilities you can use)
+export const buildOf = (p: Profile): Build => ({ cls: p.cls, level: p.level, xp: p.xp, runLevel: p.runLevel, rageAbility: p.rageAbility, talents: p.talents, kit: kitOf(p.worn, p.cls, p.level), style: p.style }); // (newGame keeps it to the abilities you can use)
 
 /** An item picked up (straight away, mid-run): armour, a shield, a two-handed or a ranged weapon goes on if its slot is
  *  empty and the class can use it; a one-handed weapon never does (main hand or off hand is yours to choose), so it,

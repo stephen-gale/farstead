@@ -34,6 +34,14 @@ export interface Effects {
   rampage?: number; // 1: Thunder Clap hitting three or more enemies gives some rage back
   armour?: number; // gear: armour (cuts hits, by the attacker's level)
   expertise?: number; // −chance for enemies to dodge or parry your blows
+  // The Archer's (each the twin of a Knight's above)
+  multishot?: number; // per rank: Multi-Shot hits one more enemy (Improved Cleave's twin)
+  dashCd?: number; // −fraction Dash cooldown (Improved Charge's)
+  dashSpeed?: number; // +fraction on Dash's speed (Momentum's)
+  trapStun?: number; // per rank: Frost Trap also stuns what it catches for this many seconds (Shockwave's)
+  rapidfire?: number; // +fraction Rapid Fire damage (Improved Overpower's)
+  barrage?: number; // 1: Rapid Fire hits everything near the target (Sweeping Strikes')
+  trapHeal?: number; // Frost Trap springing heals this fraction of max health (Fervour's)
 }
 export type Effect = keyof Effects;
 
@@ -69,38 +77,63 @@ export const TALENTS: Talent[] = [
   { id: 'unbreakable', name: 'Unbreakable', text: '+10 max health, +1% chance to block', max: 5, tier: 5, col: 1, fx: { hp: 10, block: 0.01 } },
   { id: 'sweep', name: 'Sweeping Strikes', text: 'Overpower hits everything around you, +10% damage', max: 3, tier: 5, col: 2, fx: { sweep: 1, overpower: 0.1 } },
 ];
+/** The Archer's: the Knight's tree slot for slot, each talent the same kind of thing for her moves (rage is Focus;
+ *  shields and parrying are dodging; Cleave, Charge, Overpower and Thunder Clap are Multi-Shot, Dash, Rapid Fire and
+ *  Frost Trap). Toughness, Fleet Foot and Blood Craze are the same talents. */
+export const ARCHER_TALENTS: Talent[] = [
+  { id: 'lethalShots', name: 'Lethal Shots', text: '+2% chance to crit', max: 5, tier: 0, col: 0, fx: { crit: 0.02 } },
+  { id: 'toughness', name: 'Toughness', text: '+8 max health', max: 5, tier: 0, col: 1, fx: { hp: 8 } },
+  { id: 'fleet', name: 'Fleet Foot', text: '+3% move speed', max: 5, tier: 0, col: 2, fx: { move: 0.03 } },
+  { id: 'swiftShots', name: 'Swift Shots', text: '+4% attack speed', max: 5, tier: 1, col: 0, fx: { haste: 0.04 } },
+  { id: 'evasion', name: 'Evasion', text: '+2% chance to dodge', max: 5, tier: 1, col: 1, fx: { dodge: 0.02 } },
+  { id: 'focusedAim', name: 'Focused Aim', text: 'Abilities cost 1 less Focus', max: 3, tier: 1, col: 2, fx: { rageCost: 1 } },
+  { id: 'impMultishot', name: 'Improved Multi-Shot', text: 'Multi-Shot hits one more enemy', max: 3, tier: 2, col: 0, fx: { multishot: 1 } },
+  { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 5, tier: 2, col: 1, fx: { leech: 1 } },
+  { id: 'impDash', name: 'Improved Dash', text: 'Dash cooldown 8% shorter', max: 5, tier: 2, col: 2, fx: { dashCd: 0.08 } },
+  { id: 'mortalShots', name: 'Mortal Shots', text: 'Crits deal +20% more', max: 5, tier: 3, col: 0, fx: { critDamage: 0.2 }, req: 'lethalShots' },
+  { id: 'entrapment', name: 'Entrapment', text: 'Frost Trap stuns what it catches for 0.5 s', max: 3, tier: 3, col: 1, fx: { trapStun: 0.5 } },
+  { id: 'impRapidFire', name: 'Improved Rapid Fire', text: 'Rapid Fire deals +15% more', max: 3, tier: 3, col: 2, fx: { rapidfire: 0.15 } },
+  { id: 'huntersFury', name: "Hunter's Fury", text: '+5% damage while at half Focus or more', max: 3, tier: 4, col: 0, fx: { rageDamage: 0.05 } },
+  { id: 'frostWard', name: 'Frost Ward', text: 'Frost Trap heals 5% of max health when it springs', max: 3, tier: 4, col: 1, fx: { trapHeal: 0.05 } },
+  { id: 'pathfinder', name: 'Pathfinder', text: 'Dash is 12% faster', max: 5, tier: 4, col: 2, fx: { dashSpeed: 0.12 }, req: 'impDash' },
+  { id: 'marksman', name: 'Marksman', text: '+4% damage', max: 5, tier: 5, col: 0, fx: { damage: 0.04 } },
+  { id: 'survivalist', name: 'Survivalist', text: '+10 max health, +1% chance to dodge', max: 5, tier: 5, col: 1, fx: { hp: 10, dodge: 0.01 } },
+  { id: 'barrage', name: 'Barrage', text: 'Rapid Fire hits everything near the target, +10% damage', max: 3, tier: 5, col: 2, fx: { barrage: 1, rapidfire: 0.1 } },
+];
+/** Each class's tree. */
+export const CLASS_TALENTS: Record<ClassId, Talent[]> = { knight: TALENTS, archer: ARCHER_TALENTS };
 /** Points that must be spent in the rows above to open each row (per row above). */
 export const ROW_POINTS = 5;
 export type Talents = Record<string, number>;
 
-export const talent = (id: string) => TALENTS.find(t => t.id === id);
+export const talent = (id: string, cls: ClassId = 'knight') => CLASS_TALENTS[cls].find(t => t.id === id) ?? TALENTS.find(t => t.id === id) ?? ARCHER_TALENTS.find(t => t.id === id);
 /** A talent point at every level up (the first at level 2; 29 at level 30). */
 export const pointsAt = (level: number) => Math.max(0, level - 1);
 export const spent = (t: Talents) => Object.values(t).reduce((a, b) => a + b, 0);
-const spentAbove = (t: Talents, tier: number) => TALENTS.filter(x => x.tier < tier).reduce((a, x) => a + (t[x.id] ?? 0), 0);
+const spentAbove = (t: Talents, tier: number, cls: ClassId = 'knight') => CLASS_TALENTS[cls].filter(x => x.tier < tier).reduce((a, x) => a + (t[x.id] ?? 0), 0);
 /** Points a row needs spent in the rows above: ROW_POINTS per row above. */
 export const rowGate = (tier: number): number => tier * ROW_POINTS;
 /** Whether a row is open: enough points spent in the rows above. */
-export const tierOpen = (t: Talents, tier: number) => spentAbove(t, tier) >= rowGate(tier);
+export const tierOpen = (t: Talents, tier: number, cls: ClassId = 'knight') => spentAbove(t, tier, cls) >= rowGate(tier);
 /** Why a talent can't be learned yet (or null if it can, points aside). */
-export function talentLock(t: Talents, id: string, level = 99): string | null {
-  const d = talent(id);
+export function talentLock(t: Talents, id: string, level = 99, cls: ClassId = 'knight'): string | null {
+  const d = CLASS_TALENTS[cls].find(x => x.id === id);
   if (!d) return 'unknown';
-  if (spentAbove(t, d.tier) < rowGate(d.tier)) return `Needs ${rowGate(d.tier)} points above`;
-  if (d.req && (t[d.req] ?? 0) < talent(d.req)!.max) return `Needs ${talent(d.req)!.max} in ${talent(d.req)!.name}`;
+  if (spentAbove(t, d.tier, cls) < rowGate(d.tier)) return `Needs ${rowGate(d.tier)} points above`;
+  if (d.req && (t[d.req] ?? 0) < talent(d.req, cls)!.max) return `Needs ${talent(d.req, cls)!.max} in ${talent(d.req, cls)!.name}`;
   if (d.level && level < d.level) return `Level ${d.level}`;
   return null;
 }
 /** Whether one more point can go into a talent. */
-export const canLearn = (t: Talents, level: number, id: string) => {
-  const d = talent(id);
-  return !!d && (t[id] ?? 0) < d.max && spent(t) < pointsAt(level) && !talentLock(t, id, level);
+export const canLearn = (t: Talents, level: number, id: string, cls: ClassId = 'knight') => {
+  const d = CLASS_TALENTS[cls].find(x => x.id === id);
+  return !!d && (t[id] ?? 0) < d.max && spent(t) < pointsAt(level) && !talentLock(t, id, level, cls);
 };
 
 /** Keep only the ranks that are allowed, in tree order (a save from an older version, or too few points). */
-export function validTalents(t: Talents | undefined, level: number): Talents {
+export function validTalents(t: Talents | undefined, level: number, cls: ClassId = 'knight'): Talents {
   const out: Talents = {};
-  for (const d of [...TALENTS].sort((a, b) => a.tier - b.tier || (a.req ? 1 : 0) - (b.req ? 1 : 0))) for (let r = 0; r < (t?.[d.id] ?? 0); r++) if (canLearn(out, level, d.id)) out[d.id] = (out[d.id] ?? 0) + 1;
+  for (const d of [...CLASS_TALENTS[cls]].sort((a, b) => a.tier - b.tier || (a.req ? 1 : 0) - (b.req ? 1 : 0))) for (let r = 0; r < (t?.[d.id] ?? 0); r++) if (canLearn(out, level, d.id, cls)) out[d.id] = (out[d.id] ?? 0) + 1;
   return out;
 }
 
@@ -110,8 +143,8 @@ export function addFx(...all: Effects[]): Effects {
   for (const fx of all) for (const [k, v] of Object.entries(fx)) out[k as Effect] = (out[k as Effect] ?? 0) + (v as number);
   return out;
 }
-export const talentFx = (t: Talents): Effects =>
-  addFx(...Object.entries(t).map(([id, r]) => { const d = talent(id); return d ? Object.fromEntries(Object.entries(d.fx).map(([k, v]) => [k, v * r])) : {}; }));
+export const talentFx = (t: Talents, cls: ClassId = 'knight'): Effects =>
+  addFx(...Object.entries(t).map(([id, r]) => { const d = talent(id, cls); return d ? Object.fromEntries(Object.entries(d.fx).map(([k, v]) => [k, v * r])) : {}; }));
 
 /** What the character brings into a run: level, XP, talents and gear's effects. */
 export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; kit?: Kit; style?: Style; cls?: ClassId }
@@ -277,7 +310,11 @@ export const mods = (s: State) => {
     dashing: (s.player?.dashT ?? 0) > 0,
     mountAfter: MOUNT.after, // seconds of running before you mount
     mountSpeed: 1 + MOUNT.speed, // × move speed on the horse
-    move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1) * ((s.player?.dashT ?? 0) > 0 ? 1 + ABILITIES.dash.speed : 1),
+    move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1) * ((s.player?.dashT ?? 0) > 0 ? 1 + ABILITIES.dash.speed * (1 + f(s, 'dashSpeed')) : 1),
+    dashCd: ABILITIES.dash.cooldown * (1 - Math.min(0.6, f(s, 'dashCd'))),
+    multiTargets: ABILITIES.multishot.targets + f(s, 'multishot'),
+    rapidfire: ABILITIES.rapidfire.damage * (1 + f(s, 'rapidfire')), barrage: f(s, 'barrage') > 0,
+    trapStun: f(s, 'trapStun'), trapHeal: f(s, 'trapHeal'),
     maxHp: Math.round(PLAYER.hp + f(s, 'hp') + lv(s, 'hp')),
     crit: f(s, 'crit') + lv(s, 'crit'), critMult: 2 + f(s, 'critDamage'),
     leech: f(s, 'leech'),

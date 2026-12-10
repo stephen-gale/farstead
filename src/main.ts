@@ -8,7 +8,7 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/alegreya-sans/latin-800.css';
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
-import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
+import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, CLASS_TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, tierOpen, xpToNext } from './engine/talents';
 import { ARMOUR_SLOTS, CLASS_NAMES, QUIVER_LEVEL, CLASSES, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, armourType, baseLine, baseStat, gearFxOf, kitOf, onlyFor, slotsFor, statLine, statText, stylesOf, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
 import { newGame, objective, objectives, questName, questOf, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
@@ -220,8 +220,8 @@ async function start() {
   statsBtn.addEventListener('click', () => settingsScreen());
   let runTime = 0;
   const profile = loadProfile();
-  /** Talent points to spend (none for the Archer yet: her talents are still to come). */
-  const freePoints = () => (profile.cls === 'archer' ? 0 : pointsAt(profile.level) - spent(profile.talents));
+  /** Talent points to spend. */
+  const freePoints = () => pointsAt(profile.level) - spent(profile.talents);
   /** Show a screen in the overlay; `page` screens scroll from the top (Character, Talents). */
   /** Mute or unmute, swapping just the button's icon. */
   const toggleMute = () => { setMuted(!isMuted()); const b = $('mute'); b.innerHTML = SPEAKER(isMuted()); b.setAttribute('aria-label', isMuted() ? 'Unmute' : 'Mute'); };
@@ -249,10 +249,10 @@ async function start() {
     statsBtn.classList.add('hidden');
     ended = false; live = true; runLost = r.runLost; runTime = r.runTime;
     state = r.state; seed = state.seed;
-    state.talents = profile.cls === 'archer' ? {} : { ...profile.talents }; state.rageAbility = profile.rageAbility ?? state.rageAbility;
+    state.talents = { ...profile.talents }; state.rageAbility = profile.rageAbility ?? state.rageAbility;
     state.cls = profile.cls; state.player.shotT ??= 0;
     state.kit = kitOf(profile.worn, profile.cls, profile.level); if (!stylesOf(state.kit, state.level).includes(state.style)) state.style = 'shield';
-    state.gear = gearFxOf(state.kit, state.style); state.fx = addFx(talentFx(state.talents), state.gear);
+    state.gear = gearFxOf(state.kit, state.style); state.fx = addFx(talentFx(state.talents, profile.cls), state.gear);
     const max = mods(state).maxHp; state.player.maxHp = max; state.player.hp = Math.min(max, state.player.hp);
     prev = state; view.reset(state); view.dress(profile.worn, state.style);
     document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden');
@@ -335,7 +335,7 @@ async function start() {
     if (!stylesOf(state.kit, state.level).includes(state.style)) state.style = 'shield';
     state.gear = gearFxOf(state.kit, state.style);
     view.dress(profile.worn, state.style);
-    state.fx = addFx(talentFx(state.talents), state.gear);
+    state.fx = addFx(talentFx(state.talents, profile.cls), state.gear);
     const max = mods(state).maxHp;
     state.player.hp = Math.min(max, Math.max(1, state.player.hp + max - state.player.maxHp)); state.player.maxHp = max;
     prev = state;
@@ -352,7 +352,7 @@ async function start() {
     charFrom = from;
     statsBtn.classList.add('hidden');
     const b = buildOf(profile), style = from === 'pause' ? state.style : (stylesOf(b.kit!, profile.level).includes(profile.style ?? 'shield') ? profile.style ?? 'shield' : 'shield');
-    const s = { cls: profile.cls, fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}), gearFxOf(b.kit!, style)), kit: b.kit, style, level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
+    const s = { cls: profile.cls, fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}, profile.cls), gearFxOf(b.kit!, style)), kit: b.kit, style, level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
     // Gear's attributes, from what's worn (armour, and the weapons of the style in use).
     const tot: Record<Stat, number> = { str: 0, sta: 0, agi: 0, spi: 0 };
     const counted = [...ARMOUR_SLOTS, ...STYLE_USES[profile.cls][style]];
@@ -373,7 +373,7 @@ async function start() {
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : c === 'no' ? '✕' : '▼'}</i>`}</button>`; }).join('')}</div>`
         : ''}
-      ${profile.level >= 2 && profile.cls === 'knight' ? `<button id="talbtn" class="alt" style="position:relative">Talents${freePoints() > 0 ? `<i class="badge">${freePoints()}</i>` : ''}</button>` : ''}
+      ${profile.level >= 2 ? `<button id="talbtn" class="alt" style="position:relative">Talents${freePoints() > 0 ? `<i class="badge">${freePoints()}</i>` : ''}</button>` : ''}
       <div class="row"><button id="sellall" class="alt half" ${profile.bag.length ? '' : 'disabled'}>Sell all</button><button id="back" class="half">Back</button></div>`, true, refresh);
     $('talbtn')?.addEventListener('click', () => talentScreen(from)); // (talents live on the Character screen; none till level 2)
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemTip(el, Number(el.dataset.item))));
@@ -449,13 +449,14 @@ async function start() {
   };
 
   // Talents: a point per level past the first. Tap a talent to see it, then Learn; tiers open as points go in above.
-  let picked = TALENTS[0].id;
+  const TREE = CLASS_TALENTS[CLS]; // (this character's tree)
+  let picked = TREE[0].id;
   /** Talents can be spent mid-run too (from the pause menu): they take effect straight away. */
   let inRun = false;
   const applyTalents = () => {
     if (!inRun) return;
     state.talents = { ...profile.talents };
-    state.fx = addFx(talentFx(state.talents), state.gear);
+    state.fx = addFx(talentFx(state.talents, profile.cls), state.gear);
     const max = mods(state).maxHp;
     state.player.hp = Math.min(max, Math.max(1, state.player.hp + max - state.player.maxHp)); state.player.maxHp = max;
     prev = state;
@@ -463,25 +464,25 @@ async function start() {
   const talentScreen = (from: 'home' | 'pause' = 'home', refresh = false) => {
     inRun = from === 'pause';
     statsBtn.classList.add('hidden');
-    const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = talent(picked) ?? talent(TALENTS[0].id)!;
-    const tiers = [...new Set(TALENTS.map(x => x.tier))].sort((a, b) => a - b);
-    if (!talent(picked)) picked = TALENTS[0].id;
+    const t = profile.talents, free = pointsAt(profile.level) - spent(t), d = TREE.find(x => x.id === picked) ?? TREE[0];
+    const tiers = [...new Set(TREE.map(x => x.tier))].sort((a, b) => a - b);
+    if (!TREE.some(x => x.id === picked)) picked = TREE[0].id;
     show(`<h1>Talents</h1>
       <small class="hint">${free} point${free === 1 ? '' : 's'} to spend</small>
       <div class="tree">${tiers.map(tier => {
         // A row of three. A new ability (one rank) is framed in gold. What can't be had yet is greyed out.
-        return `<div class="tier${tierOpen(t, tier) ? '' : ' locked'}">${[0, 1, 2].map(col => {
-        const x = TALENTS.find(y => y.tier === tier && y.col === col);
+        return `<div class="tier${tierOpen(t, tier, profile.cls) ? '' : ' locked'}">${[0, 1, 2].map(col => {
+        const x = TREE.find(y => y.tier === tier && y.col === col);
         if (!x) return '<span></span>';
         const r = t[x.id] ?? 0;
-        return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id) ? ' can' : ''}${x.level ? ' ability' : ''}${x.req ? ' req' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 46)}<i>${r}/${x.max}</i></button>`;
+        return `<button class="tal${r ? ' has' : ''}${r === x.max ? ' max' : ''}${x.id === picked ? ' sel' : ''}${canLearn(t, profile.level, x.id, profile.cls) ? ' can' : ''}${x.level ? ' ability' : ''}${x.req ? ' req' : ''}" data-tal="${x.id}" aria-label="${x.name}">${talentIcon(x.id, 46)}<i>${r}/${x.max}</i></button>`;
       }).join('')}</div>`; }).join('')}</div>
       <div class="talinfo${refresh ? ' swap' : ''}"><b>${d.name}</b><span>${d.text}${d.max > 1 ? ' per rank' : ''}</span><small>Rank ${t[d.id] ?? 0} / ${d.max}</small></div>
-      <button id="learn" ${canLearn(t, profile.level, picked) ? '' : 'disabled'}>Learn</button>
+      <button id="learn" ${canLearn(t, profile.level, picked, profile.cls) ? '' : 'disabled'}>Learn</button>
       <div class="row"><button id="reset" class="alt half" ${spent(t) ? '' : 'disabled'}>Reset</button><button id="back" class="alt half">Back</button></div>`, true, refresh);
     overlay.querySelectorAll<HTMLElement>('[data-tal]').forEach(b => b.addEventListener('click', () => { picked = b.dataset.tal!; talentScreen(from, true); }));
     $('learn').addEventListener('click', () => {
-      if (!canLearn(profile.talents, profile.level, picked)) return;
+      if (!canLearn(profile.talents, profile.level, picked, profile.cls)) return;
       profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.learn(); talentScreen(from, true);
     });
     $('reset').addEventListener('click', () => { profile.talents = {}; saveProfile(profile); applyTalents(); talentScreen(from, true); });
@@ -774,7 +775,7 @@ async function start() {
       const usable = id === 'overpower' ? p.overpowerT > 0 : id === 'rapidfire' ? p.rapidT > 0 : id === 'execute' || id === 'killshot' ? !!tgt && tgt.hp <= tgt.maxHp * ABILITIES.execute.below : true;
       b.classList.toggle('hidden', !known || (MY_POPS.includes(id) && !usable));
       if (!known) continue;
-      const cd = id === 'charge' ? p.chargeCd / m0.chargeCd : id === 'thunderclap' ? p.clapCd / ABILITIES.thunderclap.cooldown : id === 'dash' ? p.dashCd / ABILITIES.dash.cooldown : 0;
+      const cd = id === 'charge' ? p.chargeCd / m0.chargeCd : id === 'thunderclap' ? p.clapCd / ABILITIES.thunderclap.cooldown : id === 'dash' ? p.dashCd / m0.dashCd : 0;
       const gcd = id === 'heroic' || id === 'cleave' ? 0 : p.gcd / GCD;
       b.style.setProperty('--cd', String(Math.max(cd, gcd)));
       b.classList.toggle('cooling', cd > 0 || gcd > 0);

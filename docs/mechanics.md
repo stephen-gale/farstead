@@ -379,6 +379,8 @@ A slower weapon's swings take longer by its speed and hit harder by as much.
 - Every ability but Charge costs rage (above); Focused Rage takes 1 off each.
 
 ## Talents
+Each class has its own tree; the Knight's:
+
 | Talent | Row | Effect per rank | Max |
 |---|---|---|---|
 | Cruelty | 1 | +2% chance to crit | 5 |
@@ -412,6 +414,31 @@ A slower weapon's swings take longer by its speed and hit harder by as much.
 - **Shockwave:** stuns everything within 3.5 m of where you land, 0.5 s per rank. **Sweeping Strikes:** Overpower hits
   all the way round, 1 m further. Charge's cooldown can't go below 40% (2 s). All talent damage, like everything you
   deal, is then multiplied by your level and gear bonus.
+
+**The Archer's tree** is the Knight's slot for slot, each talent the same kind of thing for her (rage is Focus,
+blocking is dodging; Cleave, Charge, Overpower and Thunder Clap are Multi-Shot, Dash, Rapid Fire and Frost Trap).
+Toughness, Fleet Foot and Blood Craze are the same talents in both.
+
+| Talent | Row | Effect per rank | Max | The Knight's twin |
+|---|---|---|---|---|
+| Lethal Shots | 1 | +2% chance to crit | 5 | Cruelty |
+| Swift Shots | 2 | +4% attack speed | 5 | Flurry |
+| Evasion | 2 | +2% chance to dodge | 5 | Shield Mastery |
+| Focused Aim | 2 | Abilities cost 1 less Focus | 3 | Focused Rage |
+| Improved Multi-Shot | 3 | Multi-Shot hits one more enemy | 3 | Improved Cleave |
+| Improved Dash | 3 | Dash cooldown 8% shorter | 5 | Improved Charge |
+| Mortal Shots | 4 | Crits deal +20% more | 5 | Impale |
+| Entrapment | 4 | Frost Trap stuns what it catches for 0.5 s | 3 | Shockwave |
+| Improved Rapid Fire | 4 | Rapid Fire deals +15% more | 3 | Improved Overpower |
+| Hunter's Fury | 5 | +5% damage while at half Focus or more | 3 | Battle Fury |
+| Frost Ward | 5 | Frost Trap heals 5% of max health when it springs | 3 | Fervour |
+| Pathfinder | 5 | Dash is 12% faster | 5 | Momentum |
+| Marksman | 6 | +4% damage | 5 | Executioner |
+| Survivalist | 6 | +10 max health, +1% chance to dodge | 5 | Unbreakable |
+| Barrage | 6 | Rapid Fire hits everything near the target, +10% damage | 3 | Sweeping Strikes |
+
+- **Mortal Shots** needs all 5 ranks of Lethal Shots, **Pathfinder** all 5 of Improved Dash. **Barrage:** everything
+  within 3.5 m of Rapid Fire's target. **Entrapment** doesn't stun a boss. Dash's cooldown can't go below 40% (4 s).
 
 ## Gear
 The Knight wears **plate** and the Archer **leather**; each class can find the other's gear (a quarter of drops: the

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mobAvoid, newGame, objective, questOf, setStyle, step } from './sim';
 import { along, route } from './nav';
-import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
+import { ARCHER_TALENTS, addFx, MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
 import { BRACKETS, LEATHER_BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, bracketOf, itemFx, kitOf, ratingFor, rollItem, usable, type Item } from './loot';
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, standable, zone } from './world';
 import { inTown } from './town';
@@ -1111,6 +1111,15 @@ describe('the Archer', () => {
     expect(itemFx({ id: 1, kind: 'head', name: 'h', level: 1, suffixes: [], stats: { agi: 10 } }, 'archer').damage).toBeCloseTo(0.1);
     expect(itemFx({ id: 1, kind: 'head', name: 'h', level: 1, suffixes: [], stats: { str: 10 } }, 'knight').damage).toBeCloseTo(0.1);
     expect(itemFx({ id: 1, kind: 'head', name: 'h', level: 1, suffixes: [], stats: { agi: 10 } }, 'knight').damage ?? 0).toBe(0);
+  });
+  it('her own talent tree, the Knight\'s slot for slot; its talents work on her moves', () => {
+    expect(ARCHER_TALENTS.map(x => `${x.tier}${x.col}${x.max}${x.req ? 'r' : ''}`)).toEqual(TALENTS.map(x => `${x.tier}${x.col}${x.max}${x.req ? 'r' : ''}`));
+    expect(validTalents({ cruelty: 5, lethalShots: 3 }, 10, 'archer')).toEqual({ lethalShots: 3 }); // (the Knight's don't carry over)
+    const s = archer(4, ['brute', 0, -8], ['goblin', 1, -9], ['goblin', -1, -9], ['goblin', 0, -10]); s.player.rage = 100;
+    for (const e of s.enemies) { e.hp = 99999; e.state = 'stunned'; e.t = 99; }
+    s.talents = { impMultishot: 1 }; s.fx = addFx(talentFx(s.talents, 'archer'), s.gear);
+    const r = run(s, secs(1), press('multishot'));
+    expect(new Set(r.events.filter(e => e.type === 'hit').map(e => (e as { id: number }).id)).size).toBe(ABILITIES.multishot.targets + 1);
   });
   it('drops: mostly her own class\'s', () => {
     let seed = 3, own = 0;

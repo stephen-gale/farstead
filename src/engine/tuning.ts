@@ -113,7 +113,7 @@ export const ABILITIES = {
   sting: { name: 'Poison Sting', level: 6, rage: 10, ticks: 3, every: 3, damage: 0.45 }, // poison: each tick (as Rend)
   mark: { name: "Hunter's Mark", level: 8, rage: 15, bonus: 0.15, time: 20 }, // as Sunder Armour: the target takes +bonus for `time` s
   trap: { name: 'Frost Trap', level: 10, rage: 15, trigger: 2.2, radius: 5, slow: 10, cooldown: 4 }, // set at her feet: the first enemy to come within `trigger` m springs it, slowing the attacks of all within `radius` m for `slow` s (as Thunder Clap)
-  rapidfire: { name: 'Rapid Fire', level: 12, rage: 5, damage: 1.6 }, // after she crits: another instant shot
+  rapidfire: { name: 'Rapid Fire', level: 12, rage: 5, damage: 1.6, barrage: 3.5 }, // after she crits: another instant shot (barrage: the Barrage talent's reach round the target, m)
   dash: { name: 'Dash', level: 14, rage: 0, time: 3, speed: 0.6, cooldown: 10 }, // + speed (a fraction) for `time` s
   killshot: { name: 'Kill Shot', level: 18, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health (as Execute)
 } as const;

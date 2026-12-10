@@ -30,10 +30,10 @@ export function newPlayer(at: Vec): Player {
 export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { level: 1, xp: 0 }): State {
   const cls = build.cls ?? build.kit?.cls ?? 'knight';
   const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), z = zone(worldSeed), kit = build.kit ?? kitOf({}, cls), style = build.style && stylesOf(kit, level).includes(build.style) ? build.style : 'shield', gear = gearFxOf(kit, style);
-  const runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level);
+  const runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level, cls);
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
-    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents), gear), kit, style, cls, loot: [], found: [],
+    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents, cls), gear), kit, style, cls, loot: [], found: [],
     kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null,
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: 'town' };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
@@ -462,7 +462,7 @@ function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefine
   if (p.gcd > 0 || busy) return; // (on the global cooldown)
   if (id === 'dash') {
     if (p.dashCd > 0) { fail(); return; }
-    p.dashT = ABILITIES.dash.time; p.dashCd = ABILITIES.dash.cooldown; p.gcd = GCD;
+    p.dashT = ABILITIES.dash.time; p.dashCd = mm.dashCd; p.gcd = GCD;
     ev.push({ type: 'ability', id });
     return;
   }
@@ -484,7 +484,7 @@ function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefine
   if (id === 'multishot') {
     // Her target and the nearest others round it.
     const d = ABILITIES.multishot, near = s.enemies.filter(o => targetable(o) && o !== t && len(sub(o.pos, t.pos)) <= d.radius && inRange(o))
-      .sort((a, b) => len(sub(a.pos, t.pos)) - len(sub(b.pos, t.pos))).slice(0, d.targets - 1);
+      .sort((a, b) => len(sub(a.pos, t.pos)) - len(sub(b.pos, t.pos))).slice(0, mm.multiTargets - 1); // (Improved Multi-Shot: more)
     for (const o of [t, ...near]) shoot(o);
   } else shoot(t);
   ev.push({ type: 'ability', id }, { type: 'shoot' });
@@ -494,9 +494,13 @@ function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefine
 /** Frost Trap: sprung by the first enemy fighting her (or not) to come within reach of it, slowing the attacks of all
  *  round it (as Thunder Clap does). */
 function updateTrap(s: State, ev: GameEvent[]) {
-  const t = s.trap, d = ABILITIES.trap;
+  const t = s.trap, d = ABILITIES.trap, m = mods(s);
   if (!t || !s.enemies.some(e => targetable(e) && len(sub(e.pos, t)) <= d.trigger + ENEMIES[e.type].radius)) return;
-  for (const e of s.enemies) if (targetable(e) && len(sub(e.pos, t)) <= d.radius + ENEMIES[e.type].radius) { e.slow = d.slow; aggroCamp(s, e.camp); }
+  for (const e of s.enemies) if (targetable(e) && len(sub(e.pos, t)) <= d.radius + ENEMIES[e.type].radius) {
+    e.slow = d.slow; aggroCamp(s, e.camp);
+    if (m.trapStun && !isBoss(e.type)) { e.state = 'stunned'; e.t = m.trapStun; e.token = false; } // (Entrapment)
+  }
+  if (m.trapHeal) s.player.hp = Math.min(s.player.maxHp, s.player.hp + s.player.maxHp * m.trapHeal); // (Frost Ward)
   ev.push({ type: 'trap', pos: { ...t }, radius: d.radius });
   s.trap = null;
 }
@@ -512,7 +516,13 @@ function abilityArrow(s: State, sh: Shot, e: Enemy, ev: GameEvent[]) {
     return;
   }
   if (id === 'concussive') { e.slow = Math.max(e.slow, ABILITIES.concussive.daze); ev.push({ type: 'daze', id: e.id, pos: { ...e.pos } }); }
-  const dmg = id === 'arcane' ? ABILITIES.arcane.damage : id === 'concussive' ? ABILITIES.concussive.damage : id === 'multishot' ? ABILITIES.multishot.damage : id === 'rapidfire' ? ABILITIES.rapidfire.damage : ABILITIES.killshot.damage;
+  const dmg = id === 'arcane' ? ABILITIES.arcane.damage : id === 'concussive' ? ABILITIES.concussive.damage : id === 'multishot' ? ABILITIES.multishot.damage : id === 'rapidfire' ? m.rapidfire : ABILITIES.killshot.damage;
+  const BARRAGE = ABILITIES.rapidfire.barrage;
+  if (id === 'rapidfire' && m.barrage) {
+    // Barrage: everything near the target too.
+    ev.push({ type: 'shock', pos: { ...e.pos }, radius: BARRAGE });
+    for (const o of s.enemies) if (targetable(o) && o !== e && len(sub(o.pos, e.pos)) <= BARRAGE + ENEMIES[o.type].radius) damageEnemy(s, o, m.shotUnit * dmg, norm(sub(o.pos, e.pos)), RANGED.knock, false, 'strike', 0, ev, { crit: m.shotCrit });
+  }
   const big = id === 'killshot' || id === 'arcane';
   damageEnemy(s, e, m.shotUnit * dmg, dir, RANGED.knock * (big ? 2 : 1), big, big ? 'heroic' : 'strike', big ? STRIKE.hitstop * 1.4 : RANGED.hitstop, ev, { crit: m.shotCrit });
 }
@@ -625,7 +635,7 @@ export function setStyle(s: State, style: State['style']) {
   const p = s.player, before = p.maxHp;
   s.style = style;
   s.gear = gearFxOf(s.kit, style);
-  s.fx = addFx(talentFx(s.talents), s.gear);
+  s.fx = addFx(talentFx(s.talents, s.cls ?? 'knight'), s.gear);
   p.maxHp = mods(s).maxHp;
   p.hp = Math.max(1, Math.min(p.maxHp, Math.round(p.hp * p.maxHp / before)));
 }

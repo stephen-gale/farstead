@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-10 | Painted ground up close (`src/ui/ground.ts`): grass blades and soil with stones, tiled in the shader without a visible repeat, soil on steep slopes; the areas' floors get a matching grain. |
 | 2026-12-10 | Rolling ground in the forest, for looks only (rules stay flat); the town and areas stay flat. |
 | 2026-12-10 | Two-handed weapons don't drop until level 10, and the Character screen shows the Two hand slot from 10 and the Off hand slot from 16 (when those styles are learned). One-handed weapons still drop for the main hand. |
 | 2026-12-10 | The waypoint arrow is a setting, off by default (the mini map's quest marks show the way). |

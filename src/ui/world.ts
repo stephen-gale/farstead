@@ -5,6 +5,7 @@ import { baked } from './bake';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { paintGround, grainFloor } from './ground';
 import { heightAt } from './terrain';
 import { CELL, CHUNKS, WORLD, cellProps, openness, zone, type Prop } from '../engine/world';
 
@@ -100,9 +101,8 @@ export async function propGroup(kind: string): Promise<THREE.Group> {
  *  texture adds the grain), stretched smoothly over the whole world (the areas have floors of their own over it). */
 export const GROUND = { w: WORLD.hw * 2, h: WORLD.hh * 2 };
 function groundTexture(seed: number): THREE.Texture {
-  const z = zone(seed), NX = 280, NZ = Math.round(280 * GROUND.h / GROUND.w), c = document.createElement('canvas');
-  c.width = NX; c.height = NZ;
-  const g = c.getContext('2d')!, img = g.createImageData(NX, NZ);
+  const z = zone(seed), NX = 280, NZ = Math.round(280 * GROUND.h / GROUND.w);
+  const img = new ImageData(NX, NZ);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const x = -GROUND.w / 2 + (i + 0.5) / NX * GROUND.w, zz = -GROUND.h / 2 + (j + 0.5) / NZ * GROUND.h;
     const open = openness(z, { x, z: zz });
@@ -112,25 +112,16 @@ function groundTexture(seed: number): THREE.Texture {
     const grass = [74 + n * 10, 104 + n * 14, 52 + n * 6], soil = ruin ? [96, 92, 98] : [122 + n * 8, 98 + n * 6, 70 + n * 4];
     const k = (j * NX + i) * 4;
     for (let ch = 0; ch < 3; ch++) img.data[k + ch] = grass[ch] * (1 - dirt) + soil[ch] * dirt;
-    img.data[k + 3] = 255;
+    img.data[k + 3] = Math.round(dirt * 255);
   }
-  g.putImageData(img, 0, 0);
-  const t = baked(c);
+  // Straight into a texture (not through the canvas, which would spoil the colours where alpha is low): alpha says how
+  // much is soil, for ground.ts.
+  const data = new Uint8Array(NX * NZ * 4), row = NX * 4;
+  for (let j = 0; j < NZ; j++) data.set(img.data.subarray(j * row, (j + 1) * row), (NZ - 1 - j) * row);
+  const t = new THREE.DataTexture(data, NX, NZ, THREE.RGBAFormat);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = THREE.LinearFilter;
-  t.anisotropy = 4;
-  return t;
-}
-
-/** Fine speckle tiled over the ground so it doesn't look smeared up close. */
-function detailTexture(): THREE.Texture {
-  const c = document.createElement('canvas'); c.width = c.height = 128;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
-  let s = 11; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let k = 0; k < 900; k++) { const v = 100 + r() * 70 | 0; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(r() * 128, r() * 128, 1 + r() * 2, 1 + r() * 3); }
-  const t = baked(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+  t.anisotropy = 4; t.needsUpdate = true;
   return t;
 }
 
@@ -144,13 +135,7 @@ export class WorldView {
   constructor(scene: THREE.Scene, private seed: number) {
     scene.add(this.group);
     const mat = new THREE.MeshStandardMaterial({ map: groundTexture(seed), roughness: 1 });
-    const detail = detailTexture();
-    mat.onBeforeCompile = sh => {
-      sh.uniforms.detail = { value: detail };
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D detail;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(detail, vMapUv * vec2(75.0, 90.0)).rgb * 1.6;');
-    };
+    paintGround(mat); // (painted grass and soil up close: ground.ts)
     // The ground, rolling (terrain.ts): a 2 m grid lifted here, with its normals, so the hills catch the light (its own
     // shader isn't lifted again: it doesn't hand on to the terrain's).
     const geo = new THREE.PlaneGeometry(GROUND.w, GROUND.h, Math.round(GROUND.w / 2), Math.round(GROUND.h / 2));
@@ -198,6 +183,7 @@ export class WorldView {
       g.globalCompositeOperation = 'source-over';
       const tex = baked(c); tex.colorSpace = THREE.SRGBColorSpace;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, transparent: true }));
+      grainFloor(floor.material as THREE.MeshStandardMaterial, dg.kind);
       floor.rotation.x = -Math.PI / 2;
       floor.position.set((X0 + W / 2) * CELL, 0.02, (Z0 + H / 2) * CELL); // (over the forest's ground; the crypt's tiles are lifted over it) // (under the crypt's tiles, so they don't flicker against it)
       floor.receiveShadow = true;

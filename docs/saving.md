@@ -9,6 +9,7 @@ repo, so progress survives a cleared browser and moves between devices, a run in
 | The camera: behind him or top-down (Settings → Camera) | `warrior-camera` | `src/main.ts` |
 | Camera zoom, 70–160%, more is closer (Settings → Zoom) | `warrior-zoom` | `src/main.ts` |
 | Mini map: turns, or north up (Settings → Mini map) | `warrior-mapnorth` | `src/main.ts` |
+| The waypoint arrow, on or off (Settings → Waypoint arrow; off by default) | `warrior-guide` | `src/main.ts` |
 | Lifetime stats | `warrior-stats` | `src/ui/stats.ts` |
 | The run in progress (the engine's whole state, run time, greens left behind) | `warrior-run` | `src/ui/runSave.ts` |
 | The other characters (each one's character, stats and run in progress): `{ active, chars }` | `warrior-roster` | `src/ui/roster.ts` |

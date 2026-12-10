@@ -140,8 +140,8 @@ down.
   half of runs have the forest in two or more stretches, cut apart by the areas and the town. Walking into somewhere
   new (a few steps in) brings up its name with what kind of place it is under it (Forest, Cave, Crypt, Swamp, Desert,
   Snowfields, Town).
-- **Laid out afresh every run** from the run's seed, as Torchlight II lays out its overworlds: a grid of **7 × 6
-  chunks**, each 40 m square (280 × 240 m in all). The forest's south edge stays out of sight: you can't go further south than
+- **Laid out afresh every run** from the run's seed, as Torchlight II lays out its overworlds: a grid of **10 × 8
+  chunks**, each 40 m square (400 × 320 m in all). The forest's south edge stays out of sight: you can't go further south than
   near it.
 - The five areas (cave, crypt, swamp, desert, snowfields) each take a **2 × 2 block of chunks**, somewhere new every
   run (never on the forest's south start chunk or the chunk north of it), placed so the forest left over stays in one
@@ -240,6 +240,9 @@ down.
   screen (the game waits).
 - **The quest** shows on the right, half way down: its name over the count so far ("Wolf pelts" / "5/10"); once a
   boss is up, his name over his health bar.
+- **The quest's objectives** (the camps with its mobs, not yet cleared; a boss's lair; the boss once he's up) are
+  marked on the mini map (the three nearest; the nearest on its rim if none is in view) and the full map (all) with the gold sword the quest's mobs have by
+  their health bars.
 - **The mini map** (top-right corner, round): turns with the view (up is the way the camera looks; Settings → Mini map keeps
   north up instead, `warrior-mapnorth`), an N on its rim, the warrior a white arrow in the middle pointing his way, 126 m
   each way. Tap it for **the full map**, the whole world north up with him on it (the game waits; tap to close): the forest's paths and clearings, the rock ridges, the town and the areas (their open ground lighter, the

@@ -4,6 +4,7 @@
 import { CELL, CHUNKS, WORLD, openness, type Zone } from '../engine/world';
 import { inTown } from '../engine/town';
 import type { Vec } from '../engine/types';
+import { GAME_ICONS } from './gameIcons';
 
 const PX = 2; // map pixels a metre
 const SPAN = 126; // metres from the middle to the window's edge (zoomed out: most of the world at a glance)
@@ -72,7 +73,7 @@ export class MiniMap {
 
   /** The window round him, him in the middle. `up`: the way (as the engine's angles: 0 = south, π = north) that's up
    *  the window: north for a fixed map, or the camera's way so it turns as he does. The arrow is his facing. */
-  draw(p: Vec, facing: number, up = Math.PI) {
+  draw(p: Vec, facing: number, up = Math.PI, goals: Vec[] = []) {
     const el = this.el, g = this.g, dpr = Math.min(devicePixelRatio, 2), size = el.clientWidth;
     if (!size) return;
     if (el.width !== Math.round(size * dpr)) { el.width = el.height = Math.round(size * dpr); }
@@ -86,6 +87,18 @@ export class MiniMap {
     const reach = SPAN * 1.45 * PX; // (a little past the corners, as it turns)
     g.drawImage(this.map, (p.x + WORLD.hw) * PX - reach, (p.z + WORLD.hh) * PX - reach, reach * 2, reach * 2, -reach, -reach, reach * 2, reach * 2);
     g.restore();
+    // The quest's objectives: the gold sword (as by the quest's mobs' health bars), the three nearest only (the full map
+    // has them all); if none is in the window, the nearest sits on its rim, pointing the way.
+    const c = Math.cos(turn), sn = Math.sin(turn), rim = r - 9 * S / 100;
+    const near = goals.map(o => ({ o, d: Math.hypot(o.x - p.x, o.z - p.z) })).sort((a, b) => a.d - b.d).slice(0, 3);
+    const inside = near.filter(n => n.d * PX * k < rim);
+    for (const { o } of inside.length ? inside : near.slice(0, 1)) {
+      const dx = o.x - p.x, dz = o.z - p.z;
+      let x = (dx * c - dz * sn) * PX * k, y = (dx * sn + dz * c) * PX * k;
+      const d = Math.hypot(x, y);
+      if (d > rim) { x *= rim / d; y *= rim / d; }
+      questMark(g, r + x, r + y, 14 * S / 100);
+    }
     arrow(g, r, r, S / 100, facing, turn);
     // N on the rim, wherever north is.
     const n = Math.PI * 3 / 2 + turn, nx = r + Math.cos(n) * r * 0.8, ny = r + Math.sin(n) * r * 0.8;
@@ -94,7 +107,7 @@ export class MiniMap {
   }
 
   /** The whole world, north up, fitted to a canvas (the full map), him the arrow. */
-  drawAll(el: HTMLCanvasElement, p: Vec, facing: number) {
+  drawAll(el: HTMLCanvasElement, p: Vec, facing: number, goals: Vec[] = []) {
     const dpr = Math.min(devicePixelRatio, 2), w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
     const g = el.getContext('2d')!, m = this.map, k = Math.min(w / m.width, h / m.height);
@@ -103,6 +116,7 @@ export class MiniMap {
     g.imageSmoothingEnabled = false;
     g.drawImage(m, ox, oy, m.width * k, m.height * k);
     g.strokeStyle = '#b08a4a'; g.lineWidth = 2 * dpr; g.strokeRect(ox, oy, m.width * k, m.height * k);
+    for (const o of goals) questMark(g, ox + (o.x + WORLD.hw) * PX * k, oy + (o.z + WORLD.hh) * PX * k, 18 * dpr);
     arrow(g, ox + (p.x + WORLD.hw) * PX * k, oy + (p.z + WORLD.hh) * PX * k, 1.6 * dpr, facing, 0);
   }
 }
@@ -112,5 +126,13 @@ function arrow(g: CanvasRenderingContext2D, x: number, y: number, u: number, fac
   g.save(); g.translate(x, y); g.rotate(Math.atan2(Math.sin(facing), -Math.cos(facing)) + turn);
   g.beginPath(); g.moveTo(0, -9 * u); g.lineTo(6 * u, 6 * u); g.lineTo(0, 3 * u); g.lineTo(-6 * u, 6 * u); g.closePath();
   g.fillStyle = '#ffffff'; g.strokeStyle = '#000000cc'; g.lineWidth = 1.6 * u; g.lineJoin = 'round'; g.stroke(); g.fill();
+  g.restore();
+}
+
+/** The quest's mark: the gold sword the quest's mobs have by their health bars, `size` across, centred on x, y. */
+const SWORD = new Path2D(GAME_ICONS.strike);
+function questMark(g: CanvasRenderingContext2D, x: number, y: number, size: number) {
+  g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 512, size / 512);
+  g.lineWidth = 70; g.lineJoin = 'round'; g.strokeStyle = '#000'; g.stroke(SWORD); g.fillStyle = '#ffd24a'; g.fill(SWORD);
   g.restore();
 }

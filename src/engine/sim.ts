@@ -489,13 +489,20 @@ function updateShots(s: State, ev: GameEvent[]) {
 /** Where the guide arrow points: the Chieftain while he's up, else the nearest of the quest's mobs (one already up, or a
  *  camp of them that isn't cleared), found along the paths and through the areas' mouths (`route`). Gives the target
  *  and a point 12 m down the way there (what the arrow points at), or null if there's nothing to find. */
-export function objective(s: State): { at: Vec; target: Vec } | null {
-  const q = questOf(s), z = zone(s.worldSeed), p = s.player.pos;
+/** Where the quest can be done: the boss if he's up, his lair for a boss quest, else the camps (not cleared) with its
+ *  mobs. (Also what the maps mark.) */
+export function objectives(s: State, mobs = true): Vec[] {
+  const q = questOf(s), z = zone(s.worldSeed);
   const boss = s.boss === null ? undefined : s.enemies.find(e => e.id === s.boss && alive(e));
-  const targets = boss ? [boss.pos] : q.kind === 'boss' ? [z.lairs[q.ground!]] : [
-    ...s.enemies.filter(e => alive(e) && e.state !== 'home' && q.from.includes(e.type)).map(e => e.pos),
+  return boss ? [boss.pos] : q.kind === 'boss' ? [z.lairs[q.ground!]] : [
+    ...(mobs ? s.enemies.filter(e => alive(e) && e.state !== 'home' && q.from.includes(e.type)).map(e => e.pos) : []),
     ...s.camps.filter(c => c.status !== 'cleared').map(c => z.camps.find(x => x.id === c.id)!).filter(d => d.enemies.some(e => q.from.includes(e))).map(d => ({ x: d.x, z: d.z })),
   ];
+}
+
+export function objective(s: State): { at: Vec; target: Vec } | null {
+  const z = zone(s.worldSeed), p = s.player.pos;
+  const targets = objectives(s);
   if (!targets.length) return null;
   const r = route(z, p, targets);
   if (!r) return { at: { ...targets[0] }, target: { ...targets[0] } };

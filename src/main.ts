@@ -9,7 +9,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
 import { ARMOUR_SLOTS, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, baseLine, baseStat, gearFxOf, kitOf, slotsFor, statLine, statText, stylesOf, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
-import { newGame, objective, questName, questOf, step } from './engine/sim';
+import { newGame, objective, objectives, questName, questOf, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { ABILITIES, ABILITY_IDS, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
@@ -114,7 +114,7 @@ async function start() {
   $('minimap').addEventListener('click', () => {
     if (paused || state.phase !== 'fight') return;
     paused = true; worldmap.hidden = false;
-    minimap.drawAll(worldmap.querySelector('canvas')!, state.player.pos, state.player.facing);
+    minimap.drawAll(worldmap.querySelector('canvas')!, state.player.pos, state.player.facing, objectives(state, false));
   });
   worldmap.addEventListener('click', () => { worldmap.hidden = true; paused = false; last = performance.now(); });
   /** What a level brings that you didn't have: an ability, a fighting style or the horse. */
@@ -741,7 +741,7 @@ async function start() {
     bStyle.classList.toggle('hidden', styles.length < 2);
     if (bStyle.dataset.style !== state.style) { bStyle.dataset.style = state.style; bStyle.innerHTML = gameIcon(`style_${state.style}`); bStyle.setAttribute('aria-label', STYLE_NAMES[state.style]); }
     view.marker(p.auto ? p.target : null, false); // (your target, marked)
-    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing, mapNorth() ? Math.PI : view.camYaw);
+    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing, mapNorth() ? Math.PI : view.camYaw, objectives(state, false));
     // The way to the quest's mobs, worked out four times a second (routing over the paths is too much for every frame).
     if (now - goalAt > 250 || goalQuest !== `${state.quest.id}:${state.boss}`) { goal = objective(state); goalAt = now; goalQuest = `${state.quest.id}:${state.boss}`; }
     view.pointTo(goal, state.phase === 'dead');

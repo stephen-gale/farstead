@@ -22,7 +22,7 @@ export const CELL = 4;
  *  CHUNKS.size m (10 cells) square, centred on the origin, north being −z. Each run lays it out afresh: the areas (cave,
  *  crypt, swamp, desert) each take a 2 × 2 block of chunks somewhere, the rest is forest, its chunks joined by open,
  *  part-open or closed edges. */
-export const CHUNKS = { w: 7, h: 6, size: 40 };
+export const CHUNKS = { w: 10, h: 8, size: 40 };
 export const WORLD = { hw: CHUNKS.w * CHUNKS.size / 2, hh: CHUNKS.h * CHUNKS.size / 2 };
 /** You can't go further south than this in the forest: the camera looks north from behind you, so the world's southern
  *  edge stays out of sight. */

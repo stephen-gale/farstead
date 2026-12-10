@@ -5,7 +5,7 @@ import { baked } from './bake';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { CELL, WORLD, cellProps, openness, zone, type Prop } from '../engine/world';
+import { CELL, CHUNKS, WORLD, cellProps, openness, zone, type Prop } from '../engine/world';
 
 const CHUNK = 24; // metres; 6 × 6 scenery cells (bigger chunks, fewer draw calls)
 /** Props shorter than this (metres) don't cast shadows. */
@@ -170,8 +170,24 @@ export class WorldView {
       g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(small, 0, 0, c.width, c.height);
       let s2 = 5; const rr = () => { s2 = (s2 * 16807) % 2147483647; return s2 / 2147483647; };
       for (let k = 0; k < 2200; k++) { g.fillStyle = rr() < 0.5 ? '#00000022' : '#ffffff10'; g.fillRect(rr() * c.width, rr() * c.height, 1 + rr() * 3, 1 + rr() * 3); }
+      // Where it meets the forest, it fades into the forest's ground over three cells (12 m) instead of a hard edge.
+      const z = zone(seed), FADE = 3 * PX;
+      const chunkAt = (x: number, zz: number) => z.chunks[Math.floor((x + WORLD.hw) / CHUNKS.size)]?.[Math.floor((zz + WORLD.hh) / CHUNKS.size)];
+      const forestBy = (pts: [number, number][]) => pts.some(([x, zz]) => chunkAt(x, zz) === 'forest');
+      const x0m = X0 * CELL, x1m = (X1 + 1) * CELL, z0m = Z0 * CELL, z1m = (Z1 + 1) * CELL, q1 = (x0m * 3 + x1m) / 4, q3 = (x0m + x1m * 3) / 4, r1 = (z0m * 3 + z1m) / 4, r3 = (z0m + z1m * 3) / 4;
+      const sides: [boolean, number, number, number, number][] = [
+        [forestBy([[x0m - 1, r1], [x0m - 1, r3]]), 0, 0, FADE, 0], [forestBy([[x1m + 1, r1], [x1m + 1, r3]]), c.width, 0, c.width - FADE, 0],
+        [forestBy([[q1, z0m - 1], [q3, z0m - 1]]), 0, 0, 0, FADE], [forestBy([[q1, z1m + 1], [q3, z1m + 1]]), 0, c.height, 0, c.height - FADE],
+      ];
+      g.globalCompositeOperation = 'destination-in';
+      for (const [on, ax, ay, bx, by] of sides) {
+        if (!on) continue;
+        const grad = g.createLinearGradient(ax, ay, bx, by); grad.addColorStop(0, 'rgba(0,0,0,0)'); grad.addColorStop(1, 'rgba(0,0,0,1)');
+        g.fillStyle = grad; g.fillRect(0, 0, c.width, c.height);
+      }
+      g.globalCompositeOperation = 'source-over';
       const tex = baked(c); tex.colorSpace = THREE.SRGBColorSpace;
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1 }));
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * CELL, H * CELL), new THREE.MeshStandardMaterial({ map: tex, roughness: 1, transparent: true }));
       floor.rotation.x = -Math.PI / 2;
       floor.position.set((X0 + W / 2) * CELL, 0.02, (Z0 + H / 2) * CELL); // (over the forest's ground; the crypt's tiles are lifted over it) // (under the crypt's tiles, so they don't flicker against it)
       floor.receiveShadow = true;

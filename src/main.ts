@@ -35,7 +35,7 @@ const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
 const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext'), riftCount = $('riftcount');
 const bStyle = $('b-style'), bStrike = $('b-charge'); // (the big button: Charge)
-const procs = $('procs');
+const procs = $('procs'), swingBar = document.querySelector('#vitals .swing') as HTMLElement, swingFill = $('swingfill');
 /** Camera: behind him (WoW's third person) or the original top-down view; kept in the browser (Settings → Camera). */
 const CAMERA_KEY = 'warrior-camera';
 const cameraMode = (): 'behind' | 'top' => (localStorage.getItem(CAMERA_KEY) === 'top' ? 'top' : 'behind');
@@ -701,10 +701,10 @@ async function start() {
     // Thunder Clap's cooldowns sweeping round; Overpower and Execute only while they can be used. A queued Heroic Strike
     // or Cleave glows.
     const m0 = mods(state), tgt = state.enemies.find(e => e.id === p.target && e.state !== 'dead');
-    // The swing timer round the Charge button: filling to the next main-hand swing while auto attack is on a target.
+    // The swing timer under the rage bar: a thin white line filling to the next main-hand swing while auto attack is on a target.
     const swinging = p.auto && !!tgt;
-    bStrike.classList.toggle('swinging', swinging);
-    if (swinging) bStrike.style.setProperty('--sw', (1 - Math.min(1, p.swingT / m0.swingTime)).toFixed(3));
+    swingBar.classList.toggle('on', swinging);
+    if (swinging) swingFill.style.width = `${(1 - Math.min(1, p.swingT / m0.swingTime)) * 100}%`;
     placeArc(ARC_IDS.filter(id => m0.knows(id))); // (the fan widens as you learn more)
     if (m0.weapon !== iconWeapon) { iconWeapon = m0.weapon; dressButtons(iconWeapon); view.rendIcon(iconWeapon); } // (icons for the weapon in hand)
     for (const id of ABILITY_IDS) {

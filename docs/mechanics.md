@@ -209,7 +209,7 @@ down.
   the water, grass, flowers, vines and mushrooms on the mud, now and then a cauldron or pots, and glowing toadstools; a dim green haze under a dull sky.
   Frogs, wasps and snakes.
 - Inside each, laid out afresh each run: a **room in each of its four chunks** (4–6 cells wide, 4–5 deep), joined by
-  winding tunnels round the block (one link left out half the time), each holding a **camp**; the passages from the
+  winding tunnels two cells (8 m) wide round the block (one link left out half the time), each holding a **camp**; the passages from the
   mouths lead to their chunks' rooms. Camps are a tier harder than the forest at the entrance, one more if they're over
   30 m from both mouths.
 - Walls are solid (they come from each place's grid) and kept low on the side facing the camera. Both are **well lit,
@@ -248,8 +248,8 @@ block button, no parry window.
 - **Auto attack** has no button: it starts by itself when an enemy fighting you comes within reach, when one attacks
   you (even an archer), or when you use an ability; a ring marks your target. You swing on the weapon's timer **while
   the target is in reach**; you never walk to it yourself. When it dies, auto attack turns to the nearest enemy
-  fighting you (within 4.5 m), or stops. A red arrow bobs slowly over your target. A gold line runs round the Charge button,
-  filling up to your next swing. **Tap an enemy** to make it your target (auto attack turns on at it). A red
+  fighting you (within 4.5 m), or stops. A red arrow bobs slowly over your target. A thin white line under the rage bar fills up
+  to your next swing. **Tap an enemy** to make it your target (auto attack turns on at it). A red
   glow breathes round the screen's edge while it's on.
 - **Auto attack by style** (sword; damage at level 1, before level power and gear):
 

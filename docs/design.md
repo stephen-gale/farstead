@@ -89,6 +89,8 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-10 | Charge's icon also comes per weapon (the weapon thrust forward with speed lines; it isn't tied to a shield). More foliage (five grass tufts a forest cell, more bushes, more desert grass; all instanced). Areas fade into the forest's ground over 12 m instead of a hard edge. The areas' tunnels are two cells (8 m) wide. |
+| 2026-12-10 | The swing timer moves from round the Charge button to a thin white line under the rage bar. |
 | 2026-12-10 | Ability icons come in a version for each weapon type (sword, axe, mace, polearm): the buttons, the learned card and Rend's debuff show the one for the weapon in your main hand (Overpower and Execute its two-handed cousin). Charge keeps the shield. |
 | 2026-12-09 | Ability icons rendered from the game's own low-poly models (the painted set was too epic for the art style): each a weapon with a simple effect on a round backdrop in the ability's colour (Heroic Strike a sword and red slash, Charge a shield with speed lines, Cleave an axe and green sweep, Rend a sword and blood drops, Thunder Clap a hammer and rings, Overpower a greatsword in a burst, Execute a greataxe). `tools/icons.ts`, saved by `scripts/make-ability-icons.py`. |
 | 2026-12-09 | The portrait is live: he idles, blinks every few seconds and now and then rolls his neck. Scenery between the behind camera and him (walls, trees, rocks, buildings) dithers away so he's always seen. The quest box is narrower (long names wrap) to stay clear of his health bar. |

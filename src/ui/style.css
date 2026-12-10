@@ -33,6 +33,10 @@ body.menu #rift { display: none; }
 #vitals .hp { height: 12px; }
 #vitals .hp span { font-size: 10px; }
 #vitals .rage { position: relative; height: 6px; }
+/* Auto attack's swing timer: a thin white line under the rage bar, filling to the next swing (only while attacking). */
+#vitals .swing { height: 2px; margin-top: 1px; background: #0008; visibility: hidden; }
+#vitals .swing.on { visibility: visible; }
+#vitals .swing i { display: block; height: 100%; width: 0; background: #f4f0e8; box-shadow: 0 0 3px #fff8; }
 /* Its sections: a dark line at each use of the rage ability (--step: the cost, as a share of the bar). */
 #vitals .rage::after { content: ''; position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(to right, transparent 0 calc(var(--step, 33.34%) - 1.5px), #000 calc(var(--step, 33.34%) - 1.5px) var(--step, 33.34%)); }
@@ -147,11 +151,6 @@ body.menu #procs { display: none; }
 @keyframes popin { from { transform: scale(.4); opacity: 0; } }
 .ab .cd, .strike .cd { position: absolute; inset: 0; z-index: 1; border-radius: 50%; pointer-events: none; background: conic-gradient(#000b calc(var(--cd, 0) * 360deg), transparent 0); }
 .ab.cooling svg, .strike.cooling svg { opacity: .45; }
-/* Auto attack's swing timer: a gold line running round the Charge button, full as the next swing lands. */
-.strike .swing { position: absolute; inset: -9px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity .2s;
-  background: conic-gradient(#ffd37a calc(var(--sw, 0) * 360deg), #ffffff14 0);
-  -webkit-mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3.5px)); mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3.5px)); }
-.strike.swinging .swing { opacity: 1; }
 /* The painted ability icons: the whole button face, round, under a dark rim. */
 .btn img.paint { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; object-fit: cover; pointer-events: none; box-shadow: inset 0 0 0 1px #000; }
 .ab.cooling img.paint, .strike.cooling img.paint { filter: brightness(.45) saturate(.5); }

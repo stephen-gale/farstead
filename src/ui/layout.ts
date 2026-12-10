@@ -8,8 +8,8 @@ export const NAMES: Record<AbilityId, string> = {
 };
 /** The buttons' icons: game-icons.net (credited), except Charge's two chevrons, which Steve chose. */
 /** Icons rendered from the game's own low-poly models (`tools/icons.ts`, saved by `scripts/make-ability-icons.py`): one
- *  per weapon type for those showing a weapon (your main hand's type decides), Charge's shield alone. */
-export const ABILITY_ICON = (id: AbilityId, weapon: Weapon = 'sword') => `${import.meta.env.BASE_URL}abilities/${id === 'charge' ? 'charge' : `${id}_${weapon}`}.webp`;
+ *  per weapon type (your main hand's type decides). */
+export const ABILITY_ICON = (id: AbilityId, weapon: Weapon = 'sword') => `${import.meta.env.BASE_URL}abilities/${id}_${weapon}.webp`;
 export const iconFor = (id: AbilityId, weapon: Weapon = 'sword') => `<img class="paint" src="${ABILITY_ICON(id, weapon)}" alt="">`;
 export const ICONS = Object.fromEntries((['heroic', 'charge', 'cleave', 'rend', 'thunderclap', 'overpower', 'execute'] as AbilityId[]).map(id => [id, iconFor(id)])) as Record<AbilityId, string>;
 

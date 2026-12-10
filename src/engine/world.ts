@@ -148,11 +148,12 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
   }
   for (const rm of rooms) for (let i = 0; i < rm.w; i++) for (let j = 0; j < rm.h; j++) carve(rm.x + i, rm.z + j);
   const mid = (rm: Cave['rooms'][number]) => ({ cx: rm.x + Math.floor(rm.w / 2), cz: rm.z + Math.floor(rm.h / 2) });
-  // A winding tunnel: along one axis, then the other.
+  // A winding tunnel: along one axis, then the other; two cells (8 m) wide, so it doesn't feel cramped.
+  const wide = (cx: number, cz: number, alongX: boolean) => { carve(cx, cz); const nx = alongX ? cx : cx + 1, nz = alongX ? cz + 1 : cz; if (nx > box.cx0 && nx < box.cx1 && nz > box.cz0 && nz < box.cz1) carve(nx, nz); }; // (never its outer ring: the mouths stay one cell)
   const tunnel = (a: { cx: number; cz: number }, b: { cx: number; cz: number }, xFirst: boolean) => {
     let { cx, cz } = a;
-    const stepX = () => { while (cx !== b.cx) { carve(cx, cz); cx += Math.sign(b.cx - cx); } };
-    const stepZ = () => { while (cz !== b.cz) { carve(cx, cz); cz += Math.sign(b.cz - cz); } };
+    const stepX = () => { while (cx !== b.cx) { wide(cx, cz, true); cx += Math.sign(b.cx - cx); } };
+    const stepZ = () => { while (cz !== b.cz) { wide(cx, cz, false); cz += Math.sign(b.cz - cz); } };
     if (xFirst) { stepX(); stepZ(); } else { stepZ(); stepX(); }
     carve(b.cx, b.cz);
   };
@@ -549,17 +550,18 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
         const q = { x: x0 + rnd() * CELL, z: z0 + rnd() * CELL };
         const k2 = pick(rnd(), TREES); out.push({ kind: k2, x: q.x, z: q.z, rot: rnd() * 6.28, scale: tree(k2, 0.85 + rnd() * 0.35), r: 0.7 });
       }
-    } else if (k < density + 0.12) {
+    } else if (k < density + 0.17) {
       out.push({ kind: pick(rnd(), BUSHES), x: p.x, z: p.z, rot, scale: FOREST * (1.3 + rnd() * 0.8), r: 0 });
-    } else if (k < density + 0.18) {
+    } else if (k < density + 0.23) {
       out.push({ kind: pick(rnd(), ROCKS), x: p.x, z: p.z, rot, scale: FOREST * (0.8 + rnd() * 0.9), r: 0.6 });
-    } else if (k < density + 0.2) {
+    } else if (k < density + 0.25) {
       out.push({ kind: pick(rnd(), ['un_stump', 'un_log']), x: p.x, z: p.z, rot, scale: 2 * (0.9 + rnd() * 0.3), r: 0.5 }); // (a mossy stump or a fallen log)
     }
   }
-  // Grass tufts everywhere there's grass (not on the path or in the ruins): two or three to a cell.
+  // Grass tufts everywhere there's grass (not on the path or in the ruins): five to a cell (cheap: drawn instanced, the
+  // light tufts only), two at the path's edge.
   if (edge >= 6 && ruin > z.ruins.r + 2) {
-    const tufts = open > 0 ? 3 : 1;
+    const tufts = open > 0 ? 5 : 2;
     for (let t = 0; t < tufts; t++) {
       const g = { x: x0 + rnd() * CELL, z: z0 + rnd() * CELL };
       if (openness(z, g) < 0.6) continue;
@@ -735,7 +737,7 @@ function desertProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[
     return out;
   }
   const k = rnd();
-  if (k < 0.22) { const kind = pick(rnd(), ['ds_grass_2', 'ds_grass_3', 'ds_grass_4']); put(kind, DESERT_SCALE[kind]); }
+  if (k < 0.34) { const kind = pick(rnd(), ['ds_grass_2', 'ds_grass_3', 'ds_grass_4']); put(kind, DESERT_SCALE[kind]); }
   else if (k < 0.3) { const kind = pick(rnd(), ['ds_cactus_1', 'ds_cactus_2', 'ds_cactus_5']); put(kind, DESERT_SCALE[kind], 0.8); }
   else if (k < 0.37) put(pick(rnd(), ['hw_bone_a', 'hw_bone_b', 'hw_ribcage', 'hw_skull']), HW);
   else if (k < 0.45) put(pick(rnd(), PEBBLES), FOREST * 1.6);

@@ -48,9 +48,10 @@ const SCENES: Record<string, Scene> = {
     s.add(await weapon(w, 2.5, -0.75));
     const a = arc(1.0, 0.3, 2.5, 0.4, 0xffd2a0); a.position.set(0.05, -0.05, 0.4); s.add(a);
   } },
-  charge: { bg: ['#d6a23e', '#4a2e08'], build: async s => {
-    const sh = fit(await load('aw_shield_round'), 1.6); sh.rotation.set(0.1, 0.5, 0); sh.position.set(0.25, 0, 0); s.add(sh);
-    for (const [y, l] of [[0.5, 0.9], [0, 1.2], [-0.5, 0.9]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(l, 0.12, 0.05), glow(0xfff0c0)); b.position.set(-0.75 - l / 2 + 0.3, y, 0.3); s.add(b); }
+  charge: { bg: ['#d6a23e', '#4a2e08'], perWeapon: true, build: async (s, w) => {
+    // The weapon thrust forward (pointing right), speed lines streaming behind it.
+    const o = await weapon(w, 2.3, -Math.PI / 2 + 0.25); o.position.set(0.3, 0.05, 0); s.add(o);
+    for (const [y, l] of [[0.45, 0.8], [0, 1.1], [-0.45, 0.8]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(l, 0.11, 0.05), glow(0xfff0c0)); b.position.set(-0.85 - l / 2 + 0.3, y, 0.4); s.add(b); }
   } },
   cleave: { bg: ['#4aa83a', '#0e2a0a'], perWeapon: true, build: async (s, w) => {
     const o = await weapon(w, 2.2, 0.6); o.position.set(0.25, 0.15, 0); s.add(o);

@@ -74,7 +74,7 @@ export interface State {
   buff: { kind: ShrineKind; kills: number } | null; // kills left before it wears off
   zapT: number; // Shrine of Storms: seconds to the next lightning strike
   /** Items lying on the ground (walk over one to pick it up), and those picked up this run. */
-  loot: { id: number; pos: Vec; item: Item }[]; found: Item[];
+  loot: { id: number; pos: Vec; item: Item; reward?: number }[]; found: Item[]; // reward: a quest's, seconds till it comes to you by itself
   player: Player; enemies: Enemy[]; nextId: number;
   place: string | null; // where you are, named as you walk in: an area's kind, 'town', or `forest:N` (a stretch of forest)
 }

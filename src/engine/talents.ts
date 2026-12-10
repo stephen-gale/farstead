@@ -217,7 +217,7 @@ export const QUESTS: QuestDef[] = [
 ];
 /** How many of a quest's mobs a map needs before it can be given (× need / chance; under 1 as cleared camps come
  *  back). (The arrow at the screen edge always points to the nearest of them.) */
-export const QUEST = { supply: 0.9 };
+export const QUEST = { supply: 0.9, easy: 0.5 }; // easy: the share of a quest's count asked on Run I
 
 /** Shrines: walk up to one for a buff that lasts `kills` kills (no timer: time limits add stress). Each is used once. */
 export type ShrineKind = 'power' | 'frenzy' | 'warding' | 'storm';

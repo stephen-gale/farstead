@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mobAvoid, newGame, objective, setStyle, step } from './sim';
+import { mobAvoid, newGame, objective, questOf, setStyle, step } from './sim';
 import { along, route } from './nav';
 import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
 import { BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, bracketOf, itemFx, kitOf, ratingFor, rollItem, type Item } from './loot';
@@ -444,7 +444,7 @@ describe('a run', () => {
     let r!: ReturnType<typeof run>;
     for (let seed = 1; seed < 60; seed++) {
       const s = arena(['goblin', 0, -1.2]); s.seed = seed;
-      s.quest = { id: 'ears', have: q.need - 1 };
+      s.quest = { id: 'ears', have: 0 }; s.quest.have = questOf(s).need - 1; // (Run I asks half)
       r = kill(s);
       if (r.events.some(e => e.type === 'questDone')) break;
     }
@@ -458,9 +458,14 @@ describe('a run', () => {
     expect(r.events.some(e => e.type === 'bossRises')).toBe(false);
   });
 
+  it('on Run I a quest asks half as many (rounded up)', () => {
+    const s = arena(); s.quest = { id: 'tails', have: 0 };
+    expect(questOf(s).need).toBe(5); s.runLevel = 2; expect(questOf(s).need).toBe(10);
+  });
+
   it('a slay quest counts its kills and finishes on the last, with no boss', () => {
     const q = QUESTS.find(x => x.id === 'chiefWolves')!;
-    const s = arena(['wolf', 0, -1.2]); s.quest = { id: q.id, have: q.need - 1 };
+    const s = arena(['wolf', 0, -1.2]); s.quest = { id: q.id, have: 0 }; s.quest.have = questOf(s).need - 1;
     const r = kill(s);
     expect(r.events.some(e => e.type === 'bossRises')).toBe(false);
     expect(r.events.some(e => e.type === 'questDone')).toBe(true);
@@ -1002,16 +1007,19 @@ describe('the ways into the areas', () => {
 });
 
 describe('quest rewards', () => {
-  it('drop from the last mob the quest needed, landing out of reach (walk over it to pick it up)', () => {
+  it('drop from the last mob the quest needed, landing out of reach, and come to you by themselves a moment later', () => {
     const s = arena(['goblin', 0, -1.2]);
-    s.quest = { id: 'ears', have: QUESTS.find(q => q.id === 'ears')!.need - 1 };
+    s.quest = { id: 'ears', have: 0 }; s.quest.have = questOf(s).need - 1;
     const goblin = { ...s.enemies[0].pos };
     let r = kill(s);
     for (let k = 0; k < 40 && !r.events.some(e => e.type === 'questDone'); k++) { r.s.enemies = [{ ...s.enemies[0], id: 800 + k, hp: 1, pos: { ...goblin }, state: 'idle' }]; r = kill(r.s); }
     const drop = r.events.find(e => e.type === 'drop');
     expect(drop && drop.type === 'drop' && Math.hypot(drop.from.x - goblin.x, drop.from.z - goblin.z)).toBeLessThan(1.5);
-    expect(r.events.some(e => e.type === 'pickup')).toBe(false);
-    expect(r.s.loot).toHaveLength(1);
+    expect(drop && drop.type === 'drop' && Math.hypot(drop.pos.x - r.s.player.pos.x, drop.pos.z - r.s.player.pos.z)).toBeGreaterThan(LOOT.reach);
+    // Never left behind: it's yours within a moment, wherever you are.
+    const got = run(r.s, secs(LOOT.rewardAfter + 0.2));
+    expect([...r.events, ...got.events].some(e => e.type === 'pickup')).toBe(true);
+    expect(got.s.loot).toHaveLength(0);
   });
 });
 

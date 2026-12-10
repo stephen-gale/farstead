@@ -21,7 +21,7 @@ stats. Everything is saved in the browser (`warrior-character`).
   one run level to the next), so at the level meant for a run level a fight takes the same number of hits whichever
   run it is. A camp mob takes about **sixteen swings' worth** there (enemy health is doubled for the WoW-style fight:
   fewer with abilities); a few only when you go back down a run level or two.
-- **Talents** (home screen, between runs; the button appears at level 2): **one point per level up**, the first at level 2 (29 at level 30), spent in a tree of six rows of
+- **Talents** (on the Character screen, under the inventory; the button appears at level 2): **one point per level up**, the first at level 2 (29 at level 30), spent in a tree of six rows of
   three (below); Reset is free.
   Talents are on the home screen and in the **pause menu**, so a point can be spent mid-run and works straight away
   (a gold dot on the pause button means one is waiting).
@@ -57,7 +57,7 @@ down.
   up, then your first quest. Its main gate opens onto the forest or onto the way into one of the five areas (one in
   six each, picked with the map).
 - **Quests**, one after another for as long as the run goes on: a new one is taken up as soon as one's done (its name
-  and what it asks show in a banner). Each is picked at random from those the map has enough of the right
+  and what it asks show in a banner; on Run I it asks half as many, rounded up). Each is picked at random from those the map has enough of the right
   mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running.
   A boss quest is a quest like any other (every map has every boss's lair, so they can always come up), though a run
   never starts on one:
@@ -112,7 +112,8 @@ down.
   | The snowfields | The Rime Fiend | two yetis | the toughest: a wide, crushing blow |
 - **A finished quest** gives its XP (by its level, as below) and a **reward**: an item flung from the last mob the
   quest needed (or the boss), landing out of your reach so you see it fall, its colour showing what it is: a **blue
-  10%** of the time, else a green. Walk over it to pick it up.
+  10%** of the time, else a green. Walk over it to pick it up, or it comes to you by itself 1.6 s after it lands, so
+  it's never left behind.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
 - **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light
@@ -233,8 +234,9 @@ down.
   to him, so he's never hidden. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
   or further out, 70–160%, more is closer (`warrior-zoom`).
 
-- **His portrait** (bottom left): his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left; tap it for the
-  Character screen (the game waits).
+- **His portrait** (bottom left): his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left, a red dot
+  on its upper right when there's a talent point to spend or an upgrade in the inventory; tap it for the Character
+  screen (the game waits).
 - **The quest** shows on the right, half way down: its name over the count so far ("Wolf pelts" / "5/10"); once a
   boss is up, his name over his health bar.
 - **The mini map** (top-right corner, round): turns with the view (up is the way the camera looks; Settings → Mini map keeps
@@ -280,7 +282,8 @@ block button, no parry window.
 
 ## Warrior
 Abilities are learned by level (the button appears then): **Charge is the big button** in the corner (dragging it
-walks, as dragging anywhere does), the rest in an arc round it; **Overpower** and **Execute** pop up, gold, **under the warrior** (side by side when both are ready)
+walks, as dragging anywhere does), the rest in an arc round it (until Charge is learned, Heroic Strike sits in the
+big button's place and size, then glides out into the arc); **Overpower** and **Execute** pop up, gold, **under the warrior** (side by side when both are ready)
 only while they can be used. An ability pressed without the rage shakes and nothing happens. Their damage is
 in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed, ×0.85 dual wield.
 

@@ -73,13 +73,17 @@ dressButtons();
 // Sound starts on the first touch anywhere (browsers need one), so the menus have sound too.
 addEventListener('pointerdown', () => unlockAudio(), { once: true, capture: true });
 const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`; el.style.bottom = `${y}px`; };
-/** The abilities you have, fanned out evenly round the Charge button (redone when you learn one). */
+/** The abilities you have, fanned out evenly round the Charge button (redone when you learn one). Until Charge is
+ *  learned, Heroic Strike takes the big button's place and size; when Charge comes, it glides out to its place in the
+ *  fan (the buttons ease between places: `#buttons.anim`). */
 let arcKey = '';
-function placeArc(known: typeof ARC_IDS) {
-  const k = known.join(); if (k === arcKey) return; arcKey = k;
-  const pos = fan(known);
-  for (const id of known) at(abilityBtn[id], pos[id]!.x, pos[id]!.y);
+function placeArc(known: typeof ARC_IDS, heroicBig = false) {
+  const k = `${known.join()}|${heroicBig}`; if (k === arcKey) return; arcKey = k;
+  const inFan = heroicBig ? known.filter(id => id !== 'heroic') : known, pos = fan(inFan);
+  for (const id of inFan) { at(abilityBtn[id], pos[id]!.x, pos[id]!.y); abilityBtn[id].classList.remove('big'); }
+  if (heroicBig) { at(abilityBtn.heroic, STRIKE.x, STRIKE.y); abilityBtn.heroic.classList.add('big'); }
 }
+setTimeout(() => $('buttons').classList.add('anim'), 2500); // (no gliding as the game first lays them out)
 function placeButtons() {
   at(bStrike, STRIKE.x, STRIKE.y);
   placeArc(ARC_IDS);
@@ -277,12 +281,11 @@ async function start() {
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>
         <button id="rlup" class="arrow" ${canUp ? '' : 'disabled'} aria-label="Raise run level">›</button></div>` : ''}
-      <div class="row homerow"><button id="charbtn" class="alt${profile.level >= 2 ? " half" : ""}${profile.upgrade ? ' dot' : ''}">Character</button>${profile.level >= 2 ? `<button id="talbtn" class="alt half">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>` : ''}</div>
+      <div class="row homerow"><button id="charbtn" class="alt${profile.upgrade || free > 0 ? ' dot' : ''}">Character</button></div>
       <button id="chars" class="alt">Roster</button>`, false, swap);
     if (levels) $('rldown').addEventListener('click', () => { if (canDown) { profile.runLevel--; saveProfile(profile); title(true); } });
     if (levels) $('rlup').addEventListener('click', () => { if (canUp) { profile.runLevel++; saveProfile(profile); title(true); } });
     $('charbtn').addEventListener('click', () => characterScreen());
-    $('talbtn')?.addEventListener('click', () => talentScreen()); // (no Talents until level 2: the first point)
     $('chars').addEventListener('click', () => charactersScreen());
     document.body.classList.add('menu');
     $('mute').addEventListener('click', toggleMute);
@@ -337,7 +340,9 @@ async function start() {
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
         return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
         : ''}
+      ${profile.level >= 2 ? `<button id="talbtn" class="alt" style="position:relative">Talents${pointsAt(profile.level) - spent(profile.talents) > 0 ? `<i class="badge">${pointsAt(profile.level) - spent(profile.talents)}</i>` : ''}</button>` : ''}
       <div class="row"><button id="sellall" class="alt half" ${profile.bag.length ? '' : 'disabled'}>Sell all</button><button id="back" class="half">Back</button></div>`, true, refresh);
+    $('talbtn')?.addEventListener('click', () => talentScreen(from)); // (talents live on the Character screen; none till level 2)
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemTip(el, Number(el.dataset.item))));
     portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey, profile.worn, style);
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornTip(el, el.dataset.worn as GearSlot)));
@@ -436,7 +441,7 @@ async function start() {
       profile.talents[picked] = (profile.talents[picked] ?? 0) + 1; saveProfile(profile); applyTalents(); sfx.learn(); talentScreen(from, true);
     });
     $('reset').addEventListener('click', () => { profile.talents = {}; saveProfile(profile); applyTalents(); talentScreen(from, true); });
-    $('back').addEventListener('click', () => (from === 'pause' ? pauseMenu() : title()));
+    $('back').addEventListener('click', () => characterScreen(from)); // (back to the Character screen it opens from)
   };
   /** Kills by enemy type, in the game's order, leaving out types with none. */
   const ORDER = Object.keys(ENEMY_NAMES) as EnemyType[];
@@ -566,13 +571,11 @@ async function start() {
     const free = pointsAt(profile.level) - spent(profile.talents);
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1>
       <div class="runlevel"><div><b>Run ${roman(state.runLevel)}</b><small class="con ${con(questLevel(state.runLevel), state.level)}">Level ${RUN.level(state.runLevel)}–${RUN.level(state.runLevel) + MOB.band}</small></div></div><button id="resume">Resume</button>
-      <button id="charbtn" class="alt${profile.upgrade ? ' dot' : ''}">Character</button>
-      ${state.level >= 2 ? `<button id="talbtn" class="alt" style="position:relative">Talents${free > 0 ? `<i class="badge">${free}</i>` : ''}</button>` : ''}
+      <button id="charbtn" class="alt${profile.upgrade || free > 0 ? ' dot' : ''}">Character</button>
       <button id="quit" class="alt">Exit run</button>`);
     $('mute').addEventListener('click', toggleMute);
     $('pstats').addEventListener('click', () => settingsScreen('pause'));
     $('charbtn').addEventListener('click', () => characterScreen('pause'));
-    $('talbtn')?.addEventListener('click', () => talentScreen('pause'));
     $('resume').addEventListener('click', () => { overlay.classList.remove('on', 'page'); inRun = false; charFrom = 'home'; paused = false; last = performance.now(); });
     $('quit').addEventListener('click', () => { inRun = false; charFrom = 'home'; runOver(); });
   }
@@ -695,7 +698,7 @@ async function start() {
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
     hpFill.parentElement!.classList.toggle('low', hp < p.maxHp * 0.3);
     lvl.textContent = String(state.level); refreshFace();
-    pauseBtn.classList.toggle('dot', pointsAt(profile.level) - spent(profile.talents) > 0 || !!profile.upgrade);
+    $('face').classList.toggle('dot', pointsAt(profile.level) - spent(profile.talents) > 0 || !!profile.upgrade); // (the portrait opens the Character screen, where both are)
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
     // The bar at the top: the quest's items collected, then the Chieftain's health while he's up.
     const boss = state.boss === null ? undefined : state.enemies.find(e => e.id === state.boss);
@@ -712,7 +715,7 @@ async function start() {
     const swinging = p.auto && !!tgt;
     swingBar.classList.toggle('on', swinging);
     if (swinging) swingFill.style.width = `${(1 - Math.min(1, p.swingT / m0.swingTime)) * 100}%`;
-    placeArc(ARC_IDS.filter(id => m0.knows(id))); // (the fan widens as you learn more)
+    placeArc(ARC_IDS.filter(id => m0.knows(id)), !m0.knows('charge')); // (the fan widens as you learn more; Heroic Strike big till Charge)
     if (m0.weapon !== iconWeapon) { iconWeapon = m0.weapon; dressButtons(iconWeapon); view.rendIcon(iconWeapon); } // (icons for the weapon in hand)
     for (const id of ABILITY_IDS) {
       const b = abilityBtn[id], known = m0.knows(id);

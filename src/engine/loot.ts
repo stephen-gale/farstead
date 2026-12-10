@@ -109,7 +109,7 @@ export const ratingFor = (level: number) => Math.round(10 * levelScale(level));
 /** Loot: how often a cleared camp drops an item, quests' rewards, blues' chance and points, and an item's stat points
  *  by level. Weapons carry more (the active style's weapons add up to 2.6 items' worth whichever style). */
 export const LOOT = {
-  campChance: 0.1, quest: 1, blueChance: 0.1, blue: 1.5, reach: 2.6,
+  campChance: 0.1, quest: 1, blueChance: 0.1, blue: 1.5, reach: 2.6, rewardAfter: 1.6, // rewardAfter: s till a quest's reward comes to you
   budget: (level: number) => 1 + Math.round(level * 0.6),
   weight: { one: 1.3, shield: 1.3, two: 2.6 } as Partial<Record<ItemKind, number>>,
 };

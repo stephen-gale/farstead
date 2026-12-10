@@ -40,7 +40,8 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   return s;
 }
 
-export const questOf = (s: State) => QUESTS.find(q => q.id === s.quest.id)!;
+/** The run's quest, with how many it needs: half on Run I (rounded up), to learn on. */
+export const questOf = (s: State) => { const q = QUESTS.find(q => q.id === s.quest.id)!; return s.runLevel === 1 ? { ...q, need: Math.ceil(q.need * QUEST.easy) } : q; };
 
 /** The next quest. */
 const takeQuest = (s: State, not?: string): State['quest'] => ({ id: pickQuest(s, not), have: 0 });
@@ -116,14 +117,16 @@ function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0, clear = fa
     pos = { x: p.x + dx / l * far + (a - 0.5) * 1.5, z: p.z + dz / l * far + (b - 0.5) * 1.5 };
   }
   collide(s.worldSeed, pos, 0.3);
-  s.loot.push({ id: item.id, pos, item });
+  s.loot.push({ id: item.id, pos, item, ...(clear ? { reward: LOOT.rewardAfter } : {}) });
   ev.push({ type: 'drop', id: item.id, from: { x: at.x, z: at.z }, pos: { ...pos }, item });
 }
 
-/** Walk over an item to pick it up. */
+/** Walk over an item to pick it up. A quest's reward comes to you by itself a moment after it lands, so it's never
+ *  left behind. */
 function updateLoot(s: State, ev: GameEvent[], all = false) {
   s.loot = s.loot.filter(l => {
-    if (!all && len(sub(l.pos, s.player.pos)) > LOOT.reach) return true;
+    if (l.reward !== undefined) l.reward -= TICK;
+    if (!all && len(sub(l.pos, s.player.pos)) > LOOT.reach && !(l.reward !== undefined && l.reward <= 0)) return true;
     s.found.push(l.item);
     ev.push({ type: 'pickup', id: l.id, item: l.item });
     return false;

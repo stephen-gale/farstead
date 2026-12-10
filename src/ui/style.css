@@ -94,8 +94,10 @@ body.menu #minimap { display: none; }
 #statsbtn { display: grid; place-items: center; z-index: 11; } /* (the home and pause Settings gear: above the menu overlay, which it sits over) */
 #statsbtn svg { width: 24px; height: 24px; fill: var(--text); }
 /* A talent point waiting: a gold dot on the pause button (Talents is in the pause menu). */
-#pause.dot::after { content: ''; position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--gold);
-  border: 1px solid #000; }
+/* Notification dots are red: the portrait's (a talent point to spend or an upgrade in the inventory), and the menus'. */
+:root { --dot: #e0342a; }
+#face.dot::after { content: ''; position: absolute; top: 0; right: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--dot);
+  box-shadow: 0 0 0 2px #0a0809, 0 0 8px #ff4a3a88; }
 /* The shrine buff under the health bar: its colour, what it does, and a bar showing the kills left. */
 #buff { display: none; position: relative; isolation: isolate; width: min(260px, 100%); padding: 3px 8px; border-radius: 2px; font-size: 12px; font-weight: 700;
   overflow: hidden; background: #000a; border: 1px solid var(--c, #fff); color: var(--text); text-shadow: 0 1px 2px #000; }
@@ -142,6 +144,9 @@ body.menu #procs { display: none; }
 .strike.on { animation: throb 1.1s ease-in-out infinite; box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--gold), 0 0 0 5px #0a0809, 0 0 16px #e3c07a66, 0 5px 12px #000d, inset 0 2px 5px #ffffff1c, inset 0 -8px 14px #000a; }
 /* The abilities: 60 px discs. A dark sweep shows a cooldown (or the global cooldown); dim without the rage; a queued
    Heroic Strike or Cleave glows gold; Overpower and Execute (popping up only while usable) are gold. */
+/* Heroic Strike in the big button's place (before Charge), and the buttons gliding to new places as abilities come. */
+#buttons .ab.big { width: 104px; height: 104px; }
+#buttons.anim .ab { transition: left .7s cubic-bezier(.3, .9, .3, 1), bottom .7s cubic-bezier(.3, .9, .3, 1), width .7s ease, height .7s ease; }
 .ab { width: 60px; height: 60px; background: radial-gradient(circle at 50% 30%, #6a3a26, #22100a 75%); overflow: hidden; }
 .ab.charge { background: radial-gradient(circle at 50% 30%, #8a6a32, #2e200c 75%); }
 .ab.clap { background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
@@ -263,7 +268,7 @@ body.menu #hud, body.menu #buttons, body.menu #pause, body.menu #vitals, body.me
 #overlay .row.zoom button { min-width: 0; width: 56px; height: 48px; padding: 0; font-size: 24px; }
 #overlay .row.zoom span { min-width: 110px; font: 700 15px var(--title); letter-spacing: .08em; color: var(--text); }
 #overlay button.half { min-width: 0; width: 148px; position: relative; font-size: 13px; letter-spacing: .08em; white-space: nowrap; }
-.badge { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--gold); color: #2a1800;
+.badge { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; border-radius: 11px; background: var(--dot); color: #fff;
   font: 800 12px var(--body); font-style: normal; letter-spacing: 0; display: grid; place-items: center; border: 1px solid #000; }
 /* Home: the character's level, then the run level with arrows either side (locked until you've earned the next). */
 #overlay .char { display: grid; gap: 6px; justify-items: center; color: var(--muted); font-size: 16px; }
@@ -425,7 +430,7 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 #overlay button.cell.sel, #overlay button.slot.sel { outline: 2px solid var(--text); outline-offset: 2px; }
 /* A dot on the Character button: an upgrade is waiting in the bag. */
 #overlay button.dot { position: relative; }
-#overlay button.dot::after { content: ''; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 2px #0a0809, 0 0 8px #e3c07a88; }
+#overlay button.dot::after { content: ''; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; background: var(--dot); box-shadow: 0 0 0 2px #0a0809, 0 0 8px #ff4a3a88; }
 
 /* The guide arrow at the edge of the screen, pointing the way (positioned and turned by the view each frame). */
 #guide { position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 3; }

@@ -51,7 +51,7 @@ type Debuff = 'rend' | 'sunder';
 const VITALS_HEIGHT = 2.25;
 const GUIDE = { side: 26, top: 110, bottom: 300 };
 const RES = { max: 1.75, min: 1, every: 1, slow: 50, fast: 58, calm: 4 };
-const LOOT_COLOURS: Record<Rarity, LootColours> = {
+export const LOOT_COLOURS: Record<Rarity, LootColours> = {
   poor: { beam: 0x9d9d9d, gem: 0xc8c8c8, head: 0xe0e0e0, trail: 0xb0b0b0 },
   green: { beam: 0x30ff50, gem: 0x8aff9a, head: 0xb0ffb8, trail: 0x40ff60 },
   blue: { beam: 0x2a7cff, gem: 0x9ac8ff, head: 0xb8d8ff, trail: 0x3a8cff },

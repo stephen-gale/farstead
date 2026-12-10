@@ -6,6 +6,9 @@ import { inTown } from '../engine/town';
 import type { Vec } from '../engine/types';
 import { GAME_ICONS } from './gameIcons';
 
+/** Something else worth going to: an unused shrine (its colour) or loot lying about (its rarity's colour). */
+export interface Mark { x: number; z: number; kind: 'shrine' | 'loot'; colour: string }
+
 const PX = 2; // map pixels a metre
 const SPAN = 126; // metres from the middle to the window's edge (zoomed out: most of the world at a glance)
 const FOREST = '#24361f', PATH = '#9a8556', TOWN = '#b3a78c', WALL = '#4a4236', RIDGE = '#14130e';
@@ -73,7 +76,7 @@ export class MiniMap {
 
   /** The window round him, him in the middle. `up`: the way (as the engine's angles: 0 = south, π = north) that's up
    *  the window: north for a fixed map, or the camera's way so it turns as he does. The arrow is his facing. */
-  draw(p: Vec, facing: number, up = Math.PI, goals: Vec[] = []) {
+  draw(p: Vec, facing: number, up = Math.PI, goals: Vec[] = [], marks: Mark[] = []) {
     const el = this.el, g = this.g, dpr = Math.min(devicePixelRatio, 2), size = el.clientWidth;
     if (!size) return;
     if (el.width !== Math.round(size * dpr)) { el.width = el.height = Math.round(size * dpr); }
@@ -90,6 +93,11 @@ export class MiniMap {
     // The quest's objectives: the gold sword (as by the quest's mobs' health bars), the three nearest only (the full map
     // has them all); if none is in the window, the nearest sits on its rim, pointing the way.
     const c = Math.cos(turn), sn = Math.sin(turn), rim = r - 9 * S / 100;
+    // Shrines not yet used and loot to pick up, where they're in the window.
+    for (const m of marks) {
+      const dx = m.x - p.x, dz = m.z - p.z, x = (dx * c - dz * sn) * PX * k, y = (dx * sn + dz * c) * PX * k;
+      if (Math.hypot(x, y) < rim) mark(g, r + x, r + y, 10 * S / 100, m);
+    }
     const near = goals.map(o => ({ o, d: Math.hypot(o.x - p.x, o.z - p.z) })).sort((a, b) => a.d - b.d).slice(0, 3);
     const inside = near.filter(n => n.d * PX * k < rim);
     for (const { o } of inside.length ? inside : near.slice(0, 1)) {
@@ -107,7 +115,7 @@ export class MiniMap {
   }
 
   /** The whole world, north up, fitted to a canvas (the full map), him the arrow. */
-  drawAll(el: HTMLCanvasElement, p: Vec, facing: number, goals: Vec[] = []) {
+  drawAll(el: HTMLCanvasElement, p: Vec, facing: number, goals: Vec[] = [], marks: Mark[] = []) {
     const dpr = Math.min(devicePixelRatio, 2), w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
     const g = el.getContext('2d')!, m = this.map, k = Math.min(w / m.width, h / m.height);
@@ -116,6 +124,7 @@ export class MiniMap {
     g.imageSmoothingEnabled = false;
     g.drawImage(m, ox, oy, m.width * k, m.height * k);
     g.strokeStyle = '#b08a4a'; g.lineWidth = 2 * dpr; g.strokeRect(ox, oy, m.width * k, m.height * k);
+    for (const m of marks) mark(g, ox + (m.x + WORLD.hw) * PX * k, oy + (m.z + WORLD.hh) * PX * k, 13 * dpr, m);
     for (const o of goals) questMark(g, ox + (o.x + WORLD.hw) * PX * k, oy + (o.z + WORLD.hh) * PX * k, 18 * dpr);
     arrow(g, ox + (p.x + WORLD.hw) * PX * k, oy + (p.z + WORLD.hh) * PX * k, 1.6 * dpr, facing, 0);
   }
@@ -134,5 +143,19 @@ const SWORD = new Path2D(GAME_ICONS.strike);
 function questMark(g: CanvasRenderingContext2D, x: number, y: number, size: number) {
   g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 512, size / 512);
   g.lineWidth = 70; g.lineJoin = 'round'; g.strokeStyle = '#000'; g.stroke(SWORD); g.fillStyle = '#ffd24a'; g.fill(SWORD);
+  g.restore();
+}
+
+/** A shrine: a glowing orb in its colour. Loot: a cut gem in its rarity's colour (as the gem in its beam). */
+function mark(g: CanvasRenderingContext2D, x: number, y: number, size: number, m: Mark) {
+  const h = size / 2;
+  g.save(); g.translate(x, y); g.lineJoin = 'round';
+  g.shadowColor = m.colour; g.shadowBlur = size * 0.6;
+  g.beginPath();
+  if (m.kind === 'shrine') g.arc(0, 0, h * 0.8, 0, Math.PI * 2);
+  else { g.moveTo(0, -h); g.lineTo(h * 0.75, 0); g.lineTo(0, h); g.lineTo(-h * 0.75, 0); g.closePath(); }
+  g.fillStyle = m.colour; g.fill();
+  g.shadowBlur = 0; g.lineWidth = Math.max(1.5, size * 0.14); g.strokeStyle = '#000000d0'; g.stroke();
+  g.fillStyle = '#ffffffcc'; g.beginPath(); g.arc(-h * 0.2, -h * 0.25, h * 0.22, 0, Math.PI * 2); g.fill();
   g.restore();
 }

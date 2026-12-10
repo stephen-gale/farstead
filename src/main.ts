@@ -24,8 +24,8 @@ import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } fr
 import { Controls } from './ui/input';
 import { ARC_IDS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, fan } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
-import { View } from './ui/view';
-import { MiniMap } from './ui/minimap';
+import { View, SHRINE_COLOUR, LOOT_COLOURS } from './ui/view';
+import { MiniMap, type Mark } from './ui/minimap';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
 import { checkToken, getToken, setToken } from './ui/github';
 import { clearRun, loadRun, saveRun, type RunSave } from './ui/runSave';
@@ -113,12 +113,21 @@ async function start() {
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
   const minimap = new MiniMap($('minimap') as HTMLCanvasElement);
+  /** On the maps: shrines not yet used, and loot lying about to pick up (not a quest's reward, which comes to you). */
+  const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
+  const mapMarks = (): Mark[] => {
+    const z = zone(state.worldSeed), used = new Set(state.shrines.filter(s => s.used).map(s => s.id));
+    return [
+      ...z.shrines.filter(s => !used.has(s.id)).map(s => ({ x: s.x, z: s.z, kind: 'shrine' as const, colour: hex(SHRINE_COLOUR[s.kind]) })),
+      ...state.loot.filter(l => l.reward === undefined).map(l => ({ x: l.pos.x, z: l.pos.z, kind: 'loot' as const, colour: hex(LOOT_COLOURS[l.item.rarity ?? 'green'].beam) })),
+    ];
+  };
   // Tap the mini map: the whole map takes over the screen (the game waits); × or a tap closes it.
   const worldmap = $('worldmap');
   $('minimap').addEventListener('click', () => {
     if (paused || state.phase !== 'fight') return;
     paused = true; worldmap.hidden = false;
-    minimap.drawAll(worldmap.querySelector('canvas')!, state.player.pos, state.player.facing, objectives(state, false));
+    minimap.drawAll(worldmap.querySelector('canvas')!, state.player.pos, state.player.facing, objectives(state, false), mapMarks());
   });
   worldmap.addEventListener('click', () => { worldmap.hidden = true; paused = false; last = performance.now(); });
   /** What a level brings that you didn't have: an ability, a fighting style or the horse. */
@@ -746,7 +755,7 @@ async function start() {
     bStyle.classList.toggle('hidden', styles.length < 2);
     if (bStyle.dataset.style !== state.style) { bStyle.dataset.style = state.style; bStyle.innerHTML = gameIcon(`style_${state.style}`); bStyle.setAttribute('aria-label', STYLE_NAMES[state.style]); }
     view.marker(p.auto ? p.target : null, false); // (your target, marked)
-    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing, mapNorth() ? Math.PI : view.camYaw, objectives(state, false));
+    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing, mapNorth() ? Math.PI : view.camYaw, objectives(state, false), mapMarks());
     // The way to the quest's mobs, worked out four times a second (routing over the paths is too much for every frame).
     if (now - goalAt > 250 || goalQuest !== `${state.quest.id}:${state.boss}`) { goal = objective(state); goalAt = now; goalQuest = `${state.quest.id}:${state.boss}`; }
     view.pointTo(guideOn() ? goal : null, state.phase === 'dead'); // (the waypoint arrow, if switched on in Settings)

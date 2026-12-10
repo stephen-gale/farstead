@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-10 | Abilities re-levelled: Heroic Strike 1, Charge 2, Cleave 4, Rend 6, Sunder Armour 8 (new: the target takes 15% more for 20 s; a cracked-steel icon shown as a debuff like Rend's, debuffs in the order applied), two-handed 10, Overpower 12, Thunder Clap 14, dual wield 16, Execute 18, the horse 20. The learned card says what comes next. Run I's mobs have 70% health and damage; levels 2–5 take about 1, 2, 4 and 5 camps. Mobs below you still dodge now and then (3%), so Overpower comes up. |
 | 2026-12-10 | Weapons and shields grow with their class (82% at Recruit's up to full size at Reinforced and Champion's), and a rare (blue) end-game one is bigger still: the super-sized look is the end game's. Two-handed weapons are held in both hands (the left arm reaches the handle whatever the animation). No torches in the desert or the snowfields. Black hair when he wears no helm. |
 | 2026-12-10 | Charge's icon also comes per weapon (the weapon thrust forward with speed lines; it isn't tied to a shield). More foliage (five grass tufts a forest cell, more bushes, more desert grass; all instanced). Areas fade into the forest's ground over 12 m instead of a hard edge. The areas' tunnels are two cells (8 m) wide. |
 | 2026-12-10 | The swing timer moves from round the Charge button to a thin white line under the rage bar. |

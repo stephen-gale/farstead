@@ -87,16 +87,17 @@ export const SWING_CLIPS: Record<Style, { main: Clip[]; off?: Clip; heroic: Clip
 /** Abilities, learned by level. Damage is in units of a normal swing (43 at level 1 with a level-1 weapon; × the
  *  style's `ABILITY_SCALE`). Heroic Strike and Cleave go on your next main-hand swing (no rage from that swing); the
  *  rest are instant on the GCD. */
-export type AbilityId = 'heroic' | 'charge' | 'cleave' | 'rend' | 'thunderclap' | 'overpower' | 'execute';
-export const ABILITY_IDS: AbilityId[] = ['heroic', 'charge', 'cleave', 'rend', 'thunderclap', 'overpower', 'execute'];
+export type AbilityId = 'heroic' | 'charge' | 'cleave' | 'rend' | 'sunder' | 'thunderclap' | 'overpower' | 'execute';
+export const ABILITY_IDS: AbilityId[] = ['heroic', 'charge', 'cleave', 'rend', 'sunder', 'thunderclap', 'overpower', 'execute'];
 export const ABILITIES = {
-  heroic: { name: 'Heroic Strike', level: 2, rage: 15, bonus: 0.9 }, // + this many swings' damage
-  charge: { name: 'Charge', level: 4, rage: -15 }, // gives rage
-  cleave: { name: 'Cleave', level: 6, rage: 20, bonus: 0.4, targets: 2, radius: 2.6 }, // the swing hits this many, each + bonus
-  rend: { name: 'Rend', level: 8, rage: 10, ticks: 3, every: 3, damage: 0.4 }, // a bleed: each tick
-  thunderclap: { name: 'Thunder Clap', level: 12, rage: 20, cooldown: 4, radius: 5, damage: 0.9, slow: 10 }, // slow: seconds of slowed attacks
-  overpower: { name: 'Overpower', level: 14, rage: 5, damage: 1.6, crit: 0.25 }, // after a target dodges or parries
-  execute: { name: 'Execute', level: 16, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health
+  heroic: { name: 'Heroic Strike', level: 1, rage: 15, bonus: 0.9 }, // + this many swings' damage
+  charge: { name: 'Charge', level: 2, rage: -15 }, // gives rage
+  cleave: { name: 'Cleave', level: 4, rage: 20, bonus: 0.4, targets: 2, radius: 2.6 }, // the swing hits this many, each + bonus
+  rend: { name: 'Rend', level: 6, rage: 10, ticks: 3, every: 3, damage: 0.4 }, // a bleed: each tick
+  sunder: { name: 'Sunder Armour', level: 8, rage: 15, bonus: 0.15, time: 20 }, // a debuff: the target takes +bonus damage for `time` seconds
+  overpower: { name: 'Overpower', level: 12, rage: 5, damage: 1.6, crit: 0.25 }, // after a target dodges or parries
+  thunderclap: { name: 'Thunder Clap', level: 14, rage: 20, cooldown: 4, radius: 5, damage: 0.9, slow: 10 }, // slow: seconds of slowed attacks
+  execute: { name: 'Execute', level: 18, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health
 } as const;
 export const NORMAL_SWING = 43;
 export const ABILITY_SCALE: Record<Style, number> = { shield: 1, two: 1.3, dual: 0.85 };
@@ -104,13 +105,14 @@ export const ABILITY_SCALE: Record<Style, number> = { shield: 1, two: 1.3, dual:
 export const GCD = 1.2;
 /** An instant ability's animation (Rend, Overpower, Execute): the hit after `windup`. */
 export const STRIKE = { windup: 0.12, recover: 0.3, knock: 4, hitstop: 0.1 };
-export const ABILITY_CLIPS: Record<'rend' | 'overpower' | 'execute', Record<Style, Clip>> = {
+export const ABILITY_CLIPS: Record<'rend' | 'sunder' | 'overpower' | 'execute', Record<Style, Clip>> = {
   rend: { shield: SWING_CLIPS.shield.cleave, two: SWING_CLIPS.two.cleave, dual: SWING_CLIPS.dual.cleave },
+  sunder: { shield: SWING_CLIPS.shield.heroic, two: SWING_CLIPS.two.heroic, dual: SWING_CLIPS.dual.heroic },
   overpower: { shield: { clip: '1H_Melee_Attack_Stab', from: 0.15, impact: 0.38, to: 0.9 }, two: { clip: '2H_Melee_Attack_Stab', from: 0.15, impact: 0.38, to: 0.9 }, dual: SWING_CLIPS.dual.heroic },
   execute: { shield: SWING_CLIPS.shield.heroic, two: SWING_CLIPS.two.heroic, dual: { clip: 'Dualwield_Melee_Attack_Chop', from: 0.3, impact: 0.55, to: 1.0 } },
 };
 /** Styles open by level (two-handed and dual wield specialisations), and the horse. */
-export const STYLE_LEVEL: Record<Style, number> = { shield: 1, two: 10, dual: 18 };
+export const STYLE_LEVEL: Record<Style, number> = { shield: 1, two: 10, dual: 16 };
 export const MOUNT_LEVEL = 20;
 /** Defence and the hit table. Yours: dodge (base + Agility), parry (by style + Strength), block (a shield: base + per
  *  class of shield) stopping `blockReduce` of a hit; armour cuts what lands (armour / (armour + armourK × the
@@ -119,7 +121,7 @@ export const MOUNT_LEVEL = 20;
 export const DEFENCE = {
   armourK: 128, max: 0.3, blockMax: 0.5,
   dodge: 0.05, parry: { shield: 0.05, two: 0.08, dual: 0.06 } as Record<Style, number>, block: 0.1, blockPer: 0.01, blockReduce: 0.6,
-  mob: 0.05, mobPer: 0.02, mobMin: 0, mobMax: 0.25, // (so mobs three or more levels below you never dodge or parry)
+  mob: 0.06, mobPer: 0.02, mobMin: 0.03, mobMax: 0.25, // (even mobs below you dodge now and then, so Overpower comes up)
 };
 
 /** Rage: 0–100. Your main-hand swings give `swing` × the swing's seconds (the off hand half), taking damage gives

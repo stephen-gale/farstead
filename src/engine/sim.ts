@@ -170,7 +170,7 @@ function spawnBoss(s: State, ev: GameEvent[], ground: Ground) {
   const d = ENEMIES[boss], level = bossLevel(s.runLevel), hp = Math.round(d.hp * mobScale(level).hp);
   const id = s.nextId++;
   s.enemies.push({ id, type: boss, level, camp: 0, home: { ...at }, pos: { ...at }, knock: { x: 0, z: 0 }, facing: Math.PI, hp, maxHp: hp,
-    state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 });
+    state: 'spawn', t: d.spawn, cd: 1, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 });
   s.boss = id;
   ev.push({ type: 'spawn', id }, { type: 'bossRises', id, pos: { ...at } });
   // His escort rises either side of him: two of his ground's toughest, as hardy as the Chieftain's guards.
@@ -183,7 +183,7 @@ function spawnBoss(s: State, ev: GameEvent[], ground: Ground) {
     collide(s.worldSeed, pos, g.radius);
     const gid = s.nextId++;
     s.enemies.push({ id: gid, type: escort, level: glevel, camp: 0, home: { ...pos }, pos, knock: { x: 0, z: 0 }, facing: Math.PI, hp: ghp, maxHp: ghp,
-      state: 'spawn', t: g.spawn, cd: 1.5, token: false, orbit: side, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 });
+      state: 'spawn', t: g.spawn, cd: 1.5, token: false, orbit: side, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 });
     ev.push({ type: 'spawn', id: gid });
   }
 }
@@ -324,7 +324,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
       if (p.rage < cost || p.clapCd > 0) fail();
       else { p.rage -= cost; p.gcd = GCD; p.clapCd = ABILITIES.thunderclap.cooldown; p.action = { kind: 'clap', t: 0, hit: false }; ev.push({ type: 'ability', id }); }
     } else {
-      // Rend, Overpower, Execute: at your target (or the nearest) in reach.
+      // Rend, Sunder Armour, Overpower, Execute: at your target (or the nearest) in reach.
       const t = tgt && inReach(tgt, 0.5) ? tgt : pickTarget(s, mm.reach + 1.5, aim) ?? undefined;
       const ok = !!t && inReach(t, 0.5) && p.rage >= cost
         && (id !== 'overpower' || p.overpowerT > 0) && (id !== 'execute' || t.hp <= t.maxHp * ABILITIES.execute.below);
@@ -534,7 +534,7 @@ export const mobAvoid = (e: Enemy, me: number) => Math.max(DEFENCE.mobMin, Math.
 /** Your blow against an enemy's hit table: dodged, parried (armed enemies) or landed. A dodge or parry readies
  *  Overpower (once you know it). */
 function avoided(s: State, e: Enemy, ev: GameEvent[]): boolean {
-  const c = mobAvoid(e, s.level);
+  const c = Math.max(0, mobAvoid(e, s.level) - (s.fx.expertise ?? 0));
   let r: number; [r, s.seed] = rand(s.seed);
   const how = r < c ? 'dodge' : ARMED.includes(e.type) && r < c * 2 ? 'parry' : null;
   if (!how) return false;
@@ -571,7 +571,7 @@ function autoHit(s: State, p: Player, e: Enemy, hand: 'main' | 'off', w: 'auto' 
 const rnd = (s: State) => { let r: number; [r, s.seed] = rand(s.seed); return r; };
 
 /** Rend, Overpower or Execute landing. */
-function abilityHit(s: State, p: Player, e: Enemy, id: 'rend' | 'overpower' | 'execute', ev: GameEvent[]) {
+function abilityHit(s: State, p: Player, e: Enemy, id: 'rend' | 'sunder' | 'overpower' | 'execute', ev: GameEvent[]) {
   const m = mods(s), dir = norm(sub(e.pos, p.pos));
   if (id === 'overpower') {
     // Can't be dodged or parried; Sweeping Strikes takes it all the way round.
@@ -582,6 +582,8 @@ function abilityHit(s: State, p: Player, e: Enemy, id: 'rend' | 'overpower' | 'e
   }
   if (avoided(s, e, ev)) return;
   if (id === 'execute') { damageEnemy(s, e, m.unit * ABILITIES.execute.damage, dir, STRIKE.knock * 2, true, 'execute', STRIKE.hitstop * 1.6, ev); return; }
+  // Sunder Armour: its armour cracked, it takes more from everything for a while (a fresh one starts it again).
+  if (id === 'sunder') { e.sunderT = ABILITIES.sunder.time; aggroCamp(s, e.camp); ev.push({ type: 'sunder', id: e.id, pos: { ...e.pos } }); return; }
   // Rend: a bleed, ticking every few seconds (a fresh one replaces it).
   const d = ABILITIES.rend;
   e.bleed = d.ticks; e.bleedT = 0; e.bleedDmg = Math.max(1, Math.round(m.unit * d.damage * m.out * dealtBy(e.level, s.level))); // (the first tick at once)
@@ -619,6 +621,7 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   let r: number; [r, s.seed] = rand(s.seed);
   const crit = kind !== 'thorns' && kind !== 'bleed' && r < m.crit + (extra.crit ?? 0);
   if (kind !== 'bleed') damage = Math.round(damage * m.out * dealtBy(e.level, s.level) * (crit ? m.critMult : 1)); // (harder on lower-level mobs, softer on higher; a bleed was worked out when applied)
+  if (e.sunderT > 0) damage = Math.round(damage * (1 + ABILITIES.sunder.bonus)); // (Sunder Armour: everything hits it harder)
   if (kind !== 'thorns' && kind !== 'bleed' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   e.hp -= damage;
   const k = knock * d.knockScale;
@@ -676,6 +679,7 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
   const pace = e.slow > 0 ? SLOWED : 1;
   e.slow = Math.max(0, e.slow - TICK);
   // Rend: a bleed ticking every few seconds.
+  if (e.sunderT > 0) e.sunderT = Math.max(0, e.sunderT - TICK);
   if (e.bleed > 0 && e.state !== 'dead') {
     e.bleedT -= TICK;
     if (e.bleedT <= 0) { e.bleed--; e.bleedT = ABILITIES.rend.every; damageEnemy(s, e, e.bleedDmg, { x: 0, z: 0 }, 0, false, 'bleed', 0, ev); if (!alive(e)) return; }
@@ -856,7 +860,7 @@ function updateCamps(s: State, ev: GameEvent[]) {
         const home = { x: def.x + Math.sin(a) * ring, z: def.z + Math.cos(a) * ring };
         const d = ENEMIES[type], level = campLevel(s.runLevel, def.tier, !!d.poise), hp = Math.round(d.hp * mobScale(level).hp);
         s.enemies.push({ id: s.nextId++, type, level, camp: c.id, home: { ...home }, pos: { ...home }, knock: { x: 0, z: 0 }, facing: r * 6.28,
-          hp, maxHp: hp, state: lying ? 'lying' : 'spawn', t: lying ? 0 : d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 });
+          hp, maxHp: hp, state: lying ? 'lying' : 'spawn', t: lying ? 0 : d.spawn + r * 0.4, cd: 0.5 + r * 0.5, token: false, orbit: r < 0.5 ? -1 : 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 });
         if (!lying) ev.push({ type: 'spawn', id: s.nextId - 1 });
       });
       c.status = 'awake';

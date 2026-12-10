@@ -8,8 +8,8 @@ the talent, shrine, suffix and enemy tables against the code. (The Mage is out o
 Early-WoW style: the character levels up for good, talents change the abilities, and gear (greens only, for now) adds
 stats. Everything is saved in the browser (`warrior-character`).
 - **Levels 1–30.** **Quests** give most of the XP, kills a little; it's kept whatever happens to the run (died or
-  quit). The first levels come quickly: **40, 120, 250, 450 and 650 XP** to reach levels 2 to 6 (a few camps to level 2,
-  the first quest to about 4). From level 6 a level takes `860 × 1.6^((level − 1) / 6)` XP, × (1 + 0.12 per level past
+  quit). The first levels come quickly: **5, 14, 36, 50 and 650 XP** to reach levels 2 to 6 (about one camp to level 2,
+  two more to 3, four to 4, five to 5). From level 6 a level takes `860 × 1.6^((level − 1) / 6)` XP, × (1 + 0.12 per level past
   11), rounded to 10 (1,380 at level 7, 1,640 at 11, 2,740 at 15, 4,610 at 20). A pair of quests (one of each
   kind) at the run level meant for you gives about 580 × that run level's XP (260 + 200, the Chieftain 60, kills the
   rest; a boss quest gives 320), so a level is a grind of about **a pair and a half of quests up to level 11** (roughly two of the old runs),
@@ -47,7 +47,7 @@ stats. Everything is saved in the browser (`warrior-character`).
 
 ## Run levels
 Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under Start run
-with the arrows (shown once more than one is open); reaching the level that opens the next says so in the level-up banner ("Run II unlocked"). Each is a band of **mob levels** (Run I: 1–5, Run II: 6–10, III: 12–16, IV: 18–22, V: 24–28; shown under it,
+with the arrows (shown once more than one is open); reaching the level that opens the next says so in the level-up banner ("Run II unlocked"). Each is a band of **mob levels** (Run I's mobs, levels 1–5, have 70% of the health and damage, to learn on) (Run I: 1–5, Run II: 6–10, III: 12–16, IV: 18–22, V: 24–28; shown under it,
 coloured by how the band's middle compares with your level) and drops better greens. Run level N (up to **5**) opens once your character reaches level
 its own lowest level, **6 × (N − 1)** (6, 12, 18, 24), and nothing else, so you move up only after a good deal of progress. You can always go back
 down.
@@ -266,8 +266,8 @@ block button, no parry window.
   two-handed 8%, dual wield 6%) + 0.05% per Strength (talents add); each at most **30%**. A parry staggers the attacker
   for 0.5 s. With a **shield**, **block** 10% + 1% per class of the shield (Recruit's 10% … Champion's 15%; talents add),
   at most 50%: a blocked hit loses **60%** of its damage. Shots can be dodged or blocked, never parried.
-- **Enemies' hit table** against your swings, Rend and Execute: they **dodge** 5% + 2% per level above yours (none
-  three or more levels below you; at most 25%), and **armed** ones (goblins, skeletons, guards, the bosses) **parry**
+- **Enemies' hit table** against your swings, Rend, Sunder Armour and Execute: they **dodge** 6% + 2% per level above
+  yours (at least 3% however far below you; at most 25%), and **armed** ones (goblins, skeletons, guards, the bosses) **parry**
   as often. A dodge or parry readies **Overpower** (once learned). Overpower, Charge and Thunder Clap can't be dodged
   or parried.
 - At most **three** melee enemies attack you at once; the rest circle at 2.8 m, waiting their turn. Ranged enemies
@@ -286,24 +286,27 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
-| Heroic Strike | 2 | 15 | On next swing (its button pulses red till then; the swing's trail burns red, with red slashes down): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
-| Charge | 4 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy up to 14 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
-| Cleave | 6 | 20 | On next swing (pulses green; a green trail and a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
-| Rend | 8 | 10 | A bleed on your target (Rend's icon as a debuff over its health bar while it lasts): 3 ticks of 0.4 units, the first at once, then every 3 s |
-| Thunder Clap | 12 | 20 | 0.9 units to everything within 5 m, and they act at 55% speed for 10 s. 4 s cooldown |
-| Overpower | 14 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |
-| Execute | 16 | 15 | Only on a target under 20% health: 3 units |
+| Heroic Strike | 1 | 15 | On next swing (its button pulses red till then; the swing's trail burns red, with red slashes down): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
+| Charge | 2 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy up to 14 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
+| Cleave | 4 | 20 | On next swing (pulses green; a green trail and a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
+| Rend | 6 | 10 | A bleed on your target (Rend's icon as a debuff over its health bar while it lasts): 3 ticks of 0.4 units, the first at once, then every 3 s |
+| Sunder Armour | 8 | 15 | Cracks your target's armour: it takes 15% more from everything for 20 s (its icon a debuff over its health bar; a fresh one starts it again) |
+| Overpower | 12 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |
+| Thunder Clap | 14 | 20 | 0.9 units to everything within 5 m, and they act at 55% speed for 10 s. 4 s cooldown |
+| Execute | 18 | 15 | Only on a target under 20% health: 3 units |
 
 - **Learning something** at a level up (an ability, a fighting style, the horse) pauses the game on a card: its
-  icon, name and one line; × or OK carries on.
-- **Fighting styles** are learned too: **two-handed at level 10**, **dual wield at level 18**. **The horse** at level 20.
+  icon, name, one line, and the next thing to come ("Next move learned at level 12: Overpower"); × or OK carries on.
+- **Debuffs** (Rend, Sunder Armour) show as their icons in a row over the enemy's health bar, in the order they went
+  on.
+- **Fighting styles** are learned too: **two-handed at level 10**, **dual wield at level 16**. **The horse** at level 20.
 - Pressing Heroic Strike or Cleave again changes which is queued; the rage is paid when the swing lands (not if you
   can't afford it then).
 
 ## Fighting styles and weapon types
 Three styles, by the weapons worn, and four weapon types. **Switch any time** with the **style button** (left of the
 cluster, shown once you have a second style's weapons and its level: a two-handed weapon from level 10, or a
-one-handed weapon in the off hand from level 18), even mid-fight: it cycles weapon and shield → two-handed → dual
+one-handed weapon in the off hand from level 16), even mid-fight: it cycles weapon and shield → two-handed → dual
 wield. The style's weapons' stats come with it; health keeps its share of the most. A run starts in the style last
 used. Movement is the same in every style.
 

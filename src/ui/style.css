@@ -75,6 +75,7 @@ body.menu #face { display: none; }
 #learned .ic svg { width: 84%; height: 84%; fill: #f6e6c0; }
 #learned h2 { margin: 6px 0 4px; font: 700 24px var(--title); color: #f2d48a; letter-spacing: .06em; }
 #learned p { margin: 0 0 16px; color: var(--text); font-size: 15px; }
+#learned p.next { margin: -8px 0 16px; font-size: 13px; color: #c9b48a; }
 #learned .ok { width: 140px; height: 48px; font: 700 16px var(--title); letter-spacing: .14em; color: #f2d48a; border: 1px solid #b08a4a; border-radius: 4px; background: linear-gradient(#4a3418, #241708); }
 #learned .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #c9b48a; background: none; border: 0; }
 /* The mini map: top right, under the pause button; north up. */
@@ -118,7 +119,12 @@ body.fighting #combat { opacity: 1; animation: edge 1.1s ease-in-out infinite; }
 body.menu #combat { display: none; }
 @keyframes edge { 50% { box-shadow: inset 0 0 80px 14px #d8402acc; } }
 #procs { position: fixed; left: 0; top: 0; display: flex; pointer-events: none; z-index: 2; will-change: transform; }
+/* Overpower and Execute when they're ready: bigger than the cluster's buttons, a thick gold ring, glowing and swelling
+   gently, so they can't be mistaken for the rest. */
+#procs .btn { position: relative; left: auto; bottom: auto; transform: none; width: 70px; height: 70px; } /* (in the row, not placed like the cluster's) */
+#procs .ab.pop { box-shadow: 0 0 0 2px #0a0809, 0 0 0 5px #ffd36a, 0 0 0 6px #0a0809, 0 0 22px #ffc84acc; animation: popin .3s ease-out, procglow .9s ease-in-out .3s infinite; }
 #procs .btn.down { transform: translateY(2px) scale(.96); }
+@keyframes procglow { 50% { transform: scale(1.08); box-shadow: 0 0 0 2px #0a0809, 0 0 0 5px #fff0b8, 0 0 0 6px #0a0809, 0 0 34px #ffd85aff; } }
 body.menu #procs { display: none; }
 #buttons { position: fixed; right: 6px; bottom: calc(env(safe-area-inset-bottom) + 14px); width: 300px; height: 280px; pointer-events: none; }
 /* Each button's left/bottom is its centre (src/ui/layout.ts). */

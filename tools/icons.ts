@@ -64,6 +64,19 @@ const SCENES: Record<string, Scene> = {
       d.position.set(x, y, 0.5); d.scale.y = 1.35; s.add(d);
     }
   } },
+  sunder: { bg: ['#7d8aa0', '#161a22'], perWeapon: true, build: async s => {
+    // A plate of steel with a jagged crack across it and a couple of shards flying: armour broken (the same for every weapon).
+    const steel = new THREE.MeshStandardMaterial({ color: 0x8c98a6, metalness: 0.7, roughness: 0.4, flatShading: true });
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.22, 7), steel); plate.rotation.set(Math.PI / 2 - 0.25, 0.3, 0); s.add(plate);
+    const boss = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 0), steel); boss.position.set(0, 0, 0.2); s.add(boss);
+    const crack = new THREE.MeshBasicMaterial({ color: 0x0a0c10 });
+    const pts: [number, number][] = [[-0.95, 0.55], [-0.45, 0.2], [-0.25, 0.42], [0.1, -0.05], [0.35, 0.12], [0.6, -0.35], [0.95, -0.25]];
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1].map(v => v * 0.78), [x1, y1] = pts[i].map(v => v * 0.78), l = Math.hypot(x1 - x0, y1 - y0);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(l + 0.04, 0.09, 0.05), crack); b.position.set((x0 + x1) / 2, (y0 + y1) / 2 + 0.05, 0.3); b.rotation.z = Math.atan2(y1 - y0, x1 - x0); s.add(b);
+    }
+    for (const [x, y, k] of [[1.15, 0.55, 0.16], [1.35, 0.15, 0.11]]) { const sh = new THREE.Mesh(new THREE.TetrahedronGeometry(k, 0), steel); sh.position.set(x, y, 0.4); sh.rotation.set(x, y, k * 9); s.add(sh); }
+  } },
   thunderclap: { bg: ['#3a7ac8', '#081a3a'], perWeapon: true, build: async (s, w) => {
     const o = await weapon(w, 1.9, Math.PI); o.rotation.y = 0.5; o.position.set(0, 0.35, 0); s.add(o);
     for (const [r, op] of [[0.75, 1], [1.15, 0.6]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 4, 24), glow(0xd8f0ff, op)); t.rotation.x = Math.PI / 2.4; t.position.y = -0.65; s.add(t); }

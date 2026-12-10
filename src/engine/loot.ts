@@ -200,7 +200,7 @@ export function kitOf(worn: Partial<Record<GearSlot, Item>>): Kit {
 export const gearFxOf = (kit: Kit, style: Style): Effects => sum([kit.armour, kit.styles[style]?.fx ?? kit.styles.shield!.fx]);
 /** The styles you can switch between, in order (sword and shield always; two-handed from level 10, dual wield from 18). */
 export const stylesOf = (kit: Kit, level = 99): Style[] => STYLES.filter(s => kit.styles[s] && level >= STYLE_LEVEL[s]);
-const STYLE_LEVEL: Record<Style, number> = { shield: 1, two: 10, dual: 18 }; // (as in tuning.ts)
+const STYLE_LEVEL: Record<Style, number> = { shield: 1, two: 10, dual: 16 }; // (as in tuning.ts)
 
 /** An item's attributes, for showing: "+5 Strength, +3 Stamina". */
 export const statLine = (it: Item) => (Object.entries(it.stats) as [Stat, number][]).map(([k, v]) => statText(k, v)).join(', ');

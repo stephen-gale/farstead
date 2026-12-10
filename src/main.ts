@@ -116,7 +116,7 @@ async function start() {
   /** What a level brings that you didn't have: an ability, a fighting style or the horse. */
   const LEARN_LINE: Record<string, string> = {
     heroic: 'Your next swing hits harder', charge: 'Rush an enemy and stun it', cleave: 'Your next swing hits two',
-    rend: 'Your target bleeds', thunderclap: 'Hit and slow all around you', overpower: 'After a dodge or parry: a heavy blow',
+    rend: 'Your target bleeds', sunder: 'Your target takes more damage', thunderclap: 'Hit and slow all around you', overpower: 'After a dodge or parry: a heavy blow',
     execute: 'Finish a target under 20% health', two: 'Two-handed weapons', dual: 'A weapon in each hand', riding: 'Run a moment to mount up',
   };
   const learnedAt = (level: number) => [
@@ -124,6 +124,12 @@ async function start() {
     ...(['two', 'dual'] as const).filter(st => STYLE_LEVEL[st] === level).map(st => ({ icon: gameIcon(`style_${st}`), name: STYLE_NAMES[st], kind: 'New fighting style', line: LEARN_LINE[st] })),
     ...(level === MOUNT_LEVEL ? [{ icon: gameIcon('riding'), name: 'Riding', kind: 'Learned', line: LEARN_LINE.riding }] : []),
   ];
+  /** The next thing a level will bring after `level`: its level and name. */
+  const nextLearned = (level: number) => {
+    const all = [...ABILITY_IDS.map(id => ({ level: ABILITIES[id].level, name: NAMES[id] })),
+      { level: STYLE_LEVEL.two, name: STYLE_NAMES.two }, { level: STYLE_LEVEL.dual, name: STYLE_NAMES.dual }, { level: MOUNT_LEVEL, name: 'Riding' }];
+    return all.filter(a => a.level > level).sort((a, b) => a.level - b.level)[0];
+  };
   const learnQueue: ReturnType<typeof learnedAt> = [];
   let learnOpen = false, learnSoon = false;
   const learnEl = $('learned');
@@ -133,7 +139,8 @@ async function start() {
     if (!n || state.phase !== 'fight') { learnQueue.length = 0; return; }
     if (paused && !learnOpen) { learnQueue.unshift(n); setTimeout(showLearned, 500); return; } // (a menu's open: wait)
     learnOpen = true; paused = true;
-    learnEl.innerHTML = `<div class="card"><button class="x" aria-label="Close">×</button><p class="kind">${n.kind}</p><div class="ic">${n.icon}</div><h2>${n.name}</h2><p>${n.line}</p><button class="ok">OK</button></div>`;
+    const nx = nextLearned(state.level);
+    learnEl.innerHTML = `<div class="card"><button class="x" aria-label="Close">×</button><p class="kind">${n.kind}</p><div class="ic">${n.icon}</div><h2>${n.name}</h2><p>${n.line}</p>${nx ? `<p class="next">Next move learned at level ${nx.level}: ${nx.name}</p>` : ''}<button class="ok">OK</button></div>`;
     learnEl.hidden = false;
     const close = () => { learnEl.hidden = true; if (learnQueue.length) { learnOpen = false; paused = false; showLearned(); return; } learnOpen = false; paused = false; last = performance.now(); };
     learnEl.querySelector('.x')!.addEventListener('click', close); learnEl.querySelector('.ok')!.addEventListener('click', close);
@@ -725,7 +732,7 @@ async function start() {
     // Health and rage over his head.
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
     // Overpower and Execute under his feet.
-    const ft = view.underFeet(); procs.style.transform = `translate(calc(${Math.round(ft.x)}px - 50%), ${Math.round(ft.y + PROCS.below - 30)}px)`;
+    const ft = view.underFeet(); procs.style.transform = `translate(calc(${Math.round(ft.x)}px - 50%), ${Math.round(ft.y + PROCS.below - 32)}px)`;
     // The style button: once there's a second style to switch to; it shows the style in use.
     const styles = stylesOf(state.kit, state.level);
     bStyle.classList.toggle('hidden', styles.length < 2);

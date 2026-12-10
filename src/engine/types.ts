@@ -12,7 +12,7 @@ export type PlayerAction =
   | { kind: 'swing'; hand: 'main' | 'off'; t: number; target: number | null; hit: boolean; with: 'auto' | 'heroic' | 'cleave'; n: number } // n: which of the style's swings (for the animation)
   | { kind: 'charge'; t: number; target: number | null; dir: Vec; hit: boolean }
   | { kind: 'recover'; t: number; dur: number }
-  | { kind: 'ability'; id: 'rend' | 'overpower' | 'execute'; t: number; target: number | null; hit: boolean }
+  | { kind: 'ability'; id: 'rend' | 'sunder' | 'overpower' | 'execute'; t: number; target: number | null; hit: boolean }
   | { kind: 'clap'; t: number; hit: boolean };
 
 /** Anything flying: archers' bolts, skeleton mages' fireballs, and shots parried back. */
@@ -48,6 +48,7 @@ export interface Enemy {
   orbit: number; // which way it circles while waiting
   slow: number; // seconds left of being slowed (Thunder Clap: everything it does at a little over half speed)
   bleed: number; bleedT: number; bleedDmg: number; // Rend: ticks left, seconds to the next, and each tick's damage
+  sunderT: number; // Sunder Armour: seconds left of taking more damage
 }
 
 export type Phase = 'fight' | 'dead'; // (a run goes on, quest after quest, until you fall or quit)
@@ -100,6 +101,7 @@ export type GameEvent =
   | { type: 'blocked'; id: number; damage: number }
   | { type: 'parry'; id: number; pos: Vec } // you parried an enemy's blow
   | { type: 'dodge'; id: number } // you dodged an enemy's blow (or shot)
+  | { type: 'sunder'; id: number; pos: Vec } // Sunder Armour cracked an enemy's armour
   | { type: 'overpowerReady' }
   | { type: 'swapStyle'; style: Style }
   | { type: 'overpower' }

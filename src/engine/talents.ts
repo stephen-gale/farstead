@@ -33,6 +33,7 @@ export interface Effects {
   rageHeal?: number; // Thunder Clap heals this fraction of max health
   rampage?: number; // 1: Thunder Clap hitting three or more enemies gives some rage back
   armour?: number; // gear: armour (cuts hits, by the attacker's level)
+  expertise?: number; // −chance for enemies to dodge or parry your blows
 }
 export type Effect = keyof Effects;
 
@@ -123,7 +124,7 @@ export const MAX_LEVEL = 30;
  *  same pace as the run levels' XP bonus, ×1.6 every 6 levels), and steadily more after (+12% more a level). */
 /** XP from one level to the next. The first few come quickly (a few camps to level 2, the first quest to about 4), so
  *  your first talents and the feel of levelling come early; from level 6 it's the grind. */
-export const EARLY_XP = [40, 120, 250, 450, 650];
+export const EARLY_XP = [5, 14, 36, 50, 650]; // (about 1, 2, 4 and 5 camps to levels 2–5)
 export const xpToNext = (level: number) => EARLY_XP[level - 1] ?? Math.round(860 * Math.pow(RUN.xp, (level - 1) / 6) * (1 + 0.12 * Math.max(0, level - 11)) / 10) * 10;
 /** Each level past the first also raises the character's attributes (BASE_STATS in loot.ts: +3 Strength, +2 Stamina,
  *  +1 Agility, +1 Spirit), which is +3% damage, +4 health, +0.4% crit and 3% faster health back. */
@@ -150,7 +151,9 @@ const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, M
 /** What your hits do to a mob of `mob` level (×), and what its hits do to you (×). */
 export const dealtBy = (mob: number, me: number) => clamp(Math.pow(MOB.step, me - mob), MOB.dealt);
 export const takenFrom = (mob: number, me: number) => clamp(Math.pow(MOB.step, mob - me), MOB.taken);
-export const mobScale = (level: number) => ({ hp: MOB.hp * Math.pow(RUN.hp, (level - 1) / 6), damage: Math.pow(RUN.damage, (level - 1) / 6), xp: Math.pow(RUN.xp, (level - 1) / 6) });
+/** Run I's mobs (levels 1–5) are gentler, to learn on: `EASY` of the health and damage. */
+export const EASY = { below: 6, hp: 0.7, damage: 0.7 };
+export const mobScale = (level: number) => { const easy = level < EASY.below; return { hp: MOB.hp * Math.pow(RUN.hp, (level - 1) / 6) * (easy ? EASY.hp : 1), damage: Math.pow(RUN.damage, (level - 1) / 6) * (easy ? EASY.damage : 1), xp: Math.pow(RUN.xp, (level - 1) / 6) }; };
 /** XP for a kill (or quest) of `mob` level: falling away fast below you (−12% a level, to a tenth) so lower runs
  *  aren't worth farming, a little more above (+5% a level, to ×1.3), none for grey (a grey quest a twentieth). */
 export const xpFor = (mob: number, me: number, quest = false) => {

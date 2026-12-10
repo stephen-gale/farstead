@@ -20,7 +20,7 @@ function arena(...placed: [EnemyType, number, number][]): State {
   s.shrines.forEach(sh => { sh.used = true; }); // no shrine buffs unless a test wants one
   for (const c of s.camps) { c.status = 'cleared'; c.timer = 999; }
   s.player.pos = { ...O }; s.player.facing = Math.PI;
-  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, level: s.level, camp: C3.id, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 }));
+  s.enemies = placed.map(([type, x, z], k): Enemy => ({ id: k + 1, type, level: s.level, camp: C3.id, home: { x: O.x + x, z: O.z + z }, pos: { x: O.x + x, z: O.z + z }, knock: { x: 0, z: 0 }, facing: 0, hp: ENEMIES[type].hp, maxHp: ENEMIES[type].hp, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 }));
   return s;
 }
 
@@ -36,7 +36,7 @@ const secs = (t: number) => Math.ceil(t / TICK);
 /** Kill the first enemy: one hit is enough (auto attack, a few seconds, in case a swing is dodged). */
 const kill = (s: State) => { s.enemies[0].hp = 1; return run(s, secs(5), { strike: true }); };
 /** No chance in it: the enemies can't dodge or parry (three levels below you) and you can't dodge, parry or block. */
-const sure = (s: State) => { for (const e of s.enemies) e.level = s.level - 3; s.fx = { ...s.fx, dodge: -1, parry: -1, block: -1 }; return s; };
+const sure = (s: State) => { for (const e of s.enemies) e.level = s.level - 3; s.fx = { ...s.fx, dodge: -1, parry: -1, block: -1, expertise: 1 }; return s; };
 /** A character of `level` (abilities known by level), in the arena. */
 const at = (level: number, ...placed: [EnemyType, number, number][]) => { const s = arena(...placed); s.level = level; for (const e of s.enemies) e.level = level; return s; };
 const press = (id: Input['ability']) => (k: number): Partial<Input> => ({ ability: k === 0 ? id : null });
@@ -103,11 +103,11 @@ describe('combat', () => {
 });
 
 describe('the hit table', () => {
-  it('enemies dodge your blows, more the higher their level above yours; armed ones parry too; three levels below, never', () => {
+  it('enemies dodge your blows, more the higher their level above yours; armed ones parry too; well below you, rarely', () => {
     const e = (type: EnemyType, level: number) => ({ type, level } as Enemy);
     expect(mobAvoid(e('wolf', 5), 5)).toBeCloseTo(DEFENCE.mob);
     expect(mobAvoid(e('wolf', 8), 5)).toBeGreaterThan(mobAvoid(e('wolf', 5), 5));
-    expect(mobAvoid(e('wolf', 2), 5)).toBe(0);
+    expect(mobAvoid(e('wolf', 1), 5)).toBe(DEFENCE.mobMin); // (even well below you, now and then)
     // Over many swings at a same-level goblin (armed): dodges and parries both turn up; a wolf only dodges.
     const tally = (type: EnemyType) => {
       const s = arena([type, 0, -1.4]); s.fx = { dodge: -1, parry: -1, block: -1 }; s.enemies[0].hp = 99999; s.enemies[0].maxHp = 99999; s.enemies[0].cd = 99;
@@ -128,8 +128,9 @@ describe('the hit table', () => {
     const d = share({ dodge: 2 }, 'dodge'); expect(d.length / 80).toBeGreaterThan(0.15); expect(d.length / 80).toBeLessThan(0.45); expect(d.every(r => r.s.player.hp === 100)).toBe(true);
     const p = share({ parry: 2 }, 'parry'); expect(p.length / 80).toBeGreaterThan(0.15); expect(p.every(r => r.s.player.hp === 100)).toBe(true);
     const b = share({ block: 2 }, 'blocked'); expect(b.length / 80).toBeGreaterThan(0.3); expect(b.length / 80).toBeLessThan(0.7);
-    expect(100 - b[0].s.player.hp).toBe(Math.round(ENEMIES.goblin.damage * defencePct(b[0].s) * (1 - DEFENCE.blockReduce)));
-    const full = hit({}, 1); expect(100 - full.s.player.hp).toBe(Math.round(ENEMIES.goblin.damage * defencePct(full.s)));
+    const gob = ENEMIES.goblin.damage * mobScale(1).damage; // (a level-1 goblin: Run I's gentler)
+    expect(100 - b[0].s.player.hp).toBe(Math.round(gob * defencePct(b[0].s) * (1 - DEFENCE.blockReduce)));
+    const full = hit({}, 1); expect(100 - full.s.player.hp).toBe(Math.round(gob * defencePct(full.s)));
     // Only a shield blocks.
     const two = arena(); two.kit = kitOf({ two: { id: 1, kind: 'two', name: 'x', level: 1, weapon: 'axe', damage: 10, suffixes: [], stats: {} } }); two.level = 12; setStyle(two, 'two');
     expect(mods(two).blockChance).toBe(0); expect(mods(two).parry).toBeGreaterThan(mods(arena()).parry);
@@ -138,12 +139,12 @@ describe('the hit table', () => {
 const defencePct = (s: State) => 1 - mods(s).armour / (mods(s).armour + DEFENCE.armourK);
 
 describe('abilities', () => {
-  it('learned by level: Heroic Strike 2, Charge 4, Cleave 6, Rend 8, Thunder Clap 12, Overpower 14, Execute 16; the horse at 20', () => {
-    expect(Object.fromEntries(Object.entries(ABILITIES).map(([k, a]) => [k, a.level]))).toEqual({ heroic: 2, charge: 4, cleave: 6, rend: 8, thunderclap: 12, overpower: 14, execute: 16 });
-    const s = at(1, ['goblin', 0, -1.4]); s.player.rage = 100;
+  it('learned by level: Heroic Strike 1, Charge 2, Cleave 4, Rend 6, Sunder Armour 8, Overpower 12, Thunder Clap 14, Execute 18; the horse at 20', () => {
+    expect(Object.fromEntries(Object.entries(ABILITIES).map(([k, a]) => [k, a.level]))).toEqual({ heroic: 1, charge: 2, cleave: 4, rend: 6, sunder: 8, overpower: 12, thunderclap: 14, execute: 18 });
+    const s = at(ABILITIES.heroic.level - 1, ['goblin', 0, -1.4]); s.player.rage = 100;
     expect(run(s, 5, press('heroic')).s.player.next).toBeNull();
-    expect(run(at(2, ['goblin', 0, -1.4]), 1, k => ({ ability: k === 0 ? 'heroic' : null })).s.player.next).toBeNull(); // (no rage)
-    const h = at(2, ['goblin', 0, -1.4]); h.player.rage = 100;
+    expect(run(at(ABILITIES.heroic.level, ['goblin', 0, -1.4]), 1, k => ({ ability: k === 0 ? 'heroic' : null })).s.player.next).toBeNull(); // (no rage)
+    const h = at(ABILITIES.heroic.level, ['goblin', 0, -1.4]); h.player.rage = 100;
     expect(run(h, 1, press('heroic')).s.player.next).toBe('heroic');
     expect(mods(at(19)).riding).toBe(false); expect(mods(at(MOUNT_LEVEL)).riding).toBe(true);
   });
@@ -168,7 +169,7 @@ describe('abilities', () => {
   });
 
   it('the global cooldown: an instant ability starts it, and no other goes until it is over', () => {
-    const s = sure(at(16, ['brute', 0, -1.6])); s.enemies[0].hp = 9999; s.enemies[0].cd = 99; s.player.rage = 100; s.player.overpowerT = 1;
+    const s = sure(at(18, ['brute', 0, -1.6])); s.enemies[0].hp = 9999; s.enemies[0].cd = 99; s.player.rage = 100; s.player.overpowerT = 1;
     let r = run(s, 2, press('rend'));
     expect(r.s.player.gcd).toBeGreaterThan(GCD - 0.1);
     r = run(r.s, 2, press('overpower'));
@@ -185,8 +186,20 @@ describe('abilities', () => {
     expect([...first.events, ...r.events].filter(e => e.type === 'hit' && e.kind === 'bleed')).toHaveLength(ABILITIES.rend.ticks);
   });
 
+  it('Sunder Armour: the target takes more from everything for a while', () => {
+    const s = sure(at(ABILITIES.sunder.level, ['brute', 0, -1.6])); s.enemies[0].hp = 99999; s.enemies[0].maxHp = 99999; s.enemies[0].cd = 99; s.player.rage = 50;
+    const r = run(s, secs(0.5), press('sunder'));
+    expect(r.events.some(e => e.type === 'sunder')).toBe(true);
+    expect(r.s.enemies[0].sunderT).toBeGreaterThan(ABILITIES.sunder.time - 1);
+    expect(r.s.player.rage).toBeLessThanOrEqual(50 - ABILITIES.sunder.rage + RAGE.swing * AUTO.shield.speed);
+    // A swing on it hits harder by the bonus.
+    const hitOn = (sundered: boolean) => { const t = sure(at(1, ['brute', 0, -1.6])); t.enemies[0].hp = 99999; t.enemies[0].cd = 99; t.enemies[0].sunderT = sundered ? 10 : 0; return (run(t, secs(0.4), k => ({ strike: k === 0 })).events.find(e => e.type === 'hit') as { damage: number }).damage; };
+    expect(hitOn(true)).toBe(Math.round(hitOn(false) * (1 + ABILITIES.sunder.bonus)));
+    expect(run(r.s, secs(ABILITIES.sunder.time)).s.enemies[0].sunderT).toBe(0);
+  });
+
   it('Thunder Clap: damage to everything near you and slowed attacks; a short cooldown', () => {
-    const s = sure(at(12, ['goblin', 0, -2], ['brute', 3, 1], ['goblin', 0, 8])); s.enemies.forEach(e => { e.hp = 999; e.cd = 99; }); s.player.rage = 60;
+    const s = sure(at(ABILITIES.thunderclap.level, ['goblin', 0, -2], ['brute', 3, 1], ['goblin', 0, 8])); s.enemies.forEach(e => { e.hp = 999; e.cd = 99; }); s.player.rage = 60;
     const r = run(s, secs(THUNDERCLAP.windup + 0.1), press('thunderclap'));
     expect(r.events.filter(e => e.type === 'hit' && e.kind === 'clap')).toHaveLength(2);
     expect(r.s.enemies[0].slow).toBeGreaterThan(5); expect(r.s.enemies[2].slow).toBe(0);
@@ -195,7 +208,7 @@ describe('abilities', () => {
   });
 
   it('Overpower: ready once your target dodges or parries, can\'t be dodged, keeps until used', () => {
-    const s = sure(at(14, ['minion', 0, -1.5])); s.enemies[0].hp = 999; s.enemies[0].cd = 99; s.player.rage = 50;
+    const s = sure(at(ABILITIES.overpower.level, ['minion', 0, -1.5])); s.enemies[0].hp = 999; s.enemies[0].cd = 99; s.player.rage = 50;
     expect(run(s, 3, press('overpower')).events.some(e => e.type === 'overpower')).toBe(false);
     s.player.overpowerT = 1;
     const r = run(s, secs(0.5), press('overpower'));
@@ -209,7 +222,7 @@ describe('abilities', () => {
   });
 
   it('Execute: only on a target under 20% health, for a heavy blow', () => {
-    const s = sure(at(16, ['brute', 0, -1.6])); s.enemies[0].hp = 999; s.enemies[0].maxHp = 999; s.enemies[0].cd = 99; s.player.rage = 50;
+    const s = sure(at(ABILITIES.execute.level, ['brute', 0, -1.6])); s.enemies[0].hp = 999; s.enemies[0].maxHp = 999; s.enemies[0].cd = 99; s.player.rage = 50;
     expect(run(s, 3, press('execute')).events.some(e => e.type === 'hit')).toBe(false);
     s.enemies[0].hp = 150;
     const r = run(s, secs(0.5), press('execute'));
@@ -480,7 +493,7 @@ describe('a run', () => {
     r = run(t, secs(5), { strike: true });
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
     const done = r.events.find(e => e.type === 'questDone');
-    expect([0, 1, 2].map(k => Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), lvl + k, true)))).toContain(done && done.type === 'questDone' && done.xp);
+    expect([0, 1, 2, 3, 4, 5, 6].map(k => Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), lvl + k, true)))).toContain(done && done.type === 'questDone' && done.xp);
     expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest); // the quest's reward, nothing of his own
     expect(r.s.boss).toBeNull();
     expect(r.s.phase).toBe('fight');
@@ -610,13 +623,13 @@ describe('fighting styles and weapon types', () => {
   });
 
   it('dual wield swings the off hand too, for half', () => {
-    const s = sure(at(18, ['brute', 0, -1.6])); s.kit = kitOf({ off: weapon('one', 'sword') }); setStyle(s, 'dual'); s.enemies[0].hp = 99999; s.enemies[0].cd = 99;
+    const s = at(18, ['brute', 0, -1.6]); s.kit = kitOf({ off: weapon('one', 'sword') }); setStyle(s, 'dual'); sure(s); s.enemies[0].hp = 99999; s.enemies[0].cd = 99;
     const r = run(s, secs(4), k => ({ strike: k === 0 }));
     expect(r.events.filter(e => e.type === 'swing' && e.hand === 'off').length).toBeGreaterThan(1);
   });
 
   it('two-handed swings catch a second enemy in reach for half; a spear reaches further', () => {
-    const s = sure(at(10, ['goblin', 0, -1.3], ['goblin', 0.9, -1.1])); s.kit = kitOf({ two: weapon('two', 'sword') }); setStyle(s, 'two'); s.enemies.forEach(e => { e.hp = 999; e.cd = 99; });
+    const s = at(10, ['goblin', 0, -1.3], ['goblin', 0.9, -1.1]); s.kit = kitOf({ two: weapon('two', 'sword') }); setStyle(s, 'two'); sure(s); s.enemies.forEach(e => { e.hp = 999; e.cd = 99; }); // (sure after the style: it sets the effects afresh)
     expect(run(s, secs(0.4), k => ({ strike: k === 0 })).events.filter(e => e.type === 'hit')).toHaveLength(2);
     expect(mods((() => { const t = at(10); t.kit = kitOf({ two: weapon('two', 'spear') }); setStyle(t, 'two'); return t; })()).reach).toBeGreaterThan(mods(arena()).reach);
   });
@@ -683,7 +696,8 @@ describe('gear', () => {
     s.fx = { ...s.fx, dodge: -1, parry: -1, block: -1 };
     const e = s.enemies[0]; e.state = 'windup'; e.t = 0.05;
     const before = s.player.hp, hurt = before - run(s, 10).s.player.hp;
-    expect(hurt).toBeLessThan(ENEMIES.goblin.damage * 0.8); expect(hurt).toBeGreaterThan(ENEMIES.goblin.damage * 0.5);
+    const gd = ENEMIES.goblin.damage * mobScale(1).damage;
+    expect(hurt).toBeLessThan(gd * 0.8); expect(hurt).toBeGreaterThan(gd * 0.5);
   });
 
   it('every suffix gives one attribute or two different ones', () => {
@@ -734,7 +748,7 @@ describe('shrines', () => {
     s.buff = { kind: 'power', kills: 10 };
     expect(Math.abs(dmg(s) - base * 2)).toBeLessThanOrEqual(1); // (each rounded)
     const w = arena(['brute', 0, -1.6]); w.fx = { dodge: -1, parry: -1, block: -1 }; w.enemies[0].cd = 0; w.enemies[0].token = true; w.buff = { kind: 'warding', kills: 10 };
-    expect(100 - run(w, secs(2.5)).s.player.hp).toBe(ENEMIES.brute.damage / 2);
+    expect(100 - run(w, secs(2.5)).s.player.hp).toBe(Math.round(ENEMIES.brute.damage * mobScale(1).damage / 2));
     const z = arena(['goblin', 3, -3], ['goblin', -3, -3]); z.buff = { kind: 'storm', kills: 10 };
     const zr = run(z, secs(1));
     expect(zr.events.filter(e => e.type === 'zap').length).toBeGreaterThan(0);
@@ -893,7 +907,7 @@ describe('levelling pace', () => {
     expect(dealtBy(25, 10)).toBe(MOB.dealt[0]); expect(takenFrom(25, 10)).toBe(MOB.taken[1]); // skull: no chance
     const at = (level: number, mob: number) => {
       const s = newGame(1, 7, { level, xp: 0, runLevel: 1 }); s.shrines.forEach(sh => { sh.used = true; });
-      const p = s.player.pos; s.enemies = [{ id: 900, type: 'brute', level: mob, camp: 0, home: { ...p }, pos: { x: p.x, z: p.z - 1.6 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 130, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 }];
+      const p = s.player.pos; s.enemies = [{ id: 900, type: 'brute', level: mob, camp: 0, home: { ...p }, pos: { x: p.x, z: p.z - 1.6 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 130, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 }];
       return run(s, secs(6), { strike: true }).s.xpRun;
     };
     expect(at(5, 5)).toBe(Math.round(XP.brute * mobScale(5).xp));
@@ -913,7 +927,8 @@ describe('levelling pace', () => {
       const s = newGame(1, 7, { level: me, xp: 0, runLevel: run, kit: kitOf({ main: { id: 1, kind: 'one', name: 'x', level: me, weapon: 'sword', damage: ratingFor(me), suffixes: [], stats: {} } }) }), lv = campLevel(run, 0);
       return ENEMIES.goblin.hp * mobScale(lv).hp / (mods(s).out * dealtBy(lv, me) * 12);
     };
-    for (const n of [1, 2, 3, 4, 5]) expect(hits(RUN.level(n), n)).toBeCloseTo(hits(1, 1), 0);
+    for (const n of [2, 3, 4, 5]) expect(hits(RUN.level(n), n)).toBeCloseTo(hits(RUN.level(2), 2), 0);
+    expect(hits(1, 1)).toBeLessThan(hits(RUN.level(2), 2) * 0.8); // (Run I is gentler, to learn on)
     expect(hits(13, 1)).toBeLessThan(hits(1, 1) / 4); // two run levels down: a few hits at most
   });
 

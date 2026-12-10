@@ -55,15 +55,17 @@ with sync_playwright() as p:
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(700); pg.screenshot(path='shots/auto.png')
     pg.evaluate('__tp(8, 60)'); pg.wait_for_timeout(2500); pg.screenshot(path='shots/camp.png')
     # In a fight at level 16 (every ability): auto attack on, Heroic Strike queued, then the pop-ups.
-    pg.evaluate("__set(s => { s.level = 16; s.player.rage = 70; const e = s.enemies.find(e => e.state !== 'dead'); if (!e) return; e.pos = { x: s.player.pos.x + 1.2, z: s.player.pos.z }; e.cd = 99; e.hp = e.maxHp; })")
+    pg.evaluate("__set(s => { s.level = 18; s.player.rage = 70; const e = s.enemies.find(e => e.state !== 'dead'); if (!e) return; e.pos = { x: s.player.pos.x + 1.2, z: s.player.pos.z }; e.cd = 99; e.hp = e.maxHp; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(100); pg.keyboard.press('Digit1'); pg.wait_for_timeout(80); pg.screenshot(path='shots/abilities.png')
     pg.keyboard.press('Digit4'); pg.wait_for_timeout(150); pg.screenshot(path='shots/gcd.png')
     pg.evaluate("__set(s => { s.player.overpowerT = 1; s.player.gcd = 0; const e = s.enemies.find(e => e.id === s.player.target); if (e) e.hp = Math.round(e.maxHp * 0.15); })"); pg.wait_for_timeout(400); pg.screenshot(path='shots/overpower.png')
-    pg.keyboard.press('Digit6'); pg.wait_for_timeout(250); pg.screenshot(path='shots/overpower-hit.png')
-    pg.wait_for_timeout(1300); pg.keyboard.press('Digit7'); pg.wait_for_timeout(250); pg.screenshot(path='shots/execute.png')
+    pg.keyboard.press('Digit7'); pg.wait_for_timeout(250); pg.screenshot(path='shots/overpower-hit.png')
+    pg.wait_for_timeout(1300)
+    pg.evaluate("__set(s => { s.player.gcd = 0; s.player.rage = 70; const e = s.enemies.find(e => e.id === s.player.target); if (e) { e.hp = Math.round(e.maxHp * 0.15); e.sunderT = 15; e.bleed = 2; } })"); pg.wait_for_timeout(300); pg.screenshot(path='shots/execute-ready.png')
+    pg.keyboard.press('Digit8'); pg.wait_for_timeout(250); pg.screenshot(path='shots/execute.png')
     # Thunder Clap among them.
     pg.evaluate("__set(s => { s.player.rage = 70; s.player.gcd = 0; s.player.clapCd = 0; })")
-    pg.keyboard.press('Digit5'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
+    pg.keyboard.press('Digit6'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
     pg.wait_for_timeout(120); pg.screenshot(path='shots/clap.png')
     pg.wait_for_timeout(500); pg.screenshot(path='shots/clap-after.png')
     box = pg.locator('#b-charge').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
@@ -73,7 +75,7 @@ with sync_playwright() as p:
     print('installable:', installable)
     # A level-up: the ding (no menu; the fight carries on).
     pg.evaluate("__set(s => { s.level = 9; s.xp = 1609; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.quest.have = 3; })")
-    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, level: 9 }]; })")
+    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0, level: 9 }]; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(1200); pg.screenshot(path='shots/ding.png'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding2.png')
     pg.wait_for_selector('#learned .ok', timeout=5000); pg.wait_for_timeout(350); pg.screenshot(path='shots/learned.png'); pg.click('#learned .ok'); pg.wait_for_timeout(300)
     # A green on the ground: its beam.
@@ -124,7 +126,7 @@ with sync_playwright() as p:
     pg.evaluate(f"__tp({(q['x'] + q['w'] / 2) * 4}, {(q['z'] + q['h'] / 2) * 4})"); pg.wait_for_timeout(1800); pg.screenshot(path='shots/snow.png')
     # The bosses, one to each kind of ground, in a line.
     for i, group in enumerate([['chieftain', 'sporeking', 'lich'], ['bogtyrant', 'sandreaver', 'rimefiend']]):
-        pg.evaluate("""([g, i]) => __set(s => { s.enemies = g.map((type, k) => ({ id: 700 + 10 * i + k, type, level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + (k - 1) * 3.4, z: s.player.pos.z - 4.5 }, knock: { x: 0, z: 0 }, facing: 0, hp: 100, maxHp: 100, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0 })); })""", [group, i])
+        pg.evaluate("""([g, i]) => __set(s => { s.enemies = g.map((type, k) => ({ id: 700 + 10 * i + k, type, level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + (k - 1) * 3.4, z: s.player.pos.z - 4.5 }, knock: { x: 0, z: 0 }, facing: 0, hp: 100, maxHp: 100, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 })); })""", [group, i])
         pg.wait_for_timeout(1500); pg.screenshot(path=f'shots/bosses-{i + 1}.png')
     pg.evaluate("__set(s => { s.enemies = []; })")
     pg.evaluate("__tp(0, 60)"); pg.wait_for_timeout(600)
@@ -183,7 +185,7 @@ with sync_playwright() as p:
     pg.click('#charbtn'); pg.wait_for_timeout(900); pg.screenshot(path='shots/fresh-character.png'); pg.click('#back'); pg.wait_for_timeout(200)
     # Rend on a mob: its debuff over the health bar.
     pg.click('#go'); pg.wait_for_function('!document.body.classList.contains("menu")', timeout=60000); pg.wait_for_timeout(1500)
-    pg.evaluate("__set(s => { s.enemies = [{ id: 990, type: 'goblin', level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + 1.5, z: s.player.pos.z - 4 }, knock: { x: 0, z: 0 }, facing: 0, hp: 400, maxHp: 560, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 3, bleedT: 2, bleedDmg: 3 }]; })")
+    pg.evaluate("__set(s => { s.enemies = [{ id: 990, type: 'goblin', level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + 1.5, z: s.player.pos.z - 4 }, knock: { x: 0, z: 0 }, facing: 0, hp: 400, maxHp: 560, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 3, bleedT: 2, bleedDmg: 3, sunderT: 15 }]; })")
     pg.wait_for_timeout(400); pg.screenshot(path='shots/rend.png')
     print('page errors:', errors or 'none')
     b.close()

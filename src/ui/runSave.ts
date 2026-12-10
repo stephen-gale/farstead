@@ -6,7 +6,7 @@ import type { State } from '../engine/types';
 import { markSaved } from './cloud';
 
 const KEY = 'warrior-run';
-export const RUN_VERSION = 12; // 12: WoW-style combat (auto attack, abilities, GCD, hit tables, bleeds); 11: plate gear, fighting styles (kit, style); 10: bosses wait in lairs for their own quests; 9: the horse; 8: places named per run; 7: the town you set out from; 6: the snowfields, a boss for each; 5: the map opened up; 4: the guide timer went; 3: the world became a chunk grid
+export const RUN_VERSION = 13; // 13: Sunder Armour (enemies' sunderT); 12: WoW-style combat (auto attack, abilities, GCD, hit tables, bleeds); 11: plate gear, fighting styles (kit, style); 10: bosses wait in lairs for their own quests; 9: the horse; 8: places named per run; 7: the town you set out from; 6: the snowfields, a boss for each; 5: the map opened up; 4: the guide timer went; 3: the world became a chunk grid
 
 export interface RunSave { v: number; state: State; runTime: number; runLost: number }
 

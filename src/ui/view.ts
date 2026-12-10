@@ -33,7 +33,7 @@ function clipTime(t: number, windup: number, rest: number, from: number, impact:
 interface EnemyView {
   fig: Figure; type: EnemyType; shadow: THREE.Mesh;
   zone: THREE.Group; zoneFill: THREE.Mesh;
-  stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh; lvl: THREE.Mesh; lvlKey: string; quest: THREE.Mesh; bleed: THREE.Mesh; // bleed: Rend's debuff, over the bar // quest: the sword by its level (one of the quest's mobs)
+  stars: THREE.Group; bar: THREE.Group; barFill: THREE.Mesh; lvl: THREE.Mesh; lvlKey: string; quest: THREE.Mesh; debuffs: Record<Debuff, THREE.Mesh>; order: Debuff[]; // debuffs: Rend's and Sunder Armour's icons over the bar, in the order they went on // quest: the sword by its level (one of the quest's mobs)
   flashT: number; last: string; lastPos: THREE.Vector2; deadT: number; spawnT: number; lain: boolean; // lain: was lying on the crypt floor (so it gets up rather than climbing out)
 }
 
@@ -45,6 +45,7 @@ type LootColours = { beam: number; gem: number; head: number; trail: number };
  *  (the buttons). */
 /** The size of a mob's level by its health bar (m). */
 const LEVEL_TAG = 0.75;
+type Debuff = 'rend' | 'sunder';
 /** How far over the warrior's feet his health and rage bars sit (m). */
 const VITALS_HEIGHT = 2.25;
 const GUIDE = { side: 26, top: 110, bottom: 300 };
@@ -268,10 +269,10 @@ export class View {
   private tags = new Map<string, THREE.Texture>();
   /** A mob's level as a little picture (made once per level and colour): the number in its colour with a dark edge, or
    *  a red skull for one 10+ levels above you. */
-  private rendImg: HTMLImageElement | null = null; // (declared before the material below, which sets it)
-  /** Rend's debuff icon: Rend's own button icon (the same file, so it always matches), in a dark red frame, as WoW
-   *  shows a debuff. */
-  private bleedMat = (() => {
+  /** The debuffs' icons: each ability's own button icon (the same file, so it always matches), in a dark red frame, as
+   *  WoW shows a debuff. */
+  private debuffImg: Partial<Record<Debuff, HTMLImageElement>> = {};
+  private debuffMat = Object.fromEntries((['rend', 'sunder'] as Debuff[]).map(id => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     const g = cv.getContext('2d')!;
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
@@ -281,11 +282,13 @@ export class View {
       g.strokeStyle = '#c0281c'; g.lineWidth = 4; g.strokeRect(3, 3, 58, 58);
       t.needsUpdate = true;
     };
-    this.rendImg = img; img.src = ABILITY_ICON('rend');
-    return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false });
-  })();
-  /** Rend's debuff follows Rend's button: the icon for the weapon type in your main hand. */
-  rendIcon(weapon: Weapon) { const src = ABILITY_ICON('rend', weapon); if (this.rendImg && !this.rendImg.src.endsWith(src.replace(/^\.\//, ''))) this.rendImg.src = src; }
+    this.debuffImg[id] = img; img.src = ABILITY_ICON(id);
+    return [id, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })];
+  })) as Record<Debuff, THREE.MeshBasicMaterial>;
+  /** The debuffs follow their buttons: the icons for the weapon type in your main hand. */
+  rendIcon(weapon: Weapon) {
+    for (const [id, img] of Object.entries(this.debuffImg) as [Debuff, HTMLImageElement][]) { const src = ABILITY_ICON(id, weapon); if (!img.src.endsWith(src.replace(/^\.\//, ''))) img.src = src; }
+  }
 
   private levelTag(level: number, c: Con) {
     const key = `${level}|${c}`;
@@ -455,14 +458,17 @@ export class View {
     lvl.position.set(-0.4 - LEVEL_TAG / 2, 0, 0.002); lvl.renderOrder = 12;
     const quest = new THREE.Mesh(this.lvlGeo, this.questMat);
     quest.scale.setScalar(0.8); quest.position.set(-0.4 - LEVEL_TAG * 1.25, 0, 0.002); quest.renderOrder = 12; quest.visible = false;
-    // Rend's debuff: a blood-drop icon sitting on the bar's top edge while the bleed lasts.
-    const bleed = new THREE.Mesh(this.lvlGeo, this.bleedMat);
-    bleed.scale.setScalar(0.85); bleed.position.set(0.3, LEVEL_TAG * 0.62, 0.003); bleed.renderOrder = 12; bleed.visible = false;
-    bar.add(bg, barFill, lvl, quest, bleed);
+    // The debuffs (Rend, Sunder Armour): icons in a row on the bar's top edge while they last, in the order they went on.
+    const debuffs = Object.fromEntries((['rend', 'sunder'] as Debuff[]).map(id => {
+      const m = new THREE.Mesh(this.lvlGeo, this.debuffMat[id]);
+      m.scale.setScalar(0.85); m.position.set(0.3, LEVEL_TAG * 0.62, 0.003); m.renderOrder = 12; m.visible = false;
+      return [id, m];
+    })) as unknown as Record<Debuff, THREE.Mesh>;
+    bar.add(bg, barFill, lvl, quest, ...Object.values(debuffs));
     bar.position.y = stars.position.y + 0.25;
     bar.visible = false;
     fig.root.add(bar);
-    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false, lvl, lvlKey: '', quest, bleed };
+    const v: EnemyView = { fig, type: e.type, shadow: this.blob(d.radius * 1.15), zone, zoneFill, stars, bar, barFill, flashT: 0, last: '', lastPos: new THREE.Vector2(e.pos.x, e.pos.z), deadT: 0, spawnT: 0, lain: false, lvl, lvlKey: '', quest, debuffs, order: [] };
     this.enemies.set(e.id, v);
     return v;
   }
@@ -522,7 +528,13 @@ export class View {
       flash(v.fig, v.flashT > 0 ? 0.55 : e.state === 'staggered' ? 0.25 + Math.sin(this.time * 18) * 0.15 : 0, e.state === 'staggered' && v.flashT <= 0 ? 0xffd040 : 0xffffff);
       v.bar.visible = e.state !== 'dead' && e.state !== 'lying';
       v.barFill.scale.x = Math.max(0.001, e.hp / e.maxHp);
-      v.bleed.visible = e.bleed > 0;
+      // Debuffs on: added to the end of the row as they go on, dropped as they wear off.
+      for (const [id, on] of [['rend', e.bleed > 0], ['sunder', e.sunderT > 0]] as [Debuff, boolean][]) {
+        const k = v.order.indexOf(id);
+        if (on && k < 0) v.order.push(id); else if (!on && k >= 0) v.order.splice(k, 1);
+      }
+      for (const id of ['rend', 'sunder'] as Debuff[]) v.debuffs[id].visible = false;
+      v.order.forEach((id, k) => { const m = v.debuffs[id]; m.visible = true; m.position.x = 0.3 + k * LEVEL_TAG * 0.9; });
       v.quest.visible = wanted.includes(e.type) || e.id === cur.boss; // one the quest needs (or the Chieftain, while he's up)
       const c = con(e.level, cur.level), key = `${e.level}|${c}`;
       if (key !== v.lvlKey) { v.lvlKey = key; (v.lvl.material as THREE.MeshBasicMaterial).map = this.levelTag(e.level, c); (v.lvl.material as THREE.MeshBasicMaterial).needsUpdate = true; }
@@ -728,6 +740,12 @@ export class View {
           break;
         }
         case 'dodge': this.fx.text(at(p.pos.x, p.pos.z), 'Dodge', 'miss'); sfx.swing(1); break;
+        case 'sunder': { // its armour cracks: a clank, a flash and the word over it
+          const v = this.enemies.get(e.id);
+          sfx.blocked(); this.fx.text(at(e.pos.x, e.pos.z, 0.3), 'Sunder', 'parry'); this.fx.ring(at(e.pos.x, e.pos.z, -0.9), 1.2, 0x9ab0c8, 0.3, 0.14); buzz(8);
+          if (v) v.flashT = 0.06;
+          break;
+        }
         case 'overpowerReady': this.fx.text(at(p.pos.x, p.pos.z, 0.4), 'Overpower!', 'parry'); buzz(10); break;
         case 'ability': if (e.id === 'heroic' || e.id === 'cleave') sfx.equip(); break;
         case 'shock':
@@ -1212,7 +1230,7 @@ export class View {
   /** Overpower's and Execute's shockwave the moment they land (the sword trail covers every swing). */
   impacts(prev: State, cur: State) {
     const a = cur.player.action, b = prev.player.action, pos = new THREE.Vector3(cur.player.pos.x, 0, cur.player.pos.z);
-    if (a.kind === 'ability' && a.id !== 'rend' && a.hit && !(b.kind === 'ability' && b.hit)) this.fx.ring(pos, 1.5, a.id === 'execute' ? 0xff5040 : 0xffc040, 0.35, 0.16);
+    if (a.kind === 'ability' && a.id !== 'rend' && a.id !== 'sunder' && a.hit && !(b.kind === 'ability' && b.hit)) this.fx.ring(pos, 1.5, a.id === 'execute' ? 0xff5040 : 0xffc040, 0.35, 0.16);
     // Heroic Strike: red streaks slashing down; Cleave: a wide green sweep across, as the swing lands.
     if (a.kind === 'swing' && a.hit && !(b.kind === 'swing' && b.hit && b.t <= a.t)) {
       const f = cur.player.facing, ahead = pos.clone().add(new THREE.Vector3(Math.sin(f), 0, Math.cos(f)).multiplyScalar(1.1));

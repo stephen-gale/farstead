@@ -5,6 +5,7 @@ import type { GearSlot, Item, Style } from '../engine/loot';
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
 import { ABILITY_ICON } from './layout';
+import type { Weapon } from '../engine/tuning';
 import type { ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, isBoss, THUNDERCLAP, type EnemyType, SWING, STRIKE, SWING_CLIPS, ABILITY_CLIPS } from '../engine/tuning';
 import { CELL, depthIn, dungeonAt, zone, type Cave, type DungeonKind } from '../engine/world';
@@ -266,6 +267,7 @@ export class View {
   private tags = new Map<string, THREE.Texture>();
   /** A mob's level as a little picture (made once per level and colour): the number in its colour with a dark edge, or
    *  a red skull for one 10+ levels above you. */
+  private rendImg: HTMLImageElement | null = null; // (declared before the material below, which sets it)
   /** Rend's debuff icon: Rend's own button icon (the same file, so it always matches), in a dark red frame, as WoW
    *  shows a debuff. */
   private bleedMat = (() => {
@@ -278,9 +280,11 @@ export class View {
       g.strokeStyle = '#c0281c'; g.lineWidth = 4; g.strokeRect(3, 3, 58, 58);
       t.needsUpdate = true;
     };
-    img.src = ABILITY_ICON('rend');
+    this.rendImg = img; img.src = ABILITY_ICON('rend');
     return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false });
   })();
+  /** Rend's debuff follows Rend's button: the icon for the weapon type in your main hand. */
+  rendIcon(weapon: Weapon) { const src = ABILITY_ICON('rend', weapon); if (this.rendImg && !this.rendImg.src.endsWith(src.replace(/^\.\//, ''))) this.rendImg.src = src; }
 
   private levelTag(level: number, c: Con) {
     const key = `${level}|${c}`;

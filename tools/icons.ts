@@ -30,42 +30,54 @@ function arc(r: number, width: number, a0: number, a1: number, hex: number) {
   return new THREE.Mesh(g, glow(hex));
 }
 
-interface Scene { bg: [string, string]; build: (s: THREE.Scene) => Promise<void> }
+/** Each weapon type's model in the icons (what your main hand holds decides which set the buttons show). */
+type W = 'sword' | 'axe' | 'mace' | 'spear';
+const WEAPONS: W[] = ['sword', 'axe', 'mace', 'spear'];
+const MODEL: Record<W, string> = { sword: 'aw_sword_1h', axe: 'aw_axe_1h', mace: 'fw_hammer_a', spear: 'fw_spear' };
+const BIG: Record<W, string> = { sword: 'aw_sword_2h', axe: 'aw_axe_2h', mace: 'fw_hammer_b', spear: 'fw_halberd' };
+/** The weapon, fitted, held at an angle (a spear runs longer, so it's drawn a little bigger and steeper). */
+const weapon = async (w: W, size: number, tilt: number, big = false) => {
+  const o = fit(await load((big ? BIG : MODEL)[w]), size * (w === 'spear' ? 1.15 : 1));
+  o.rotation.set(0, 0.3, tilt * (w === 'spear' ? 0.85 : 1));
+  return o;
+};
+
+interface Scene { bg: [string, string]; build: (s: THREE.Scene, w: W) => Promise<void>; perWeapon?: boolean }
 const SCENES: Record<string, Scene> = {
-  heroic: { bg: ['#c8402a', '#3a0c08'], build: async s => {
-    const w = fit(await load('aw_sword_1h'), 2.5); w.rotation.set(0, 0.3, -0.75); s.add(w);
+  heroic: { bg: ['#c8402a', '#3a0c08'], perWeapon: true, build: async (s, w) => {
+    s.add(await weapon(w, 2.5, -0.75));
     const a = arc(1.0, 0.3, 2.5, 0.4, 0xffd2a0); a.position.set(0.05, -0.05, 0.4); s.add(a);
   } },
   charge: { bg: ['#d6a23e', '#4a2e08'], build: async s => {
     const sh = fit(await load('aw_shield_round'), 1.6); sh.rotation.set(0.1, 0.5, 0); sh.position.set(0.25, 0, 0); s.add(sh);
     for (const [y, l] of [[0.5, 0.9], [0, 1.2], [-0.5, 0.9]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(l, 0.12, 0.05), glow(0xfff0c0)); b.position.set(-0.75 - l / 2 + 0.3, y, 0.3); s.add(b); }
   } },
-  cleave: { bg: ['#4aa83a', '#0e2a0a'], build: async s => {
-    const w = fit(await load('aw_axe_1h'), 2.2); w.rotation.set(0, 0.4, 0.6); w.position.set(0.25, 0.15, 0); s.add(w);
+  cleave: { bg: ['#4aa83a', '#0e2a0a'], perWeapon: true, build: async (s, w) => {
+    const o = await weapon(w, 2.2, 0.6); o.position.set(0.25, 0.15, 0); s.add(o);
     const a = arc(1.35, 0.34, 3.6, 5.9, 0xd8ffb0); a.position.set(0, 0.45, 0.4); a.scale.y = 0.55; s.add(a);
   } },
-  rend: { bg: ['#9a2030', '#2a060a'], build: async s => {
-    const w = fit(await load('fw_sword_b'), 2.2); w.rotation.set(0, 0.2, -0.8); w.position.set(-0.15, 0.2, 0); s.add(w);
+  rend: { bg: ['#9a2030', '#2a060a'], perWeapon: true, build: async (s, w) => {
+    const o = await weapon(w, 2.2, -0.8); o.position.set(-0.15, 0.2, 0); s.add(o);
     for (const [x, y, k] of [[0.55, -0.35, 0.22], [0.85, -0.7, 0.16], [0.3, -0.85, 0.13]]) {
       const d = new THREE.Mesh(new THREE.IcosahedronGeometry(k, 0), new THREE.MeshStandardMaterial({ color: 0xd8202a, flatShading: true, roughness: 0.4 }));
       d.position.set(x, y, 0.5); d.scale.y = 1.35; s.add(d);
     }
   } },
-  thunderclap: { bg: ['#3a7ac8', '#081a3a'], build: async s => {
-    const h = fit(await load('fw_hammer_a'), 1.9); h.rotation.set(0, 0.5, Math.PI); h.position.set(0, 0.35, 0); s.add(h);
-    for (const [r, o] of [[0.75, 1], [1.15, 0.6]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 4, 24), glow(0xd8f0ff, o)); t.rotation.x = Math.PI / 2.4; t.position.y = -0.65; s.add(t); }
+  thunderclap: { bg: ['#3a7ac8', '#081a3a'], perWeapon: true, build: async (s, w) => {
+    const o = await weapon(w, 1.9, Math.PI); o.rotation.y = 0.5; o.position.set(0, 0.35, 0); s.add(o);
+    for (const [r, op] of [[0.75, 1], [1.15, 0.6]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 4, 24), glow(0xd8f0ff, op)); t.rotation.x = Math.PI / 2.4; t.position.y = -0.65; s.add(t); }
   } },
-  overpower: { bg: ['#e07a26', '#3a1804'], build: async s => {
+  overpower: { bg: ['#e07a26', '#3a1804'], perWeapon: true, build: async (s, w) => {
     for (let i = 0; i < 8; i++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.7, 4), glow(0xfff0b0)); const a = i / 8 * Math.PI * 2; c.position.set(Math.cos(a) * 0.95, Math.sin(a) * 0.95, -0.2); c.rotation.z = a - Math.PI / 2; s.add(c); }
-    const w = fit(await load('aw_sword_2h'), 2.4); w.rotation.set(0, 0.3, -0.35); s.add(w);
+    s.add(await weapon(w, 2.4, -0.35, true));
   } },
-  execute: { bg: ['#7a1018', '#1a0204'], build: async s => {
-    const w = fit(await load('aw_axe_2h'), 2.3); w.rotation.set(0, 0.35, -0.55); s.add(w);
+  execute: { bg: ['#7a1018', '#1a0204'], perWeapon: true, build: async (s, w) => {
+    s.add(await weapon(w, 2.3, -0.55, true));
     const a = arc(1.05, 0.26, 2.0, -0.3, 0xff6050); a.position.set(0.15, -0.05, 0.45); s.add(a);
   } },
 };
 
-async function render(id: string, sc: Scene): Promise<string> {
+async function render(id: string, sc: Scene, w: W): Promise<string> {
   const gl = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   gl.setSize(SIZE, SIZE); gl.setPixelRatio(1);
   gl.outputColorSpace = THREE.SRGBColorSpace; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.15;
@@ -74,7 +86,7 @@ async function render(id: string, sc: Scene): Promise<string> {
   scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a2a1a, 1.4));
   const key = new THREE.DirectionalLight(0xfff0d8, 2.6); key.position.set(2, 3, 4); scene.add(key);
   const rim = new THREE.DirectionalLight(0xffffff, 1.2); rim.position.set(-3, 1, -2); scene.add(rim);
-  await sc.build(scene);
+  await sc.build(scene, w);
   gl.render(scene, cam);
   // The backdrop: a flat round gradient in the ability's colour, the scene over it.
   const out = document.createElement('canvas'); out.width = out.height = SIZE;
@@ -89,6 +101,9 @@ async function render(id: string, sc: Scene): Promise<string> {
 
 (async () => {
   const done: Record<string, string> = {};
-  for (const [id, sc] of Object.entries(SCENES)) done[id] = await render(id, sc);
+  for (const [id, sc] of Object.entries(SCENES)) {
+    if (sc.perWeapon) for (const w of WEAPONS) done[`${id}_${w}`] = await render(`${id}_${w}`, sc, w);
+    else done[id] = await render(id, sc, 'sword');
+  }
   (window as unknown as { __icons: Record<string, string> }).__icons = done;
 })();

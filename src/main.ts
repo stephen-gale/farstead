@@ -11,7 +11,7 @@ import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TAL
 import { ARMOUR_SLOTS, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, baseLine, baseStat, gearFxOf, kitOf, slotsFor, statLine, statText, stylesOf, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
 import { newGame, objective, questName, questOf, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
-import { ABILITIES, ABILITY_IDS, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType } from './engine/tuning';
+import { ABILITIES, ABILITY_IDS, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
@@ -21,7 +21,7 @@ import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, track
 import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ARC_IDS, ICONS, NAMES, POPUPS, PROCS, STRIKE, STYLE_BTN, fan } from './ui/layout';
+import { ARC_IDS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, fan } from './ui/layout';
 import { loadModels, type ModelKey } from './ui/models';
 import { View } from './ui/view';
 import { MiniMap } from './ui/minimap';
@@ -60,11 +60,12 @@ const SWORDS = gameIcon('start', 'swords');
 
 
 // Fill the buttons with their icons, and put them in their places (src/ui/layout.ts).
-function dressButtons() {
+let iconWeapon: Weapon = 'sword';
+function dressButtons(weapon: Weapon = 'sword') {
   for (const id of ABILITY_IDS) {
     const el = abilityBtn[id];
     el.querySelectorAll(':scope > svg, :scope > img').forEach(n => n.remove());
-    el.insertAdjacentHTML('beforeend', ICONS[id]);
+    el.insertAdjacentHTML('beforeend', iconFor(id, weapon));
     el.setAttribute('aria-label', NAMES[id]);
   }
 }
@@ -119,7 +120,7 @@ async function start() {
     execute: 'Finish a target under 20% health', two: 'Two-handed weapons', dual: 'A weapon in each hand', riding: 'Run a moment to mount up',
   };
   const learnedAt = (level: number) => [
-    ...ABILITY_IDS.filter(id => ABILITIES[id].level === level).map(id => ({ icon: ICONS[id], name: NAMES[id], kind: 'New ability', line: LEARN_LINE[id] })),
+    ...ABILITY_IDS.filter(id => ABILITIES[id].level === level).map(id => ({ icon: iconFor(id, mods(state).weapon), name: NAMES[id], kind: 'New ability', line: LEARN_LINE[id] })),
     ...(['two', 'dual'] as const).filter(st => STYLE_LEVEL[st] === level).map(st => ({ icon: gameIcon(`style_${st}`), name: STYLE_NAMES[st], kind: 'New fighting style', line: LEARN_LINE[st] })),
     ...(level === MOUNT_LEVEL ? [{ icon: gameIcon('riding'), name: 'Riding', kind: 'Learned', line: LEARN_LINE.riding }] : []),
   ];
@@ -705,6 +706,7 @@ async function start() {
     bStrike.classList.toggle('swinging', swinging);
     if (swinging) bStrike.style.setProperty('--sw', (1 - Math.min(1, p.swingT / m0.swingTime)).toFixed(3));
     placeArc(ARC_IDS.filter(id => m0.knows(id))); // (the fan widens as you learn more)
+    if (m0.weapon !== iconWeapon) { iconWeapon = m0.weapon; dressButtons(iconWeapon); view.rendIcon(iconWeapon); } // (icons for the weapon in hand)
     for (const id of ABILITY_IDS) {
       const b = abilityBtn[id], known = m0.knows(id);
       const usable = id === 'overpower' ? p.overpowerT > 0 : id === 'execute' ? !!tgt && tgt.hp <= tgt.maxHp * ABILITIES.execute.below : true;

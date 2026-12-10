@@ -1,4 +1,4 @@
-import type { AbilityId } from '../engine/tuning';
+import type { AbilityId, Weapon } from '../engine/tuning';
 // The button cluster, Diablo Immortal style: Charge big in the bottom-right corner, the other abilities in an arc
 // round it, and the fighting-style button. (Auto attack has no button: it starts by itself.)
 
@@ -7,14 +7,11 @@ export const NAMES: Record<AbilityId, string> = {
   heroic: 'Heroic Strike', charge: 'Charge', cleave: 'Cleave', rend: 'Rend', thunderclap: 'Thunder Clap', overpower: 'Overpower', execute: 'Execute',
 };
 /** The buttons' icons: game-icons.net (credited), except Charge's two chevrons, which Steve chose. */
-/** Icons rendered from the game's own low-poly models (`tools/icons.ts`, saved by `scripts/make-ability-icons.py`). */
-/** An ability's painted icon file (the buttons, the learned card and Rend's debuff all use it). */
-export const ABILITY_ICON = (id: AbilityId) => `${import.meta.env.BASE_URL}abilities/${id}.webp`;
-const paint = (id: AbilityId) => `<img class="paint" src="${ABILITY_ICON(id)}" alt="">`;
-export const ICONS: Record<AbilityId, string> = {
-  heroic: paint('heroic'), charge: paint('charge'), cleave: paint('cleave'), rend: paint('rend'),
-  thunderclap: paint('thunderclap'), overpower: paint('overpower'), execute: paint('execute'),
-};
+/** Icons rendered from the game's own low-poly models (`tools/icons.ts`, saved by `scripts/make-ability-icons.py`): one
+ *  per weapon type for those showing a weapon (your main hand's type decides), Charge's shield alone. */
+export const ABILITY_ICON = (id: AbilityId, weapon: Weapon = 'sword') => `${import.meta.env.BASE_URL}abilities/${id === 'charge' ? 'charge' : `${id}_${weapon}`}.webp`;
+export const iconFor = (id: AbilityId, weapon: Weapon = 'sword') => `<img class="paint" src="${ABILITY_ICON(id, weapon)}" alt="">`;
+export const ICONS = Object.fromEntries((['heroic', 'charge', 'cleave', 'rend', 'thunderclap', 'overpower', 'execute'] as AbilityId[]).map(id => [id, iconFor(id)])) as Record<AbilityId, string>;
 
 /** The cluster sits in the bottom-right corner (300 × 280): Charge big in the corner (dragging it also walks); round
  *  its upper left a fan 120 px out, 34° apart, centred on 135° (straight up-left), so it widens evenly both ways as more

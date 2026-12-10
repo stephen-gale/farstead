@@ -13,7 +13,7 @@ try:
     chrome = os.environ.get('CHROME', '/usr/bin/google-chrome')
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path=chrome, args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
-        pg = b.new_page(viewport={'width': 1200, 'height': 400})
+        pg = b.new_page(viewport={'width': 600, 'height': 1000})
         errors = []; pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(f'http://127.0.0.1:{port}/tools/icons.html')
         pg.wait_for_function('window.__icons', timeout=120000)

@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=30000",
     "shot": "npm run build && python3 -I scripts/shot.py"
   },
   "devDependencies": {

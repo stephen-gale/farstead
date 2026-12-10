@@ -135,12 +135,14 @@ export const starterGear = (): Partial<Record<GearSlot, Item>> => ({
 
 /** Roll an item (a green unless asked for a blue) on run level `run`: item levels span the six character levels that
  *  run level is meant for (run level 1: item levels 1–6, run level 2: 7–12…). Returns the item and the new seed. */
-export function rollItem(seed: number, run: number, id: number, rarity: Rarity = 'green'): [Item, number] {
+/** `charLevel`: two-handed weapons only drop once you can use them (two-handed is learned at level 10). */
+export function rollItem(seed: number, run: number, id: number, rarity: Rarity = 'green', charLevel = 99): [Item, number] {
   let s = seed;
   const r = () => { let v: number; [v, s] = rand(s); return v; };
   const pick = <T>(xs: T[]) => xs[Math.floor(r() * xs.length)];
-  let w = r() * DROPS.reduce((a, [, x]) => a + x, 0), kind: ItemKind = 'head';
-  for (const [k, x] of DROPS) { if ((w -= x) < 0) { kind = k; break; } }
+  const drops = DROPS.filter(([k]) => k !== 'two' || charLevel >= STYLE_LEVEL.two);
+  let w = r() * drops.reduce((a, [, x]) => a + x, 0), kind: ItemKind = 'head';
+  for (const [k, x] of drops) { if ((w -= x) < 0) { kind = k; break; } }
   const level = Math.min(30, Math.max(1, 6 * (run - 1)) + Math.floor(r() * 6)); // (from the run level's lowest: RUN.level)
   const weapon = kind === 'one' ? pick(ONE_TYPES) : kind === 'two' ? pick(TWO_TYPES) : undefined;
   const points = Math.max(1, Math.round(LOOT.budget(level) * (LOOT.weight[kind] ?? 1) * (rarity === 'blue' ? LOOT.blue : 1)));

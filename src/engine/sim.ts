@@ -106,7 +106,7 @@ function updateCave(s: State, ev: GameEvent[]) {
 function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0, clear = false) {
   let item, a: number, b: number;
   [b, s.seed] = rand(s.seed);
-  [item, s.seed] = rollItem(s.seed, s.runLevel, s.nextId++, b < blueChance ? 'blue' : 'green');
+  [item, s.seed] = rollItem(s.seed, s.runLevel, s.nextId++, b < blueChance ? 'blue' : 'green', s.level);
   [a, s.seed] = rand(s.seed);
   let pos = { x: at.x + Math.sin(a * 6.283) * 2.5, z: at.z + Math.cos(a * 6.283) * 2.5 };
   // `clear`: land it out of your reach (on the far side of the mob from you), so it's picked up by walking over it, not

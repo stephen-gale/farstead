@@ -31,7 +31,8 @@ stats. Everything is saved in the browser (`warrior-character`).
   the count again). Nothing changes its speed (MOUNT in tuning.ts). No timer takes it away.
 - **Character** (home screen and pause menu): a paper doll with the six armour slots round the warrior (helm,
   shoulders and chest on the left; gloves, leggings and boots on the right), level and XP under him, then one row of
-  weapon slots: **Main hand, Off hand, Two hand, Shield** (the main hand serves both weapon and shield and dual wield;
+  weapon slots: **Main hand, Off hand, Two hand, Shield** (Two hand only from level 10 and Off hand from 16, when those
+  styles are learned, unless something's already in them) (the main hand serves both weapon and shield and dual wield;
   the slots the style in use lit), then stats (health, damage bonus, crit, armour and what it takes off a hit from
   your level, dodge, parry, block; Strength,
   Stamina, Agility and Spirit: your level's, and gear's in green), then the **inventory** of **24**: a grid of item
@@ -113,7 +114,7 @@ down.
   | The snowfields | The Rime Fiend | two yetis | the toughest: a wide, crushing blow |
 - **A finished quest** gives its XP (by its level, as below) and a **reward**: an item flung from the last mob the
   quest needed (or the boss), landing out of your reach so you see it fall, its colour showing what it is: a **blue
-  10%** of the time, else a green. Walk over it to pick it up, or it comes to you by itself 1.6 s after it lands, so
+  10%** of the time, else a green (two-handed weapons only drop from level 10, when you can use them). Walk over it to pick it up, or it comes to you by itself 1.6 s after it lands, so
   it's never left behind.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.

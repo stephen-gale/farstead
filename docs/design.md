@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-10 | Two-handed weapons don't drop until level 10, and the Character screen shows the Two hand slot from 10 and the Off hand slot from 16 (when those styles are learned). One-handed weapons still drop for the main hand. |
 | 2026-12-10 | The waypoint arrow is a setting, off by default (the mini map's quest marks show the way). |
 | 2026-12-10 | The quest's objectives show on the mini map (on its rim when further) and the full map, with the gold quest sword. The world is about twice the size: 10 × 8 chunks (400 × 320 m), more camps. It costs load time (laying out the map, about 3 ms more) rather than frame rate: only the chunks round you are drawn, and the route to the objective is worked out four times a second. |
 | 2026-12-10 | One-handed weapons are never put on by themselves when picked up (you choose main hand or off hand from the inventory); armour, shields and two-handers still go straight into an empty slot. |

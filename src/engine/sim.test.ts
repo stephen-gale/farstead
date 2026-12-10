@@ -641,6 +641,14 @@ describe('fighting styles and weapon types', () => {
 });
 
 describe('gear', () => {
+  it('no two-handed weapons drop before level 10, when you can use them', () => {
+    let seed = 5, two = 0;
+    for (let k = 0; k < 400; k++) { let it; [it, seed] = rollItem(seed, 2, k, 'green', 9); if (it.kind === 'two') two++; }
+    expect(two).toBe(0);
+    for (let k = 0; k < 400; k++) { let it; [it, seed] = rollItem(seed, 2, k, 'green', 10); if (it.kind === 'two') two++; }
+    expect(two).toBeGreaterThan(0);
+  });
+
   it('greens: within the run level\'s six item levels, stats from the suffix, weapons with more', () => {
     let seed = 5;
     for (let k = 0; k < 200; k++) {

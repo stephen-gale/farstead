@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-10 | One-handed weapons are never put on by themselves when picked up (you choose main hand or off hand from the inventory); armour, shields and two-handers still go straight into an empty slot. |
 | 2026-12-10 | A quest's reward always reaches you: it still flies out of the last mob, and comes to you by itself a moment after landing if you don't walk over it. |
 | 2026-12-10 | At level 1 Heroic Strike takes the big button's place and size; when Charge is learned it glides out into the fan (the buttons ease to new places as abilities come). Run I's quests ask half as many (5 rat tails, not 10). Talents move to the Character screen, under the inventory. A red dot on the portrait when there's a talent point to spend or an upgrade in the inventory; all notification dots are red. |
 | 2026-12-10 | Abilities re-levelled: Heroic Strike 1, Charge 2, Cleave 4, Rend 6, Sunder Armour 8 (new: the target takes 15% more for 20 s; a cracked-steel icon shown as a debuff like Rend's, debuffs in the order applied), two-handed 10, Overpower 12, Thunder Clap 14, dual wield 16, Execute 18, the horse 20. The learned card says what comes next. Run I's mobs have 70% health and damage; levels 2–5 take about 1, 2, 4 and 5 camps. Mobs below you still dodge now and then (3%), so Overpower comes up. |

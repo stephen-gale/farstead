@@ -42,8 +42,9 @@ stats. Everything is saved in the browser (`warrior-character`).
   inventory, blues too (what's worn stays), after an "Are you sure?" (Sell all / Cancel). Changes made from the pause menu work straight away.
 - **A new character** starts with a poor (grey) **Worn Shortsword** and **Battered Buckler** on and nothing else.
   Unarmoured, he shows no helm, a brown cloth shirt (no cape), brown cloth trousers, bare hands and sandals.
-- Greens go into the inventory **the moment you pick them up**: on if their slot is empty (working at once),
-  otherwise into the inventory; with it full they're lost ("Bag full"; the summary says how many).
+- Greens go into the inventory **the moment you pick them up**: on if their slot is empty (working at once; armour,
+  shields and two-handed weapons only: a one-handed weapon always goes into the inventory, so you choose main hand or
+  off hand), otherwise into the inventory; with it full they're lost ("Bag full"; the summary says how many).
 
 ## Run levels
 Shown in Roman numerals (Run II), so they're never confused with the character's level. Picked under Start run

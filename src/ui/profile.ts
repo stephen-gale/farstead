@@ -44,12 +44,13 @@ export const worn = (p: Profile) => GEAR_SLOTS.map(s => p.worn[s]).filter((x): x
 /** What the character takes into a run. */
 export const buildOf = (p: Profile): Build => ({ level: p.level, xp: p.xp, runLevel: p.runLevel, rageAbility: p.rageAbility, talents: p.talents, kit: kitOf(p.worn), style: p.style }); // (newGame keeps it to the abilities you can use)
 
-/** An item picked up (straight away, mid-run): it goes on if its slot is empty, otherwise into the bag; with the
- *  bag full it's lost. */
+/** An item picked up (straight away, mid-run): armour, a shield or a two-handed weapon goes on if its slot is empty;
+ *  a one-handed weapon never does (main hand or off hand is yours to choose), so it, and anything else, goes into the
+ *  bag; with the bag full it's lost. */
 export function addItem(p: Profile, it: Item): 'worn' | 'bag' | 'lost' {
   const item = { ...it, id: p.nextItem++ };
   let where: 'worn' | 'bag' | 'lost' = 'lost';
-  const empty = slotsFor(item.kind).find(sl => !p.worn[sl]);
+  const empty = item.kind === 'one' ? undefined : slotsFor(item.kind).find(sl => !p.worn[sl]);
   if (empty) { p.worn[empty] = item; where = 'worn'; }
   else if (p.bag.length < BAG_SIZE) { p.bag.push(item); where = 'bag'; if (compare(p, item) === 'up') p.upgrade = true; }
   saveProfile(p);

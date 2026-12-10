@@ -32,7 +32,7 @@ export class Portrait {
     const key1 = new THREE.DirectionalLight(0xffd8a8, 2.6); key1.position.set(2, 3, 4); this.scene.add(key1);
     const rim = new THREE.DirectionalLight(0x8ab0ff, 1.8); rim.position.set(-3, 2.5, -3); this.scene.add(rim);
     const f = makeFigure(key);
-    if (key === 'knight') dress(f, worn, style);
+    if (key === 'knight' || key === 'rogue') dress(f, worn, style);
     f.root.rotation.y = turn; // turned a little, like a character sheet (or as you last left him)
     this.scene.add(f.root);
     if (location.hash.includes('autotest')) (window as unknown as { __dollFig: unknown }).__dollFig = f; // (for checks)
@@ -104,13 +104,13 @@ export class Face {
   }
 
   /** Dress him (again): a new figure in what he wears and the style he fights in. */
-  dressAs(worn: Partial<Record<GearSlot, Item>>, style: Style) {
+  dressAs(worn: Partial<Record<GearSlot, Item>>, style: Style, key: ModelKey = 'knight') {
     if (!this.renderer) return;
     if (this.fig) this.scene.remove(this.fig.root);
-    const f = makeFigure('knight'); dress(f, worn, style);
+    const f = makeFigure(key); dress(f, worn, style);
     f.root.rotation.y = 0.35; this.scene.add(f.root);
     loop(f, f.actions.Idle ? 'Idle' : 'Idle_Combat', 0); f.mixer.update(0.01); f.root.updateMatrixWorld(true);
-    this.fig = f; this.head = f.root.getObjectByName('Knight_Head') ?? null; this.neck = f.root.getObjectByName('head') ?? this.head;
+    this.fig = f; this.head = f.root.getObjectByName('Knight_Head') ?? [f.root.getObjectByName('Rogue_Head_Hooded'), f.root.getObjectByName('Rogue_Head')].find(o => o?.visible) ?? null; this.neck = f.root.getObjectByName('head') ?? this.head;
     if (this.neck) this.neckRest.copy(this.neck.rotation);
     const box = new THREE.Box3().setFromObject(this.head ?? f.root, true), mid = box.getCenter(new THREE.Vector3()), h = box.getSize(new THREE.Vector3()).y || 1;
     this.camera.position.set(mid.x + 0.25 * h, mid.y + 0.1 * h, mid.z + h * 3.6); this.camera.lookAt(mid.x, mid.y - 0.12 * h, mid.z);

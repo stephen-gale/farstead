@@ -1,7 +1,7 @@
 export type DungeonKindName = 'cave' | 'crypt' | 'swamp' | 'desert' | 'snow';
 import type { QuestId } from './talents';
 import type { AbilityId, RageAbility } from './tuning';
-import type { Item, Kit, Style } from './loot';
+import type { ClassId, Item, Kit, Style } from './loot';
 import type { Effects, ShrineKind, Talents } from './talents';
 import type { EnemyType } from './tuning';
 
@@ -17,7 +17,9 @@ export type PlayerAction =
 
 /** Anything flying: archers' bolts, skeleton mages' fireballs, and shots parried back. */
 export interface Shot {
-  id: number; kind: 'bolt' | 'fireball';
+  id: number; kind: 'bolt' | 'fireball' | 'arrow'; // (arrow: the Archer's)
+  ability?: 'arcane' | 'concussive' | 'multishot' | 'sting' | 'mark' | 'rapidfire' | 'killshot'; // an Archer's ability's arrow (else Auto Shot)
+  target?: number; // (Multi-Shot's: the enemy it's for, so it passes others by)
   mine: boolean; // the player's (or reflected by the player)
   owner: number; // who fired it (an enemy id, or 0 for the player)
   pos: Vec; vel: Vec; damage: number; life: number;
@@ -31,6 +33,10 @@ export interface Player {
   /** Auto attack: on, at whom, and each hand's swing timer (seconds to the next swing; it waits at 0 until the target is
    *  in reach). `next`: Heroic Strike or Cleave queued on the next main-hand swing. */
   auto: boolean; target: number | null; swingT: number; offT: number; swings: number; next: 'heroic' | 'cleave' | null;
+  shotT: number; // the Archer: seconds to the next Auto Shot
+  dashT: number; dashCd: number; // the Archer's Dash: seconds of it left, seconds till it's ready again
+  rapidT: number; // > 0: Rapid Fire ready (she crit); it keeps until used
+  trapCd: number; // seconds till Frost Trap can be set again
   gcd: number; // seconds left of the global cooldown
   chargeCd: number; clapCd: number; invuln: number;
   overpowerT: number; // > 0: Overpower ready (a target dodged or parried); it keeps until used
@@ -49,6 +55,8 @@ export interface Enemy {
   slow: number; // seconds left of being slowed (Thunder Clap: everything it does at a little over half speed)
   bleed: number; bleedT: number; bleedDmg: number; // Rend: ticks left, seconds to the next, and each tick's damage
   sunderT: number; // Sunder Armour: seconds left of taking more damage
+  markT?: number; // Hunter's Mark: the same, the Archer's
+  poison?: boolean; // its damage over time is Poison Sting's (shown so), not Rend's
 }
 
 export type Phase = 'fight' | 'dead'; // (a run goes on, quest after quest, until you fall or quit)
@@ -65,6 +73,8 @@ export interface State {
   level: number; xp: number; xpRun: number; runLevel: number; rageAbility: RageAbility; talents: Talents; gear: Effects; fx: Effects; kills: number;
   /** What's worn (armour, and each fighting style's weapons) and the style in use: switch any time. */
   kit: Kit; style: Style;
+  cls: ClassId; // the class: the Knight, or the Archer (Auto Shot from range)
+  trap?: Vec | null; // the Archer's Frost Trap, set and waiting
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
   quest: { id: QuestId; have: number }; // the quest you're on, and how many of its items (or kills) you have
   quests: number; // quests finished this run
@@ -89,6 +99,7 @@ export interface Input {
 
 export type GameEvent =
   | { type: 'swing'; step: number; hand: 'main' | 'off'; with: 'auto' | 'heroic' | 'cleave' }
+  | { type: 'shoot' } // the Archer looses an arrow (Auto Shot)
   | { type: 'hit'; id: number; damage: number; pos: Vec; heavy: boolean; hitstop: number; kind: HitKind; crit: boolean }
   | { type: 'shot'; id: number; kind: Shot['kind']; mine: boolean }
   | { type: 'shotHit'; kind: Shot['kind']; pos: Vec }
@@ -125,6 +136,8 @@ export type GameEvent =
   | { type: 'buffEnd'; kind: ShrineKind }
   | { type: 'zap'; from: Vec; to: Vec[] }
   | { type: 'shock'; pos: Vec; radius: number }
+  | { type: 'trap'; pos: Vec; radius: number } // the Archer's Frost Trap springs
+  | { type: 'daze'; id: number; pos: Vec } // Concussive Shot slows its target
   | { type: 'bossRises'; id: number; pos: Vec }
   | { type: 'bossDown'; pos: Vec; boss: EnemyType }
   | { type: 'campWoke'; id: number }

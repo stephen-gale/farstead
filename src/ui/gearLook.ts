@@ -16,17 +16,22 @@ const PART: Record<string, GearSlot | ['shoulders' | 'legs', 'hands' | 'feet', n
   // (split by how far along the arm or down the leg a triangle is: the arm's first 62% from the shoulder; the leg's top 55%)
   Knight_ArmLeft: ['shoulders', 'hands', 0.62], Knight_ArmRight: ['shoulders', 'hands', 0.62],
   Knight_LegLeft: ['legs', 'feet', 0.45], Knight_LegRight: ['legs', 'feet', 0.45],
+  // The Archer (the Rogue): her hood is the helm (a head of its own, shown in place of her bare head).
+  Rogue_Head_Hooded: 'head', Rogue_Body: 'chest', Rogue_Cape: 'chest',
+  Rogue_ArmLeft: ['shoulders', 'hands', 0.62], Rogue_ArmRight: ['shoulders', 'hands', 0.62],
+  Rogue_LegLeft: ['legs', 'feet', 0.45], Rogue_LegRight: ['legs', 'feet', 0.45],
 };
-let textures: THREE.Texture[] | null = null;
-function armourTextures(): THREE.Texture[] {
-  if (textures) return textures;
+const textures: Partial<Record<'armour' | 'leather', THREE.Texture[]>> = {};
+/** Plate's six classes (on the Knight: armour_N, scripts/make-armour.py) or leather's (on the Rogue: leather_N,
+ *  scripts/make-leather.py). */
+function armourTextures(kind: 'armour' | 'leather' = 'armour'): THREE.Texture[] {
+  if (textures[kind]) return textures[kind];
   const loader = new THREE.TextureLoader();
-  textures = Array.from({ length: 6 }, (_, i) => {
-    const t = loader.load(`${import.meta.env.BASE_URL}models/armour_${i}.webp`);
+  return (textures[kind] = Array.from({ length: 6 }, (_, i) => {
+    const t = loader.load(`${import.meta.env.BASE_URL}models/${kind}_${i}.webp`);
     t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; // (as glTF textures are)
     return t;
-  });
-  return textures;
+  }));
 }
 
 /** Split a part's triangles into two groups, the first (shoulder or thigh) then the second (glove or boot), once per
@@ -115,13 +120,20 @@ const METAL = [0xcab8a2, 0xc4c8cc, 0xffffff, 0xd2deff, 0x80848e, 0xffe2a0];
 /** The model for each class (Recruit's … Champion's) of each kind of weapon, and its scale (two-handed versions of
  *  one-handed models are drawn bigger). */
 type Look = [string, number];
-const ONE: Record<WeaponType, Look[]> = {
+const ONE: Partial<Record<WeaponType, Look[]>> = {
   sword: [['aw_sword_1h', 1], ['fw_sword_a', 1], ['fw_sword_c', 1], ['fw_sword_b', 1], ['fw_sword_d', 1], ['fw_sword_e', 1]],
   axe: [['aw_axe_1h', 1], ['fw_axe_a', 1], ['sk_axe', 1], ['fw_axe_b', 1], ['fw_axe_c', 1], ['fw_axe_c', 1]],
   mace: [['fw_hammer_a', 1], ['fw_hammer_a', 1], ['fw_hammer_b', 1], ['fw_hammer_b', 1], ['fw_hammer_c', 1], ['fw_hammer_c', 1]],
   spear: [['fw_spear', 1], ['fw_spear', 1], ['fw_spear', 1], ['fw_spear', 1], ['fw_spear', 1], ['fw_spear', 1]],
 };
-const TWO: Record<WeaponType, Look[]> = {
+/** The Archer's ranged weapons, held when she shoots. */
+const RANGED: Partial<Record<WeaponType, Look[]>> = {
+  bow: [['fw_bow_a', 1], ['fw_bow_a', 1], ['fw_bow_b', 1], ['fw_bow_a', 1], ['fw_bow_b', 1], ['fw_bow_b', 1]],
+  crossbow: [['aw_crossbow_1h', 1], ['aw_crossbow_1h', 1], ['aw_crossbow_2h', 1], ['sk_crossbow', 1], ['aw_crossbow_2h', 1], ['aw_crossbow_2h', 1]],
+};
+/** Bows' and crossbows' wood, by class. */
+const WOOD = [0xc8b8a0, 0xd8b890, 0xffffff, 0xe0ecd8, 0x8a8078, 0xffe2a0];
+const TWO: Partial<Record<WeaponType, Look[]>> = {
   sword: [['aw_sword_2h', 1], ['aw_sword_2h', 1], ['fw_sword_b', 1.45], ['aw_sword_2h_c', 1], ['fw_sword_d', 1.45], ['fw_sword_e', 1.45]],
   axe: [['aw_axe_2h', 1], ['aw_axe_2h', 1], ['fw_axe_b', 1.45], ['fw_axe_a', 1.45], ['fw_axe_c', 1.45], ['fw_axe_c', 1.45]],
   mace: [['fw_hammer_a', 1.45], ['fw_hammer_a', 1.45], ['fw_hammer_b', 1.45], ['fw_hammer_b', 1.45], ['fw_hammer_c', 1.45], ['fw_hammer_c', 1.45]],
@@ -135,8 +147,9 @@ const RARE_SIZE = 1.12;
 /** An item's model, scale and tint. */
 export function lookOf(it: Item): { key: string; scale: number; tint: number } {
   const b = bracketOf(it.level);
-  const [key, scale] = it.kind === 'shield' ? SHIELDS[b] : it.kind === 'two' ? TWO[it.weapon ?? 'sword'][b] : ONE[it.weapon ?? 'sword'][b];
-  return { key, scale: scale * GROWTH[b] * (it.rarity === 'blue' && b >= 4 ? RARE_SIZE : 1), tint: METAL[b] };
+  const w = it.weapon ?? 'sword';
+  const [key, scale] = it.kind === 'shield' ? SHIELDS[b] : it.kind === 'two' ? (TWO[w] ?? TWO.sword!)[b] : it.kind === 'ranged' ? (RANGED[w] ?? RANGED.bow!)[b] : (ONE[w] ?? ONE.sword!)[b];
+  return { key, scale: scale * GROWTH[b] * (it.rarity === 'blue' && b >= 4 ? RARE_SIZE : 1), tint: it.kind === 'ranged' ? WOOD[b] : METAL[b] };
 }
 
 /** Hang an item's model where the knight's own piece of that kind sits (`ref`: his sword, off-hand sword, two-handed
@@ -170,8 +183,9 @@ function hold(hand: THREE.Object3D | undefined, slotName: string, it: Item | und
   }).catch(() => { if (own && hand.userData[name] === want) own.visible = useOwn; });
 }
 
-/** Dress the knight in what's worn, holding the weapons of `style`. */
+/** Dress the knight (or the Archer) in what's worn, holding the weapons of `style`. */
 export function dress(f: Figure, worn: Partial<Record<GearSlot, Item>>, style: Style) {
+  if (f.body.getObjectByName('Rogue_Body')) { dressArcher(f, worn); return; }
   const d = prepare(f), tex = armourTextures();
   for (const [slot, m] of Object.entries(d.mats) as [GearSlot, THREE.MeshStandardMaterial][]) {
     const it = worn[slot], map = it ? tex[bracketOf(it.level)] : null;
@@ -199,3 +213,52 @@ export function dress(f: Figure, worn: Partial<Record<GearSlot, Item>>, style: S
   hold(left, 'shield', style === 'shield' ? worn.shield : undefined, shield, shield, style === 'shield', fw);
   hold(offRef?.parent ?? left, 'off', style === 'dual' ? worn.off : undefined, offRef, undefined, false, fw);
 }
+
+/** The Archer: leather on the Rogue (only leather goes on; anything else is ignored), the hood for a helm, her bow (in
+ *  her left hand) or crossbow (her right) always in hand, her quiver on her back. */
+function dressArcher(f: Figure, worn: Partial<Record<GearSlot, Item>>) {
+  const d = prepare(f), tex = armourTextures('leather');
+  const mine = (it: Item | undefined) => (it && it.material === 'leather' ? it : undefined);
+  for (const [slot, m] of Object.entries(d.mats) as [GearSlot, THREE.MeshStandardMaterial][]) {
+    const it = mine(worn[slot]), map = it ? tex[bracketOf(it.level)] : null;
+    if (m.map !== map) { m.map = map; m.needsUpdate = true; }
+    m.color.setHex(it ? 0xffffff : BARE[slot] ?? 0xffffff);
+    m.metalness = 0; m.roughness = it ? m.userData.rough ?? m.roughness : 0.95;
+  }
+  // A hood: her hooded head in place of her bare one. No chest piece: no cape.
+  const hood = f.body.getObjectByName('Rogue_Head_Hooded'), head = f.body.getObjectByName('Rogue_Head'), cape = f.body.getObjectByName('Rogue_Cape');
+  const hooded = !!mine(worn.head);
+  if (hood) hood.visible = hooded;
+  if (head) head.visible = !hooded;
+  if (cape) cape.visible = !!mine(worn.chest);
+  // Her own pieces mark where things go: her off-hand knife (the bow's hand) and two-handed crossbow; none show.
+  const knife = f.body.getObjectByName('Knife'), offRef = f.body.getObjectByName('Knife_Offhand');
+  const cb1 = f.body.getObjectByName('1H_Crossbow'), cb2 = f.body.getObjectByName('2H_Crossbow');
+  for (const o of [knife, offRef, cb1, cb2]) if (o) o.visible = false;
+  const right = knife?.parent ?? f.body.getObjectByName('handslotr'), left = offRef?.parent ?? f.body.getObjectByName('handslotl');
+  const fw = knife ? new THREE.Matrix4().compose(knife.position, knife.quaternion, knife.scale).invert().multiply(new THREE.Matrix4().makeRotationY(Math.PI)) : new THREE.Matrix4().makeRotationY(Math.PI);
+  const r = worn.ranged?.kind === 'ranged' ? worn.ranged : undefined, bow = r?.weapon !== 'crossbow';
+  hold(left, 'ranged-bow', bow ? r : undefined, offRef, undefined, false, fw);
+  hold(cb2?.parent ?? right, 'ranged-xbow', bow ? undefined : r, cb2, undefined, false, fw);
+  quiverOn(f, worn.quiver?.kind === 'quiver' ? worn.quiver : undefined);
+}
+
+/** Her quiver, on her back (on the chest bone, behind and over her left shoulder). */
+function quiverOn(f: Figure, it: Item | undefined) {
+  const chest = f.body.getObjectByName('chest');
+  if (!chest) return;
+  const want = it ? `${it.id}` : null;
+  if ((chest.userData.quiver ?? null) === want) return;
+  chest.userData.quiver = want;
+  chest.getObjectByName('worn-quiver')?.removeFromParent();
+  if (!it) return;
+  void propGroup('aw_quiver').then(g => {
+    if (chest.userData.quiver !== want) return;
+    const holder = new THREE.Group(); holder.name = 'worn-quiver';
+    holder.position.set(QUIVER.x, QUIVER.y, QUIVER.z); holder.rotation.set(QUIVER.rx, 0, QUIVER.rz);
+    g.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.material = (m.material as THREE.MeshStandardMaterial).clone(); (m.material as THREE.MeshStandardMaterial).color.multiply(new THREE.Color(WOOD[bracketOf(it.level)])); } });
+    holder.add(g); chest.add(holder);
+  });
+}
+/** Where the quiver sits on the chest bone (its frame: y up the spine, z out of her front). */
+export const QUIVER = { x: 0.1, y: 0.35, z: -0.4, rx: 0, rz: -0.5 };

@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  ABILITIES, AIM_RANGE, ARMED, ATTACKERS, AWAKEN, CAMP, CHARGE, CIRCLE_DIST, DEFENCE, ENEMIES, GCD, PARRY, PLAYER, RAGE, RAGE_ABILITIES, BOSSES, isBoss, SHOT, STRIKE, SWING, WEAPON_TYPES, type Ground, SLOWED, THUNDERCLAP, TICK, type EnemyType,
+  ABILITIES, AIM_RANGE, ARMED, ATTACKERS, AWAKEN, CAMP, CHARGE, CIRCLE_DIST, DEFENCE, ENEMIES, GCD, PARRY, PLAYER, RAGE, RAGE_ABILITIES, RANGED, BOSSES, isBoss, SHOT, STRIKE, SWING, WEAPON_TYPES, type Ground, SLOWED, THUNDERCLAP, TICK, type EnemyType, type AbilityId,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, defence, mobScale, questLevel, takenFrom, xpFor, mods, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -22,17 +22,18 @@ const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn' && e.state !== 
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
-    auto: false, target: null, swingT: 0, offT: 0, swings: 0, next: null, gcd: 0, chargeCd: 0, clapCd: 0, overpowerT: 0, invuln: 0, rage: 0, mounted: false, runT: 0 };
+    auto: false, target: null, swingT: 0, offT: 0, swings: 0, next: null, shotT: 0, dashT: 0, dashCd: 0, rapidT: 0, trapCd: 0, gcd: 0, chargeCd: 0, clapCd: 0, overpowerT: 0, invuln: 0, rage: 0, mounted: false, runT: 0 };
 }
 
 /** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
  *  `worldSeed`, every camp asleep. */
 export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { level: 1, xp: 0 }): State {
-  const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), z = zone(worldSeed), kit = build.kit ?? kitOf({}), style = build.style && stylesOf(kit, level).includes(build.style) ? build.style : 'shield', gear = gearFxOf(kit, style);
+  const cls = build.cls ?? build.kit?.cls ?? 'knight';
+  const level = Math.max(1, Math.min(MAX_LEVEL, build.level)), z = zone(worldSeed), kit = build.kit ?? kitOf({}, cls), style = build.style && stylesOf(kit, level).includes(build.style) ? build.style : 'shield', gear = gearFxOf(kit, style);
   const runLevel = Math.max(1, build.runLevel ?? 1), talents = validTalents(build.talents, level);
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
-    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents), gear), kit, style, loot: [], found: [],
+    level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents), gear), kit, style, cls, loot: [], found: [],
     kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null,
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: 'town' };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
@@ -106,7 +107,7 @@ function updateCave(s: State, ev: GameEvent[]) {
 function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0, clear = false) {
   let item, a: number, b: number;
   [b, s.seed] = rand(s.seed);
-  [item, s.seed] = rollItem(s.seed, s.runLevel, s.nextId++, b < blueChance ? 'blue' : 'green', s.level);
+  [item, s.seed] = rollItem(s.seed, s.runLevel, s.nextId++, b < blueChance ? 'blue' : 'green', s.level, s.cls ?? 'knight');
   [a, s.seed] = rand(s.seed);
   let pos = { x: at.x + Math.sin(a * 6.283) * 2.5, z: at.z + Math.cos(a * 6.283) * 2.5 };
   // `clear`: land it out of your reach (on the far side of the mob from you), so it's picked up by walking over it, not
@@ -215,6 +216,7 @@ export function step(prev: State, input: Input): { state: State; events: GameEve
   updatePlayer(s, p, input, ev);
   for (const e of s.enemies) updateEnemy(s, e, ev);
   updateShots(s, ev);
+  updateTrap(s, ev);
   assignTokens(s);
   separate(s);
   s.enemies = s.enemies.filter(e => !(e.state === 'dead' && e.t > 4));
@@ -257,10 +259,11 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const m = mods(s);
   if (p.calm > m.regenAfter && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + m.regen * TICK);
   // Timers: the swing timers, the GCD and cooldowns run all the time.
-  p.swingT = Math.max(0, p.swingT - TICK); p.offT = Math.max(0, p.offT - TICK);
+  p.swingT = Math.max(0, p.swingT - TICK); p.offT = Math.max(0, p.offT - TICK); p.shotT = Math.max(0, (p.shotT ?? 0) - TICK); p.dashT = Math.max(0, (p.dashT ?? 0) - TICK); p.dashCd = Math.max(0, (p.dashCd ?? 0) - TICK); p.trapCd = Math.max(0, (p.trapCd ?? 0) - TICK);
   p.gcd = Math.max(0, p.gcd - TICK); p.clapCd = Math.max(0, p.clapCd - TICK);
   const a = p.action;
   const busy = a.kind === 'charge' || a.kind === 'clap' || a.kind === 'ability';
+  const archer = s.cls === 'archer';
 
   // The style button: on to the next fighting style you have the weapons (and the level) for, any time but mid-charge
   // or mid-ability. Its gear comes with it; the swing timers start afresh.
@@ -276,7 +279,8 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const mm = mods(s); // (after a switch)
 
   // Your target: kept while it lives and stays near; a dead or lost one gives way to the nearest enemy fighting you.
-  let tgt = s.enemies.find(e => e.id === p.target && targetable(e) && len(sub(e.pos, p.pos)) < LOSE_TARGET);
+  const lose = archer ? RANGED.lose : LOSE_TARGET;
+  let tgt = s.enemies.find(e => e.id === p.target && targetable(e) && len(sub(e.pos, p.pos)) < lose);
   if (!tgt && p.auto) {
     const near = pickTarget(s, AIM_RANGE, aim, e => e.state !== 'idle' && e.state !== 'home');
     p.target = near?.id ?? null; tgt = near ?? undefined;
@@ -294,11 +298,12 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
 
   // Auto attack (no button: J on a keyboard, for testing): it starts by itself once an enemy fighting you is in reach
   // (or attacks you, below).
-  const tapped = input.target != null ? s.enemies.find(e => e.id === input.target && targetable(e) && len(sub(e.pos, p.pos)) < LOSE_TARGET) : undefined;
+  const tapped = input.target != null ? s.enemies.find(e => e.id === input.target && targetable(e) && len(sub(e.pos, p.pos)) < lose) : undefined;
   if (tapped) attack(tapped); // (tapped: your target now, and auto attack on it)
   else if (input.strike) attack(pickTarget(s, AIM_RANGE, aim) ?? undefined);
   else if (!p.auto && s.phase === 'fight') {
-    const close = pickTarget(s, mm.reach + 1.2, aim, e => hostile(e) && inReach(e));
+    // (the Archer: an enemy fighting her anywhere in bow range)
+    const close = archer ? pickTarget(s, RANGED.range, aim, hostile) : pickTarget(s, mm.reach + 1.2, aim, e => hostile(e) && inReach(e));
     if (close) attack(close);
   }
 
@@ -308,6 +313,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     const id = want, cost = mm.cost(id);
     const fail = () => ev.push({ type: 'noRage', id });
     if (!mm.knows(id)) { /* not learned yet: the button isn't there */ }
+    else if (archer) archerAbility(s, p, id, tgt, aim, mm, attack, fail, ev);
     else if (id === 'heroic' || id === 'cleave') {
       // On the next main-hand swing (paid then); no GCD.
       if (p.rage < cost) fail(); else { p.next = id; attack(); ev.push({ type: 'ability', id }); }
@@ -329,6 +335,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     } else {
       // Rend, Sunder Armour, Overpower, Execute: at your target (or the nearest) in reach.
       const t = tgt && inReach(tgt, 0.5) ? tgt : pickTarget(s, mm.reach + 1.5, aim) ?? undefined;
+      if (id !== 'rend' && id !== 'sunder' && id !== 'overpower' && id !== 'execute') return; // (the Archer's are above)
       const ok = !!t && inReach(t, 0.5) && p.rage >= cost
         && (id !== 'overpower' || p.overpowerT > 0) && (id !== 'execute' || t.hp <= t.maxHp * ABILITIES.execute.below);
       if (!ok) fail();
@@ -344,8 +351,9 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     }
   }
 
-  // Auto attack: each hand swings when its timer's up and the target's in reach (it waits at 0 till then).
-  if (p.auto && tgt && p.action.kind === 'none' && inReach(tgt)) {
+  // Auto attack: each hand swings when its timer's up and the target's in reach (it waits at 0 till then). (Not the
+  // Archer: her auto attack is Auto Shot, below; her blades are for Raptor Strike.)
+  if (!archer && p.auto && tgt && p.action.kind === 'none' && inReach(tgt)) {
     const off = mm.offTime > 0 && p.offT <= 0 && p.swingT > TICK * 4;
     if (p.swingT <= 0 || off) {
       const hand = off ? 'off' : 'main', w = hand === 'main' ? p.next ?? 'auto' : 'auto';
@@ -354,6 +362,15 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
       if (hand === 'main') p.swingT = mm.swingTime; else p.offT = mm.offTime;
       ev.push({ type: 'swing', step: p.swings, hand, with: w });
     }
+  }
+
+  // The Archer's Auto Shot: at her target anywhere in range (close up too), moving or not, when the shot timer's up.
+  const inRange = (e: Enemy | undefined) => !!e && len(sub(e.pos, p.pos)) <= RANGED.range + ENEMIES[e.type].radius;
+  if (archer && p.auto && tgt && (p.action.kind === 'none' || p.action.kind === 'recover') && inRange(tgt) && p.shotT <= 0) {
+    p.shotT = mm.shotTime;
+    fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(tgt.pos, p.pos)), speed: RANGED.arrow, damage: mm.shotDamage }, ev);
+    ev.push({ type: 'shoot' });
+    if (!moving) p.facing = angleOf(sub(tgt.pos, p.pos));
   }
 
   // Run the current action.
@@ -431,17 +448,83 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
     if (dl <= rate) p.vel = want; else p.vel = { x: p.vel.x + dv.x / dl * rate, z: p.vel.z + dv.z / dl * rate };
     // Standing with a target in reach he faces it (to swing); moving, he faces the way he goes.
     if (going) p.facing = turnTo(p.facing, angleOf(go), PLAYER.turn * TICK);
-    else if (p.auto && tgt && inReach(tgt, 1)) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * TICK);
+    else if (p.auto && tgt && (inReach(tgt, 1) || (archer && inRange(tgt)))) p.facing = turnTo(p.facing, angleOf(sub(tgt.pos, p.pos)), PLAYER.turn * TICK);
   }
   p.pos = { x: p.pos.x + p.vel.x * TICK, z: p.pos.z + p.vel.z * TICK };
   collide(s.worldSeed, p.pos, PLAYER.radius);
 }
 
+/** An Archer's ability (tapped): her shots, instant, at her target anywhere in range (moving or not); Frost Trap at her
+ *  feet; Dash any time it's ready. */
+function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefined, aim: number, mm: ReturnType<typeof mods>,
+  attack: (e?: Enemy) => Enemy | undefined, fail: () => void, ev: GameEvent[]) {
+  const cost = mm.cost(id), busy = p.action.kind !== 'none' && p.action.kind !== 'recover';
+  if (p.gcd > 0 || busy) return; // (on the global cooldown)
+  if (id === 'dash') {
+    if (p.dashCd > 0) { fail(); return; }
+    p.dashT = ABILITIES.dash.time; p.dashCd = ABILITIES.dash.cooldown; p.gcd = GCD;
+    ev.push({ type: 'ability', id });
+    return;
+  }
+  if (p.rage < cost) { fail(); return; }
+  if (id === 'trap') {
+    // Frost Trap: set at her feet (a fresh one replaces the last), waiting for the first enemy to come near.
+    if (p.trapCd > 0) { fail(); return; }
+    s.trap = { ...p.pos }; p.trapCd = ABILITIES.trap.cooldown; p.rage -= cost; p.gcd = GCD;
+    ev.push({ type: 'ability', id });
+    return;
+  }
+  const inRange = (e: Enemy) => len(sub(e.pos, p.pos)) <= RANGED.range + ENEMIES[e.type].radius;
+  const t = tgt && inRange(tgt) ? tgt : pickTarget(s, RANGED.range, aim) ?? undefined;
+  if (!t || (id === 'rapidfire' && p.rapidT <= 0) || (id === 'killshot' && t.hp > t.maxHp * ABILITIES.killshot.below)) { fail(); return; }
+  attack(t);
+  p.rage -= cost; p.gcd = GCD;
+  if (id === 'rapidfire') p.rapidT = 0;
+  const shoot = (e: Enemy) => fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(e.pos, p.pos)), speed: RANGED.arrow * 1.2, damage: 0, ability: id as Shot['ability'], target: e.id }, ev);
+  if (id === 'multishot') {
+    // Her target and the nearest others round it.
+    const d = ABILITIES.multishot, near = s.enemies.filter(o => targetable(o) && o !== t && len(sub(o.pos, t.pos)) <= d.radius && inRange(o))
+      .sort((a, b) => len(sub(a.pos, t.pos)) - len(sub(b.pos, t.pos))).slice(0, d.targets - 1);
+    for (const o of [t, ...near]) shoot(o);
+  } else shoot(t);
+  ev.push({ type: 'ability', id }, { type: 'shoot' });
+  if (!len(p.vel)) p.facing = angleOf(sub(t.pos, p.pos));
+}
+
+/** Frost Trap: sprung by the first enemy fighting her (or not) to come within reach of it, slowing the attacks of all
+ *  round it (as Thunder Clap does). */
+function updateTrap(s: State, ev: GameEvent[]) {
+  const t = s.trap, d = ABILITIES.trap;
+  if (!t || !s.enemies.some(e => targetable(e) && len(sub(e.pos, t)) <= d.trigger + ENEMIES[e.type].radius)) return;
+  for (const e of s.enemies) if (targetable(e) && len(sub(e.pos, t)) <= d.radius + ENEMIES[e.type].radius) { e.slow = d.slow; aggroCamp(s, e.camp); }
+  ev.push({ type: 'trap', pos: { ...t }, radius: d.radius });
+  s.trap = null;
+}
+
+/** An Archer's ability arrow landing (can't be dodged). */
+function abilityArrow(s: State, sh: Shot, e: Enemy, ev: GameEvent[]) {
+  const m = mods(s), dir = norm(sh.vel), id = sh.ability!;
+  aggroCamp(s, e.camp);
+  if (id === 'mark') { e.markT = ABILITIES.mark.time; ev.push({ type: 'sunder', id: e.id, pos: { ...e.pos } }); return; }
+  if (id === 'sting') {
+    const d = ABILITIES.sting;
+    e.bleed = d.ticks; e.bleedT = 0; e.poison = true; e.bleedDmg = Math.max(1, Math.round(m.shotUnit * d.damage * m.out * dealtBy(e.level, s.level)));
+    return;
+  }
+  if (id === 'concussive') { e.slow = Math.max(e.slow, ABILITIES.concussive.daze); ev.push({ type: 'daze', id: e.id, pos: { ...e.pos } }); }
+  const dmg = id === 'arcane' ? ABILITIES.arcane.damage : id === 'concussive' ? ABILITIES.concussive.damage : id === 'multishot' ? ABILITIES.multishot.damage : id === 'rapidfire' ? ABILITIES.rapidfire.damage : ABILITIES.killshot.damage;
+  const big = id === 'killshot' || id === 'arcane';
+  damageEnemy(s, e, m.shotUnit * dmg, dir, RANGED.knock * (big ? 2 : 1), big, big ? 'heroic' : 'strike', big ? STRIKE.hitstop * 1.4 : RANGED.hitstop, ev, { crit: m.shotCrit });
+}
+
 /** Launch a projectile. */
-function fire(s: State, o: { kind: Shot['kind']; mine: boolean; owner: number; from: Vec; dir: Vec; speed: number; damage: number; pierce?: number }, ev: GameEvent[]) {
+function fire(s: State, o: { kind: Shot['kind']; mine: boolean; owner: number; from: Vec; dir: Vec; speed: number; damage: number; pierce?: number; ability?: Shot['ability']; target?: number }, ev: GameEvent[]) {
   const id = s.nextId++;
-  s.shots.push({ id, kind: o.kind, mine: o.mine, owner: o.owner, pos: { x: o.from.x + o.dir.x * 0.6, z: o.from.z + o.dir.z * 0.6 },
-    vel: { x: o.dir.x * o.speed, z: o.dir.z * o.speed }, damage: o.damage, life: SHOT.life, pierce: o.pierce ?? 0, hit: [] });
+  const sh: Shot = { id, kind: o.kind, mine: o.mine, owner: o.owner, pos: { x: o.from.x + o.dir.x * 0.6, z: o.from.z + o.dir.z * 0.6 },
+    vel: { x: o.dir.x * o.speed, z: o.dir.z * o.speed }, damage: o.damage, life: SHOT.life, pierce: o.pierce ?? 0, hit: [] };
+  if (o.ability) sh.ability = o.ability;
+  if (o.target !== undefined) sh.target = o.target;
+  s.shots.push(sh);
   ev.push({ type: 'shot', id, kind: o.kind, mine: o.mine });
 }
 
@@ -457,6 +540,18 @@ function updateShots(s: State, ev: GameEvent[]) {
       for (const e of s.enemies) {
         if (gone || !targetable(e) || sh.hit.includes(e.id)) continue;
         if (len(sub(e.pos, sh.pos)) > ENEMIES[e.type].radius + SHOT.radius) continue;
+        if (sh.kind === 'arrow') {
+          // The Archer's arrow: Auto Shot's like a swing (it can be dodged; it gives Focus), only the first enemy it meets;
+          // an ability's (for its own target, if it has one) does what the ability does.
+          if (sh.target !== undefined && sh.target !== e.id && s.enemies.some(o => o.id === sh.target && targetable(o))) continue;
+          gone = true; sh.hit.push(e.id);
+          ev.push({ type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
+          if (sh.ability) { abilityArrow(s, sh, e, ev); continue; }
+          if (avoided(s, e, ev)) continue;
+          addRage(s, RAGE.swing * m.shotTime * m.speed);
+          damageEnemy(s, e, sh.damage, norm(sh.vel), RANGED.knock, false, 'strike', RANGED.hitstop, ev, { crit: m.shotCrit });
+          continue;
+        }
         damageEnemy(s, e, sh.damage, norm(sh.vel), 4, true, 'strike', 0.08, ev);
         sh.hit.push(e.id);
         ev.push({ type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
@@ -596,7 +691,7 @@ function abilityHit(s: State, p: Player, e: Enemy, id: 'rend' | 'sunder' | 'over
   if (id === 'sunder') { e.sunderT = ABILITIES.sunder.time; aggroCamp(s, e.camp); ev.push({ type: 'sunder', id: e.id, pos: { ...e.pos } }); return; }
   // Rend: a bleed, ticking every few seconds (a fresh one replaces it).
   const d = ABILITIES.rend;
-  e.bleed = d.ticks; e.bleedT = 0; e.bleedDmg = Math.max(1, Math.round(m.unit * d.damage * m.out * dealtBy(e.level, s.level))); // (the first tick at once)
+  e.bleed = d.ticks; e.bleedT = 0; e.poison = false; e.bleedDmg = Math.max(1, Math.round(m.unit * d.damage * m.out * dealtBy(e.level, s.level))); // (the first tick at once)
   aggroCamp(s, e.camp);
 }
 
@@ -630,8 +725,11 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
   // Keen Edge: a chance to hit twice as hard. Bloodthirst: heal a little on every hit.
   let r: number; [r, s.seed] = rand(s.seed);
   const crit = kind !== 'thorns' && kind !== 'bleed' && r < m.crit + (extra.crit ?? 0);
-  if (kind !== 'bleed') damage = Math.round(damage * m.out * dealtBy(e.level, s.level) * (crit ? m.critMult : 1)); // (harder on lower-level mobs, softer on higher; a bleed was worked out when applied)
-  if (e.sunderT > 0) damage = Math.round(damage * (1 + ABILITIES.sunder.bonus)); // (Sunder Armour: everything hits it harder)
+  if (kind !== 'bleed') damage = Math.round(damage * m.out * dealtBy(e.level, s.level) * (crit ? m.critMult : 1));
+  // Rapid Fire: an Archer's crit readies another quick shot.
+  if (crit && m.archer && m.knows('rapidfire') && s.player.rapidT <= 0) { s.player.rapidT = 1; ev.push({ type: 'overpowerReady' }); } // (harder on lower-level mobs, softer on higher; a bleed was worked out when applied)
+  if (e.sunderT > 0) damage = Math.round(damage * (1 + ABILITIES.sunder.bonus));
+  if ((e.markT ?? 0) > 0) damage = Math.round(damage * (1 + ABILITIES.mark.bonus)); // (Hunter's Mark: the same, the Archer's) // (Sunder Armour: everything hits it harder)
   if (kind !== 'thorns' && kind !== 'bleed' && m.leech) s.player.hp = Math.min(s.player.maxHp, s.player.hp + m.leech);
   e.hp -= damage;
   const k = knock * d.knockScale;
@@ -690,6 +788,7 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
   e.slow = Math.max(0, e.slow - TICK);
   // Rend: a bleed ticking every few seconds.
   if (e.sunderT > 0) e.sunderT = Math.max(0, e.sunderT - TICK);
+  if ((e.markT ?? 0) > 0) e.markT = Math.max(0, e.markT! - TICK);
   if (e.bleed > 0 && e.state !== 'dead') {
     e.bleedT -= TICK;
     if (e.bleedT <= 0) { e.bleed--; e.bleedT = ABILITIES.rend.every; damageEnemy(s, e, e.bleedDmg, { x: 0, z: 0 }, 0, false, 'bleed', 0, ev); if (!alive(e)) return; }

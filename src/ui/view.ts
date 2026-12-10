@@ -1,10 +1,10 @@
 import { baked } from './bake';
 import { dress } from './gearLook';
-import type { GearSlot, Item, Style } from '../engine/loot';
+import type { ClassId, GearSlot, Item, Style } from '../engine/loot';
 // Draws the game: interpolates positions between ticks, picks each model's animation from its state (attacks are
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
-import { ABILITY_ICON } from './layout';
+import { ABILITY_ICON, ARCHER_GLYPH } from './layout';
 import { bothHands } from './ik';
 import { heightAt, setTerrain } from './terrain';
 import type { Weapon } from '../engine/tuning';
@@ -17,7 +17,7 @@ import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State, Vec } from '../engine/types';
 import { buzz, groundOf, sfx } from './audio';
 import { Fx } from './fx';
-import { attach, flash, loop, makeFigure, makeProp, once, scrub, type Figure, type ModelKey } from './models';
+import { attach, figureOf, flash, loop, makeFigure, makeProp, once, scrub, type Figure, type ModelKey } from './models';
 import { SwordTrail } from './trail';
 import { Folk } from './folk';
 import { SEE, WorldView, propGroup } from './world';
@@ -46,7 +46,8 @@ type LootColours = { beam: number; gem: number; head: number; trail: number };
  *  (the buttons). */
 /** The size of a mob's level by its health bar (m). */
 const LEVEL_TAG = 0.75;
-type Debuff = 'rend' | 'sunder';
+type Debuff = 'rend' | 'sunder' | 'sting' | 'mark'; // (sting and mark: the Archer's)
+const DEBUFFS: Debuff[] = ['rend', 'sunder', 'sting', 'mark'];
 /** How far over the warrior's feet his health and rage bars sit (m). */
 const VITALS_HEIGHT = 2.25;
 const GUIDE = { side: 26, top: 110, bottom: 300 };
@@ -136,6 +137,19 @@ export class View {
   /** The warrior's horse, under him once he's mounted; how high he sits in the saddle. */
   private horse: Figure;
   private standY = 0;
+  private cls: ClassId = 'knight';
+  private shotAt = -1; // seconds since the Archer's last arrow (for the shooting clip)
+  /** The Archer's Frost Trap, set on the ground: a frosted ring with a snowflake. */
+  private trapMesh = (() => {
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.75, 0.95, 24), new THREE.MeshBasicMaterial({ color: 0x9ae0ff, transparent: true, opacity: 0.75, depthWrite: false }));
+    ring.rotation.x = -Math.PI / 2; g.add(ring);
+    const core = new THREE.Mesh(new THREE.CircleGeometry(0.75, 24), new THREE.MeshBasicMaterial({ color: 0x3a8ab8, transparent: true, opacity: 0.35, depthWrite: false }));
+    core.rotation.x = -Math.PI / 2; core.position.y = -0.005; g.add(core);
+    for (let k = 0; k < 3; k++) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.1), new THREE.MeshBasicMaterial({ color: 0xe0f6ff, transparent: true, opacity: 0.85, depthWrite: false })); bar.rotation.set(-Math.PI / 2, 0, k * Math.PI / 3); g.add(bar); }
+    g.visible = false; g.position.y = 0.06;
+    return g;
+  })();
   private seat = { y: 0.9, z: 0.38 };
   private playerShadow: THREE.Mesh;
   private enemies = new Map<number, EnemyView>();
@@ -214,6 +228,8 @@ export class View {
     loop(this.player, 'Idle');
     this.trail = new SwordTrail(this.player.body.getObjectByName('1H_Sword')!); // (still tracks the hand when another weapon is shown)
     this.scene.add(this.trail.mesh);
+    this.cls = 'knight';
+    this.scene.add(this.trapMesh);
     // The red arrow over the enemy you're attacking, pointing down at it, bobbing slowly.
     const c = document.createElement('canvas'); c.width = c.height = 128;
     const g = c.getContext('2d')!;
@@ -274,10 +290,19 @@ export class View {
   /** The debuffs' icons: each ability's own button icon (the same file, so it always matches), in a dark red frame, as
    *  WoW shows a debuff. */
   private debuffImg: Partial<Record<Debuff, HTMLImageElement>> = {};
-  private debuffMat = Object.fromEntries((['rend', 'sunder'] as Debuff[]).map(id => {
+  private debuffMat = Object.fromEntries(DEBUFFS.map(id => {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64;
     const g = cv.getContext('2d')!;
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    const glyph = ARCHER_GLYPH[id];
+    if (glyph) {
+      // The Archer's: her button's glyph on its colour (layout.ts), in the same frame.
+      const grad = g.createRadialGradient(26, 20, 4, 32, 32, 40); grad.addColorStop(0, glyph[0]); grad.addColorStop(1, glyph[1]);
+      g.fillStyle = '#0a0607'; g.fillRect(0, 0, 64, 64); g.fillStyle = grad; g.fillRect(5, 5, 54, 54);
+      g.save(); g.translate(12, 12); g.scale(40 / 512, 40 / 512); g.fillStyle = '#fff6e0'; g.fill(new Path2D(GAME_ICONS[`ab_${id}`])); g.restore();
+      g.strokeStyle = '#c0281c'; g.lineWidth = 4; g.strokeRect(3, 3, 58, 58);
+      return [id, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })];
+    }
     const img = new Image();
     img.onload = () => {
       g.fillStyle = '#0a0607'; g.fillRect(0, 0, 64, 64); g.drawImage(img, 5, 5, 54, 54);
@@ -463,7 +488,7 @@ export class View {
     const quest = new THREE.Mesh(this.lvlGeo, this.questMat);
     quest.scale.setScalar(0.8); quest.position.set(-0.4 - LEVEL_TAG * 1.25, 0, 0.002); quest.renderOrder = 12; quest.visible = false;
     // The debuffs (Rend, Sunder Armour): icons in a row on the bar's top edge while they last, in the order they went on.
-    const debuffs = Object.fromEntries((['rend', 'sunder'] as Debuff[]).map(id => {
+    const debuffs = Object.fromEntries(DEBUFFS.map(id => {
       const m = new THREE.Mesh(this.lvlGeo, this.debuffMat[id]);
       m.scale.setScalar(0.85); m.position.set(0.3, LEVEL_TAG * 0.62, 0.003); m.renderOrder = 12; m.visible = false;
       return [id, m];
@@ -501,6 +526,8 @@ export class View {
     } else this.lastStep = { x: px, z: pz, walked: 0 };
     this.animatePlayer(cur);
     this.player.mixer.update(dt);
+    if (this.shotAt >= 0) this.shotAt += dt;
+    const tr = cur.trap; this.trapMesh.visible = !!tr; if (tr) { this.trapMesh.position.set(tr.x, 0.06, tr.z); this.trapMesh.rotation.y += dt * 0.6; }
     if (cur.style === 'two' && !p1.mounted) bothHands(this.player.root); // (both hands on a two-handed weapon)
     if (this.horse.root.visible) this.horse.mixer.update(dt);
     this.folk.update(dt, { x: px, z: pz }, this.time);
@@ -533,11 +560,11 @@ export class View {
       v.bar.visible = e.state !== 'dead' && e.state !== 'lying';
       v.barFill.scale.x = Math.max(0.001, e.hp / e.maxHp);
       // Debuffs on: added to the end of the row as they go on, dropped as they wear off.
-      for (const [id, on] of [['rend', e.bleed > 0], ['sunder', e.sunderT > 0]] as [Debuff, boolean][]) {
+      for (const [id, on] of [['rend', e.bleed > 0 && !e.poison], ['sunder', e.sunderT > 0], ['sting', e.bleed > 0 && !!e.poison], ['mark', (e.markT ?? 0) > 0]] as [Debuff, boolean][]) {
         const k = v.order.indexOf(id);
         if (on && k < 0) v.order.push(id); else if (!on && k >= 0) v.order.splice(k, 1);
       }
-      for (const id of ['rend', 'sunder'] as Debuff[]) v.debuffs[id].visible = false;
+      for (const id of DEBUFFS) v.debuffs[id].visible = false;
       v.order.forEach((id, k) => { const m = v.debuffs[id]; m.visible = true; m.position.x = 0.3 + k * LEVEL_TAG * 0.9; });
       v.quest.visible = wanted.includes(e.type) || e.id === cur.boss; // one the quest needs (or the Chieftain, while he's up)
       const c = con(e.level, cur.level), key = `${e.level}|${c}`;
@@ -571,6 +598,13 @@ export class View {
       return;
     }
     if (s.phase === 'dead') { if (!this.dead) { this.dead = true; once(f, 'Death_A', 0.1); } return; }
+    // The Archer: her bow out while she shoots, or has a target out of reach and stands to shoot it.
+    // The Archer: standing with a target, she shoots (the clip from each arrow loosed) or holds aim; moving, she runs
+    // (her arrows fly all the same).
+    if (s.cls === 'archer' && p.auto && p.target !== null && a.kind === 'none' && Math.hypot(p.vel.x, p.vel.z) < 0.6) {
+      if (this.shotAt >= 0 && this.shotAt < 0.75) { scrub(f, '2H_Ranged_Shoot', 0.3 + this.shotAt, 0.06); return; }
+      loop(f, '2H_Ranged_Aiming', 0.15); return;
+    }
     if (a.kind === 'swing') {
       // Auto attack's swings take turns through the style's (the off hand its own); Heroic Strike and Cleave theirs.
       const c = SWING_CLIPS[s.style], k = a.hand === 'off' ? c.off ?? c.main[0] : a.with === 'heroic' ? c.heroic : a.with === 'cleave' ? c.cleave : c.main[a.n % c.main.length];
@@ -711,6 +745,21 @@ export class View {
   /** Show the weapon he has on in his hand. */
   /** What's worn, on the warrior, holding the weapons of the style he's fighting in. */
   dress(worn: Partial<Record<GearSlot, Item>>, style: Style) { dress(this.player, worn, style); }
+  /** The character's class: the Knight's figure, or the Rogue for the Archer (once, as the game starts). */
+  setClass(cls: ClassId) {
+    if (cls === this.cls) return;
+    this.cls = cls;
+    const old = this.player;
+    this.scene.remove(old.root); old.root.remove(this.horse.root);
+    this.player = makeFigure(figureOf(cls));
+    this.scene.add(this.player.root);
+    this.player.root.add(this.horse.root);
+    this.standY = this.player.body.position.y;
+    loop(this.player, 'Idle');
+    this.scene.remove(this.trail.mesh);
+    this.trail = new SwordTrail(this.player.body.getObjectByName(cls === 'archer' ? 'Knife' : '1H_Sword')!);
+    this.scene.add(this.trail.mesh);
+  }
 
   handle(events: GameEvent[], s: State): { hitstop: number; slowmo: boolean } {
     let hitstop = 0, slowmo = false;
@@ -735,7 +784,8 @@ export class View {
         }
         case 'kill': sfx.kill(); break;
         case 'charge': sfx.charge(); this.fx.ring(at(p.pos.x, p.pos.z), 0.9, 0xffffff, 0.25, 0.1, 0.5); break;
-        case 'shot': if (!e.mine) { if (e.kind === 'bolt') sfx.twang(); else sfx.fireball(); } break;
+        case 'shot': if (!e.mine) { if (e.kind === 'bolt') sfx.twang(); else sfx.fireball(); } else if (e.kind === 'arrow') sfx.twang(); break;
+        case 'shoot': this.shotAt = 0; break;
         case 'shotHit': this.fx.sparksAt(at(e.pos.x, e.pos.z, 1.1), new THREE.Vector3(0, 0.5, 0), 8, e.kind === 'fireball' ? 0xff8a30 : 0xfff0c0); break;
         case 'miss': {
           // Your blow dodged or parried: the word over it, and a clink for a parry.
@@ -752,7 +802,13 @@ export class View {
           if (v) v.flashT = 0.06;
           break;
         }
-        case 'overpowerReady': this.fx.text(at(p.pos.x, p.pos.z, 0.4), 'Overpower!', 'parry'); buzz(10); break;
+        case 'overpowerReady': this.fx.text(at(p.pos.x, p.pos.z, 0.4), this.cls === 'archer' ? 'Rapid Fire!' : 'Overpower!', 'parry'); buzz(10); break;
+        case 'daze': { const v = this.enemies.get(e.id); this.fx.text(at(e.pos.x, e.pos.z, 0.3), 'Dazed', 'parry'); if (v) v.flashT = 0.06; break; }
+        case 'trap': // Frost Trap springs: a cold ring out to its reach and a flurry of frost
+          sfx.blocked(); buzz(20); this.trapMesh.visible = false;
+          this.fx.ring(at(e.pos.x, e.pos.z), e.radius, 0x8ad8ff, 0.5, 0.35);
+          this.fx.sparksAt(at(e.pos.x, e.pos.z, 0.4), new THREE.Vector3(0, 0.8, 0), 22, 0xc8f0ff);
+          break;
         case 'ability': if (e.id === 'heroic' || e.id === 'cleave') sfx.equip(); break;
         case 'shock':
           sfx.blast(); buzz(35); this.fx.kick(0.5);
@@ -858,10 +914,10 @@ export class View {
   }
 
   private makeShot(sh: Shot): THREE.Object3D {
-    if (sh.kind === 'bolt') {
+    if (sh.kind === 'bolt' || sh.kind === 'arrow') {
       const g = new THREE.Group(), arrow = makeProp('arrow');
       arrow.scale.setScalar(1.6); arrow.rotation.x = Math.PI / 2; g.add(arrow);
-      if (sh.mine) g.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
+      if (sh.mine && sh.kind === 'bolt') g.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
       return g;
     }
     const colour = 0xff7a20, core = 0xffe080;

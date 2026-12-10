@@ -14,7 +14,7 @@
 // animals/): point the ANIMALS environment variable at it.
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, resample, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { copyToDocument, dedup, meshopt, prune, resample, simplify, textureCompress, unpartition, weld } from '@gltf-transform/functions';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { statSync } from 'node:fs';
@@ -86,6 +86,9 @@ const PROPS = {
   aw_axe_1h: advAsset('axe_1handed'), aw_axe_2h: advAsset('axe_2handed'),
   aw_shield_round: advAsset('shield_round'), aw_shield_square: advAsset('shield_square'), aw_shield_badge: advAsset('shield_badge'), aw_shield_spikes: advAsset('shield_spikes'),
   sk_axe: skelAsset('Skeleton_Axe'), sk_shield_a: skelAsset('Skeleton_Shield_Large_A'), sk_shield_b: skelAsset('Skeleton_Shield_Large_B'),
+  // The Archer's: bows and crossbows.
+  fw_bow_a: fw('bow_A_withString'), fw_bow_b: fw('bow_B_withString'),
+  aw_quiver: advAsset('quiver'), aw_crossbow_1h: advAsset('crossbow_1handed'), aw_crossbow_2h: advAsset('crossbow_2handed'), sk_crossbow: skelAsset('Skeleton_Crossbow'),
   fw_axe_a: fw('axe_A'), fw_axe_b: fw('axe_B'), fw_axe_c: fw('axe_C'), fw_hammer_a: fw('hammer_A'), fw_hammer_b: fw('hammer_B'), fw_hammer_c: fw('hammer_C'),
   hw_dirt_grave: hw('floor_dirt_grave'),
   // The swamp: reeds (rice), bamboo, berry bushes, mushrooms, palms, grass, flowers and a vine.
@@ -126,6 +129,14 @@ const MODELS = {
     clips: ['Idle', 'Running_A', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop',
       '1H_Melee_Attack_Stab', '2H_Melee_Attack_Chop', '2H_Melee_Attack_Spin', '2H_Melee_Attack_Slice', '2H_Melee_Attack_Stab', '2H_Melee_Idle',
       'Dualwield_Melee_Attack_Chop', 'Dualwield_Melee_Attack_Slice', 'Dualwield_Melee_Attack_Stab', 'Blocking', 'Block_Hit', 'Block_Attack', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer', 'Sit_Chair_Pose'], // (Sit_Chair_Pose: in the saddle)
+  },
+  // The Archer: the Rogue, her hood (from Rogue_Hooded) added as a head of its own, shown with a helm (gearLook.ts).
+  // Her knife, off-hand knife and crossbows stay, hidden: where gear's weapons go.
+  rogue: {
+    src: adv('Rogue'), hood: adv('Rogue_Hooded'), drop: ['Throwable'],
+    clips: ['Idle', 'Running_A', '1H_Melee_Attack_Slice_Diagonal', '1H_Melee_Attack_Slice_Horizontal', '1H_Melee_Attack_Chop',
+      '1H_Melee_Attack_Stab', 'Dualwield_Melee_Attack_Chop', 'Dualwield_Melee_Attack_Slice', 'Dualwield_Melee_Attack_Stab',
+      '2H_Ranged_Shoot', '2H_Ranged_Aiming', '1H_Ranged_Shoot', 'Blocking', 'Block_Hit', 'Dodge_Forward', 'Hit_A', 'Death_A', 'Cheer', 'Sit_Chair_Pose'],
   },
   minion: {
     src: skel('Skeleton_Minion'),
@@ -226,6 +237,18 @@ for (const [key, m] of Object.entries(MODELS)) {
   const doc = await io.read(m.src);
   const root = doc.getRoot();
   for (const n of root.listNodes()) if (m.drop?.includes(n.getName())) n.dispose();
+  if (m.hood) {
+    // The hooded head: its mesh copied in, on a node of its own bound to this rig's skin (the same rig, joint for joint).
+    const hd = await io.read(m.hood), hn = hd.getRoot().listNodes().find(n => n.getName() === 'Rogue_Head_Hooded');
+    const head = root.listNodes().find(n => n.getName() === 'Rogue_Head');
+    const names = s => s.listJoints().map(j => j.getName()).join();
+    if (names(hn.getSkin()) !== names(head.getSkin())) throw new Error('hood: rigs differ');
+    const map = copyToDocument(doc, hd, [hn.getMesh()]);
+    const node = doc.createNode('Rogue_Head_Hooded').setMesh(map.get(hn.getMesh())).setSkin(head.getSkin())
+      .setTranslation(hn.getTranslation()).setRotation(hn.getRotation()).setScale(hn.getScale());
+    head.getParentNode()?.addChild(node);
+    await doc.transform(unpartition()); // (one buffer, as a .glb needs)
+  }
   // Quaternius's people ship with their skin left near black (to be set): a warm mid tone (the townsfolk get their
   // own tones in the game).
   for (const mat of root.listMaterials()) if (mat.getName() === 'Skin' && Math.max(...mat.getBaseColorFactor().slice(0, 3)) < 0.02) mat.setBaseColorFactor([0.7, 0.42, 0.25, 1]);

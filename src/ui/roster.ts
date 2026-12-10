@@ -26,18 +26,18 @@ function load(): Roster {
 const save = (r: Roster) => { write(ROSTER_KEY, JSON.stringify(r)); markSaved(true); };
 
 /** What a character row shows. */
-export interface CharacterRow { id: string; active: boolean; level: number; itemLevel: number | null; played: number }
+export interface CharacterRow { id: string; active: boolean; cls: 'knight' | 'archer'; level: number; itemLevel: number | null; played: number }
 
 function summary(id: string, active: boolean, character: string | null, stats: string | null): CharacterRow {
-  let level = 1, itemLevel: number | null = null, played = 0;
+  let level = 1, itemLevel: number | null = null, played = 0, cls: CharacterRow['cls'] = 'knight';
   try {
-    const p = JSON.parse(character ?? '{}') as { level?: number; worn?: Record<string, { level: number }> };
-    level = p.level ?? 1;
+    const p = JSON.parse(character ?? '{}') as { level?: number; cls?: string; worn?: Record<string, { level: number }> };
+    level = p.level ?? 1; if (p.cls === 'archer') cls = 'archer';
     const items = Object.values(p.worn ?? {});
     if (items.length) itemLevel = Math.round(items.reduce((a, it) => a + it.level, 0) / items.length);
   } catch { /* defaults */ }
   try { played = (JSON.parse(stats ?? '{}') as { timePlayed?: number }).timePlayed ?? 0; } catch { /* none */ }
-  return { id, active, level, itemLevel, played };
+  return { id, active, cls, level, itemLevel, played };
 }
 
 /** Every character, the one in play first, then oldest first. */
@@ -59,8 +59,9 @@ const bring = (r: Roster, id: string | null) => {
   if (id && c) { r.active = id; r.created = c.created; delete r.chars[id]; } else { r.active = newId(); r.created = new Date().toISOString(); }
 };
 
-/** Start a new level-1 character (the current one is kept). */
-export function newCharacter() { const r = load(); stash(r); bring(r, null); save(r); }
+/** Start a new level-1 character of a class (the current one is kept): stored as just its class till it's first loaded
+ *  (profile.ts gives it its class's starting gear). */
+export function newCharacter(cls: 'knight' | 'archer' = 'knight') { const r = load(); stash(r); bring(r, null); write(LIVE.character, JSON.stringify({ cls })); save(r); }
 
 /** Play another character. */
 export function selectCharacter(id: string) {

@@ -2,9 +2,9 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has a quest (its items summon the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { ABILITIES, ABILITY_SCALE, AUTO, CHARGE, DEFENCE, MOUNT, MOUNT_LEVEL, NORMAL_SWING, PLAYER, RAGE, SWING, WEAPON_TYPES, type AbilityId, type EnemyType, type Ground, type RageAbility } from './tuning';
+import { ABILITIES, ABILITY_SCALE, AUTO, CHARGE, DEFENCE, MOUNT, MOUNT_LEVEL, NORMAL_SWING, PLAYER, RAGE, RANGED, SWING, WEAPON_TYPES, CLASS_ABILITIES, type AbilityId, type EnemyType, type Ground, type RageAbility } from './tuning';
 import type { State } from './types';
-import { BASE_STATS, OWN_RATING, STAT_FX, levelFx, levelScale, ratingFor, type Kit, type Style } from './loot';
+import { CLASS_BASE_STATS, CLASS_STAT_FX, OWN_RATING, PRIMARY, levelFx, levelScale, ratingFor, type ClassId, type Kit, type Style } from './loot';
 
 /** Everything that can change how the character plays, in plain units. Talents set them, and so do gear's stats. */
 export interface Effects {
@@ -114,7 +114,7 @@ export const talentFx = (t: Talents): Effects =>
   addFx(...Object.entries(t).map(([id, r]) => { const d = talent(id); return d ? Object.fromEntries(Object.entries(d.fx).map(([k, v]) => [k, v * r])) : {}; }));
 
 /** What the character brings into a run: level, XP, talents and gear's effects. */
-export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; kit?: Kit; style?: Style }
+export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; kit?: Kit; style?: Style; cls?: ClassId }
 
 /** XP for each kill, and how much each character level takes. */
 export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 60, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5, rat: 1, spider: 4, wasp: 2, snake: 4, frog: 1, zombie: 3, bandit: 2, prickling: 1, thornhulk: 5, snowling: 1, icewolf: 2, raider: 2, yeti: 5, sporeking: 60, lich: 60, bogtyrant: 60, sandreaver: 60, rimefiend: 60 }; // (little: the quest gives most of a run's XP)
@@ -236,14 +236,14 @@ export const SHRINE_NAMES: Record<ShrineKind, { name: string; text: string }> = 
 const f = (s: State, k: Effect) => s.fx[k] ?? 0;
 const clamp01 = (most: number, x: number) => Math.max(0, Math.min(most, x)); // (a chance: never below nothing)
 // The level's attributes, cached per level (mods() runs often).
-const lvCache = new Map<number, Effects>();
-const lv = (s: State, k: Effect) => { let e = lvCache.get(s.level); if (!e) lvCache.set(s.level, e = levelFx(s.level)); return e[k] ?? 0; };
+const lvCache = new Map<string, Effects>();
+const lv = (s: State, k: Effect) => { const key = `${s.cls ?? 'knight'}${s.level}`; let e = lvCache.get(key); if (!e) lvCache.set(key, e = levelFx(s.level, s.cls ?? 'knight')); return e[k] ?? 0; };
 const buff = (s: State, kind: ShrineKind) => s.buff?.kind === kind;
 
 /** Your level's power: together with the Strength each level gives (+3% damage a level), damage grows ×1.5 every six
  *  levels, the same as enemies' health from one run level to the next. So at the level meant for a run level a fight
  *  takes the same number of hits whichever run it is, and going back down a run or two makes mobs fall in one or two. */
-export const levelPower = (level: number) => Math.pow(RUN.hp, (level - 1) / 6) / (1 + (STAT_FX.str.damage ?? 0) * BASE_STATS.str.per * (level - 1));
+export const levelPower = (level: number, cls: ClassId = 'knight') => Math.pow(RUN.hp, (level - 1) / 6) / (1 + (CLASS_STAT_FX[cls][PRIMARY[cls]].damage ?? 0) * CLASS_BASE_STATS[cls][PRIMARY[cls]].per * (level - 1));
 
 /** Every effect, in one place. */
 export const mods = (s: State) => {
@@ -254,7 +254,7 @@ export const mods = (s: State) => {
     style, weapon, off: kit?.off,
     /** Everything you deal is multiplied by `out` (gear and level, the weapon's damage against your level's, Shrine of
      *  Power); everything you take by `taken`. */
-    out: (1 + f(s, 'damage') + lv(s, 'damage')) * levelPower(s.level) * weaponFactor(kit?.rating ?? OWN_RATING, s.level) * (buff(s, 'power') ? SHRINE.power.damage : 1)
+    out: (1 + f(s, 'damage') + lv(s, 'damage')) * levelPower(s.level, s.cls ?? 'knight') * weaponFactor(kit?.rating ?? OWN_RATING, s.level) * (buff(s, 'power') ? SHRINE.power.damage : 1)
       * ((s.player?.rage ?? 0) >= (RAGE.max + f(s, 'rageMax')) / 2 ? 1 + f(s, 'rageDamage') : 1),
     taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
     speed,
@@ -265,10 +265,19 @@ export const mods = (s: State) => {
     /** An ability's damage unit: a normal swing, by style (two-handed abilities hit harder, dual wield's less). */
     unit: NORMAL_SWING * ABILITY_SCALE[style],
     cost: (id: AbilityId) => Math.max(0, ABILITIES[id].rage - (ABILITIES[id].rage > 0 ? f(s, 'rageCost') : 0)),
-    knows: (id: AbilityId) => s.level >= ABILITIES[id].level,
+    knows: (id: AbilityId) => (CLASS_ABILITIES[s.cls ?? 'knight'] as readonly AbilityId[]).includes(id) && s.level >= ABILITIES[id].level,
+    /** The Archer's Auto Shot: seconds between shots, each arrow's damage (before `out`; × the ranged weapon's rating
+     *  against the melee weapon's, as `out` carries the melee one's), and range. */
+    archer: (s.cls ?? 'knight') === 'archer',
+    shotTime: RANGED.speed * WEAPON_TYPES[s.kit?.ranged?.weapon ?? 'bow'].speed / speed,
+    shotDamage: RANGED.damage * WEAPON_TYPES[s.kit?.ranged?.weapon ?? 'bow'].speed * weaponFactor(s.kit?.ranged?.rating ?? OWN_RATING, s.level) / weaponFactor(kit?.rating ?? OWN_RATING, s.level),
+    shotCrit: WEAPON_TYPES[s.kit?.ranged?.weapon ?? 'bow'].crit,
+    /** An Archer's shot ability's damage unit: a normal swing, by her ranged weapon (against the melee one in `out`). */
+    shotUnit: NORMAL_SWING * weaponFactor(s.kit?.ranged?.rating ?? OWN_RATING, s.level) / weaponFactor(kit?.rating ?? OWN_RATING, s.level),
+    dashing: (s.player?.dashT ?? 0) > 0,
     mountAfter: MOUNT.after, // seconds of running before you mount
     mountSpeed: 1 + MOUNT.speed, // × move speed on the horse
-    move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
+    move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1) * ((s.player?.dashT ?? 0) > 0 ? 1 + ABILITIES.dash.speed : 1),
     maxHp: Math.round(PLAYER.hp + f(s, 'hp') + lv(s, 'hp')),
     crit: f(s, 'crit') + lv(s, 'crit'), critMult: 2 + f(s, 'critDamage'),
     leech: f(s, 'leech'),
@@ -278,7 +287,7 @@ export const mods = (s: State) => {
     shock: f(s, 'shock') ? { radius: 3.5, stun: f(s, 'shock') } : null,
     /** Your hit table against an enemy's blow: dodge (Agility), parry (style and Strength), block (a shield). */
     dodge: clamp01(DEFENCE.max, DEFENCE.dodge + f(s, 'dodge') + lv(s, 'dodge')),
-    parry: clamp01(DEFENCE.max, DEFENCE.parry[style] + f(s, 'parry') + lv(s, 'parry')),
+    parry: (s.cls ?? 'knight') === 'archer' ? 0 : clamp01(DEFENCE.max, DEFENCE.parry[style] + f(s, 'parry') + lv(s, 'parry')), // (the Archer: no blade to parry with)
     blockChance: style === 'shield' ? clamp01(DEFENCE.blockMax, (kit?.block ?? DEFENCE.block) + f(s, 'block')) : 0,
     blockReduce: DEFENCE.blockReduce,
     overpower: ABILITIES.overpower.damage * (1 + f(s, 'overpower')),

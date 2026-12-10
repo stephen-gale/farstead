@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-10 | A second class, the **Archer** (the first is now the **Knight**): her own character, leather (the Knight's armour is plate; each can find but not wear the other's), Agility for damage (the Knight's Strength; each does little for the other), bows and crossbows only (no melee moves or weapons, no daggers), a quiver slot at 16. Auto Shot at any range, moving or not (a casual game). Moves: Arcane Shot 1, Concussive Shot 2, Multi-Shot 4, Poison Sting 6, Hunter's Mark 8, Frost Trap 10, Rapid Fire 12 (after a crit), Dash 14, quiver 16, Kill Shot 18, the horse 20. Drawn as the KayKit Rogue, her hood her helm. |
 | 2026-12-10 | A one-handed weapon in the bag compares against each hand: a column per hand ("vs" what it holds) with its stat changes over that hand's button, Discard full width below. Item panels are fully opaque. |
 | 2026-12-10 | The mini map and full map show shrines not yet used (an orb in the shrine's colour) and loot lying about to pick up (a gem in its rarity's colour; not a quest's reward, which comes to you). |
 | 2026-12-10 | Painted ground up close (`src/ui/ground.ts`): grass blades and soil with stones, tiled in the shader without a visible repeat, soil on steep slopes; the areas' floors get a matching grain. |

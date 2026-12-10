@@ -9,10 +9,10 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, talent, tierOpen, xpToNext } from './engine/talents';
-import { ARMOUR_SLOTS, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, baseLine, baseStat, gearFxOf, kitOf, slotsFor, statLine, statText, stylesOf, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
+import { ARMOUR_SLOTS, CLASS_NAMES, QUIVER_LEVEL, CLASSES, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, armourType, baseLine, baseStat, gearFxOf, kitOf, onlyFor, slotsFor, statLine, statText, stylesOf, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
 import { newGame, objective, objectives, questName, questOf, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
-import { ABILITIES, ABILITY_IDS, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
+import { ABILITIES, CLASS_ABILITIES, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
@@ -22,8 +22,8 @@ import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, track
 import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ARC_IDS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, fan } from './ui/layout';
-import { loadModels, type ModelKey } from './ui/models';
+import { ARC_IDS, ARCHER_ARC, ARCHER_POPUPS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, fan } from './ui/layout';
+import { figureOf, loadModels, type ModelKey } from './ui/models';
 import { View, SHRINE_COLOUR, LOOT_COLOURS } from './ui/view';
 import { MiniMap, type Mark } from './ui/minimap';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
@@ -49,7 +49,14 @@ const guideOn = () => localStorage.getItem(GUIDE_KEY) === '1';
 const mapNorth = () => localStorage.getItem(MAP_KEY) === '1';
 const ZOOM_KEY = 'warrior-zoom', ZOOM = { min: 0.7, max: 1.6, step: 0.1 };
 const zoomLevel = () => { const z = Number(localStorage.getItem(ZOOM_KEY)); return z >= ZOOM.min && z <= ZOOM.max ? z : 1; };
-const abilityBtn = Object.fromEntries(ABILITY_IDS.map(id => [id, $(`b-${id}`)])) as Record<AbilityId, HTMLElement>;
+/** The class being played (fixed for the page: switching characters reloads). */
+const CLS = loadProfile().cls;
+/** Its moves, and its big button's: Charge, or the Archer's Arcane Shot (on the same big button). */
+const MY_IDS: readonly AbilityId[] = CLASS_ABILITIES[CLS], BIG: AbilityId = CLS === 'archer' ? 'arcane' : 'charge';
+const abilityBtn = Object.fromEntries(MY_IDS.map(id => [id, $(id === BIG ? 'b-charge' : `b-${id}`)])) as Record<AbilityId, HTMLElement>;
+// (the other class's buttons stay hidden)
+for (const el of document.querySelectorAll<HTMLElement>('#buttons .ab, #procs .ab')) if (!Object.values(abilityBtn).includes(el)) el.classList.add('hidden', 'other');
+const MY_ARC: readonly AbilityId[] = CLS === 'archer' ? ARCHER_ARC : ARC_IDS, MY_POPS: readonly AbilityId[] = CLS === 'archer' ? ARCHER_POPUPS : POPUPS;
 /** Run levels are written in Roman numerals (Run II), so they're never confused with the character's level. */
 /** A moment of slow motion (on a parry). */
 const SLOWMO = { time: 0.25, scale: 0.4 };
@@ -66,9 +73,9 @@ const SWORDS = gameIcon('start', 'swords');
 // Fill the buttons with their icons, and put them in their places (src/ui/layout.ts).
 let iconWeapon: Weapon = 'sword';
 function dressButtons(weapon: Weapon = 'sword') {
-  for (const id of ABILITY_IDS) {
+  for (const id of MY_IDS) {
     const el = abilityBtn[id];
-    el.querySelectorAll(':scope > svg, :scope > img').forEach(n => n.remove());
+    el.querySelectorAll(':scope > svg, :scope > img, :scope > .paint').forEach(n => n.remove());
     el.insertAdjacentHTML('beforeend', iconFor(id, weapon));
     el.setAttribute('aria-label', NAMES[id]);
   }
@@ -81,16 +88,18 @@ const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`
  *  learned, Heroic Strike takes the big button's place and size; when Charge comes, it glides out to its place in the
  *  fan (the buttons ease between places: `#buttons.anim`). */
 let arcKey = '';
-function placeArc(known: typeof ARC_IDS, heroicBig = false) {
+function placeArc(known: AbilityId[], heroicBig = false) {
   const k = `${known.join()}|${heroicBig}`; if (k === arcKey) return; arcKey = k;
-  const inFan = heroicBig ? known.filter(id => id !== 'heroic') : known, pos = fan(inFan);
+  // (the Archer's Dash sits where the Knight's style button does: she has no styles)
+  if (known.includes('dash')) at(abilityBtn.dash, STYLE_BTN.x, STYLE_BTN.y);
+  const inFan = (heroicBig ? known.filter(id => id !== 'heroic') : known).filter(id => id !== 'dash'), pos = fan(inFan);
   for (const id of inFan) { at(abilityBtn[id], pos[id]!.x, pos[id]!.y); abilityBtn[id].classList.remove('big'); }
   if (heroicBig) { at(abilityBtn.heroic, STRIKE.x, STRIKE.y); abilityBtn.heroic.classList.add('big'); }
 }
 setTimeout(() => $('buttons').classList.add('anim'), 2500); // (no gliding as the game first lays them out)
 function placeButtons() {
   at(bStrike, STRIKE.x, STRIKE.y);
-  placeArc(ARC_IDS);
+  placeArc([...MY_ARC]);
   procs.style.gap = `${PROCS.gap}px`;
   at(bStyle, STYLE_BTN.x, STYLE_BTN.y);
 }
@@ -112,6 +121,7 @@ async function start() {
   await loadModels(import.meta.env.BASE_URL, (d, t) => { $('load').style.width = `${d / t * 100}%`; });
 
   const view = new View(canvas, $('pops'), WORLD_SEED);
+  view.setClass(loadProfile().cls); // (the Knight, or the Archer)
   const minimap = new MiniMap($('minimap') as HTMLCanvasElement);
   /** On the maps: shrines not yet used, and loot lying about to pick up (not a quest's reward, which comes to you). */
   const hex = (n: number) => `#${n.toString(16).padStart(6, '0')}`;
@@ -134,17 +144,20 @@ async function start() {
   const LEARN_LINE: Record<string, string> = {
     heroic: 'Your next swing hits harder', charge: 'Rush an enemy and stun it', cleave: 'Your next swing hits two',
     rend: 'Your target bleeds', sunder: 'Your target takes more damage', thunderclap: 'Hit and slow all around you', overpower: 'After a dodge or parry: a heavy blow',
+    arcane: 'An instant, heavy shot', concussive: 'Your target is slowed', multishot: 'Shoot your target and two near it', sting: 'Your target is poisoned',
+    mark: 'Your target takes more damage', rapidfire: 'After a crit: another quick shot', dash: 'Run faster for a moment', killshot: 'Finish a target under 20% health', trap: 'A trap that slows enemies\' attacks', quiver: 'Wear a quiver',
     execute: 'Finish a target under 20% health', two: 'Two-handed weapons', dual: 'A weapon in each hand', riding: 'Run a moment to mount up',
   };
   const learnedAt = (level: number) => [
-    ...ABILITY_IDS.filter(id => ABILITIES[id].level === level).map(id => ({ icon: iconFor(id, mods(state).weapon), name: NAMES[id], kind: 'New ability', line: LEARN_LINE[id] })),
-    ...(['two', 'dual'] as const).filter(st => STYLE_LEVEL[st] === level).map(st => ({ icon: gameIcon(`style_${st}`), name: STYLE_NAMES[st], kind: 'New fighting style', line: LEARN_LINE[st] })),
+    ...MY_IDS.filter(id => ABILITIES[id].level === level).map(id => ({ icon: iconFor(id, mods(state).weapon), name: NAMES[id], kind: 'New ability', line: LEARN_LINE[id] })),
+    ...(CLS === 'archer' && level === QUIVER_LEVEL ? [{ icon: gameIcon('quiver'), name: 'Quiver', kind: 'New slot', line: LEARN_LINE.quiver }] : []),
+    ...(CLS === 'archer' ? [] as const : ['two', 'dual'] as const).filter(st => STYLE_LEVEL[st] === level).map(st => ({ icon: gameIcon(`style_${st}`), name: STYLE_NAMES[st], kind: 'New fighting style', line: LEARN_LINE[st] })),
     ...(level === MOUNT_LEVEL ? [{ icon: gameIcon('riding'), name: 'Riding', kind: 'Learned', line: LEARN_LINE.riding }] : []),
   ];
   /** The next thing a level will bring after `level`: its level and name. */
   const nextLearned = (level: number) => {
-    const all = [...ABILITY_IDS.map(id => ({ level: ABILITIES[id].level, name: NAMES[id] })),
-      { level: STYLE_LEVEL.two, name: STYLE_NAMES.two }, { level: STYLE_LEVEL.dual, name: STYLE_NAMES.dual }, { level: MOUNT_LEVEL, name: 'Riding' }];
+    const all = [...MY_IDS.map(id => ({ level: ABILITIES[id].level, name: NAMES[id] })),
+      ...(CLS === 'archer' ? [] : [{ level: STYLE_LEVEL.two, name: STYLE_NAMES.two }]), (CLS === 'archer' ? { level: QUIVER_LEVEL, name: 'Quiver' } : { level: STYLE_LEVEL.dual, name: STYLE_NAMES.dual }), { level: MOUNT_LEVEL, name: 'Riding' }];
     return all.filter(a => a.level > level).sort((a, b) => a.level - b.level)[0];
   };
   const learnQueue: ReturnType<typeof learnedAt> = [];
@@ -174,8 +187,9 @@ async function start() {
     const fx = Math.sin(yaw), fz = Math.cos(yaw), { x, z } = i.move;
     return { ...i, move: { x: -fz * x - fx * z, z: fx * x - fz * z } };
   };
-  const { charge: _big, ...taps } = abilityBtn;
+  const taps = Object.fromEntries(MY_IDS.filter(id => id !== BIG).map(id => [id, abilityBtn[id]]));
   const controls = new Controls($('stickzone'), $('stick'), $('knob'), { big: bStrike, style: bStyle, ...taps });
+  controls.keyIds = MY_IDS; controls.big = BIG;
   controls.onFirstTouch = unlockAudio;
   controls.enemyAt = (x, y) => view.enemyAt(x, y);
   const resize = () => view.resize(innerWidth, innerHeight);
@@ -206,6 +220,8 @@ async function start() {
   statsBtn.addEventListener('click', () => settingsScreen());
   let runTime = 0;
   const profile = loadProfile();
+  /** Talent points to spend (none for the Archer yet: her talents are still to come). */
+  const freePoints = () => (profile.cls === 'archer' ? 0 : pointsAt(profile.level) - spent(profile.talents));
   /** Show a screen in the overlay; `page` screens scroll from the top (Character, Talents). */
   /** Mute or unmute, swapping just the button's icon. */
   const toggleMute = () => { setMuted(!isMuted()); const b = $('mute'); b.innerHTML = SPEAKER(isMuted()); b.setAttribute('aria-label', isMuted() ? 'Unmute' : 'Mute'); };
@@ -233,8 +249,9 @@ async function start() {
     statsBtn.classList.add('hidden');
     ended = false; live = true; runLost = r.runLost; runTime = r.runTime;
     state = r.state; seed = state.seed;
-    state.talents = { ...profile.talents }; state.rageAbility = profile.rageAbility ?? state.rageAbility;
-    state.kit = kitOf(profile.worn); if (!stylesOf(state.kit, state.level).includes(state.style)) state.style = 'shield';
+    state.talents = profile.cls === 'archer' ? {} : { ...profile.talents }; state.rageAbility = profile.rageAbility ?? state.rageAbility;
+    state.cls = profile.cls; state.player.shotT ??= 0;
+    state.kit = kitOf(profile.worn, profile.cls, profile.level); if (!stylesOf(state.kit, state.level).includes(state.style)) state.style = 'shield';
     state.gear = gearFxOf(state.kit, state.style); state.fx = addFx(talentFx(state.talents), state.gear);
     const max = mods(state).maxHp; state.player.maxHp = max; state.player.hp = Math.min(max, state.player.hp);
     prev = state; view.reset(state); view.dress(profile.worn, state.style);
@@ -285,11 +302,11 @@ async function start() {
   const title = (swap = false) => {
     paused = true;
     pauseBtn.classList.add('hidden');
-    const free = pointsAt(profile.level) - spent(profile.talents), rl = profile.runLevel, nx = nextRun(profile);
+    const free = freePoints(), rl = profile.runLevel, nx = nextRun(profile);
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level);
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
-    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Last Stand</h1><div class="char">Level ${profile.level}${xpBar()}</div></div>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Last Stand</h1><div class="char">Level ${profile.level} ${CLASS_NAMES[profile.cls]}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>
@@ -314,7 +331,7 @@ async function start() {
   /** Gear changed mid-run: the run picks it up straight away. */
   const applyGear = (live = charFrom === 'pause') => {
     if (!live) return;
-    state.kit = kitOf(profile.worn);
+    state.kit = kitOf(profile.worn, profile.cls, profile.level);
     if (!stylesOf(state.kit, state.level).includes(state.style)) state.style = 'shield';
     state.gear = gearFxOf(state.kit, state.style);
     view.dress(profile.worn, state.style);
@@ -326,17 +343,20 @@ async function start() {
   const LEFT: GearSlot[] = ['head', 'shoulders', 'chest'], RIGHT: GearSlot[] = ['hands', 'legs', 'feet'];
   /** The weapon slots under the doll (the main hand serves both sword and shield and dual wield); those of the style in
    *  use are lit. */
-  const WEAPON_ROW: GearSlot[] = ['main', 'off', 'two', 'shield'];
-  const STYLE_USES: Record<Style, GearSlot[]> = { shield: ['main', 'shield'], two: ['two'], dual: ['main', 'off'] };
+  const WEAPON_ROW: Record<ClassId, GearSlot[]> = { knight: ['main', 'off', 'two', 'shield'], archer: ['ranged', 'quiver'] };
+  const STYLE_USES: Record<ClassId, Record<Style, GearSlot[]>> = {
+    knight: { shield: ['main', 'shield'], two: ['two'], dual: ['main', 'off'] },
+    archer: { shield: ['ranged', 'quiver'], two: ['ranged', 'quiver'], dual: ['ranged', 'quiver'] }, // (her bow and quiver: all she fights with)
+  };
   const characterScreen = (from: 'home' | 'pause' = charFrom, refresh = false) => {
     charFrom = from;
     statsBtn.classList.add('hidden');
     const b = buildOf(profile), style = from === 'pause' ? state.style : (stylesOf(b.kit!, profile.level).includes(profile.style ?? 'shield') ? profile.style ?? 'shield' : 'shield');
-    const s = { fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}), gearFxOf(b.kit!, style)), kit: b.kit, style, level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
+    const s = { cls: profile.cls, fx: addFx(talentFx(from === 'pause' ? state.talents : b.talents ?? {}), gearFxOf(b.kit!, style)), kit: b.kit, style, level: from === 'pause' ? state.level : b.level, buff: null } as unknown as State, m = mods(s);
     // Gear's attributes, from what's worn (armour, and the weapons of the style in use).
     const tot: Record<Stat, number> = { str: 0, sta: 0, agi: 0, spi: 0 };
-    const counted = [...ARMOUR_SLOTS, ...(style === 'shield' ? ['main', 'shield'] : style === 'two' ? ['two'] : ['main', 'off']) as GearSlot[]];
-    for (const sl of counted) for (const [k, v] of Object.entries(profile.worn[sl]?.stats ?? {})) tot[k as Stat] += v as number;
+    const counted = [...ARMOUR_SLOTS, ...STYLE_USES[profile.cls][style]];
+    for (const sl of counted) { const it = profile.worn[sl]; if (it && usable(profile.cls, it)) for (const [k, v] of Object.entries(it.stats)) tot[k as Stat] += v as number; }
     const slot = (sl: GearSlot, size = 60) => { const it = profile.worn[sl]; return `<button class="slot" ${it ? `data-worn="${sl}"` : 'disabled'} aria-label="${SLOT_NAMES[sl]}">${it ? itemIcon(it, size) : slotIcon(sl, size)}</button>`; };
     // Armour against a mob of your own level, as the share of a hit it takes off.
     const armourCut = Math.round((1 - defence(s, s.level)) * 100);
@@ -344,20 +364,20 @@ async function start() {
       <div class="doll"><div class="col">${LEFT.map(sl => slot(sl)).join('')}</div>
         <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
         <div class="col">${RIGHT.map(sl => slot(sl)).join('')}</div></div>
-      <div class="wslots">${WEAPON_ROW.filter(sl => (sl !== 'two' || profile.level >= STYLE_LEVEL.two) && (sl !== 'off' || profile.level >= STYLE_LEVEL.dual) || profile.worn[sl]).map(sl => `<div class="wstyle${STYLE_USES[style].includes(sl) ? ' on' : ''}"><small>${SLOT_NAMES[sl]}</small><div>${slot(sl, 52)}</div></div>`).join('')}</div>
+      <div class="wslots">${WEAPON_ROW[profile.cls].filter(sl => (sl !== 'two' || profile.level >= STYLE_LEVEL.two) && (sl !== 'off' || profile.level >= STYLE_LEVEL.dual) && (sl !== 'quiver' || profile.level >= QUIVER_LEVEL) || profile.worn[sl]).map(sl => `<div class="wstyle${STYLE_USES[profile.cls][style].includes(sl) ? ' on' : ''}"><small>${SLOT_NAMES[sl]}</small><div>${slot(sl, 52)}</div></div>`).join('')}</div>
       <div class="derived"><span>Health <b>${m.maxHp}</b></span><span>Damage <b>+${Math.round((m.out - 1) * 100)}%</b></span><span>Crit <b>${Math.round(m.crit * 100)}%</b></span>
         <span>Armour <b>${Math.round(m.armour)} <i>−${armourCut}%</i></b></span>
-        <span>Dodge <b>${(m.dodge * 100).toFixed(1)}%</b></span><span>Parry <b>${(m.parry * 100).toFixed(1)}%</b></span>${m.blockChance ? `<span>Block <b>${(m.blockChance * 100).toFixed(0)}%</b></span>` : ''}</div>
-      <div class="attrs">${(Object.keys(STAT_NAMES) as Stat[]).map(k => `<div><small>${STAT_NAMES[k]}</small><b>${baseStat(k, s.level)}</b>${tot[k] ? `<i>+${tot[k]}</i>` : '<i></i>'}</div>`).join('')}</div>
+        <span>Dodge <b>${(m.dodge * 100).toFixed(1)}%</b></span>${m.parry ? `<span>Parry <b>${(m.parry * 100).toFixed(1)}%</b></span>` : ''}${m.blockChance ? `<span>Block <b>${(m.blockChance * 100).toFixed(0)}%</b></span>` : ''}</div>
+      <div class="attrs">${(Object.keys(STAT_NAMES) as Stat[]).map(k => `<div><small>${STAT_NAMES[k]}</small><b>${baseStat(k, s.level, profile.cls)}</b>${tot[k] ? `<i>+${tot[k]}</i>` : '<i></i>'}</div>`).join('')}</div>
       <h2>Inventory <small>${profile.bag.length} / ${BAG_SIZE}</small></h2>
       ${profile.bag.length ? `<div class="grid">${profile.bag.map(it => { const c = compare(profile, it);
-        return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : '▼'}</i>`}</button>`; }).join('')}</div>`
+        return `<button class="cell" data-item="${it.id}" aria-label="${it.name}">${itemIcon(it, 52)}${c === 'same' ? '' : `<i class="${c}">${c === 'up' ? '▲' : c === 'no' ? '✕' : '▼'}</i>`}</button>`; }).join('')}</div>`
         : ''}
-      ${profile.level >= 2 ? `<button id="talbtn" class="alt" style="position:relative">Talents${pointsAt(profile.level) - spent(profile.talents) > 0 ? `<i class="badge">${pointsAt(profile.level) - spent(profile.talents)}</i>` : ''}</button>` : ''}
+      ${profile.level >= 2 && profile.cls === 'knight' ? `<button id="talbtn" class="alt" style="position:relative">Talents${freePoints() > 0 ? `<i class="badge">${freePoints()}</i>` : ''}</button>` : ''}
       <div class="row"><button id="sellall" class="alt half" ${profile.bag.length ? '' : 'disabled'}>Sell all</button><button id="back" class="half">Back</button></div>`, true, refresh);
     $('talbtn')?.addEventListener('click', () => talentScreen(from)); // (talents live on the Character screen; none till level 2)
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemTip(el, Number(el.dataset.item))));
-    portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey, profile.worn, style);
+    portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey === 'knight' ? figureOf(profile.cls) : dollKey, profile.worn, style);
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornTip(el, el.dataset.worn as GearSlot)));
     // Sell all: everything in the inventory goes (blues too), once you've said you're sure.
     $('sellall').addEventListener('click', () => {
@@ -391,7 +411,12 @@ async function start() {
     return box;
   };
   const closeTip = () => { overlay.querySelectorAll('.tip, .tipcover').forEach(n => n.remove()); overlay.querySelectorAll('.sel').forEach(n => n.classList.remove('sel')); };
-  const itemCard = (it: Item) => `<div class="itemcard ${it.rarity ?? 'green'}">${itemIcon(it, 56)}<div>${green(it)}<span>${KIND_NAMES[it.kind]} · item level ${it.level}</span>${baseLine(it) ? `<span class="base">${baseLine(it)}</span>` : ''}<span>${statLine(it)}</span></div></div>`;
+  const WEAPON_NAMES: Record<string, string> = { sword: 'Sword', axe: 'Axe', mace: 'Mace', spear: 'Polearm', bow: 'Bow', crossbow: 'Crossbow' };
+  /** What an item is: "Leather Helm", "One-handed Axe", "Ranged Crossbow". */
+  const kindLine = (it: Item) => { const a = armourType(it); return a ? `${a === 'leather' ? 'Leather' : 'Plate'} ${KIND_NAMES[it.kind]}` : `${KIND_NAMES[it.kind]}${it.weapon ? ` ${WEAPON_NAMES[it.weapon]}` : ''}`; };
+  /** The other class's: in red, whose it is. */
+  const notMine = (it: Item) => usable(profile.cls, it, profile.level) ? '' : usable(profile.cls, it) ? `<span class="nouse">Requires level ${QUIVER_LEVEL}</span>` : `<span class="nouse">${CLASS_NAMES[onlyFor(it) ?? (profile.cls === 'knight' ? 'archer' : 'knight')]} only</span>`;
+  const itemCard = (it: Item) => `<div class="itemcard ${it.rarity ?? 'green'}">${itemIcon(it, 56)}<div>${green(it)}<span>${kindLine(it)} · item level ${it.level}</span>${notMine(it)}${baseLine(it) ? `<span class="base">${baseLine(it)}</span>` : ''}<span>${statLine(it)}</span></div></div>`;
   const wornTip = (el: HTMLElement, sl: GearSlot) => {
     const it = profile.worn[sl];
     if (it) tip(el, `<small class="hint">Equipped · ${SLOT_NAMES[sl]}</small>${itemCard(it)}`);
@@ -414,7 +439,7 @@ async function start() {
     const it = profile.bag.find(i => i.id === id);
     if (!it) return;
     const hands = slotsFor(it.kind);
-    const body = hands.length > 1
+    const body = !usable(profile.cls, it, profile.level) ? '<button class="tdiscard alt slim">Discard</button>' : hands.length > 1
       ? `<div class="hands">${hands.map(h => `<div class="hand"><small class="hint">vs ${profile.worn[h]?.name ?? `empty ${SLOT_NAMES[h].toLowerCase()}`}</small><div class="diff">${diffLines(it, profile.worn[h])}</div><button class="tequip" data-hand="${h}">${SLOT_NAMES[h]}</button></div>`).join('')}</div>
         <button class="tdiscard alt slim">Discard</button>`
       : `<div class="diff">${diffLines(it, against(profile, it))}</div><div class="row"><button class="tequip half">Equip</button><button class="tdiscard alt half">Discard</button></div>`;
@@ -535,13 +560,13 @@ async function start() {
     const rows = characters();
     show(`<h1>Roster</h1><button id="cnew">New character</button>
       <div class="chars">${rows.map(r => `<button class="charrow alt${r.active ? ' on' : ''}" data-id="${r.id}">
-        <b>Level ${r.level}</b><span>Item level ${r.itemLevel ?? '—'}</span><span>${formatTime(r.played)}</span>
+        ${gameIcon(`cls_${r.cls}`, 'clsicon')}<b>Level ${r.level} ${CLASS_NAMES[r.cls]}</b><span>Item level ${r.itemLevel ?? '—'}</span><span>${formatTime(r.played)}</span>
         ${deleting ? `<i class="bin" data-id="${r.id}" aria-label="Delete">${gameIcon('trash')}</i>` : ''}</button>`).join('')}</div>
       <button id="cdel" class="alt">${deleting ? 'Done' : 'Delete character'}</button><button id="back">Back</button>
       ${asking ? `<div class="confirm"><div><h2>Are you sure?</h2><button id="cyes" class="danger">Delete</button><button id="cno" class="alt">Cancel</button></div></div>` : ''}`, true, refresh);
     const reload = () => { freezeStats(); location.reload(); };
     $('back').addEventListener('click', () => title());
-    $('cnew').addEventListener('click', () => { saveStats(); newCharacter(); reload(); });
+    $('cnew').addEventListener('click', () => classScreen());
     $('cdel').addEventListener('click', () => charactersScreen(!deleting, null, true));
     for (const el of overlay.querySelectorAll<HTMLElement>('.charrow')) el.addEventListener('click', e => {
       const id = el.dataset.id!;
@@ -558,6 +583,13 @@ async function start() {
       });
     }
   };
+  /** New character: pick a class. */
+  const classScreen = () => {
+    const BLURB: Record<ClassId, string> = { knight: 'Plate · Strength · melee', archer: 'Leather · Agility · bow and blade' };
+    show(`<h1>New character</h1><div class="classes">${CLASSES.map(c => `<button class="classpick alt" data-cls="${c}">${gameIcon(`cls_${c}`)}<b>${CLASS_NAMES[c]}</b><small>${BLURB[c]}</small></button>`).join('')}</div><button id="back" class="alt">Back</button>`);
+    $('back').addEventListener('click', () => charactersScreen());
+    for (const el of overlay.querySelectorAll<HTMLElement>('.classpick')) el.addEventListener('click', () => { saveStats(); newCharacter(el.dataset.cls as ClassId); freezeStats(); location.reload(); });
+  };
   onSync(() => {});
   const statsScreen = (from: 'home' | 'pause' = 'home') => {
     statsBtn.classList.add('hidden');
@@ -573,7 +605,7 @@ async function start() {
   const face = new Face($('facecv') as HTMLCanvasElement);
   const refreshFace = () => {
     const k = `${state.style}|${Object.values(profile.worn).map(i => i?.id).join(',')}`;
-    if (k !== faceKey) { faceKey = k; face.dressAs(profile.worn, state.style); }
+    if (k !== faceKey) { faceKey = k; face.dressAs(profile.worn, state.style, figureOf(profile.cls)); }
     face.tick();
   };
   $('face').addEventListener('click', () => {
@@ -588,7 +620,7 @@ async function start() {
     pauseMenu();
   });
   function pauseMenu() {
-    const free = pointsAt(profile.level) - spent(profile.talents);
+    const free = freePoints();
     show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><button id="pstats" class="corner right" aria-label="Settings">${SETTINGS_ICON}</button><h1>Paused</h1>
       <div class="runlevel"><div><b>Run ${roman(state.runLevel)}</b><small class="con ${con(questLevel(state.runLevel), state.level)}">Level ${RUN.level(state.runLevel)}–${RUN.level(state.runLevel) + MOB.band}</small></div></div><button id="resume">Resume</button>
       <button id="charbtn" class="alt${profile.upgrade || free > 0 ? ' dot' : ''}">Character</button>
@@ -718,7 +750,7 @@ async function start() {
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
     hpFill.parentElement!.classList.toggle('low', hp < p.maxHp * 0.3);
     lvl.textContent = String(state.level); refreshFace();
-    $('face').classList.toggle('dot', pointsAt(profile.level) - spent(profile.talents) > 0 || !!profile.upgrade); // (the portrait opens the Character screen, where both are)
+    $('face').classList.toggle('dot', freePoints() > 0 || !!profile.upgrade); // (the portrait opens the Character screen, where both are)
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
     // The bar at the top: the quest's items collected, then the Chieftain's health while he's up.
     const boss = state.boss === null ? undefined : state.enemies.find(e => e.id === state.boss);
@@ -734,15 +766,15 @@ async function start() {
     // The swing timer under the rage bar: a thin white line filling to the next main-hand swing while auto attack is on a target.
     const swinging = p.auto && !!tgt;
     swingBar.classList.toggle('on', swinging);
-    if (swinging) swingFill.style.width = `${(1 - Math.min(1, p.swingT / m0.swingTime)) * 100}%`;
-    placeArc(ARC_IDS.filter(id => m0.knows(id)), !m0.knows('charge')); // (the fan widens as you learn more; Heroic Strike big till Charge)
+    if (swinging) swingFill.style.width = `${(1 - Math.min(1, CLS === 'archer' ? p.shotT / m0.shotTime : p.swingT / m0.swingTime)) * 100}%`; // (the Archer's: to her next Auto Shot)
+    placeArc(MY_ARC.filter(id => m0.knows(id)), CLS === 'knight' && !m0.knows('charge')); // (the fan widens as you learn more; Heroic Strike big till Charge)
     if (m0.weapon !== iconWeapon) { iconWeapon = m0.weapon; dressButtons(iconWeapon); view.rendIcon(iconWeapon); } // (icons for the weapon in hand)
-    for (const id of ABILITY_IDS) {
+    for (const id of MY_IDS) {
       const b = abilityBtn[id], known = m0.knows(id);
-      const usable = id === 'overpower' ? p.overpowerT > 0 : id === 'execute' ? !!tgt && tgt.hp <= tgt.maxHp * ABILITIES.execute.below : true;
-      b.classList.toggle('hidden', !known || ((POPUPS as readonly string[]).includes(id) && !usable));
+      const usable = id === 'overpower' ? p.overpowerT > 0 : id === 'rapidfire' ? p.rapidT > 0 : id === 'execute' || id === 'killshot' ? !!tgt && tgt.hp <= tgt.maxHp * ABILITIES.execute.below : true;
+      b.classList.toggle('hidden', !known || (MY_POPS.includes(id) && !usable));
       if (!known) continue;
-      const cd = id === 'charge' ? p.chargeCd / m0.chargeCd : id === 'thunderclap' ? p.clapCd / ABILITIES.thunderclap.cooldown : 0;
+      const cd = id === 'charge' ? p.chargeCd / m0.chargeCd : id === 'thunderclap' ? p.clapCd / ABILITIES.thunderclap.cooldown : id === 'dash' ? p.dashCd / ABILITIES.dash.cooldown : 0;
       const gcd = id === 'heroic' || id === 'cleave' ? 0 : p.gcd / GCD;
       b.style.setProperty('--cd', String(Math.max(cd, gcd)));
       b.classList.toggle('cooling', cd > 0 || gcd > 0);
@@ -751,7 +783,8 @@ async function start() {
     }
     document.body.classList.toggle('fighting', p.auto && !!tgt && state.phase === 'fight'); // (and a glow round the screen's edge)
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;
-    rageFill.parentElement!.classList.toggle('hidden', !m0.knows('heroic')); // (no rage shown until he has something to spend it on)
+    rageFill.parentElement!.classList.toggle('hidden', !m0.knows(MY_IDS[0])); // (no rage shown until he has something to spend it on)
+    rageFill.parentElement!.classList.toggle('focus', CLS === 'archer'); // (the Archer's Focus: its own colour)
     // Health and rage over his head.
     const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
     // Overpower and Execute under his feet.

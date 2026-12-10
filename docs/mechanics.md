@@ -314,6 +314,35 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 - Pressing Heroic Strike or Cleave again changes which is queued; the rage is paid when the swing lands (not if you
   can't afford it then).
 
+## Archer
+The second class: a separate character (Roster → New character → Knight or Archer), with her own level, gear, bag
+and talents. She wears **leather** (60% of plate's armour) and fights only from range, with a **bow or crossbow**;
+**no melee moves or weapons**. Her main attribute is **Agility** (below, Gear). Her rage is called **Focus** (the same
+bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her helm.
+
+- **Auto Shot** is her auto attack: an arrow at her target **anywhere within 16 m, close up too**, **moving or
+  standing** (a casual game: no stopping to shoot), every 2 s × the weapon's speed, each for 47.8 × the same (the same
+  damage a second as a one-handed swing). It starts by itself at an enemy fighting her anywhere in range (or one
+  tapped); she loses a target past 20 m. An arrow can be dodged, and gives Focus as a swing gives rage.
+- Her moves are instant shots at her target anywhere in range (moving or not; they can't be dodged), in units of a
+  normal swing (43). **Arcane Shot is her big button** from level 1; **Rapid Fire** and **Kill Shot** pop up under
+  her while they can be used.
+
+| Ability | Level | Rage | Effect |
+|---|---|---|---|
+| Arcane Shot | 1 | 15 | An instant shot: 1.9 units |
+| Concussive Shot | 2 | 10 | 0.6 units, and the target does everything at 55% speed for 4 s ("Dazed") |
+| Multi-Shot | 4 | 20 | Her target and the 2 nearest others within 7 m of it: 1.1 units each |
+| Poison Sting | 6 | 10 | Poison on her target (its icon as a debuff): 3 ticks of 0.45 units, the first at once, then every 3 s |
+| Hunter's Mark | 8 | 15 | Her target takes 15% more from everything for 20 s (as Sunder Armour; its icon a debuff) |
+| Frost Trap | 10 | 15 | Set at her feet (one at a time); the first enemy within 2.2 m springs it: everything within 5 m attacks (and does everything) at 55% speed for 10 s. 4 s cooldown |
+| Rapid Fire | 12 | 5 | Ready once she crits (it keeps till used): another instant shot, 1.6 units |
+| Dash | 14 | 0 | 60% faster for 3 s. 10 s cooldown |
+| Kill Shot | 18 | 15 | Only on a target under 20% health: 3 units |
+
+- **The quiver** slot opens at level **16** (no quivers drop before); a quiver carries attributes only. **The horse**
+  at level 20, as the Knight's.
+
 ## Fighting styles and weapon types
 Three styles, by the weapons worn, and four weapon types. **Switch any time** with the **style button** (left of the
 cluster, shown once you have a second style's weapons and its level: a two-handed weapon from level 10, or a
@@ -336,6 +365,8 @@ differ in how it comes (above), and in their parry and block:
 | Axe | ×1.1 | A second enemy in reach takes half |
 | Mace | ×1.2 | 10% chance to stagger what it hits for 0.8 s, poise or not (not a boss) |
 | Spear | ×1 | 1.2 m more reach |
+| Bow | ×1 | The Archer's Auto Shot (below) |
+| Crossbow | ×1.35 | The Archer's: slower, harder shots, +3% chance to crit |
 
 A slower weapon's swings take longer by its speed and hit harder by as much.
 
@@ -383,7 +414,17 @@ A slower weapon's swings take longer by its speed and hit harder by as much.
   deal, is then multiplied by your level and gear bonus.
 
 ## Gear
-All plate: he's a warrior. Greens (uncommon) and blues (rare) for now; no prefixes, epics or set bonuses yet. An item
+The Knight wears **plate** and the Archer **leather**; each class can find the other's gear (a quarter of drops: the
+rest are made for your class), shown with a red ✕ in the bag and "Knight only" or "Archer only" on its card, but
+can't wear it. The Knight's weapons are swords, axes, maces, polearms and shields; the Archer's bows, crossbows and
+quivers. Leather's classes: Scout's, Hide, Tanned, Ranger's, Hardened, Stalker's (as plate's, every five levels).
+
+**Attributes by class:** each class's main attribute gives **1% damage** a point (the Knight's Strength, the Archer's
+Agility) and grows by 3 a level; the other grows by 1 and does far less (a Knight's Agility: 0.2% crit and 0.1% dodge;
+an Archer's Strength: 0.2% damage). An Archer's Agility also gives 0.15% crit and 0.08% dodge. Stamina (2 health) and
+Spirit (regen) are the same for both.
+
+The Knight's gear: Greens (uncommon) and blues (rare) for now; no prefixes, epics or set bonuses yet. An item
 has a kind (an armour piece, a one-handed weapon, a shield or a two-handed weapon), an item level, a **class** by its
 item level, a base, and suffixes. Item levels follow the run level: run level 1 drops item levels 1–6, run level 2
 drops 7–12, and so on (`rollItem` in loot.ts).

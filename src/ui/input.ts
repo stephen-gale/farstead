@@ -26,12 +26,15 @@ export class Controls {
   private keys = new Set<string>();
   onFirstTouch: () => void = () => {};
 
-  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Record<'big' | 'style' | Exclude<AbilityId, 'charge'>, HTMLElement>) {
+  /** The class's moves, for the keys 1–8, and the big button's (Charge, or the Archer's Arcane Shot). */
+  keyIds: readonly AbilityId[] = ABILITY_IDS;
+  big: AbilityId = 'charge';
+  constructor(zone: HTMLElement, private base: HTMLElement, private knob: HTMLElement, buttons: Partial<Record<'big' | 'style' | AbilityId, HTMLElement>>) {
     zone.addEventListener('pointerdown', e => this.stickDown(e));
     window.addEventListener('pointermove', e => this.stickMove(e));
     window.addEventListener('pointerup', e => this.stickUp(e));
     window.addEventListener('pointercancel', e => this.stickUp(e));
-    this.setupWheel(buttons.big);
+    this.setupWheel(buttons.big!);
     for (const [name, el] of Object.entries(buttons) as [keyof typeof buttons, HTMLElement][]) {
       if (name === 'big') continue;
       const down = (e: PointerEvent) => {
@@ -51,7 +54,7 @@ export class Controls {
       this.onFirstTouch();
       this.keys.add(e.code);
       const n = Number(e.key);
-      if (n >= 1 && n <= ABILITY_IDS.length) this.ability = ABILITY_IDS[n - 1];
+      if (n >= 1 && n <= this.keyIds.length) this.ability = this.keyIds[n - 1];
       if (e.code === 'KeyJ') this.pressed.strike = true;
       if (e.code === 'KeyO') this.pressed.style = true;
     });
@@ -85,7 +88,7 @@ export class Controls {
     const up = (e: PointerEvent) => {
       const w = this.wheel;
       if (!w || e.pointerId !== w.id) return;
-      if (w.mode !== 'move') this.ability = 'charge'; // a tap (not a drag): Charge
+      if (w.mode !== 'move') this.ability = this.big; // a tap (not a drag): Charge (the Archer: Arcane Shot)
       this.wheel = null; this.held.strike = false; this.wheelMove = { x: 0, z: 0 };
       el.classList.remove('down', 'steer'); for (const v of ['--tx', '--ty', '--wa', '--wm']) el.style.removeProperty(v);
     };

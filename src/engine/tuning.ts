@@ -47,7 +47,7 @@ export const PARRY = { stagger: 0.5 };
 // global cooldown (GCD); Heroic Strike and Cleave replace your next main-hand swing instead. Every style and weapon
 // deals the same auto-attack damage over time (a test checks); they differ in how it comes.
 export type Style = 'shield' | 'two' | 'dual';
-export type Weapon = 'sword' | 'axe' | 'mace' | 'spear';
+export type Weapon = 'sword' | 'axe' | 'mace' | 'spear' | 'bow' | 'crossbow';
 /** Auto attack by style: seconds between swings and damage per swing (level 1, a level-1 weapon). Dual wield swings
  *  both blades, the off hand for half (its timer half a swing behind). */
 export const AUTO: Record<Style, { speed: number; damage: number; off?: number }> = {
@@ -66,6 +66,9 @@ export const WEAPON_TYPES: Record<Weapon, { speed: number; crit: number; splash:
   axe: { speed: 1.1, crit: 0, splash: 1, stagger: 0, reach: 0 },
   mace: { speed: 1.2, crit: 0, splash: 0, stagger: 0.1, reach: 0 },
   spear: { speed: 1, crit: 0, splash: 0, stagger: 0, reach: 1.2 },
+  // Ranged (the Archer's Auto Shot; `speed` as for swings: a crossbow's slower shots hit harder by as much)
+  bow: { speed: 1, crit: 0, splash: 0, stagger: 0, reach: 0 },
+  crossbow: { speed: 1.35, crit: 0.03, splash: 0, stagger: 0, reach: 0 },
 };
 /** The swings' animations by style (they take turns; the off hand has its own), and Heroic Strike's and Cleave's. */
 export interface Clip { clip: string; from: number; impact: number; to: number }
@@ -87,8 +90,12 @@ export const SWING_CLIPS: Record<Style, { main: Clip[]; off?: Clip; heroic: Clip
 /** Abilities, learned by level. Damage is in units of a normal swing (43 at level 1 with a level-1 weapon; × the
  *  style's `ABILITY_SCALE`). Heroic Strike and Cleave go on your next main-hand swing (no rage from that swing); the
  *  rest are instant on the GCD. */
-export type AbilityId = 'heroic' | 'charge' | 'cleave' | 'rend' | 'sunder' | 'thunderclap' | 'overpower' | 'execute';
+export type AbilityId = 'heroic' | 'charge' | 'cleave' | 'rend' | 'sunder' | 'thunderclap' | 'overpower' | 'execute'
+  | 'arcane' | 'concussive' | 'multishot' | 'sting' | 'mark' | 'trap' | 'rapidfire' | 'dash' | 'killshot'; // (the Archer's)
 export const ABILITY_IDS: AbilityId[] = ['heroic', 'charge', 'cleave', 'rend', 'sunder', 'thunderclap', 'overpower', 'execute'];
+/** The Archer's, in the order of the keys 1–8 (as ABILITY_IDS is the Knight's). */
+export const ARCHER_IDS: AbilityId[] = ['arcane', 'concussive', 'multishot', 'sting', 'mark', 'trap', 'rapidfire', 'dash', 'killshot'];
+export const CLASS_ABILITIES = { knight: ABILITY_IDS, archer: ARCHER_IDS } as const;
 export const ABILITIES = {
   heroic: { name: 'Heroic Strike', level: 1, rage: 15, bonus: 0.9 }, // + this many swings' damage
   charge: { name: 'Charge', level: 2, rage: -15 }, // gives rage
@@ -98,6 +105,17 @@ export const ABILITIES = {
   overpower: { name: 'Overpower', level: 12, rage: 5, damage: 1.6, crit: 0.25 }, // after a target dodges or parries
   thunderclap: { name: 'Thunder Clap', level: 14, rage: 20, cooldown: 4, radius: 5, damage: 0.9, slow: 10 }, // slow: seconds of slowed attacks
   execute: { name: 'Execute', level: 18, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health
+  // The Archer's (Focus for rage): all ranged (no melee moves or weapons). Shots are instant (no stopping), at her target
+  // anywhere in Auto Shot's range; each `damage` is in normal shots (an ability's unit).
+  arcane: { name: 'Arcane Shot', level: 1, rage: 15, damage: 1.9 }, // an instant shot, hard
+  concussive: { name: 'Concussive Shot', level: 2, rage: 10, damage: 0.6, daze: 4 }, // a light shot that slows everything the target does for `daze` s (as Thunder Clap)
+  multishot: { name: 'Multi-Shot', level: 4, rage: 20, damage: 1.1, targets: 3, radius: 7 }, // her target and the nearest others round it
+  sting: { name: 'Poison Sting', level: 6, rage: 10, ticks: 3, every: 3, damage: 0.45 }, // poison: each tick (as Rend)
+  mark: { name: "Hunter's Mark", level: 8, rage: 15, bonus: 0.15, time: 20 }, // as Sunder Armour: the target takes +bonus for `time` s
+  trap: { name: 'Frost Trap', level: 10, rage: 15, trigger: 2.2, radius: 5, slow: 10, cooldown: 4 }, // set at her feet: the first enemy to come within `trigger` m springs it, slowing the attacks of all within `radius` m for `slow` s (as Thunder Clap)
+  rapidfire: { name: 'Rapid Fire', level: 12, rage: 5, damage: 1.6 }, // after she crits: another instant shot
+  dash: { name: 'Dash', level: 14, rage: 0, time: 3, speed: 0.6, cooldown: 10 }, // + speed (a fraction) for `time` s
+  killshot: { name: 'Kill Shot', level: 18, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health (as Execute)
 } as const;
 export const NORMAL_SWING = 43;
 export const ABILITY_SCALE: Record<Style, number> = { shield: 1, two: 1.3, dual: 0.85 };
@@ -232,6 +250,10 @@ export const ARMED: EnemyType[] = ['goblin', 'minion', 'brute', 'chieftain', 'gu
 
 /** Projectiles: how fast a reflected shot flies back, and how hard it hits. */
 export const SHOT = { reflectSpeed: 20, reflectDamage: 2.5, radius: 0.35, life: 3 };
+/** The Archer's Auto Shot: at her target anywhere within `range` m (close up too), moving or standing (a casual game:
+ *  no stopping to shoot). Every `speed` s (× the bow's or crossbow's speed), each arrow doing `damage` (× the same:
+ *  damage over time as a one-handed swing's); arrows fly at `arrow` m/s. She loses a target past `lose` m. */
+export const RANGED = { range: 16, lose: 20, speed: 2.0, damage: 47.8, arrow: 30, knock: 1.5, hitstop: 0.04 };
 
 /** The horse, once Riding is learned (a talent, from level 20): run (moving, not fighting) for `after` seconds and you're
  *  instantly mounted, `speed` faster (a fraction); attacking, blocking or being hurt puts you back on foot. */

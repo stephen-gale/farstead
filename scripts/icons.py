@@ -16,6 +16,14 @@ ICONS = {
   'weapon': 'lorc/broadsword', 'head': 'lorc/visored-helm', 'chest': 'lorc/breastplate', 'hands': 'delapouite/gauntlet', 'legs': 'delapouite/leg-armor', 'feet': 'lorc/boots',
   'shoulders': 'skoll/pauldrons', 'shield': 'lorc/checked-shield', 'one_axe': 'lorc/stone-axe', 'two_axe': 'lorc/battle-axe', 'one_mace': 'delapouite/flanged-mace',
   'two_mace': 'lorc/spiked-mace', 'two_sword': 'lorc/relic-blade', 'two_spear': 'lorc/barbed-spear',
+  # The Archer's: bows and crossbows, and leather
+  'ranged_bow': 'lorc/pocket-bow', 'ranged_crossbow': 'carl-olsen/crossbow',
+  'l_head': 'lorc/hood', 'l_chest': 'lorc/leather-vest', 'l_hands': 'delapouite/gloves', 'l_legs': 'lorc/trousers', 'l_feet': 'lorc/leather-boot', 'l_shoulders': 'delapouite/shoulder-armor',
+  # The Archer's moves
+  'ab_arcane': 'lorc/energy-arrow', 'ab_concussive': 'lorc/heavy-arrow', 'ab_multishot': 'lorc/striking-arrows', 'ab_sting': 'lorc/scorpion-tail',
+  'ab_mark': 'lorc/arrow-scope', 'ab_rapidfire': 'lorc/fast-arrow', 'ab_dash': 'lorc/sprint', 'ab_trap': 'lorc/snowflake-1', 'quiver': 'delapouite/quiver', 'ab_killshot': 'lorc/supersonic-arrow',
+  # The classes
+  'cls_knight': 'lorc/visored-helm', 'cls_archer': 'lorc/high-shot',
   # Abilities (the WoW-style kit)
   'heroic': 'lorc/sword-wound', 'cleaveAbility': 'lorc/axe-swing', 'rend': 'lorc/bleeding-wound', 'execute': 'lorc/decapitation',
   # Fighting styles (the style button)

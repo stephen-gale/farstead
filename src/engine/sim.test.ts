@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { mobAvoid, newGame, objective, questOf, setStyle, step } from './sim';
 import { along, route } from './nav';
 import { MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
-import { BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, bracketOf, itemFx, kitOf, ratingFor, rollItem, type Item } from './loot';
+import { BRACKETS, LEATHER_BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, bracketOf, itemFx, kitOf, ratingFor, rollItem, usable, type Item } from './loot';
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, standable, zone } from './world';
 import { inTown } from './town';
 import { PLACE_NAMES } from './names';
-import { ABILITIES, AUTO, AWAKEN, CAMP, CHARGE, DEFENCE, ENEMIES, BOSSES, GCD, MOUNT, MOUNT_LEVEL, PLAYER, RAGE, STYLE_LEVEL, SWING, THUNDERCLAP, TICK, WEAPON_TYPES, type EnemyType } from './tuning';
+import { ABILITIES, ABILITY_IDS, AUTO, AWAKEN, CAMP, CHARGE, DEFENCE, ENEMIES, BOSSES, GCD, MOUNT, MOUNT_LEVEL, PLAYER, RAGE, STYLE_LEVEL, SWING, THUNDERCLAP, TICK, WEAPON_TYPES, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, ability: null };
@@ -140,7 +140,7 @@ const defencePct = (s: State) => 1 - mods(s).armour / (mods(s).armour + DEFENCE.
 
 describe('abilities', () => {
   it('learned by level: Heroic Strike 1, Charge 2, Cleave 4, Rend 6, Sunder Armour 8, Overpower 12, Thunder Clap 14, Execute 18; the horse at 20', () => {
-    expect(Object.fromEntries(Object.entries(ABILITIES).map(([k, a]) => [k, a.level]))).toEqual({ heroic: 1, charge: 2, cleave: 4, rend: 6, sunder: 8, overpower: 12, thunderclap: 14, execute: 18 });
+    expect(Object.fromEntries(ABILITY_IDS.map(k => [k, ABILITIES[k].level]))).toEqual({ heroic: 1, charge: 2, cleave: 4, rend: 6, sunder: 8, overpower: 12, thunderclap: 14, execute: 18 });
     const s = at(ABILITIES.heroic.level - 1, ['goblin', 0, -1.4]); s.player.rage = 100;
     expect(run(s, 5, press('heroic')).s.player.next).toBeNull();
     expect(run(at(ABILITIES.heroic.level, ['goblin', 0, -1.4]), 1, k => ({ ability: k === 0 ? 'heroic' : null })).s.player.next).toBeNull(); // (no rage)
@@ -658,10 +658,11 @@ describe('gear', () => {
       expect(it.level).toBeLessThan(RUN.level(run) + 6);
       expect(Object.keys(it.stats).length).toBeGreaterThan(0);
       expect(it.name).toMatch(/ of /);
-      expect(it.name.startsWith(BRACKETS[bracketOf(it.level)])).toBe(true); // its class, by item level (every five)
+      const archers = it.material === 'leather' || it.kind === 'quiver' || ['bow', 'crossbow'].includes(it.weapon ?? '');
+      expect(it.name.startsWith((archers ? LEATHER_BRACKETS : BRACKETS)[bracketOf(it.level)])).toBe(true); // its class, by item level (every five)
       expect(it.suffixes).toHaveLength(1);
-      if (it.kind === 'one' || it.kind === 'two') { expect(it.weapon).toBeDefined(); expect(it.damage).toBe(ratingFor(it.level)); }
-      else expect(it.armour).toBe(armourFor(it.kind, it.level));
+      if (it.kind === 'one' || it.kind === 'two' || it.kind === 'ranged') { expect(it.weapon).toBeDefined(); expect(it.damage).toBe(ratingFor(it.level)); }
+      else if (it.kind !== 'quiver') expect(it.armour).toBe(armourFor(it.kind, it.level, it.material)); // (a quiver: its stats alone)
       if (it.kind === 'one') expect(it.weapon).not.toBe('spear'); // (spears are two-handed only)
     }
   });
@@ -1057,3 +1058,63 @@ function crosses(a: { x: number; z: number }, b: { x: number; z: number }, c: { 
   const o = (p: typeof a, q: typeof a, r: typeof a) => Math.sign((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x));
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 }
+
+describe('the Archer', () => {
+  /** An Archer of `level` in the arena, with a bow of her level. */
+  const archer = (level: number, ...placed: [EnemyType, number, number][]) => {
+    const s = at(level, ...placed); s.cls = 'archer';
+    s.kit = kitOf({ ranged: { id: 9, kind: 'ranged', name: 'bow', level, weapon: 'bow', damage: ratingFor(level), suffixes: [], stats: {} } }, 'archer');
+    setStyle(s, 'shield'); return s;
+  };
+  it('Auto Shot: by herself at an enemy fighting her anywhere in range, close up too, moving or not', () => {
+    for (const z of [-1.4, -12]) {
+      const s = archer(5, ['brute', 0, z]); s.enemies[0].hp = 99999;
+      const { events } = run(s, secs(3), { move: { x: 1, z: 0 } });
+      expect(events.filter(e => e.type === 'shoot').length, `at ${-z} m`).toBeGreaterThanOrEqual(1);
+      expect(events.some(e => e.type === 'hit' && e.id === 1), `at ${-z} m`).toBe(true);
+      expect(events.some(e => e.type === 'swing')).toBe(false); // (no melee: her auto attack is Auto Shot)
+    }
+  });
+  it('knows only her own moves, by level; Arcane Shot fires an instant arrow that hits hard', () => {
+    const s = archer(1, ['brute', 0, -10]); s.enemies[0].hp = 99999; s.player.rage = 100;
+    expect(mods(s).knows('arcane')).toBe(true); expect(mods(s).knows('heroic')).toBe(false); expect(mods(s).knows('concussive')).toBe(false);
+    const r = run(s, secs(1), press('arcane'));
+    expect(r.s.player.rage).toBeLessThan(100);
+    expect(r.events.some(e => e.type === 'hit' && e.id === 1 && e.kind === 'heroic')).toBe(true);
+  });
+  it('Frost Trap waits at her feet till an enemy comes near, then slows all round it', () => {
+    const s = archer(10, ['brute', 0, -9], ['goblin', 2, -10]); s.player.rage = 100;
+    for (const e of s.enemies) { e.hp = 99999; e.state = 'stunned'; e.t = 0.5; }
+    const r = run(s, 2, press('trap'));
+    expect(r.s.trap).toBeTruthy();
+    const after = run(r.s, secs(6));
+    expect(after.events.some(e => e.type === 'trap')).toBe(true);
+    expect(after.s.trap).toBeNull();
+  });
+  it('Kill Shot only at a target under 20% health', () => {
+    const s = archer(18, ['brute', 0, -8]); s.player.rage = 100; s.enemies[0].hp = 99999; s.enemies[0].maxHp = 99999;
+    expect(run(s, 2, press('killshot')).s.player.rage).toBe(100);
+    const t = archer(18, ['brute', 0, -8]); t.player.rage = 100; t.enemies[0].hp = 100; t.enemies[0].maxHp = 1000;
+    expect(run(t, 2, press('killshot')).s.player.rage).toBe(100 - ABILITIES.killshot.rage);
+  });
+  it('can only wear leather and use bows and crossbows (and a quiver from 16); the Knight not those', () => {
+    const leather = { id: 1, kind: 'head', name: 'h', level: 1, material: 'leather', suffixes: [], stats: {} } as Item;
+    const plate = { id: 2, kind: 'head', name: 'h', level: 1, suffixes: [], stats: {} } as Item;
+    const xbow = { id: 3, kind: 'ranged', name: 'x', level: 1, weapon: 'crossbow', suffixes: [], stats: {} } as Item;
+    const sword = { id: 4, kind: 'one', name: 's', level: 1, weapon: 'sword', suffixes: [], stats: {} } as Item;
+    const quiver = { id: 5, kind: 'quiver', name: 'q', level: 1, suffixes: [], stats: {} } as Item;
+    expect([leather, plate, xbow, sword].map(i => usable('archer', i))).toEqual([true, false, true, false]);
+    expect([leather, plate, xbow, sword].map(i => usable('knight', i))).toEqual([false, true, false, true]);
+    expect([15, 16].map(l => usable('archer', quiver, l))).toEqual([false, true]);
+  });
+  it('Agility is her damage, Strength the Knight\'s', () => {
+    expect(itemFx({ id: 1, kind: 'head', name: 'h', level: 1, suffixes: [], stats: { agi: 10 } }, 'archer').damage).toBeCloseTo(0.1);
+    expect(itemFx({ id: 1, kind: 'head', name: 'h', level: 1, suffixes: [], stats: { str: 10 } }, 'knight').damage).toBeCloseTo(0.1);
+    expect(itemFx({ id: 1, kind: 'head', name: 'h', level: 1, suffixes: [], stats: { agi: 10 } }, 'knight').damage ?? 0).toBe(0);
+  });
+  it('drops: mostly her own class\'s', () => {
+    let seed = 3, own = 0;
+    for (let k = 0; k < 400; k++) { let it; [it, seed] = rollItem(seed, 2, k, 'green', 20, 'archer'); if (usable('archer', it)) own++; }
+    expect(own / 400).toBeGreaterThan(0.65); expect(own / 400).toBeLessThan(0.85);
+  });
+});

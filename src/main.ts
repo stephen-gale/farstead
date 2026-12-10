@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { heightAt } from './ui/terrain';
 // Fonts (bundled, so it works offline): Cinzel for titles, banners and buttons; Alegreya Sans for the rest.
 import '@fontsource/cinzel/latin-600.css';
 import '@fontsource/cinzel/latin-700.css';
@@ -178,7 +179,7 @@ async function start() {
   let lastBoss: EnemyType = 'chieftain';
   const bossName = (b: EnemyType) => (ENEMY_NAMES[b].startsWith('The ') ? ENEMY_NAMES[b] : `The ${ENEMY_NAMES[b]}`);
   view.reset(state);
-  if (location.hash.includes('autotest')) { window.__game = () => state; (window as unknown as { __view: unknown; __THREE: unknown }).__view = view; (window as unknown as { __THREE: unknown }).__THREE = THREE; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed); (window as unknown as { __props: unknown }).__props = (cx: number, cz: number) => cellProps(state.worldSeed, cx, cz);
+  if (location.hash.includes('autotest')) { window.__game = () => state; (window as unknown as { __view: unknown; __THREE: unknown }).__view = view; (window as unknown as { __THREE: unknown }).__THREE = THREE; window.__set = fn => { fn(state); prev = state; }; window.__tp = (x, z) => { state.player.pos = { x, z }; prev = state; view.reset(state); }; window.__zone = () => zone(state.worldSeed); (window as unknown as { __h: unknown }).__h = heightAt; (window as unknown as { __props: unknown }).__props = (cx: number, cz: number) => cellProps(state.worldSeed, cx, cz);
     // A green dropping 6 m ahead of the warrior, to see its flight.
     window.__doll = (k: string) => { dollKey = k as ModelKey; characterScreen(); };
     window.__drop = () => { const p = state.player.pos, to = { x: p.x + 2, z: p.z - 3 }; state.loot.push({ id: 990, pos: to, item: { id: 990, kind: 'feet', name: 'Recruit\'s Sabatons of the Wolf', level: 3, armour: 4, suffixes: ['of the Wolf'], stats: { agi: 1, spi: 1 } } }); prev = state; view.launch(990, p.x - 2, p.z - 7, to.x, to.z); }; }

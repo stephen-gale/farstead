@@ -6,6 +6,7 @@ import type { GearSlot, Item, Style } from '../engine/loot';
 import * as THREE from 'three';
 import { ABILITY_ICON } from './layout';
 import { bothHands } from './ik';
+import { heightAt, setTerrain } from './terrain';
 import type { Weapon } from '../engine/tuning';
 import type { ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, isBoss, THUNDERCLAP, type EnemyType, SWING, STRIKE, SWING_CLIPS, ABILITY_CLIPS } from '../engine/tuning';
@@ -191,6 +192,7 @@ export class View {
     sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
     this.scene.add(sun, sun.target);
     this.sun = sun;
+    setTerrain(this.renderer, seed, zone(seed)); // (the hills: before the world's built on them)
     this.world = new WorldView(this.scene, seed);
     this.worldSeed = seed;
     this.folk = new Folk(this.scene);
@@ -233,7 +235,7 @@ export class View {
     let best: number | null = null, bestD = 56;
     for (const [id, v] of this.enemies) {
       if (!v.bar.visible) continue; // (dead, lying)
-      const p = v.fig.root.position.clone(); p.y += v.stars.position.y * 0.5; p.project(this.camera);
+      const p = v.fig.root.position.clone(); p.y += v.stars.position.y * 0.5 + heightAt(p.x, p.z); p.project(this.camera);
       if (p.z > 1) continue;
       const d = Math.hypot((p.x + 1) / 2 * c.clientWidth - x, (1 - p.y) / 2 * c.clientHeight - y);
       if (d < bestD) { bestD = d; best = id; }
@@ -243,14 +245,14 @@ export class View {
 
   /** Where his feet are on screen (for the pop-ups under him). */
   underFeet(): { x: number; y: number } {
-    const v = this.player.root.position.clone();
+    const v = this.player.root.position.clone(); v.y += heightAt(v.x, v.z);
     v.project(this.camera);
     const c = this.renderer.domElement;
     return { x: (v.x + 1) / 2 * c.clientWidth, y: (1 - v.y) / 2 * c.clientHeight };
   }
 
   overHead(): { x: number; y: number } {
-    const v = this.player.root.position.clone(); v.y += VITALS_HEIGHT;
+    const v = this.player.root.position.clone(); v.y += VITALS_HEIGHT + heightAt(v.x, v.z);
     v.project(this.camera);
     const c = this.renderer.domElement;
     return { x: (v.x + 1) / 2 * c.clientWidth, y: (1 - v.y) / 2 * c.clientHeight };
@@ -320,7 +322,7 @@ export class View {
     if (!goal || dead || Math.hypot(goal.target.x - p.x, goal.target.z - p.z) < 12) return hide();
     const at = goal.at, d = Math.max(0.1, Math.hypot(at.x - p.x, at.z - p.z));
     const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight;
-    const screen = (x: number, z: number) => { const v = new THREE.Vector3(x, 1, z).project(this.camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, behind: v.z > 1 }; };
+    const screen = (x: number, z: number) => { const v = new THREE.Vector3(x, 1 + heightAt(x, z), z).project(this.camera); return { x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h, behind: v.z > 1 }; };
     const me = screen(p.x, p.z), there = screen(goal.target.x, goal.target.z);
     const box = { l: GUIDE.side, r: w - GUIDE.side, t: GUIDE.top, b: h - GUIDE.bottom };
     if (!there.behind && there.x > box.l && there.x < box.r && there.y > box.t && there.y < box.b) return hide();
@@ -384,6 +386,8 @@ export class View {
     // Each run has its own map: rebuild the world when the seed changes.
     if (s.worldSeed !== this.worldSeed) {
       this.scene.remove(this.world.group);
+      setTerrain(this.renderer, s.worldSeed, zone(s.worldSeed));
+      this.scene.traverse(o => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) x.needsUpdate = true; }); // (new hills: every shader again)
       this.world = new WorldView(this.scene, s.worldSeed);
       this.worldSeed = s.worldSeed;
       this.folk.reset(zone(s.worldSeed).town);
@@ -663,6 +667,7 @@ export class View {
   /** The way the camera looks (radians, as the engine's facing: 0 = +z), eased round behind him. */
   camYaw = Math.PI;
   private lastCam = new THREE.Vector3();
+  private camH = 0;
   private heading = Math.PI; private yawVel = 0; private offT = 0; private turning = false;
   private updateCamera(px: number, pz: number, dt: number) {
     // Follow the warrior, eased.
@@ -687,18 +692,19 @@ export class View {
       this.yawVel = Math.max(-C.most, Math.min(C.most, this.yawVel));
       this.camYaw = wrapA(this.camYaw + this.yawVel * dt);
       const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
-      const z = this.zoom;
-      this.camera.position.set(this.camPos.x - fx * CAM_BEHIND.back * z + s.x, CAM_BEHIND.up * z + s.y, this.camPos.z - fz * CAM_BEHIND.back * z + s.z);
-      this.camera.lookAt(this.camPos.x + fx * CAM_BEHIND.ahead, CAM_BEHIND.lookY, this.camPos.z + fz * CAM_BEHIND.ahead);
+      const z = this.zoom, gh = this.camH = this.camH + (heightAt(this.camPos.x, this.camPos.z) - this.camH) * k; // (rising and falling with the ground, eased)
+      this.camera.position.set(this.camPos.x - fx * CAM_BEHIND.back * z + s.x, gh + CAM_BEHIND.up * z + s.y, this.camPos.z - fz * CAM_BEHIND.back * z + s.z);
+      this.camera.lookAt(this.camPos.x + fx * CAM_BEHIND.ahead, gh + CAM_BEHIND.lookY, this.camPos.z + fz * CAM_BEHIND.ahead);
       // Fade what stands between the camera and him.
-      SEE.on.value = 1; SEE.cam.value.copy(this.camera.position); SEE.player.value.set(px, 1.0, pz);
+      SEE.on.value = 1; SEE.cam.value.copy(this.camera.position); SEE.player.value.set(px, heightAt(px, pz) + 1.0, pz);
       return;
     }
     this.camYaw = Math.PI; // (looking north)
     SEE.on.value = 0;
     // About 50° down and far back, so characters are small on screen as in Diablo Immortal.
-    this.camera.position.set(this.camPos.x + s.x, 22.5 * this.zoom + s.y, this.camPos.z + 19 * this.zoom + s.z);
-    this.camera.lookAt(this.camPos.x + s.x * 0.5, 0, this.camPos.z - 0.8);
+    const gh = this.camH = this.camH + (heightAt(this.camPos.x, this.camPos.z) - this.camH) * k;
+    this.camera.position.set(this.camPos.x + s.x, gh + 22.5 * this.zoom + s.y, this.camPos.z + 19 * this.zoom + s.z);
+    this.camera.lookAt(this.camPos.x + s.x * 0.5, gh, this.camPos.z - 0.8);
   }
 
   /** Turn events into feel: sound, buzz, sparks, flashes, shake, numbers. Returns hit-stop seconds wanted. */

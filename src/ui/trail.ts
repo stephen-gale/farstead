@@ -39,7 +39,10 @@ export class SwordTrail {
     this.geo.setAttribute('uv', new THREE.BufferAttribute(this.uv, 2).setUsage(THREE.DynamicDrawUsage));
     this.mat = new THREE.ShaderMaterial({
       uniforms: { heat: { value: 0 }, tint: { value: new THREE.Color() }, tintAmt: { value: 0 } },
-      vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      vertexShader: `#include <common>
+varying vec2 vUv; void main() { vUv = uv; vec3 transformed = position;
+#include <project_vertex>
+}`, // (the standard chunk, so the hills lift it as they do the blade: terrain.ts)
       // u = age along the ribbon (0 newest), v = across the blade (1 at the tip).
       fragmentShader: `uniform float heat; uniform vec3 tint; uniform float tintAmt; varying vec2 vUv;
         void main() {

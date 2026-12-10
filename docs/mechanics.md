@@ -141,6 +141,9 @@ down.
   half of runs have the forest in two or more stretches, cut apart by the areas and the town. Walking into somewhere
   new (a few steps in) brings up its name with what kind of place it is under it (Forest, Cave, Crypt, Swamp, Desert,
   Snowfields, Town).
+- **Rolling ground** (`src/ui/terrain.ts`), only for show: the forest rises and falls in gentle hills and hollows (up to
+  about 8 m from top to bottom, new every run), easing down over 12 m to the town and the areas, which stay flat. The
+  rules stay on the flat: walking, reach and range ignore the hills.
 - **Laid out afresh every run** from the run's seed, as Torchlight II lays out its overworlds: a grid of **10 × 8
   chunks**, each 40 m square (400 × 320 m in all). The forest's south edge stays out of sight: you can't go further south than
   near it.

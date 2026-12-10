@@ -5,6 +5,7 @@ import { baked } from './bake';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { heightAt } from './terrain';
 import { CELL, CHUNKS, WORLD, cellProps, openness, zone, type Prop } from '../engine/world';
 
 const CHUNK = 24; // metres; 6 × 6 scenery cells (bigger chunks, fewer draw calls)
@@ -31,7 +32,6 @@ function seeThrough(mat: THREE.Material) {
   mat.userData.see = true;
   const before = mat.onBeforeCompile.bind(mat);
   mat.onBeforeCompile = (sh, r) => {
-    before(sh, r);
     sh.uniforms.uSeePlayer = SEE.player; sh.uniforms.uSeeCam = SEE.cam; sh.uniforms.uSeeOn = SEE.on;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeeWorld;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -39,10 +39,13 @@ function seeThrough(mat: THREE.Material) {
   #ifdef USE_INSTANCING
     seeW = instanceMatrix * seeW;
   #endif
-  vSeeWorld = (modelMatrix * seeW).xyz;`);
+  vSeeWorld = (modelMatrix * seeW).xyz;
+  #ifdef TERRAIN
+    vSeeWorld.y += terrainH(vSeeWorld.xz);
+  #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeeWorld;\nuniform vec3 uSeePlayer;\nuniform vec3 uSeeCam;\nuniform float uSeeOn;')
       .replace('void main() {', `void main() {
-  if (uSeeOn > 0.5 && vSeeWorld.y > 0.35) {
+  if (uSeeOn > 0.5 && vSeeWorld.y > uSeePlayer.y - 0.65) { // (not the ground: above his feet's level)
     vec3 seeD = uSeePlayer - uSeeCam; float seeL = length(seeD); vec3 seeN = seeD / seeL;
     vec3 seeP = vSeeWorld - uSeeCam; float seeT = dot(seeP, seeN);
     if (seeT > 0.0 && seeT < seeL - 0.3) {
@@ -52,6 +55,7 @@ function seeThrough(mat: THREE.Material) {
       if (seeB < seeA) discard;
     }
   }`);
+    before(sh, r); // (then the hills: terrain.ts)
   };
   mat.customProgramCacheKey = () => 'see';
   mat.needsUpdate = true;
@@ -147,8 +151,14 @@ export class WorldView {
         .replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nuniform sampler2D detail;')
         .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= texture2D(detail, vMapUv * vec2(75.0, 90.0)).rgb * 1.6;');
     };
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(GROUND.w, GROUND.h), mat); // (east and west of it are the areas, with floors of their own)
-    ground.rotation.x = -Math.PI / 2;
+    // The ground, rolling (terrain.ts): a 2 m grid lifted here, with its normals, so the hills catch the light (its own
+    // shader isn't lifted again: it doesn't hand on to the terrain's).
+    const geo = new THREE.PlaneGeometry(GROUND.w, GROUND.h, Math.round(GROUND.w / 2), Math.round(GROUND.h / 2));
+    geo.rotateX(-Math.PI / 2);
+    const gp = geo.getAttribute('position');
+    for (let k = 0; k < gp.count; k++) gp.setY(k, heightAt(gp.getX(k), gp.getZ(k)));
+    geo.computeVertexNormals();
+    const ground = new THREE.Mesh(geo, mat); // (east and west of it are the areas, with floors of their own)
     ground.receiveShadow = true;
     this.group.add(ground);
     // Underground floors: rough dark stone in the cave, cold grey flagstones under the crypt's tiles; black rock

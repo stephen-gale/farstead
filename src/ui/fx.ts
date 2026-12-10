@@ -1,5 +1,6 @@
 // Screen effects: sparks, slash arcs, ground rings, floating damage numbers and camera shake.
 import * as THREE from 'three';
+import { heightAt } from './terrain';
 
 interface Spark { pos: THREE.Vector3; vel: THREE.Vector3; life: number; max: number; colour: THREE.Color; float?: boolean }
 interface Fade { mesh: THREE.Mesh; life: number; max: number; grow: number; opacity: number; spin?: number; key: string; keepGeo: boolean }
@@ -96,7 +97,7 @@ export class Fx {
 
   /** A floating number (or word) over a point in the world. */
   text(pos: THREE.Vector3, label: string, cls: string) {
-    const v = pos.clone(); v.y += 1.9;
+    const v = pos.clone(); v.y += 1.9 + heightAt(v.x, v.z); // (on the hills: terrain.ts)
     v.project(this.camera);
     const el = document.createElement('div');
     el.className = `pop ${cls}`;

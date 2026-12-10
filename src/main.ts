@@ -396,23 +396,29 @@ async function start() {
     const it = profile.worn[sl];
     if (it) tip(el, `<small class="hint">Equipped · ${SLOT_NAMES[sl]}</small>${itemCard(it)}`);
   };
-  /** A bag item: its card, how it changes your stats against what's worn (for a one-handed weapon, the lower of the two
-   *  hands), and Equip (a hand each for a one-handed weapon) / Discard. */
-  const itemTip = (el: HTMLElement, id: number) => {
-    const it = profile.bag.find(i => i.id === id);
-    if (!it) return;
-    const cur = against(profile, it);
+  /** How a bag item changes your stats against one worn item (or none). */
+  const diffLines = (it: Item, cur: Item | null | undefined) => {
     const lines: string[] = [];
     const base = (it.armour ?? 0) - (cur?.armour ?? 0), dmg = (it.damage ?? 0) - (cur?.damage ?? 0);
-    if (it.armour !== undefined && base) lines.push(`<span class="${base > 0 ? 'plus' : 'minus'}">${base > 0 ? '+' : ''}${base} Armour</span>`);
-    if (it.damage !== undefined && dmg) lines.push(`<span class="${dmg > 0 ? 'plus' : 'minus'}">${dmg > 0 ? '+' : ''}${dmg} Damage</span>`);
+    if ((it.armour !== undefined || cur?.armour !== undefined) && base) lines.push(`<span class="${base > 0 ? 'plus' : 'minus'}">${base > 0 ? '+' : '−'}${Math.abs(base)} Armour</span>`);
+    if ((it.damage !== undefined || cur?.damage !== undefined) && dmg) lines.push(`<span class="${dmg > 0 ? 'plus' : 'minus'}">${dmg > 0 ? '+' : '−'}${Math.abs(dmg)} Damage</span>`);
     for (const k of Object.keys(STAT_NAMES) as Stat[]) {
       const d = (it.stats[k] ?? 0) - (cur?.stats[k] ?? 0);
       if (d) lines.push(`<span class="${d > 0 ? 'plus' : 'minus'}">${d > 0 ? statText(k, d) : `−${-d} ${STAT_NAMES[k]}`}</span>`);
     }
+    return lines.length ? lines.join('') : '<span class="same">No change</span>';
+  };
+  /** A bag item: its card, how it changes your stats against what's worn, and Equip / Discard. A one-handed weapon gets
+   *  a column for each hand, its change against what that hand holds over that hand's button. */
+  const itemTip = (el: HTMLElement, id: number) => {
+    const it = profile.bag.find(i => i.id === id);
+    if (!it) return;
     const hands = slotsFor(it.kind);
-    const box = tip(el, `${itemCard(it)}${lines.length ? `<div class="diff">${lines.join('')}</div>` : ''}
-      <div class="row">${hands.length > 1 ? hands.map(h => `<button class="tequip half" data-hand="${h}">${SLOT_NAMES[h]}</button>`).join('') : '<button class="tequip half">Equip</button>'}<button class="tdiscard alt half">Discard</button></div>`);
+    const body = hands.length > 1
+      ? `<div class="hands">${hands.map(h => `<div class="hand"><small class="hint">vs ${profile.worn[h]?.name ?? `empty ${SLOT_NAMES[h].toLowerCase()}`}</small><div class="diff">${diffLines(it, profile.worn[h])}</div><button class="tequip" data-hand="${h}">${SLOT_NAMES[h]}</button></div>`).join('')}</div>
+        <button class="tdiscard alt slim">Discard</button>`
+      : `<div class="diff">${diffLines(it, against(profile, it))}</div><div class="row"><button class="tequip half">Equip</button><button class="tdiscard alt half">Discard</button></div>`;
+    const box = tip(el, `${itemCard(it)}${body}`);
     box.querySelectorAll<HTMLElement>('.tequip').forEach(bt => bt.addEventListener('click', () => { equip(profile, id, bt.dataset.hand as GearSlot | undefined); applyGear(); sfx.equip(); characterScreen(charFrom, true); }));
     box.querySelector('.tdiscard')!.addEventListener('click', () => { discard(profile, id); characterScreen(charFrom, true); });
   };

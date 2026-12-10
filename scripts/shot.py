@@ -36,6 +36,7 @@ with sync_playwright() as p:
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/character.png')
     pg.evaluate('document.getElementById("overlay").scrollTop = 400'); pg.wait_for_timeout(100); pg.screenshot(path='shots/character2.png')
     pg.click('[data-item="3"]'); pg.wait_for_timeout(300); pg.screenshot(path='shots/item.png'); pg.mouse.click(10, 10)
+    pg.click('[data-item="8"]'); pg.wait_for_timeout(300); pg.screenshot(path='shots/item-hands.png'); pg.mouse.click(10, 10)
     pg.evaluate('document.getElementById("overlay").scrollTop = 0'); pg.click('[data-worn="main"]'); pg.wait_for_timeout(300); pg.screenshot(path='shots/item-worn.png'); pg.mouse.click(10, 700)
     # Spin the paper doll with a swipe.
     box = pg.locator('#doll3d').bounding_box(); pg.mouse.move(box['x'] + 20, box['y'] + 90); pg.mouse.down(); pg.mouse.move(box['x'] + 110, box['y'] + 90, steps=6); pg.mouse.up(); pg.wait_for_timeout(500); pg.screenshot(path='shots/doll-spun.png')

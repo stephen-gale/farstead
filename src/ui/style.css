@@ -421,12 +421,21 @@ body.ding::before { content: ''; position: fixed; inset: 0; pointer-events: none
 /* Item tooltips on the Character screen: a panel by the item tapped, over the page (which stays put). */
 .tipcover { position: fixed; inset: 0; z-index: 4; }
 .tip { position: absolute; z-index: 5; width: min(340px, calc(100% - 16px)); display: grid; gap: 10px; padding: 12px; text-align: left;
-  background: #121014f8; border: 1px solid var(--bronze); border-radius: 4px; box-shadow: 0 0 0 1px #000, 0 8px 24px #000c; animation: tipin .12s ease-out both; }
+  background: #121014; border: 1px solid var(--bronze); border-radius: 4px; box-shadow: 0 0 0 1px #000, 0 8px 24px #000c; animation: tipin .12s ease-out both; }
 .tip.up { transform-origin: 50% 100%; } .tip.down { transform-origin: 50% 0; }
-@keyframes tipin { from { opacity: 0; transform: scale(.96); } }
+@keyframes tipin { from { transform: scale(.96); } } /* (no fade: a half-see-through panel lets the stats behind show through) */
 .tip .hint { margin: 0; }
 .tip .row { margin: 0; }
 #overlay .tip button { min-height: 44px; }
+/* A one-handed weapon: a column per hand, its change against what that hand holds over that hand's button. */
+.tip .hands { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.tip { grid-template-columns: minmax(0, 1fr); } .tip > * { min-width: 0; } .tip .itemcard { width: auto; }
+.tip .hand { display: flex; flex-direction: column; gap: 6px; padding: 8px 6px 0; border: 1px solid #ffffff14; border-radius: 4px; background: #ffffff06; min-width: 0; }
+.tip .hand .hint { font-size: 12px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tip .hand .diff { flex-direction: column; gap: 2px; align-items: center; justify-content: flex-start; flex: 1; }
+#overlay .tip .hand button { width: 100%; min-width: 0; margin: 0; padding: 0 4px; font-size: 13px; letter-spacing: .06em; white-space: nowrap; }
+.diff .same { color: var(--muted, #9a9088); font-weight: 600; }
+#overlay .tip button.slim { min-height: 44px; min-width: 0; width: 100%; margin: 0; font-size: 13px; }
 #overlay button.cell.sel, #overlay button.slot.sel { outline: 2px solid var(--text); outline-offset: 2px; }
 /* A dot on the Character button: an upgrade is waiting in the bag. */
 #overlay button.dot { position: relative; }

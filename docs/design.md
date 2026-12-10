@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-10 | A one-handed weapon in the bag compares against each hand: a column per hand ("vs" what it holds) with its stat changes over that hand's button, Discard full width below. Item panels are fully opaque. |
 | 2026-12-10 | The mini map and full map show shrines not yet used (an orb in the shrine's colour) and loot lying about to pick up (a gem in its rarity's colour; not a quest's reward, which comes to you). |
 | 2026-12-10 | Painted ground up close (`src/ui/ground.ts`): grass blades and soil with stones, tiled in the shader without a visible repeat, soil on steep slopes; the areas' floors get a matching grain. |
 | 2026-12-10 | Rolling ground in the forest, for looks only (rules stay flat); the town and areas stay flat. |

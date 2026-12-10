@@ -5,6 +5,7 @@ import type { GearSlot, Item, Style } from '../engine/loot';
 // scrubbed frame-exactly to the combat timings), shows wind-up telegraphs, and turns events into hits you can feel.
 import * as THREE from 'three';
 import { ABILITY_ICON } from './layout';
+import { bothHands } from './ik';
 import type { Weapon } from '../engine/tuning';
 import type { ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, isBoss, THUNDERCLAP, type EnemyType, SWING, STRIKE, SWING_CLIPS, ABILITY_CLIPS } from '../engine/tuning';
@@ -490,6 +491,7 @@ export class View {
     } else this.lastStep = { x: px, z: pz, walked: 0 };
     this.animatePlayer(cur);
     this.player.mixer.update(dt);
+    if (cur.style === 'two' && !p1.mounted) bothHands(this.player.root); // (both hands on a two-handed weapon)
     if (this.horse.root.visible) this.horse.mixer.update(dt);
     this.folk.update(dt, { x: px, z: pz }, this.time);
     // The swoosh follows the blade from just before the hit through the follow-through (the Warrior's sword only).

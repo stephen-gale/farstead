@@ -53,6 +53,36 @@ function splitGeometry(g: THREE.BufferGeometry, along: 'x' | 'y', cut: number) {
   g.userData.split = true;
 }
 
+/** His hair is black, not the model's blond: the head's own material gets a copy of its texture with the hair's
+ *  triangles (those on the atlas's blond hair swatch) painted near-black. Done once per head; only shows with no helm. */
+const hairTex = new Map<THREE.Texture, THREE.Texture>();
+function blackHair(head: THREE.Mesh | undefined) {
+  if (!head?.isMesh || head.userData.blackHair) return;
+  const mat = head.material as THREE.MeshStandardMaterial, src = mat.map, img = src?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
+  if (!src || !img?.width) return; // (not loaded yet: tried again next time he's dressed)
+  head.userData.blackHair = true;
+  let tex = hairTex.get(src);
+  if (!tex) {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d')!; g.drawImage(img, 0, 0);
+    const uv = head.geometry.getAttribute('uv'), idx = head.geometry.getIndex();
+    const tri = (k: number) => (idx ? idx.getX(k) : k);
+    const at = (i: number) => [uv.getX(i) * c.width, (src.flipY ? 1 - uv.getY(i) : uv.getY(i)) * c.height];
+    g.fillStyle = '#17120f';
+    const n = idx ? idx.count : uv.count;
+    for (let k = 0; k < n; k += 3) {
+      const p = [at(tri(k)), at(tri(k + 1)), at(tri(k + 2))], cx = (p[0][0] + p[1][0] + p[2][0]) / 3, cy = (p[0][1] + p[1][1] + p[2][1]) / 3;
+      if (cx >= c.width / 8 && cx < c.width / 4 && cy < c.height / 8) { // (the atlas's hair swatch: second along the top row; the skin is the first)
+        g.beginPath(); g.moveTo(p[0][0], p[0][1]); g.lineTo(p[1][0], p[1][1]); g.lineTo(p[2][0], p[2][1]); g.closePath(); g.fill();
+        g.fillRect(cx - 1, cy - 1, 2, 2);
+      }
+    }
+    tex = new THREE.CanvasTexture(c); tex.flipY = src.flipY; tex.colorSpace = src.colorSpace; tex.magFilter = src.magFilter; tex.minFilter = src.minFilter;
+    hairTex.set(src, tex);
+  }
+  const m = mat.clone(); m.map = tex; head.material = m;
+}
+
 /** Unarmoured, slot by slot: a brown cloth shirt (its sleeves on the upper arms), brown trousers, bare hands,
  *  leather sandals. (The helmet is simply hidden.) */
 const BARE: Partial<Record<GearSlot, number>> = { chest: 0x7a5232, shoulders: 0x7a5232, legs: 0x5a3e26, hands: 0xd9a983, feet: 0x8a6440, head: 0xffffff };
@@ -98,11 +128,15 @@ const TWO: Record<WeaponType, Look[]> = {
   spear: [['fw_spear', 1], ['fw_spear', 1], ['fw_halberd', 1], ['fw_spear', 1], ['fw_halberd', 1], ['fw_halberd', 1]],
 };
 const SHIELDS: Look[] = [['aw_shield_round', 1], ['aw_shield_square', 1], ['fw_shield_a', 1], ['aw_shield_badge', 1], ['aw_shield_spikes', 1], ['fw_shield_c', 1]];
+/** Weapons and shields grow with their class: modest early on, full size only at the end (Reinforced, Champion's), and
+ *  a rare (blue) one of those bigger still: the super-sized look is kept for the end game's rare items. */
+const GROWTH = [0.82, 0.85, 0.9, 0.95, 1, 1];
+const RARE_SIZE = 1.12;
 /** An item's model, scale and tint. */
 export function lookOf(it: Item): { key: string; scale: number; tint: number } {
   const b = bracketOf(it.level);
   const [key, scale] = it.kind === 'shield' ? SHIELDS[b] : it.kind === 'two' ? TWO[it.weapon ?? 'sword'][b] : ONE[it.weapon ?? 'sword'][b];
-  return { key, scale, tint: METAL[b] };
+  return { key, scale: scale * GROWTH[b] * (it.rarity === 'blue' && b >= 4 ? RARE_SIZE : 1), tint: METAL[b] };
 }
 
 /** Hang an item's model where the knight's own piece of that kind sits (`ref`: his sword, off-hand sword, two-handed
@@ -148,6 +182,7 @@ export function dress(f: Figure, worn: Partial<Record<GearSlot, Item>>, style: S
   // No helm: his head shows. No chest piece: no cape either.
   const helm = f.body.getObjectByName('Knight_Helmet'), cape = f.body.getObjectByName('Knight_Cape');
   if (helm) helm.visible = !!worn.head;
+  blackHair(f.body.getObjectByName('Knight_Head') as THREE.Mesh | undefined);
   if (cape) cape.visible = !!worn.chest;
   // His own pieces mark where things go (three.js loads 'handslot.r' as 'handslotr'); the off-hand and two-handed
   // swords are only markers.

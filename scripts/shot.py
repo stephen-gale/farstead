@@ -171,7 +171,9 @@ with sync_playwright() as p:
     for name in ['shield', 'two', 'dual']:
         if name != 'shield': pg.keyboard.press('KeyO'); pg.wait_for_timeout(1400)
         print('style:', pg.evaluate('__game().style'))
-        pg.screenshot(path=f'shots/gear-run-{name}.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260})
+        pg.screenshot(path=f'shots/gear-run-{name}.png', clip={'x': 96, 'y': 290, 'width': 200, 'height': 260})
+        if name == 'two':  # running with it: both hands still on it
+            pg.keyboard.down('KeyD'); pg.wait_for_timeout(500); pg.screenshot(path='shots/gear-run-two-moving.png', clip={'x': 96, 'y': 290, 'width': 200, 'height': 260}); pg.keyboard.up('KeyD')
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(260); pg.screenshot(path='shots/gear-dual-swing.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260})
     pg.wait_for_timeout(300); pg.screenshot(path='shots/gear-hud.png')
     # A brand-new character: a poor sword and shield, unarmoured (no helm, cloth shirt and trousers, sandals).

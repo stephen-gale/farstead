@@ -168,12 +168,12 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
     mouths.push({ at: { x: c.x - s.dir.x * (CELL / 2 + 0.05), z: c.z - s.dir.z * (CELL / 2 + 0.05) }, dir: s.dir });
     inner.push(c);
   }
-  // Torches: on open cells against a wall, now and then.
+  // Torches: on open cells against a wall, now and then (the cave's and crypt's; the swamp's become glowing toadstools).
   const torches: Vec[] = [];
   for (const k of [...open].sort()) {
     const [cx, cz] = k.split(',').map(Number);
     const walls = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dz]) => !open.has(key(cx + dx, cz + dz)) && cellInBox(box, cx + dx, cz + dz));
-    if (walls.length && r() < 0.3) {
+    if (walls.length && r() < 0.3 && kind !== 'desert' && kind !== 'snow') { // (the desert and the snowfields are light enough: no torches)
       const [dx, dz] = walls[0];
       torches.push({ x: (cx + 0.5 + dx * 0.38) * CELL, z: (cz + 0.5 + dz * 0.38) * CELL });
     }

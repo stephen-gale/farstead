@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-10 | Weapons and shields grow with their class (82% at Recruit's up to full size at Reinforced and Champion's), and a rare (blue) end-game one is bigger still: the super-sized look is the end game's. Two-handed weapons are held in both hands (the left arm reaches the handle whatever the animation). No torches in the desert or the snowfields. Black hair when he wears no helm. |
 | 2026-12-10 | Charge's icon also comes per weapon (the weapon thrust forward with speed lines; it isn't tied to a shield). More foliage (five grass tufts a forest cell, more bushes, more desert grass; all instanced). Areas fade into the forest's ground over 12 m instead of a hard edge. The areas' tunnels are two cells (8 m) wide. |
 | 2026-12-10 | The swing timer moves from round the Charge button to a thin white line under the rage bar. |
 | 2026-12-10 | Ability icons come in a version for each weapon type (sword, axe, mace, polearm): the buttons, the learned card and Rend's debuff show the one for the weapon in your main hand (Overpower and Execute its two-handed cousin). Charge keeps the shield. |

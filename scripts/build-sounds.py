@@ -103,7 +103,7 @@ many('hoof', pick([s for s in cut(load(files('r-sound-effect-10/horse-trotting/T
 # Music: one track to each kind of ground, looped.
 MUSIC = {
     'town': 'r-music-39/orchestral-and-world-music-pack/02_-_the_town_where_i_got_the_magic_bottle.ogg',  # Ragnar Random
-    'forest': 'r-music-74/fantasy-orchestral-theme/FantasyOrchestralTheme_1.mp3',  # Joth
+    'forest': 'r-music-51/medieval-harvest-season/harvestseason_2.mp3',  # RandomMind (upbeat, in place of Joth's Fantasy Orchestral Theme)
     'cave': 'r-music-55/the-deeper-caverns/the_deeper_caverns.flac',  # Tsorthan Grove
     'crypt': 'r-music-39/orchestral-and-world-music-pack/05_-_tower_of_the_vampire.ogg',  # Ragnar Random
     'swamp': 'r-music-39/ooskla-swamplands-1/oosklaswampland1_0.ogg',  # Tozan

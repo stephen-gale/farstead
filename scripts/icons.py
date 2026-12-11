@@ -47,8 +47,21 @@ lines = ['// Icons from game-icons.net (CC BY 3.0), by ' + ', '.join(sorted(auth
          f'export const ICON_AUTHORS = {json.dumps(sorted(authors))};',
          'export const GAME_ICONS: Record<string, string> = {']
 for k, d in out.items(): lines.append(f"  {k}: '{d}',")
+# Icons turned so every arrow flies up and to the left (the Archer's): 'turn' half way round, 'flip' mirrored left to right.
+TURN = {
+  'ab_arcane': 'turn', 'ab_multishot': 'turn', 'ab_rapidfire': 'turn', 'ab_killshot': 'turn', 'ab_mark': 'turn', 'ab_pierce': 'flip',
+  'lethalShots': 'turn', 'swiftShots': 'turn', 'mortalShots': 'turn', 'barrage': 'turn', 'impConcussive': 'turn', 'concussiveForce': 'turn',
+  'huntersFury': 'flip', 'ranged_crossbow': 'flip', 'cls_archer': 'flip', 'quiver': 'flip',
+}
 lines += ['};', '',
+          '/** Icons turned so their arrows fly up and to the left: half way round, or mirrored left to right. */',
+          f'export const ICON_TURN: Record<string, \'turn\' | \'flip\'> = {json.dumps(TURN)};',
+          '/** As SVG transforms, and as matrices (for canvas: `Path2D.addPath`). */',
+          'export const TURN_SVG = { turn: \'rotate(180 256 256)\', flip: \'matrix(-1 0 0 1 512 0)\' } as const;',
+          'export const TURN_MATRIX = { turn: [-1, 0, 0, -1, 512, 512], flip: [-1, 0, 0, 1, 512, 0] } as const;',
+          '/** An icon\'s path element (turned if it\'s one to turn). */',
+          'export const iconPath = (key: string) => `<path d="${GAME_ICONS[key] ?? \'\'}"${ICON_TURN[key] ? ` transform="${TURN_SVG[ICON_TURN[key]]}"` : \'\'}/>`;',
           '/** An icon as inline SVG, filled with the current colour. */',
-          'export const gameIcon = (key: string, cls = \'\') => `<svg class="gi ${cls}" viewBox="0 0 512 512"><path d="${GAME_ICONS[key] ?? \'\'}"/></svg>`;', '']
+          'export const gameIcon = (key: string, cls = \'\') => `<svg class="gi ${cls}" viewBox="0 0 512 512">${iconPath(key)}</svg>`;', '']
 open('src/ui/gameIcons.ts', 'w').write('\n'.join(lines))
 print(len(out), 'icons;', 'authors:', sorted(authors), round(sum(map(len, out.values())) / 1024), 'KB of paths')

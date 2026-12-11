@@ -1,5 +1,5 @@
 // Talent icons: a game-icons.net glyph (credited) on a painted gradient with a bevelled frame.
-import { GAME_ICONS } from './gameIcons';
+import { GAME_ICONS, iconPath } from './gameIcons';
 
 const GLYPH: Record<string, string> = {
   might: '<path d="M19 2l3 0 0 3-9.5 9.5 1.5 1.5-1.5 1.5-1.8-1.8L6 20l-2 2-2-2 2-2 4.3-4.7-1.8-1.8L8 10l1.5 1.5z"/>',
@@ -46,6 +46,6 @@ const FOR: Record<string, string> = {
 /** A square icon, `size` px. */
 export function talentIcon(talent: string, size = 56): string {
   const id = FOR[talent] ?? 'crit', [a, b] = TINT[id];
-  const glyph = GAME_ICONS[talent] ? `<svg viewBox="0 0 512 512"><path d="${GAME_ICONS[talent]}"/></svg>` : `<svg viewBox="0 0 24 24">${GLYPH[id]}</svg>`;
+  const glyph = GAME_ICONS[talent] ? `<svg viewBox="0 0 512 512">${iconPath(talent)}</svg>` : `<svg viewBox="0 0 24 24">${GLYPH[id]}</svg>`;
   return `<span class="picon" style="width:${size}px;height:${size}px;background:radial-gradient(circle at 35% 30%, ${a}, ${b})">${glyph}</span>`;
 }

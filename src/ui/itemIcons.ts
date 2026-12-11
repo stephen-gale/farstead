@@ -2,7 +2,7 @@
 // Iron, Steel, Knight's blued steel, Reinforced dark steel, Champion's gold), framed in the item's rarity colour (green
 // or blue). Empty slots show the shape faintly.
 import { bracketOf, type GearSlot, type Item } from '../engine/loot';
-import { GAME_ICONS } from './gameIcons';
+import { iconPath } from './gameIcons';
 
 /** Each class's metal, light to dark (the same colours as the armour on the warrior: BRACKET_METAL in gearLook.ts). */
 export const TINT: [string, string][] = [
@@ -17,10 +17,10 @@ const SLOT_ICON: Record<GearSlot, string> = { head: 'head', shoulders: 'shoulder
 export function itemIcon(it: Item, size = 56): string {
   const b = bracketOf(it.level), [a, c] = TINT[b];
   return `<span class="iicon ${it.rarity ?? 'green'}" style="width:${size}px;height:${size}px">
-    <svg viewBox="0 0 512 512" style="fill:url(#g${b})"><defs><linearGradient id="g${b}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs><path d="${GAME_ICONS[iconKey(it)]}"/></svg></span>`;
+    <svg viewBox="0 0 512 512" style="fill:url(#g${b})"><defs><linearGradient id="g${b}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${c}"/></linearGradient></defs>${iconPath(iconKey(it))}</svg></span>`;
 }
 
 /** An empty slot: the shape, faint. */
 export function slotIcon(slot: GearSlot, size = 56): string {
-  return `<span class="iicon empty" style="width:${size}px;height:${size}px"><svg viewBox="0 0 512 512"><path d="${GAME_ICONS[SLOT_ICON[slot]]}"/></svg></span>`;
+  return `<span class="iicon empty" style="width:${size}px;height:${size}px"><svg viewBox="0 0 512 512">${iconPath(SLOT_ICON[slot])}</svg></span>`;
 }

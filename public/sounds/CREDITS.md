@@ -12,4 +12,4 @@ All CC0 (public domain). Built by `scripts/build-sounds.py`; the OpenGameArt pac
 - IgnasD: Walking on snow sound
 - HaelDB: Footsteps Leather, Cloth, Armor; Male Grunt/Yelling sounds
 - untamedpixels: 150 Combat Sound Effects — blade slices
-- Music: Ragnar Random, Orchestral and World Music Pack (town, crypt, desert); Joth, Fantasy Orchestral Theme (forest); Tsorthan Grove, The Deeper Caverns (cave); Tozan, Ooskla Swamplands 1 (swamp); Jonathan So, Fields of Ice (snowfields)
+- Music: Ragnar Random, Orchestral and World Music Pack (town, crypt, desert); RandomMind, Medieval: Harvest Season (forest); Tsorthan Grove, The Deeper Caverns (cave); Tozan, Ooskla Swamplands 1 (swamp); Jonathan So, Fields of Ice (snowfields)

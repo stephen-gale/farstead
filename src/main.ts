@@ -22,7 +22,7 @@ import { formatTime, freezeStats, getAccountStats, getStats, saveStats, track, t
 import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
-import { ARC_IDS, ARCHER_ARC, ARCHER_POPUPS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, fan } from './ui/layout';
+import { ARC_IDS, ARCHER_ARC, ARCHER_POPUPS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, VITALS_BELOW, fan } from './ui/layout';
 import { figureOf, loadModels, type ModelKey } from './ui/models';
 import { View, SHRINE_COLOUR, LOOT_COLOURS } from './ui/view';
 import { MiniMap, type Mark } from './ui/minimap';
@@ -110,7 +110,7 @@ declare global { interface Window { __game?: () => State; __set?: (fn: (s: State
 
 async function start() {
   overlay.classList.add('on');
-  overlay.innerHTML = `<img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Last Stand</h1><div class="bar"><i id="load"></i></div>`;
+  overlay.innerHTML = `<img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Farstead</h1><div class="bar"><i id="load"></i></div>`;
   // Progress saved to GitHub from another device: if it's newer than this one's, take it and start again with it.
   if (getToken()) {
     const remote = await Promise.race([pullBundle().catch(() => null), new Promise<null>(r => setTimeout(() => r(null), 5000))]);
@@ -305,7 +305,7 @@ async function start() {
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level);
     // The run level switcher only shows once there's more than one level to pick from.
     const levels = canDown || canUp;
-    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Last Stand</h1><div class="char">Level ${profile.level} ${CLASS_NAMES[profile.cls]}${xpBar()}</div></div>
+    show(`<button id="mute" class="corner" aria-label="${isMuted() ? 'Unmute' : 'Mute'}">${SPEAKER(isMuted())}</button><div class="home"><img class="logo" src="${import.meta.env.BASE_URL}logo.webp" alt=""><h1>Farstead</h1><div class="char">Level ${profile.level} ${CLASS_NAMES[profile.cls]}${xpBar()}</div></div>
       <button id="go" class="start">${SWORDS}<span>Start run</span></button>
       ${levels ? `<div class="runlevel${swap ? ' swap' : ''}"><button id="rldown" class="arrow" ${canDown ? '' : 'disabled'} aria-label="Lower run level">‹</button>
         <div><b>Run ${roman(rl)}</b><small class="con ${con(questLevel(rl), profile.level)}">Level ${RUN.level(rl)}–${RUN.level(rl) + MOB.band}</small></div>
@@ -510,7 +510,7 @@ async function start() {
     show(`<h1>Credits</h1>
       ${who('Models', ['KayKit by Kay Lousberg: Adventurers, Skeletons, Dungeon, Medieval Hexagon, Forest Nature, Resource Bits, Halloween Bits, Fantasy Weapons Bits (CC0)', 'Quaternius: goblin, Ultimate Animated Animals, Ultimate Animated Character Pack, Ultimate Monsters, Fantasy Props MegaKit, Ultimate Nature Pack, Easy Animated Enemy Pack, Nature Crops Pack (CC0)'])}
       ${who('Sound', ['Kenney: Impact Sounds, RPG Audio', 'MedicineStorm: Medieval Weapon Sounds', 'StarNinjas, Almitory, EZduzziteh, qubodup, TinyWorlds, IgnasD, HaelDB, untamedpixels (OpenGameArt, CC0)'])}
-      ${who('Music', ['Ragnar Random: Orchestral and World Music Pack', 'Joth: Fantasy Orchestral Theme', 'Tsorthan Grove: The Deeper Caverns', 'Tozan: Ooskla Swamplands', 'Jonathan So: Fields of Ice (OpenGameArt, CC0)'])}
+      ${who('Music', ['Ragnar Random: Orchestral and World Music Pack', 'RandomMind: Medieval: Harvest Season', 'Tsorthan Grove: The Deeper Caverns', 'Tozan: Ooskla Swamplands', 'Jonathan So: Fields of Ice (OpenGameArt, CC0)'])}
       ${who('Icons', [`game-icons.net by ${ICON_AUTHORS.map(a => a[0].toUpperCase() + a.slice(1)).join(', ')} (CC BY 3.0)`])}
       ${who('Fonts', ['Cinzel by Natanael Gama, Alegreya Sans by Huerta Tipográfica (SIL Open Font License)'])}
       <button id="back">Back</button>`, true);
@@ -791,7 +791,7 @@ async function start() {
     rageFill.parentElement!.classList.toggle('hidden', !m0.knows(MY_IDS[0])); // (no rage shown until he has something to spend it on)
     rageFill.parentElement!.classList.toggle('focus', CLS === 'archer'); // (the Archer's Focus: its own colour)
     // Health and rage over his head.
-    const oh = view.overHead(); vitals.style.transform = `translate(${Math.round(oh.x - 52)}px, ${Math.round(oh.y - 22)}px)`;
+    const uf = view.underFeet(); vitals.style.transform = `translate(${Math.round(uf.x - 52)}px, ${Math.round(uf.y + VITALS_BELOW)}px)`; // (under him: health, rage, swing)
     // Overpower and Execute under his feet.
     const ft = view.underFeet(); procs.style.transform = `translate(calc(${Math.round(ft.x)}px - 50%), ${Math.round(ft.y + PROCS.below - 32)}px)`;
     // The style button: once there's a second style to switch to; it shows the style in use.

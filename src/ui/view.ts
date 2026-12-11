@@ -12,7 +12,7 @@ import type { ShrineKind } from '../engine/talents';
 import { AWAKEN, ENEMIES, isBoss, THUNDERCLAP, type EnemyType, SWING, STRIKE, SWING_CLIPS, ABILITY_CLIPS } from '../engine/tuning';
 import { CELL, depthIn, dungeonAt, zone, type Cave, type DungeonKind } from '../engine/world';
 import { QUESTS, con, type Con } from '../engine/talents';
-import { GAME_ICONS } from './gameIcons';
+import { GAME_ICONS, ICON_TURN, TURN_MATRIX } from './gameIcons';
 import type { Rarity } from '../engine/loot';
 import type { Enemy, GameEvent, Shot, State, Vec } from '../engine/types';
 import { buzz, groundOf, sfx } from './audio';
@@ -123,6 +123,39 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
  *  - a critically damped spring (`spring`, 1/s) with a top speed (`most`, rad/s): it eases into a turn and out of it,
  *    never jerking. */
 const CAM_BEHIND = { back: 17, up: 14, ahead: 1.5, lookY: 0.4, start: 0.45, stop: 0.05, wait: 0.35, spring: 2.2, most: 1.1, heading: 4 };
+
+/** The swamp's water as masks over the box round its wet cells: the cells' squares, lobed and jittered, blurred, then
+ *  cut off with a little noise so the shore wanders instead of running along the grid; the mud's mask the same, wider
+ *  and softer. White where there's water (alphaMap reads green). */
+function shoreMask(cells: Set<string>) {
+  const ks = [...cells].map(k => k.split(',').map(Number));
+  const x0 = Math.min(...ks.map(k => k[0])) - 1, z0 = Math.min(...ks.map(k => k[1])) - 1, x1 = Math.max(...ks.map(k => k[0])) + 2, z1 = Math.max(...ks.map(k => k[1])) + 2;
+  const PPM = 4, W = (x1 - x0) * CELL * PPM, H = (z1 - z0) * CELL * PPM, C = CELL * PPM;
+  let seed = ks.length * 7919 + Math.abs(x0 * 31 + z0) + 1; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const a = document.createElement('canvas'); a.width = W; a.height = H;
+  const g = a.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff';
+  for (const [cx, cz] of ks) {
+    const px = (cx - x0) * C, pz = (cz - z0) * C;
+    g.fillRect(px + C * 0.08, pz + C * 0.08, C * 0.84, C * 0.84);
+    for (let k = 0; k < 3; k++) { g.beginPath(); g.arc(px + C * (0.2 + r() * 0.6), pz + C * (0.2 + r() * 0.6), C * (0.3 + r() * 0.3), 0, Math.PI * 2); g.fill(); } // (lobes)
+  }
+  const blurred = (px: number) => { const b = document.createElement('canvas'); b.width = W; b.height = H; const bg = b.getContext('2d')!; bg.filter = `blur(${px}px)`; bg.drawImage(a, 0, 0); return bg.getImageData(0, 0, W, H).data; };
+  const sharp = blurred(C * 0.28), soft = blurred(C * 0.5);
+  // Value noise on a grid of about 1.5 m, smoothly interpolated.
+  const N = 6, gw = Math.ceil(W / N) + 2, gh = Math.ceil(H / N) + 2, grid = Array.from({ length: gw * gh }, r);
+  const noise = (x: number, y: number) => { const gx = x / N, gy = y / N, ix = Math.floor(gx), iy = Math.floor(gy), fx = gx - ix, fy = gy - iy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const v = (i: number, j: number) => grid[(iy + j) * gw + ix + i]; return (v(0, 0) * (1 - sx) + v(1, 0) * sx) * (1 - sy) + (v(0, 1) * (1 - sx) + v(1, 1) * sx) * sy; };
+  const ss = (e0: number, e1: number, v: number) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  const water = new Uint8Array(W * H * 4), mud = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4, n = noise(x, y) - 0.5, j = ((H - 1 - y) * W + x) * 4; // (rows flipped: the plane's v runs up)
+    const wv = ss(0.46, 0.56, sharp[i] / 255 + n * 0.22) * 255, mv = ss(0.18, 0.42, soft[i] / 255 + n * 0.25) * 200;
+    water[j] = water[j + 1] = water[j + 2] = wv; water[j + 3] = 255;
+    mud[j] = mud[j + 1] = mud[j + 2] = mv; mud[j + 3] = 255;
+  }
+  const tex = (d: Uint8Array) => { const t = new THREE.DataTexture(d, W, H, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  return { x: x0 * CELL, z: z0 * CELL, w: (x1 - x0) * CELL, h: (z1 - z0) * CELL, water: tex(water), mud: tex(mud) };
+}
 
 export class View {
   readonly renderer: THREE.WebGLRenderer;
@@ -299,7 +332,7 @@ export class View {
       // The Archer's: her button's glyph on its colour (layout.ts), in the same frame.
       const grad = g.createRadialGradient(26, 20, 4, 32, 32, 40); grad.addColorStop(0, glyph[0]); grad.addColorStop(1, glyph[1]);
       g.fillStyle = '#0a0607'; g.fillRect(0, 0, 64, 64); g.fillStyle = grad; g.fillRect(5, 5, 54, 54);
-      g.save(); g.translate(12, 12); g.scale(40 / 512, 40 / 512); g.fillStyle = '#fff6e0'; g.fill(new Path2D(GAME_ICONS[`ab_${id}`])); g.restore();
+      g.save(); g.translate(12, 12); g.scale(40 / 512, 40 / 512); g.fillStyle = '#fff6e0'; const key = `ab_${id}`, turn = ICON_TURN[key], path = new Path2D(); path.addPath(new Path2D(GAME_ICONS[key]), turn ? new DOMMatrix([...TURN_MATRIX[turn]]) : undefined); g.fill(path); g.restore();
       g.strokeStyle = '#c0281c'; g.lineWidth = 4; g.strokeRect(3, 3, 58, 58);
       return [id, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false })];
     }
@@ -977,15 +1010,17 @@ export class View {
   /** The swamp's own bits: murky water over its wet cells, a soft glow round each glowing toadstool, and its ways in
    *  from the forest (a trail into the reeds between two lantern posts). */
   private buildSwamp(c: Cave) {
-    // Water: one instanced square a cell wide per wet cell, dark and glossy, just over the mud.
-    const cells = [...c.water];
-    if (cells.length) {
-      const g = new THREE.PlaneGeometry(CELL + 0.6, CELL + 0.6); g.rotateX(-Math.PI / 2);
-      const water = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x1a3a44, emissive: 0x0c2026, roughness: 0.08, metalness: 0.35, transparent: true, opacity: 0.94 }), cells.length);
-      const m = new THREE.Matrix4();
-      cells.forEach((k, i) => { const [cx, cz] = k.split(',').map(Number); m.makeTranslation((cx + 0.5) * CELL, 0.05, (cz + 0.5) * CELL); water.setMatrixAt(i, m); });
-      water.receiveShadow = true; water.computeBoundingSphere();
-      this.caveBits.add(water);
+    // Water: pools with soft, wandering shores (shoreMask), dark and glossy just over the mud, on a band of darker wet
+    // mud round them.
+    if (c.water.size) {
+      const sh = shoreMask(c.water);
+      const plane = (y: number, mat: THREE.Material) => {
+        const g = new THREE.PlaneGeometry(sh.w, sh.h); g.rotateX(-Math.PI / 2);
+        const m = new THREE.Mesh(g, mat); m.position.set(sh.x + sh.w / 2, y, sh.z + sh.h / 2); m.receiveShadow = true;
+        this.caveBits.add(m);
+      };
+      plane(0.035, new THREE.MeshStandardMaterial({ color: 0x1c1a10, roughness: 0.6, alphaMap: sh.mud, transparent: true, depthWrite: false }));
+      plane(0.05, new THREE.MeshStandardMaterial({ color: 0x1a3a44, emissive: 0x0c2026, roughness: 0.08, metalness: 0.35, alphaMap: sh.water, transparent: true, depthWrite: false }));
     }
     // The toadstools' glow.
     for (const t of c.torches) {

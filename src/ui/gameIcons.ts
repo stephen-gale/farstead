@@ -102,5 +102,12 @@ export const GAME_ICONS: Record<string, string> = {
   trash: 'M199 103v50h-78v30h270v-30h-78v-50H199zm18 18h78v32h-78v-32zm-79.002 80l30.106 286h175.794l30.104-286H137.998zm62.338 13.38l.64 8.98 16 224 .643 8.976-17.956 1.283-.64-8.98-16-224-.643-8.976 17.956-1.283zm111.328 0l17.955 1.284-.643 8.977-16 224-.64 8.98-17.956-1.284.643-8.977 16-224 .64-8.98zM247 215h18v242h-18V215z',
 };
 
+/** Icons turned so their arrows fly up and to the left: half way round, or mirrored left to right. */
+export const ICON_TURN: Record<string, 'turn' | 'flip'> = {"ab_arcane": "turn", "ab_multishot": "turn", "ab_rapidfire": "turn", "ab_killshot": "turn", "ab_mark": "turn", "ab_pierce": "flip", "lethalShots": "turn", "swiftShots": "turn", "mortalShots": "turn", "barrage": "turn", "impConcussive": "turn", "concussiveForce": "turn", "huntersFury": "flip", "ranged_crossbow": "flip", "cls_archer": "flip", "quiver": "flip"};
+/** As SVG transforms, and as matrices (for canvas: `Path2D.addPath`). */
+export const TURN_SVG = { turn: 'rotate(180 256 256)', flip: 'matrix(-1 0 0 1 512 0)' } as const;
+export const TURN_MATRIX = { turn: [-1, 0, 0, -1, 512, 512], flip: [-1, 0, 0, 1, 512, 0] } as const;
+/** An icon's path element (turned if it's one to turn). */
+export const iconPath = (key: string) => `<path d="${GAME_ICONS[key] ?? ''}"${ICON_TURN[key] ? ` transform="${TURN_SVG[ICON_TURN[key]]}"` : ''}/>`;
 /** An icon as inline SVG, filled with the current colour. */
-export const gameIcon = (key: string, cls = '') => `<svg class="gi ${cls}" viewBox="0 0 512 512"><path d="${GAME_ICONS[key] ?? ''}"/></svg>`;
+export const gameIcon = (key: string, cls = '') => `<svg class="gi ${cls}" viewBox="0 0 512 512">${iconPath(key)}</svg>`;

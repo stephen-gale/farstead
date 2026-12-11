@@ -25,11 +25,10 @@ const BADGE: Partial<Record<AbilityId, string>> = {};
 const TWINKLES: [number, number, number][] = [[22, 24, 13], [78, 20, 9], [80, 70, 12], [30, 78, 8], [52, 12, 6], [88, 45, 6]];
 const star = (x: number, y: number, r: number) => `M${x} ${y - r}Q${x + r * 0.16} ${y - r * 0.16} ${x + r} ${y}Q${x + r * 0.16} ${y + r * 0.16} ${x} ${y + r}Q${x - r * 0.16} ${y + r * 0.16} ${x - r} ${y}Q${x - r * 0.16} ${y - r * 0.16} ${x} ${y - r}Z`;
 const EXTRA: Partial<Record<AbilityId, string>> = { arcane: `<svg class="twinkles" viewBox="0 0 100 100"><path d="${TWINKLES.map(([x, y, r]) => star(x, y, r)).join('')}"/></svg>` };
-/** Glyphs turned to face the right way: Multi-Shot's arrows fly out up and to the left. */
-const TURN: Partial<Record<AbilityId, string>> = { multishot: 'rotate(180deg)' };
+
 /** The Archer's painted icons (in place of a glyph): Concussive Shot's vortex (scripts/make-vortex.py). */
 const PAINTED: Partial<Record<AbilityId, string>> = { concussive: 'concussive' };
-export const iconFor = (id: AbilityId, weapon: Weapon = 'sword') => { if (PAINTED[id]) return `<img class="paint" src="${import.meta.env.BASE_URL}abilities/${PAINTED[id]}.webp" alt="">`; const g = ARCHER_GLYPH[id], b = BADGE[id]; return g ? `<span class="paint glyph${b ? ' badged' : ''}" style="--a:${g[0]};--b:${g[1]}${TURN[id] ? `;--turn:${TURN[id]}` : ''}">${gameIcon(`ab_${id}`)}${b ? gameIcon(b, 'fxbadge') : ''}${EXTRA[id] ?? ''}</span>` : `<img class="paint" src="${ABILITY_ICON(id, weapon)}" alt="">`; };
+export const iconFor = (id: AbilityId, weapon: Weapon = 'sword') => { if (PAINTED[id]) return `<img class="paint" src="${import.meta.env.BASE_URL}abilities/${PAINTED[id]}.webp" alt="">`; const g = ARCHER_GLYPH[id], b = BADGE[id]; return g ? `<span class="paint glyph${b ? ' badged' : ''}" style="--a:${g[0]};--b:${g[1]}">${gameIcon(`ab_${id}`)}${b ? gameIcon(b, 'fxbadge') : ''}${EXTRA[id] ?? ''}</span>` : `<img class="paint" src="${ABILITY_ICON(id, weapon)}" alt="">`; };
 
 /** The cluster sits in the bottom-right corner (300 × 280): Charge big in the corner (dragging it also walks); round
  *  its upper left a fan 120 px out, 34° apart, centred on 135° (straight up-left), so it widens evenly both ways as more
@@ -54,6 +53,8 @@ export const ARCHER_POPUPS = ['rapidfire', 'killshot'] as const;
 /** All four learned. */
 export const SLOTS = fan(ARC_IDS) as Record<ArcAbility, { x: number; y: number }>;
 /** The pop-ups' row: centred this far (px, to the buttons' centres) under the warrior's feet, 60 px buttons 14 px apart. */
-export const PROCS = { below: 62, gap: 14 }; // (clear of his feet and of whoever he's fighting)
+export const PROCS = { below: 90, gap: 14 }; // (under his bars, clear of his feet and of whoever he's fighting)
+/** His health, rage and swing bars: this many px under his feet. */
+export const VITALS_BELOW = 10;
 /** The fighting-style button (shown once you have a second style's weapons and level): tap for the next style. */
 export const STYLE_BTN = { x: 30, y: 192, size: 52 };

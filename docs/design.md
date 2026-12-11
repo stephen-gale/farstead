@@ -1,4 +1,4 @@
-# Last Stand: design
+# Farstead: design
 
 ## The pitch
 A satisfying fight you can play **one-handed in portrait**, with minimal moving. Not twitchy like Hades: the fight
@@ -89,6 +89,8 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | Renamed: the game is called **Farstead** (was Last Stand). |
+| 2026-12-11 | Livelier forest music (RandomMind's Medieval: Harvest Season, CC0) in place of the lonely, melodramatic one. Health, rage and swing bars sit under the character (the pop-ups below them). Every arrow icon flies up and to the left. The swamp's water has soft, wandering shores instead of the grid's straight edges. |
 | 2026-12-11 | A move waiting on the next auto attack swells, brightens and throws out a ring in its colour till it lands. Arcane Shot's icon an arrow with twinkles round it; Multi-Shot's arrows fly up and to the left; Concussive Shot's icon is a cyan vortex (painted by `scripts/make-vortex.py`; not Blizzard's). |
 | 2026-12-11 | Arcane Shot and Multi-Shot work as Heroic Strike and Cleave: on the Archer's next Auto Shot, paid then, no GCD, that shot giving no Focus (Arcane +0.9 units; Multi-Shot an arrow each at three, 80% of the shot each). |
 | 2026-12-11 | The Archer was too strong: each of her moves is now worth what its Knight twin is for the same rage (Arcane Shot 0.9, Multi-Shot 0.6 a target, Poison Sting 0.4 a tick, Concussive Shot 0.3), and her ability arrows can be dodged. Auto Shot unchanged (the same damage a second as his swings). |

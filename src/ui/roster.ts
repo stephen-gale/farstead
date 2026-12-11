@@ -23,7 +23,15 @@ function load(): Roster {
   } catch { /* a fresh roster below */ }
   return { active: newId(), created: new Date().toISOString(), chars: {} };
 }
-const save = (r: Roster) => { write(ROSTER_KEY, JSON.stringify(r)); markSaved(true); };
+/** The character being played (as this browser has it now), or null before there's a roster. */
+export function activeId(): string | null {
+  try { return (JSON.parse(read(ROSTER_KEY) ?? 'null') as Roster | null)?.active ?? null; } catch { return null; }
+}
+/** The character this page is playing: who was active when it opened, then whoever it switches to. Another copy of the
+ *  game (they share this browser's saves) that switches character makes this page stale. */
+let mine = activeId();
+export const isStale = () => { const now = activeId(); return !!(mine && now && now !== mine); };
+const save = (r: Roster) => { mine = r.active; write(ROSTER_KEY, JSON.stringify(r)); markSaved(true); };
 
 /** What a character row shows. */
 export interface CharacterRow { id: string; active: boolean; cls: 'knight' | 'archer'; level: number; itemLevel: number | null; played: number }

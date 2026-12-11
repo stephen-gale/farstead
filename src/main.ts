@@ -29,7 +29,7 @@ import { MiniMap, type Mark } from './ui/minimap';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
 import { checkToken, getToken, setToken } from './ui/github';
 import { clearRun, loadRun, saveRun, type RunSave } from './ui/runSave';
-import { characters, deleteCharacter, newCharacter, selectCharacter } from './ui/roster';
+import { characters, deleteCharacter, isStale, newCharacter, selectCharacter } from './ui/roster';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
@@ -239,7 +239,12 @@ async function start() {
   };
   // The run in progress is kept in the browser (and with it on GitHub) so you carry on where you left off.
   let live = false; // a run is under way
-  const keepRun = () => { if (live && !ended && state.phase === 'fight') saveRun({ state, runTime, runLost }); };
+  // Another copy of the game open on this phone (an old tab, or the app from before the move to /farstead/: they share
+  // this browser's saves) that changed character: this one is stale, so it reloads rather than writing its old run or
+  // level over the other character's (an Archer once came back level 17 with the Knight's run that way).
+  const stale = () => { if (isStale()) { location.reload(); return true; } return false; };
+  window.addEventListener('storage', e => { if (e.key === 'warrior-roster') stale(); });
+  const keepRun = () => { if (live && !ended && state.phase === 'fight' && !stale()) saveRun({ state, runTime, runLost }); };
   // If the phone takes the graphics away (WebGL context lost: low memory, or the app left in the background), the scene
   // goes black. Keep the run, and reload once the graphics come back, carrying on where you were.
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); keepRun(); });
@@ -293,7 +298,7 @@ async function start() {
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
-  const endRun = () => { if (ended) return; ended = true; live = false; clearRun(); absorb(profile, state); void pushNow(); };
+  const endRun = () => { if (ended || stale()) return; ended = true; live = false; clearRun(); absorb(profile, state); void pushNow(); };
   let runLost = 0; // greens left behind this run because the bag was full
   const xpBar = () => profile.level >= MAX_LEVEL ? '' : `<div class="bar lvlbar"><i style="width:${profile.xp / xpToNext(profile.level) * 100}%"></i></div>`;
   /** An item's name in its rarity's colour (green, or blue for the Chieftain's rares). */

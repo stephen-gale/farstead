@@ -12,7 +12,7 @@ repo, so progress survives a cleared browser and moves between devices, a run in
 | The waypoint arrow, on or off (Settings → Waypoint arrow; off by default) | `warrior-guide` | `src/main.ts` |
 | Lifetime stats (the character's: Stats → Character) | `warrior-stats` | `src/ui/stats.ts` |
 | Account-wide stats: every character's rolled up (counts summed, bests kept), kept after a character is deleted (Stats → Account; first made from every character there is); part of the GitHub save | `warrior-account` | `src/ui/stats.ts` |
-| The run in progress (the engine's whole state, run time, greens left behind) | `warrior-run` | `src/ui/runSave.ts` |
+| The run in progress (the engine's whole state, run time, greens left behind, and whose run it is: the roster id) | `warrior-run` | `src/ui/runSave.ts` |
 | The other characters (each one's character, stats and run in progress): `{ active, chars }` | `warrior-roster` | `src/ui/roster.ts` |
 | Save counter, time of the last save and of the last upload | `warrior-save-rev`, `warrior-saved-at`, `warrior-pushed-at` | `src/ui/cloud.ts` |
 | GitHub token (this device only, never uploaded) | `warrior-github-token` | `src/ui/github.ts` |
@@ -26,6 +26,10 @@ repo, so progress survives a cleared browser and moves between devices, a run in
 - The engine's state is plain data, so it's stored as JSON (a test checks a reloaded run plays on exactly the same).
   **Bump `RUN_VERSION` in `src/ui/runSave.ts` when the engine's `State` changes shape**: an older run save is then
   dropped rather than loaded wrong.
+- **Whose it is:** a run save names its character (the roster's id) and is only carried on by that character.
+- **Two copies of the game open** (an old tab, or the app installed before the move from /warrior/ to /farstead/: they
+  share this browser's saves): if the other one switches character, this one is stale and reloads instead of saving its
+  run or level over the new character's (an Archer once came back level 17 that way, with the Knight's run).
 
 ## GitHub
 

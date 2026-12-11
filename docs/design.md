@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | Home's Roster button (and its screen's title) renamed Change character. |
 | 2026-12-11 | The app icon's buildings all have red roofs (one town, one colour, as in the game), packed closer and seen closer up: house, tavern, smithy, market, well, church, windmill; the wall low and far back. |
 | 2026-12-11 | The app icon shows a busy corner of the town, the buildings big: the red house in front, the tavern, a market stall and a well, the church and another house behind; the wall is far back, only a background detail. |
 | 2026-12-11 | The app icon's house stands in the town now, not on its own: a dirt yard with rubble, barrels and a crate, the town wall and its towers behind, the church to one side, a dusk sky, and the gold sword top right. |

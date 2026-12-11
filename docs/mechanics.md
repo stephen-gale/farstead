@@ -334,7 +334,7 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
   can't afford it then).
 
 ## Archer
-The second class: a separate character (Roster → New character → Knight or Archer), with her own level, gear, bag
+The second class: a separate character (Change character → New character → Knight or Archer), with her own level, gear, bag
 and talents. She wears **leather** (60% of plate's armour) and fights only from range, with a **bow or crossbow**;
 **no melee moves or weapons**. Her main attribute is **Agility** (below, Gear). Her rage is called **Focus** (the same
 bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her helm.

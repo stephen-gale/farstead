@@ -89,7 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
-| 2026-12-11 | A move waiting on the next auto attack swells, brightens and throws out a ring in its colour till it lands. Arcane Shot's arrow glows violet and sheds twinkles; Concussive Shot's icon carries a snail (it slows). |
+| 2026-12-11 | A move waiting on the next auto attack swells, brightens and throws out a ring in its colour till it lands. Arcane Shot's icon an arrow with twinkles round it; Multi-Shot's arrows fly up and to the left; Concussive Shot's icon is a cyan vortex (painted by `scripts/make-vortex.py`; not Blizzard's). |
 | 2026-12-11 | Arcane Shot and Multi-Shot work as Heroic Strike and Cleave: on the Archer's next Auto Shot, paid then, no GCD, that shot giving no Focus (Arcane +0.9 units; Multi-Shot an arrow each at three, 80% of the shot each). |
 | 2026-12-11 | The Archer was too strong: each of her moves is now worth what its Knight twin is for the same rage (Arcane Shot 0.9, Multi-Shot 0.6 a target, Poison Sting 0.4 a tick, Concussive Shot 0.3), and her ability arrows can be dodged. Auto Shot unchanged (the same damage a second as his swings). |
 | 2026-12-11 | Account-wide stats: every character's rolled up and kept for good (after deletes too); Stats has two tabs, Character and Account. |

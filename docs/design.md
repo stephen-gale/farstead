@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | The Archer was too strong: each of her moves is now worth what its Knight twin is for the same rage (Arcane Shot 0.9, Multi-Shot 0.6 a target, Poison Sting 0.4 a tick, Concussive Shot 0.3), and her ability arrows can be dodged. Auto Shot unchanged (the same damage a second as his swings). |
 | 2026-12-11 | Account-wide stats: every character's rolled up and kept for good (after deletes too); Stats has two tabs, Character and Account. |
 | 2026-12-11 | Each class's resource builder comes first: Charge (the Knight) and Concussive Shot (the Archer, now her big button) at level 1, Heroic Strike and Arcane Shot at 2. No rage or Focus at level 1 (the bar hidden); from level 2 it shows, from 0. |
 | 2026-12-11 | Two-handed and dual wield are the offensive styles: ×1.15 damage dealt and ×1.15 taken, 5% parry, no block; weapon and shield the safe one (8% parry, its block). |

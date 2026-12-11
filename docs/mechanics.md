@@ -326,16 +326,16 @@ bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her hel
   standing** (a casual game: no stopping to shoot), every 2 s × the weapon's speed, each for 47.8 × the same (the same
   damage a second as a one-handed swing). It starts by itself at an enemy fighting her anywhere in range (or one
   tapped); she loses a target past 20 m. An arrow can be dodged, and gives Focus as a swing gives rage.
-- Her moves are instant shots at her target anywhere in range (moving or not; they can't be dodged), in units of a
-  normal swing (43). **Concussive Shot is her big button** (her first move, the Focus builder, as Charge is the Knight's); **Rapid Fire** and **Kill Shot** pop up under
+- Her moves are instant shots at her target anywhere in range (moving or not; they can be dodged, as the Knight's
+  blows), in units of a normal swing (43), each worth about what its Knight twin is for the same rage. **Concussive Shot is her big button** (her first move, the Focus builder, as Charge is the Knight's); **Rapid Fire** and **Kill Shot** pop up under
   her while they can be used.
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
-| Arcane Shot | 2 | 15 | An instant shot: 1.9 units |
-| Concussive Shot | 1 | +15 | As Charge: costs none, gives 15 Focus (from level 2). 0.6 units, and the target does everything at 55% speed for 4 s ("Dazed"). 5 s cooldown |
-| Multi-Shot | 4 | 20 | Her target and the 2 nearest others within 7 m of it: 1.1 units each |
-| Poison Sting | 6 | 10 | Poison on her target (its icon as a debuff): 3 ticks of 0.45 units, the first at once, then every 3 s |
+| Arcane Shot | 2 | 15 | An instant shot: 0.9 units (what Heroic Strike adds to a swing) |
+| Concussive Shot | 1 | +15 | As Charge: costs none, gives 15 Focus (from level 2). 0.3 units, and the target does everything at 55% speed for 4 s ("Dazed"). 5 s cooldown |
+| Multi-Shot | 4 | 20 | Her target and the 2 nearest others within 7 m of it: 0.6 units each (in all, about what Cleave adds) |
+| Poison Sting | 6 | 10 | Poison on her target (its icon as a debuff): 3 ticks of 0.4 units, the first at once, then every 3 s |
 | Hunter's Mark | 8 | 0 | A passive (no button), as Sunder Armour: every Arcane Shot marks its target: it takes 15% more from everything for 20 s (its icon a debuff) |
 | Piercing Shots | 10 | 0 | A passive (no button; her twin of two-handed's swings hitting another): each Auto Shot arrow carries on through its target into the next enemy it meets, for half |
 | Frost Trap | 14 | 15 | Set at her feet (one at a time); the first enemy within 2.2 m springs it: everything within 5 m attacks (and does everything) at 55% speed for 10 s. 4 s cooldown |

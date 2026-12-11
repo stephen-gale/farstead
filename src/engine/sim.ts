@@ -501,10 +501,11 @@ function updateTrap(s: State, ev: GameEvent[]) {
   s.trap = null;
 }
 
-/** An Archer's ability arrow landing (can't be dodged). */
+/** An Archer's ability arrow landing (it can be dodged, as the Knight's blows can). */
 function abilityArrow(s: State, sh: Shot, e: Enemy, ev: GameEvent[]) {
   const m = mods(s), dir = norm(sh.vel), id = sh.ability!;
   aggroCamp(s, e.camp);
+  if (avoided(s, e, ev)) return;
   if (id === 'sting') {
     const d = ABILITIES.sting;
     e.bleed = d.ticks; e.bleedT = 0; e.poison = true; e.bleedDmg = Math.max(1, Math.round(m.shotUnit * d.damage * m.out * dealtBy(e.level, s.level)));

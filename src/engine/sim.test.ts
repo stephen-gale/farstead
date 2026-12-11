@@ -1076,7 +1076,7 @@ describe('the Archer', () => {
   const archer = (level: number, ...placed: [EnemyType, number, number][]) => {
     const s = at(level, ...placed); s.cls = 'archer';
     s.kit = kitOf({ ranged: { id: 9, kind: 'ranged', name: 'bow', level, weapon: 'bow', damage: ratingFor(level), suffixes: [], stats: {} } }, 'archer');
-    setStyle(s, 'shield'); return s;
+    setStyle(s, 'shield'); s.fx = { ...s.fx, expertise: 1 }; return s; // (never dodged: the tests check what lands)
   };
   it('Auto Shot: by herself at an enemy fighting her anywhere in range, close up too, moving or not', () => {
     for (const z of [-1.4, -12]) {

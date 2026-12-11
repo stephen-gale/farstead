@@ -730,22 +730,14 @@ describe('gear', () => {
     for (const s of SUFFIXES) { expect(s.stats.length).toBeGreaterThan(0); expect(new Set(s.stats).size).toBe(s.stats.length); }
   });
 
-  it('cleared camps sometimes drop a green; walking over it picks it up', () => {
-    let drops = 0;
-    for (let seed = 1; seed <= 200; seed++) {
+  it('cleared camps drop nothing: gear only comes as quests\' rewards', () => {
+    for (let seed = 1; seed <= 40; seed++) {
       const s = arena(['goblin', 0, -1.2]); s.seed = seed;
       s.camps[CI].status = 'awake';
       const r = kill(s);
-      const d = r.events.find(e => e.type === 'drop');
-      if (!d || d.type !== 'drop') continue;
-      drops++;
-      const t = r.s; t.player.pos = { ...d.pos };
-      const p = run(t, 2); // (it may already have been picked up: it lands right by the warrior)
-      expect([...r.events, ...p.events].filter(e => e.type === 'pickup')).toHaveLength(1);
-      expect(p.s.found).toHaveLength(1);
+      expect(r.events.some(e => e.type === 'campCleared')).toBe(true);
+      expect(r.events.some(e => e.type === 'drop')).toBe(false);
     }
-    expect(drops).toBeGreaterThan(200 * LOOT.campChance * 0.5);
-    expect(drops).toBeLessThan(200 * LOOT.campChance * 1.6);
   }, 20000);
 });
 

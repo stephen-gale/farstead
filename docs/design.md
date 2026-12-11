@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | Loot only comes as quests' rewards: every quest gives one (as before), and cleared camps no longer sometimes drop a green. |
 | 2026-12-11 | The repo is now stephen-gale/farstead (the game at stephen-gale.github.io/farstead/). Camps wake well out of sight (48 m) and are simply standing there, no phasing in; the haze starts further off (forest 48–100 m, the areas in step) and scenery is built further out, so you see more at once. Woodland bandits wear red hoods and dark brown armour. The loading screen no longer shows a stats icon (the Settings gear only appears on the home screen). Fixed scenery and mobs floating or sunk after starting a second run (their shaders kept the last map's hills). |
 | 2026-12-11 | Home's Roster button (and its screen's title) renamed Change character. |
 | 2026-12-11 | The app icon's buildings all have red roofs (one town, one colour, as in the game), packed closer and seen closer up: house, tavern, smithy, market, well, church, windmill; the wall low and far back. |

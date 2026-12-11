@@ -72,6 +72,12 @@ const SWORDS = gameIcon('start', 'swords');
 
 // Fill the buttons with their icons, and put them in their places (src/ui/layout.ts).
 let iconWeapon: Weapon = 'sword';
+/** The on-next-attack moves (Heroic Strike, Cleave; Arcane Shot, Multi-Shot) glow while they wait for the swing or
+ *  shot, and always for at least QUEUE_SHOW_MS: pressed just as it was due (or to start the fight) it went off the same
+ *  moment, so the glow never showed, and it seemed to come and go. */
+const ON_NEXT: AbilityId[] = ['heroic', 'cleave', 'arcane', 'multishot'];
+const QUEUE_SHOW_MS = 450;
+const queuedUntil: Partial<Record<AbilityId, number>> = {};
 function dressButtons(weapon: Weapon = 'sword') {
   for (const id of MY_IDS) {
     const el = abilityBtn[id];
@@ -721,6 +727,7 @@ async function start() {
           if (fx.slowmo) slowmo = SLOWMO.time;
           for (const e of r.events) {
             if (e.type === 'die') died();
+            if (e.type === 'ability' && ON_NEXT.includes(e.id)) queuedUntil[e.id] = performance.now() + QUEUE_SHOW_MS;
             if (e.type === 'hurt') { document.body.classList.remove('hurt'); void document.body.offsetWidth; document.body.classList.add('hurt'); }
             if (e.type === 'levelUp') {
               // The ding: a big banner, a golden flash over the screen and a moment of slow motion.
@@ -796,7 +803,7 @@ async function start() {
       b.style.setProperty('--cd', String(Math.max(cd, gcd)));
       b.classList.toggle('cooling', cd > 0 || gcd > 0);
       b.classList.toggle('poor', p.rage < m0.cost(id));
-      b.classList.toggle('queued', p.next === id);
+      b.classList.toggle('queued', p.next === id || (queuedUntil[id] ?? 0) > performance.now());
     }
     document.body.classList.toggle('fighting', p.auto && !!tgt && state.phase === 'fight'); // (and a glow round the screen's edge)
     rageFill.style.width = `${p.rage / m0.rageMax * 100}%`;

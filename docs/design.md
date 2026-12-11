@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | The on-next-attack glow (Heroic Strike red, Cleave and Multi-Shot green, Arcane Shot violet) always shows: at least 0.45 s from the press, then till the swing or shot (pressed just as one was due, it used to go off at once with no glow). |
 | 2026-12-11 | The inventory's ▲ / ▼ weighs attributes by class, not just item level: a Knight prefers Strength over Agility, an Archer Agility over Strength (main attribute 1 a point, Stamina 0.5, the other 0.3, Spirit 0.25, on top of the item level). |
 | 2026-12-11 | A mute / unmute button beside the pause button in a run (the same setting as the home and pause screens' speaker). |
 | 2026-12-11 | Rock elementals removed (no model like WoW's: the Goleling had wings); the standing stones are a wolf den now. Cave bats join the cave (quick, fragile, in flocks), with a Bat Wings quest. |

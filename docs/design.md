@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | Account-wide stats: every character's rolled up and kept for good (after deletes too); Stats has two tabs, Character and Account. |
 | 2026-12-11 | Each class's resource builder comes first: Charge (the Knight) and Concussive Shot (the Archer, now her big button) at level 1, Heroic Strike and Arcane Shot at 2. No rage or Focus at level 1 (the bar hidden); from level 2 it shows, from 0. |
 | 2026-12-11 | Two-handed and dual wield are the offensive styles: ×1.15 damage dealt and ×1.15 taken, 5% parry, no block; weapon and shield the safe one (8% parry, its block). |
 | 2026-12-11 | Fewer buttons (the game's vibe): Sunder Armour and Hunter's Mark become passives (Heroic Strike sunders, Arcane Shot marks); Dash goes, for Piercing Shots at 10 (a passive: Auto Shot carries on into the next enemy for half, the twin of two-handed's splash); Frost Trap moves to 14 (Thunder Clap's twin); Concussive Shot gives Focus with a cooldown (Charge's twin), its talents in Improved Charge's and Momentum's places; a quiver carries half an item's points. Seven buttons a class. |

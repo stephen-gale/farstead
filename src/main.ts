@@ -18,7 +18,7 @@ import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfil
 import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
 import { Face, Portrait } from './ui/portrait';
-import { formatTime, freezeStats, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
+import { formatTime, freezeStats, getAccountStats, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
@@ -591,11 +591,16 @@ async function start() {
     for (const el of overlay.querySelectorAll<HTMLElement>('.classpick')) el.addEventListener('click', () => { saveStats(); newCharacter(el.dataset.cls as ClassId); freezeStats(); location.reload(); });
   };
   onSync(() => {});
-  const statsScreen = (from: 'home' | 'pause' = 'home') => {
+  /** Stats: two tabs, this character's and the account's (every character rolled up, kept after one is deleted). */
+  const statsScreen = (from: 'home' | 'pause' = 'home', tab: 'character' | 'account' = 'character') => {
     statsBtn.classList.add('hidden');
-    const st = getStats(), by = breakdown(st.kills);
-    show(`<h1>Stats</h1><div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div>
-      ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="back">Back</button>`);
+    saveStats();
+    const st = tab === 'account' ? getAccountStats() : getStats(), by = breakdown(st.kills);
+    show(`<h1>Stats</h1><div class="tabs"><button id="tchar" class="${tab === 'character' ? 'on' : 'alt'}">Character</button><button id="tacct" class="${tab === 'account' ? 'on' : 'alt'}">Account</button></div>
+      <div class="statlist"><span>Time played</span><b>${formatTime(st.timePlayed)}</b><span>Enemies defeated</span><b>${st.enemiesDefeated.toLocaleString('en-GB')}</b></div>
+      ${by ? `<div class="statlist sub">${by}</div>` : ''}<button id="back">Back</button>`, false, true);
+    $('tchar').addEventListener('click', () => statsScreen(from, 'character'));
+    $('tacct').addEventListener('click', () => statsScreen(from, 'account'));
     $('back').addEventListener('click', () => settingsScreen(from));
   };
   const saved = loadRun();

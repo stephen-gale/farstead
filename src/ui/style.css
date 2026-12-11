@@ -489,3 +489,8 @@ body.menu #guide { display: none; }
 .btn .paint.glyph { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); pointer-events: none; box-shadow: inset 0 0 0 1px #000; }
 .ab.cooling .paint.glyph, .strike.cooling .paint.glyph { filter: brightness(.45) saturate(.5); }
 .paint.glyph svg { width: 62%; height: 62%; fill: #fff6e0; filter: drop-shadow(0 2px 2px #0008); }
+
+/* Stats' tabs: Character and Account, side by side. */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(320px, 92vw); }
+#overlay .tabs button { min-width: 0; min-height: 44px; font-size: 13px; }
+#overlay .tabs button.on { pointer-events: none; }

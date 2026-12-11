@@ -1,5 +1,6 @@
-// Lifetime stats, kept in the browser (`warrior-stats`). The Stats screen shows only time played and enemies
-// defeated; the rest is recorded in case it's wanted later.
+// Lifetime stats, kept in the browser: the character's (`warrior-stats`) and the account's (`warrior-account`, every
+// character rolled up, kept after one is deleted). The Stats screen shows time played and enemies defeated (by type)
+// for each; the rest is recorded in case it's wanted later.
 import type { GameEvent, State } from '../engine/types';
 import { markSaved } from './cloud';
 
@@ -33,9 +34,39 @@ export function loadStats(): Stats {
   try { return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return empty(); }
 }
 
+/** Account-wide stats (`warrior-account`): every character's, rolled up and kept for good, even after a character is
+ *  deleted. The first time, it's made from every character there is (the one in play and the roster's). */
+export const ACCOUNT_KEY = 'warrior-account';
+/** One set of stats added into another: counts summed, bests kept. */
+export function rollUp(into: Stats, s: Partial<Stats>) {
+  const sums = ['timePlayed', 'enemiesDefeated', 'runs', 'runsCompleted', 'deaths', 'bossesSlain', 'parries', 'overpowers', 'charges', 'crits', 'damageDealt', 'damageTaken', 'itemsFound', 'shrinesUsed'] as const;
+  for (const k of sums) into[k] += s[k] ?? 0;
+  into.bestLevel = Math.max(into.bestLevel, s.bestLevel ?? 1);
+  into.mostKillsInRun = Math.max(into.mostKillsInRun, s.mostKillsInRun ?? 0);
+  into.longestRun = Math.max(into.longestRun, s.longestRun ?? 0);
+  if (s.fastestRun) into.fastestRun = into.fastestRun ? Math.min(into.fastestRun, s.fastestRun) : s.fastestRun;
+  for (const [k, v] of Object.entries(s.kills ?? {})) into.kills[k] = (into.kills[k] ?? 0) + v;
+  return into;
+}
+function loadAccount(): Stats {
+  try {
+    const kept = localStorage.getItem(ACCOUNT_KEY);
+    if (kept) return { ...empty(), ...JSON.parse(kept) };
+    const a = rollUp(empty(), loadStats());
+    const roster = JSON.parse(localStorage.getItem('warrior-roster') ?? 'null') as { chars?: Record<string, { stats: string | null }> } | null;
+    for (const c of Object.values(roster?.chars ?? {})) if (c.stats) rollUp(a, JSON.parse(c.stats) as Partial<Stats>);
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify(a));
+    return a;
+  } catch { return empty(); }
+}
+
 let stats = loadStats();
+let account = loadAccount();
 let dirty = false;
 export const getStats = () => stats;
+export const getAccountStats = () => account;
+/** Both: the character's and the account's (every change goes to both). */
+const both = () => [stats, account];
 
 let frozen = false;
 /** Stop saving (another save is about to be loaded in its place). */
@@ -43,42 +74,44 @@ export const freezeStats = () => { frozen = true; };
 
 export function saveStats() {
   if (!dirty || frozen) return;
-  try { localStorage.setItem(KEY, JSON.stringify(stats)); dirty = false; markSaved(); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(KEY, JSON.stringify(stats)); localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account)); dirty = false; markSaved(); } catch { /* storage unavailable */ }
 }
 
 /** Record what a tick's events say about the run. */
 export function track(events: GameEvent[], s: State) {
   for (const e of events) {
-    switch (e.type) {
+    for (const st of both()) switch (e.type) {
       case 'kill': {
-        stats.enemiesDefeated++;
+        st.enemiesDefeated++;
         const type = s.enemies.find(x => x.id === e.id)?.type ?? 'unknown';
-        stats.kills[type] = (stats.kills[type] ?? 0) + 1;
+        st.kills[type] = (st.kills[type] ?? 0) + 1;
         break;
       }
-      case 'hit': stats.damageDealt += e.damage; if (e.crit) stats.crits++; break;
-      case 'hurt': stats.damageTaken += e.damage; break;
-      case 'blocked': stats.damageTaken += e.damage; break;
-      case 'parry': stats.parries++; break;
-      case 'overpower': stats.overpowers++; break;
-      case 'charge': stats.charges++; break;
-      case 'bossDown': stats.bossesSlain++; break;
-      case 'levelUp': stats.bestLevel = Math.max(stats.bestLevel, e.level); break;
-      case 'pickup': stats.itemsFound++; break;
-      case 'shrine': stats.shrinesUsed++; break;
+      case 'hit': st.damageDealt += e.damage; if (e.crit) st.crits++; break;
+      case 'hurt': st.damageTaken += e.damage; break;
+      case 'blocked': st.damageTaken += e.damage; break;
+      case 'parry': st.parries++; break;
+      case 'overpower': st.overpowers++; break;
+      case 'charge': st.charges++; break;
+      case 'bossDown': st.bossesSlain++; break;
+      case 'levelUp': st.bestLevel = Math.max(st.bestLevel, e.level); break;
+      case 'pickup': st.itemsFound++; break;
+      case 'shrine': st.shrinesUsed++; break;
       default: continue;
     }
     dirty = true;
   }
 }
 
-export function trackTime(seconds: number) { stats.timePlayed += seconds; dirty = true; }
-export function trackRunStart() { stats.runs++; dirty = true; saveStats(); }
+export function trackTime(seconds: number) { for (const st of both()) st.timePlayed += seconds; dirty = true; }
+export function trackRunStart() { for (const st of both()) st.runs++; dirty = true; saveStats(); }
 export function trackRunEnd(s: State, seconds: number, died: boolean, completed = false) {
-  if (died) stats.deaths++;
-  if (completed) { stats.runsCompleted++; stats.fastestRun = stats.fastestRun ? Math.min(stats.fastestRun, seconds) : seconds; }
-  stats.mostKillsInRun = Math.max(stats.mostKillsInRun, s.kills);
-  stats.longestRun = Math.max(stats.longestRun, seconds);
+  for (const st of both()) {
+    if (died) st.deaths++;
+    if (completed) { st.runsCompleted++; st.fastestRun = st.fastestRun ? Math.min(st.fastestRun, seconds) : seconds; }
+    st.mostKillsInRun = Math.max(st.mostKillsInRun, s.kills);
+    st.longestRun = Math.max(st.longestRun, seconds);
+  }
   dirty = true; saveStats();
 }
 

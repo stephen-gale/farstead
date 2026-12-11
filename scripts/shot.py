@@ -45,7 +45,7 @@ with sync_playwright() as p:
     pg.click('#back'); pg.wait_for_timeout(300); pg.click('#back'); pg.wait_for_timeout(300)  # (talents → character → home)
     pg.click('#rlup'); pg.wait_for_timeout(450); pg.screenshot(path='shots/runlevel.png'); pg.click('#rldown')
     pg.click('#statsbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/settings.png')
-    pg.click('#sstats'); pg.wait_for_timeout(450); pg.screenshot(path='shots/stats.png'); pg.click('#back')
+    pg.click('#sstats'); pg.wait_for_timeout(450); pg.screenshot(path='shots/stats.png'); pg.click('#tacct'); pg.wait_for_timeout(300); pg.screenshot(path='shots/stats-account.png'); pg.click('#back')
     pg.click('#scredits'); pg.wait_for_timeout(450); pg.screenshot(path='shots/credits.png'); pg.click('#back'); pg.click('#back')
     pg.click('#go'); pg.wait_for_timeout(60); pg.screenshot(path='shots/loading.png')
     pg.wait_for_timeout(2500); pg.screenshot(path='shots/start.png')

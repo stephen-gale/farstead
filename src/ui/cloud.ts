@@ -7,10 +7,10 @@ import { AuthError, getFile, getToken, putFile } from './github';
 
 export const FILE = 'progress.json';
 /** The browser keys that make up a save. */
-const KEYS = { character: 'warrior-character', stats: 'warrior-stats', run: 'warrior-run', roster: 'warrior-roster' } as const;
+const KEYS = { character: 'warrior-character', stats: 'warrior-stats', run: 'warrior-run', roster: 'warrior-roster', account: 'warrior-account' } as const;
 const REV = 'warrior-save-rev', SAVED_AT = 'warrior-saved-at', PUSHED_AT = 'warrior-pushed-at';
 
-export interface Bundle { v: 1; rev: number; savedAt: string; character: string | null; stats: string | null; run: string | null; /** The other characters. */ roster?: string | null }
+export interface Bundle { v: 1; rev: number; savedAt: string; character: string | null; stats: string | null; run: string | null; /** The other characters. */ roster?: string | null; /** Account-wide stats. */ account?: string | null }
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {
@@ -22,7 +22,7 @@ export const lastPushedAt = () => read(PUSHED_AT);
 
 /** This device's save, as one bundle. */
 export const localBundle = (): Bundle => ({ v: 1, rev: localRev(), savedAt: read(SAVED_AT) ?? new Date(0).toISOString(),
-  character: read(KEYS.character), stats: read(KEYS.stats), run: read(KEYS.run), roster: read(KEYS.roster) });
+  character: read(KEYS.character), stats: read(KEYS.stats), run: read(KEYS.run), roster: read(KEYS.roster), account: read(KEYS.account) });
 
 /** A bundle from GitHub's copy, or null if it isn't one. */
 export function parseBundle(text: string): Bundle | null {
@@ -30,7 +30,7 @@ export function parseBundle(text: string): Bundle | null {
     const b = JSON.parse(text) as Bundle;
     if (b?.v !== 1 || typeof b.savedAt !== 'string') return null;
     const str = (x: unknown) => (typeof x === 'string' ? x : null);
-    return { v: 1, rev: typeof b.rev === 'number' ? b.rev : 0, savedAt: b.savedAt, character: str(b.character), stats: str(b.stats), run: str(b.run), roster: str(b.roster) };
+    return { v: 1, rev: typeof b.rev === 'number' ? b.rev : 0, savedAt: b.savedAt, character: str(b.character), stats: str(b.stats), run: str(b.run), roster: str(b.roster), account: str(b.account) };
   } catch { return null; }
 }
 
@@ -38,6 +38,7 @@ export function parseBundle(text: string): Bundle | null {
 export function applyBundle(b: Bundle) {
   write(KEYS.character, b.character); write(KEYS.stats, b.stats); write(KEYS.run, b.run);
   if (b.roster !== undefined) write(KEYS.roster, b.roster);
+  if (b.account) write(KEYS.account, b.account); // (an older save without one keeps this device's)
   write(SAVED_AT, b.savedAt); write(REV, String(b.rev));
 }
 

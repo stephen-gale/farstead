@@ -122,9 +122,8 @@ down.
   it's never left behind.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
-- **Loot only comes as quests' rewards:** every finished quest gives one, and nothing else drops (cleared camps give
-  none). It flies up in an arc, trailing light across the sky, and lands up to 2.5 m away under a tall beam; walk within
-  **2.6 m** to pick it up.
+- **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light
+  across the sky, and lands up to 2.5 m away under a tall green beam; walk within **2.6 m** to pick it up.
 - **Shrines:** four per map, one of each kind, on the path (halfway along three of its legs and at the bend of a side
   trail): an old pillar with a glowing crystal. **Walk up to one** (within 2.2 m; no button) and its buff lasts
   **15 kills** (no timer), shown under your health with the kills left; a new shrine replaces the buff. Each shrine works once a run.

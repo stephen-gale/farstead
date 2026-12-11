@@ -1016,7 +1016,10 @@ function updateCamps(s: State, ev: GameEvent[]) {
       ev.push({ type: 'campWoke', id: c.id });
     } else if (c.status === 'awake') {
       if (!mine.length) {
-        c.status = 'cleared'; c.timer = CAMP.respawn; ev.push({ type: 'campCleared', id: c.id, boss: !!def.boss }); // (no loot: gear only comes as quests' rewards)
+        c.status = 'cleared'; c.timer = CAMP.respawn; ev.push({ type: 'campCleared', id: c.id, boss: !!def.boss });
+        // Sometimes a green.
+        let r: number; [r, s.seed] = rand(s.seed);
+        if (r < LOOT.campChance) dropItem(s, def, ev);
       }
       else if (dist > CAMP.sleep && mine.every(e => e.state === 'idle' || e.state === 'spawn' || e.state === 'home' || e.state === 'lying')) {
         s.enemies = s.enemies.filter(e => e.camp !== c.id);

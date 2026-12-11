@@ -585,7 +585,7 @@ async function start() {
   };
   /** New character: pick a class. */
   const classScreen = () => {
-    const BLURB: Record<ClassId, string> = { knight: 'Plate · Strength · melee', archer: 'Leather · Agility · bow and blade' };
+    const BLURB: Record<ClassId, string> = { knight: 'Plate · Strength · melee', archer: 'Leather · Agility · bow' };
     show(`<h1>New character</h1><div class="classes">${CLASSES.map(c => `<button class="classpick alt" data-cls="${c}">${gameIcon(`cls_${c}`)}<b>${CLASS_NAMES[c]}</b><small>${BLURB[c]}</small></button>`).join('')}</div><button id="back" class="alt">Back</button>`);
     $('back').addEventListener('click', () => charactersScreen());
     for (const el of overlay.querySelectorAll<HTMLElement>('.classpick')) el.addEventListener('click', () => { saveStats(); newCharacter(el.dataset.cls as ClassId); freezeStats(); location.reload(); });

@@ -113,9 +113,9 @@ export const ABILITIES = {
   execute: { name: 'Execute', level: 18, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health
   // The Archer's (Focus for rage): all ranged (no melee moves or weapons). Shots are instant (no stopping), at her target
   // anywhere in Auto Shot's range; each `damage` is in normal shots (an ability's unit).
-  arcane: { name: 'Arcane Shot', level: 2, rage: 15, damage: 0.9 }, // an instant shot (as much as Heroic Strike adds to a swing)
+  arcane: { name: 'Arcane Shot', level: 2, rage: 15, bonus: 0.9 }, // on her next Auto Shot (as Heroic Strike): + this many units
   concussive: { name: 'Concussive Shot', level: 1, rage: -15, damage: 0.3, daze: 4, cooldown: 5 }, // as Charge: gives Focus, a light shot slowing everything the target does for `daze` s
-  multishot: { name: 'Multi-Shot', level: 4, rage: 20, damage: 0.6, targets: 3, radius: 7 }, // her target and the nearest others round it (in all, as much as Cleave adds)
+  multishot: { name: 'Multi-Shot', level: 4, rage: 20, share: 0.8, targets: 3, radius: 7 }, // on her next Auto Shot (as Cleave): an arrow each at her target and the nearest others round it, each `share` of the shot
   sting: { name: 'Poison Sting', level: 6, rage: 10, ticks: 3, every: 3, damage: 0.4 }, // poison: each tick (as Rend)
   mark: { name: "Hunter's Mark", level: 8, rage: 0, bonus: 0.15, time: 20 }, // a passive, as Sunder Armour: Arcane Shot's target takes +bonus for `time` s
   pierce: { name: 'Piercing Shots', level: 10, rage: 0, share: 0.5 }, // a passive (as two-handed's splash): Auto Shot's arrow carries on into the next enemy for `share`

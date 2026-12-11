@@ -1091,7 +1091,7 @@ describe('the Archer', () => {
     expect(mods(archer(1)).knows('concussive')).toBe(true); expect(mods(archer(1)).knows('arcane')).toBe(false);
     const s = archer(2, ['brute', 0, -10]); s.enemies[0].hp = 99999; s.player.rage = 100;
     expect(mods(s).knows('arcane')).toBe(true); expect(mods(s).knows('heroic')).toBe(false);
-    const r = run(s, secs(1), press('arcane'));
+    const r = run(s, secs(3), press('arcane')); // (on her next Auto Shot, paid then)
     expect(r.s.player.rage).toBeLessThan(100);
     expect(r.events.some(e => e.type === 'hit' && e.id === 1 && e.kind === 'heroic')).toBe(true);
   });
@@ -1120,7 +1120,7 @@ describe('the Archer', () => {
   });
   it("Hunter's Mark (a passive from 8): Arcane Shot marks its target", () => {
     const s = archer(8, ['brute', 0, -8]); s.enemies[0].hp = 99999; s.player.rage = 100;
-    expect(run(s, secs(1), press('arcane')).s.enemies[0].markT).toBeGreaterThan(0);
+    expect(run(s, secs(3), press('arcane')).s.enemies[0].markT).toBeGreaterThan(0);
   });
   it('Kill Shot only at a target under 20% health', () => {
     const s = archer(18, ['brute', 0, -8]); s.player.rage = 100; s.enemies[0].hp = 99999; s.enemies[0].maxHp = 99999;
@@ -1149,7 +1149,7 @@ describe('the Archer', () => {
     const s = archer(4, ['brute', 0, -8], ['goblin', 1, -9], ['goblin', -1, -9], ['goblin', 0, -10]); s.player.rage = 100;
     for (const e of s.enemies) { e.hp = 99999; e.state = 'stunned'; e.t = 99; }
     s.talents = { impMultishot: 1 }; s.fx = addFx(talentFx(s.talents, 'archer'), s.gear);
-    const r = run(s, secs(1), press('multishot'));
+    const r = run(s, secs(3), press('multishot')); // (on her next Auto Shot)
     expect(new Set(r.events.filter(e => e.type === 'hit').map(e => (e as { id: number }).id)).size).toBe(ABILITIES.multishot.targets + 1);
   });
   it('drops: mostly her own class\'s', () => {

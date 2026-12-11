@@ -33,7 +33,7 @@ export interface Player {
   action: PlayerAction;
   /** Auto attack: on, at whom, and each hand's swing timer (seconds to the next swing; it waits at 0 until the target is
    *  in reach). `next`: Heroic Strike or Cleave queued on the next main-hand swing. */
-  auto: boolean; target: number | null; swingT: number; offT: number; swings: number; next: 'heroic' | 'cleave' | null;
+  auto: boolean; target: number | null; swingT: number; offT: number; swings: number; next: 'heroic' | 'cleave' | 'arcane' | 'multishot' | null; // (the Archer's on her next Auto Shot)
   shotT: number; // the Archer: seconds to the next Auto Shot
   rapidT: number; // > 0: Rapid Fire ready (she crit); it keeps until used
   trapCd: number; // seconds till Frost Trap can be set again

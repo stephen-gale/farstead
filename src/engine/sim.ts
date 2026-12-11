@@ -356,7 +356,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   if (!archer && p.auto && tgt && p.action.kind === 'none' && inReach(tgt)) {
     const off = mm.offTime > 0 && p.offT <= 0 && p.swingT > TICK * 4;
     if (p.swingT <= 0 || off) {
-      const hand = off ? 'off' : 'main', w = hand === 'main' ? p.next ?? 'auto' : 'auto';
+      const hand = off ? 'off' : 'main', w = hand === 'main' && (p.next === 'heroic' || p.next === 'cleave') ? p.next : 'auto';
       p.facing = angleOf(sub(tgt.pos, p.pos));
       p.action = { kind: 'swing', hand, t: 0, target: tgt.id, hit: false, with: w, n: p.swings++ };
       if (hand === 'main') p.swingT = mm.swingTime; else p.offT = mm.offTime;
@@ -368,7 +368,20 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const inRange = (e: Enemy | undefined) => !!e && len(sub(e.pos, p.pos)) <= RANGED.range + ENEMIES[e.type].radius;
   if (archer && p.auto && tgt && (p.action.kind === 'none' || p.action.kind === 'recover') && inRange(tgt) && p.shotT <= 0) {
     p.shotT = mm.shotTime;
-    fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(tgt.pos, p.pos)), speed: RANGED.arrow, damage: mm.shotDamage }, ev);
+    // Arcane Shot or Multi-Shot, queued: on this shot, paid now (or, short of Focus, a plain shot).
+    const at: Enemy = tgt;
+    const q = p.next === 'arcane' || p.next === 'multishot' ? p.next : null;
+    const paid = !!q && p.rage >= mm.cost(q);
+    if (q) { if (paid) p.rage -= mm.cost(q); p.next = null; }
+    const loose = (e: Enemy, damage: number, ability?: Shot['ability']) =>
+      fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(e.pos, p.pos)), speed: RANGED.arrow * (ability ? 1.2 : 1), damage, ability, target: ability ? e.id : undefined }, ev);
+    if (paid && q === 'arcane') loose(at, mm.shotDamage + mm.shotUnit * ABILITIES.arcane.bonus, 'arcane');
+    else if (paid && q === 'multishot') {
+      // Her target and the nearest others round it (Improved Multi-Shot: more).
+      const d = ABILITIES.multishot, near = s.enemies.filter(o => targetable(o) && o !== at && len(sub(o.pos, at.pos)) <= d.radius && inRange(o))
+        .sort((a, b) => len(sub(a.pos, at.pos)) - len(sub(b.pos, at.pos))).slice(0, mm.multiTargets - 1);
+      for (const o of [at, ...near]) loose(o, mm.shotDamage * d.share, 'multishot');
+    } else loose(at, mm.shotDamage);
     ev.push({ type: 'shoot' });
     if (!moving) p.facing = angleOf(sub(tgt.pos, p.pos));
   }
@@ -459,6 +472,14 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
 function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefined, aim: number, mm: ReturnType<typeof mods>,
   attack: (e?: Enemy) => Enemy | undefined, fail: () => void, ev: GameEvent[]) {
   const cost = mm.cost(id), busy = p.action.kind !== 'none' && p.action.kind !== 'recover';
+  if (id === 'arcane' || id === 'multishot') {
+    // On her next Auto Shot (paid then), as Heroic Strike and Cleave; no GCD.
+    const inR = (e: Enemy) => len(sub(e.pos, p.pos)) <= RANGED.range + ENEMIES[e.type].radius;
+    const t = tgt && inR(tgt) ? tgt : pickTarget(s, RANGED.range, aim) ?? undefined;
+    if (p.rage < cost || !t) { fail(); return; }
+    p.next = id; attack(t); ev.push({ type: 'ability', id });
+    return;
+  }
   if (p.gcd > 0 || busy) return; // (on the global cooldown)
   if (id === 'concussive' && p.chargeCd > 0) { fail(); return; } // (Concussive Shot, as Charge: a cooldown, and it gives Focus)
   if (p.rage < cost) { fail(); return; }
@@ -477,12 +498,7 @@ function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefine
   if (id === 'concussive') { p.chargeCd = mm.concCd; addRage(s, -ABILITIES.concussive.rage); } // (gives Focus, as Charge gives rage)
   if (id === 'rapidfire') p.rapidT = 0;
   const shoot = (e: Enemy) => fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(e.pos, p.pos)), speed: RANGED.arrow * 1.2, damage: 0, ability: id as Shot['ability'], target: e.id }, ev);
-  if (id === 'multishot') {
-    // Her target and the nearest others round it.
-    const d = ABILITIES.multishot, near = s.enemies.filter(o => targetable(o) && o !== t && len(sub(o.pos, t.pos)) <= d.radius && inRange(o))
-      .sort((a, b) => len(sub(a.pos, t.pos)) - len(sub(b.pos, t.pos))).slice(0, mm.multiTargets - 1); // (Improved Multi-Shot: more)
-    for (const o of [t, ...near]) shoot(o);
-  } else shoot(t);
+  shoot(t);
   ev.push({ type: 'ability', id }, { type: 'shoot' });
   if (!len(p.vel)) p.facing = angleOf(sub(t.pos, p.pos));
 }
@@ -513,14 +529,19 @@ function abilityArrow(s: State, sh: Shot, e: Enemy, ev: GameEvent[]) {
   }
   if (id === 'concussive') { e.slow = Math.max(e.slow, ABILITIES.concussive.daze); ev.push({ type: 'daze', id: e.id, pos: { ...e.pos } }); }
   if (id === 'arcane' && m.knows('mark')) { e.markT = ABILITIES.mark.time; ev.push({ type: 'sunder', id: e.id, pos: { ...e.pos } }); } // (Hunter's Mark: Arcane Shot marks)
-  const dmg = id === 'arcane' ? ABILITIES.arcane.damage : id === 'concussive' ? m.concDamage : id === 'multishot' ? ABILITIES.multishot.damage : id === 'rapidfire' ? m.rapidfire : ABILITIES.killshot.damage;
+  if (id === 'arcane' || id === 'multishot') {
+    // Her Auto Shot, made Arcane Shot or Multi-Shot: its damage carried on the arrow; it gives no Focus (as Heroic Strike's swing gives no rage).
+    damageEnemy(s, e, sh.damage, dir, RANGED.knock * (id === 'arcane' ? 2 : 1), id === 'arcane', id === 'arcane' ? 'heroic' : 'strike', id === 'arcane' ? STRIKE.hitstop * 1.4 : RANGED.hitstop, ev, { crit: m.shotCrit });
+    return;
+  }
+  const dmg = id === 'concussive' ? m.concDamage : id === 'rapidfire' ? m.rapidfire : ABILITIES.killshot.damage;
   const BARRAGE = ABILITIES.rapidfire.barrage;
   if (id === 'rapidfire' && m.barrage) {
     // Barrage: everything near the target too.
     ev.push({ type: 'shock', pos: { ...e.pos }, radius: BARRAGE });
     for (const o of s.enemies) if (targetable(o) && o !== e && len(sub(o.pos, e.pos)) <= BARRAGE + ENEMIES[o.type].radius) damageEnemy(s, o, m.shotUnit * dmg, norm(sub(o.pos, e.pos)), RANGED.knock, false, 'strike', 0, ev, { crit: m.shotCrit });
   }
-  const big = id === 'killshot' || id === 'arcane';
+  const big = id === 'killshot';
   damageEnemy(s, e, m.shotUnit * dmg, dir, RANGED.knock * (big ? 2 : 1), big, big ? 'heroic' : 'strike', big ? STRIKE.hitstop * 1.4 : RANGED.hitstop, ev, { crit: m.shotCrit });
 }
 

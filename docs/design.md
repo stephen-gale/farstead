@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | The ogre quests ask fewer: slay 2 ogres (1 on Run I), and 2 ogre hides at 80% (1 on Run I). |
 | 2026-12-11 | New app icon: the town's red-roofed house against a dusk sky glowing amber, with the gold sword that marks the quest's mobs at the top right (the home screen's logo matches). |
 | 2026-12-11 | The forest has five tracks played in turn from a random start (RandomMind's Harvest Season, The Bard's Tale, The Old Tower Inn and King's Feast, and Mageonduty's Pretty Maiden; CC0), picking up with the next each time you come back. Swiping left or right above the character turns the camera round him without moving him (the behind view); dragging below the top of his head still moves. Enemy health bars always show (they were hidden behind the areas' floors, which fade at their edges). |
 | 2026-12-11 | Less grid-like forest, as Torchlight II: bigger chunks (7 × 6 of 64 m, about the same world) each holding two or three camps down short trails of their own, paths that bend, ridges that wander. Four landmark chunks: a lumber mill held by woodland bandits, an abandoned tower with an ogre's camp, a ruined farmstead, and standing stones with rock elementals. New forest mobs: woodland bandits (in gangs), ogres (each worth two hobgoblins) and rock elementals (sturdy, barely knocked back), with their own quests. The areas grow with the chunks: bigger rooms, two camps in the big ones. |

@@ -79,7 +79,7 @@ down.
   | Yeti Furs | collect | 6 yeti furs | the snowfields' yetis | 60% | 260 |
   | Raider Axes | collect | 10 raider axes | the snowfields' frost raiders | 55% | 260 |
   | Hobgoblin Tusks | collect | 3 hobgoblin tusks | hobgoblins | 60% | 260 |
-  | Ogre Hides | collect | 3 ogre hides | the forest's ogres | 70% | 260 |
+  | Ogre Hides | collect | 2 ogre hides | the forest's ogres | 80% | 260 |
   | Heartstones | collect | 6 heartstones | the forest's rock elementals | 60% | 260 |
   | Thin the Rabble | slay | slay 15 goblins | goblins | every kill | 200 |
   | Wolves at the Door | slay | slay 10 wolves | wolves | every kill | 200 |
@@ -88,7 +88,7 @@ down.
   | Sand and Steel | slay | slay 12 bandits | bandits (the desert's or the forest's) | every kill | 200 |
   | Raiders in the Snow | slay | slay 12 raiders | the snowfields' frost raiders | every kill | 200 |
   | Break the Warband | slay | slay 6 hobgoblins | hobgoblins | every kill | 200 |
-  | Ogre Hunt | slay | slay 3 ogres | the forest's ogres | every kill | 200 |
+  | Ogre Hunt | slay | slay 2 ogres | the forest's ogres | every kill | 200 |
   | Break the Stones | slay | slay 8 rock elementals | the forest's rock elementals | every kill | 200 |
   | The Chieftain | boss | defeat him in his lair | the forest's ruins | — | 320 |
   | The Hollow King | boss | defeat him in his lair | the cave's far room | — | 320 |

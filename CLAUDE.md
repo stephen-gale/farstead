@@ -28,7 +28,7 @@ Every rule and number: `docs/mechanics.md`. The pitch, controls, feel and Steve'
   Quaternius's Ultimate Animated Animals (the wolf), Easy Animated Enemy Pack (rat, spider, wasp, snake, frog) and Nature Crops Pack (the swamp's plants and the desert's cacti; both FBX converted with FBX2glTF), the Fantasy Props MegaKit's props (`props_megakit/`, glTF with base colours only) and the Ultimate Nature Pack's trees and the snowfields' snowy trees, rocks and bushes (`ultimate_nature/`, FBX converted; simplified and drawn flat-shaded), on this repo's `models` branch; Quaternius raw files on the healer repo's `models` branch); scenery goes to `public/models/props/`
   (forest models as `f_*`, scaled by `FOREST` in `src/engine/world.ts` to match the knight). Keep every pack collected.
 - Installable as an app: `public/manifest.webmanifest`, icons in `public/icons/` and the home screen's logo (`public/logo.webp`), both
-  rendered from Steve's icon art (`art/icon.png`) by `python3 scripts/make-icon.py`, so the app icon and home match, and `public/sw.js` (offline, cache
+  made by `python3 scripts/make-icon.py` (a town house, `art/icon-building.png` rendered by `scripts/render-icon-building.py`, with the quest's gold sword top right), so the app icon and home match, and `public/sw.js` (offline, cache
   first then refresh). Bump `VERSION` in `public/sw.js` when adding or removing files in `public/`; `npm run shot`
   checks it's still installable.
 - What's saved where (browser keys, the run in progress, the GitHub `saves` branch): `docs/saving.md`. Bump `RUN_VERSION`

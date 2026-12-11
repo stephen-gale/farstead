@@ -1,6 +1,6 @@
-# Renders public/icons/* and the home screen's logo (public/logo.webp): a town house (art/icon-building.png, rendered
-# by scripts/render-icon-building.py) against a dusk sky glowing amber behind it, with the gold sword that marks the
-# quest's mobs (game-icons' "strike", as in src/ui/gameIcons.ts) at the top right. So the app icon and home match.
+# Renders public/icons/* and the home screen's logo (public/logo.webp): the town at dusk (art/icon-scene.png, rendered
+# by scripts/render-icon-scene.py) with the gold sword that marks the quest's mobs (game-icons' "strike", as in
+# src/ui/gameIcons.ts) at the top right. So the app icon and home match.
 # Run from the repo root: python3 scripts/make-icon.py (needs rsvg-convert)
 import re, subprocess, io
 from PIL import Image, ImageDraw, ImageFilter
@@ -14,20 +14,13 @@ def sword(size: int) -> Image.Image:
     return Image.open(io.BytesIO(subprocess.run(['rsvg-convert'], input=svg.encode(), capture_output=True, check=True).stdout)).convert('RGBA')
 
 def art(fit: float) -> Image.Image:
-    """The picture, square; fit < 1 shrinks the house and sword toward the middle (maskable icons are cut to a circle)."""
-    bg = Image.new('RGB', (N, N)); d = ImageDraw.Draw(bg)
-    top, low = (22, 34, 58), (180, 108, 58)  # dusk blue to amber
-    for y in range(N):
-        t = min(1, (y / N) ** 1.6 * 1.25); d.line([(0, y), (N, y)], tuple(int(top[i] + (low[i] - top[i]) * t) for i in range(3)))
-    glow = Image.new('L', (N, N), 0); ImageDraw.Draw(glow).ellipse([N * 0.12, N * 0.3, N * 0.88, N * 1.05], fill=150)
-    bg = Image.composite(Image.new('RGB', (N, N), (255, 196, 120)), bg, glow.filter(ImageFilter.GaussianBlur(N * 0.08)))
-    out = bg.convert('RGBA'); m = (1 - fit) / 2 * N
-    house = Image.open('art/icon-building.png').convert('RGBA'); house = house.crop(house.getbbox())
-    s = min(N * 0.8 * fit / house.width, N * 0.78 * fit / house.height); house = house.resize((int(house.width * s), int(house.height * s)), Image.LANCZOS)
-    out.alpha_composite(house, ((N - house.width) // 2 - int(N * 0.04 * fit), int(N - m - house.height - N * 0.07 * fit)))
-    sw = sword(int(N * 0.36 * fit)); halo = Image.new('RGBA', sw.size, (255, 200, 80, 0))
-    halo.putalpha(sw.getchannel('A').filter(ImageFilter.GaussianBlur(18 * fit)).point(lambda v: int(v * 0.7)))
-    at = (int(m + N * 0.6 * fit), int(m + N * 0.05 * fit)); out.alpha_composite(halo, at); out.alpha_composite(sw, at)
+    """The picture with the sword at its top right; fit < 1 brings the sword in toward the middle (maskable icons are cut
+    to a circle)."""
+    out = Image.open('art/icon-scene.png').convert('RGBA').resize((N, N), Image.LANCZOS)
+    m = (1 - fit) / 2 * N
+    sw = sword(int(N * 0.34 * fit)); halo = Image.new('RGBA', sw.size, (255, 200, 80, 0))
+    halo.putalpha(sw.getchannel('A').filter(ImageFilter.GaussianBlur(18 * fit)).point(lambda v: int(v * 0.75)))
+    at = (int(m + N * 0.6 * fit), int(m + N * 0.04 * fit)); out.alpha_composite(halo, at); out.alpha_composite(sw, at)
     return out
 
 def rounded(size: int) -> Image.Image:

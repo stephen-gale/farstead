@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | The app icon's house stands in the town now, not on its own: a dirt yard with rubble, barrels and a crate, the town wall and its towers behind, the church to one side, a dusk sky, and the gold sword top right. |
 | 2026-12-11 | The ogre quests ask fewer: slay 2 ogres (1 on Run I), and 2 ogre hides at 80% (1 on Run I). |
 | 2026-12-11 | New app icon: the town's red-roofed house against a dusk sky glowing amber, with the gold sword that marks the quest's mobs at the top right (the home screen's logo matches). |
 | 2026-12-11 | The forest has five tracks played in turn from a random start (RandomMind's Harvest Season, The Bard's Tale, The Old Tower Inn and King's Feast, and Mageonduty's Pretty Maiden; CC0), picking up with the next each time you come back. Swiping left or right above the character turns the camera round him without moving him (the behind view); dragging below the top of his head still moves. Enemy health bars always show (they were hidden behind the areas' floors, which fade at their edges). |

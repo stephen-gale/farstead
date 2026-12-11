@@ -907,7 +907,14 @@ export class View {
       o.position.set(p0.pos.x + (sh.pos.x - p0.pos.x) * alpha, 1.1, p0.pos.z + (sh.pos.z - p0.pos.z) * alpha);
       o.rotation.y = Math.atan2(sh.vel.x, sh.vel.z);
       o.rotation.z += dt * 8;
-      if (Math.random() < 0.6) this.fx.sparksAt(o.position.clone(), new THREE.Vector3(-sh.vel.x, 0, -sh.vel.z).normalize().multiplyScalar(0.2), 1,
+      if (sh.ability === 'arcane') {
+        // Imbued with magic: twinkles of violet and white streaming off it, scattered round its path
+        const back = new THREE.Vector3(-sh.vel.x, 0, -sh.vel.z).normalize();
+        for (let k = 0; k < 3; k++) {
+          const at = o.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.5));
+          this.fx.sparksAt(at, back.clone().multiplyScalar(0.15).add(new THREE.Vector3(0, 0.25, 0)), 1, Math.random() < 0.6 ? 0xc89aff : 0xffffff);
+        }
+      } else if (Math.random() < 0.6) this.fx.sparksAt(o.position.clone(), new THREE.Vector3(-sh.vel.x, 0, -sh.vel.z).normalize().multiplyScalar(0.2), 1,
         sh.kind === 'fireball' ? 0xffa040 : 0xfff0c0);
     }
     for (const [id, o] of this.shots) if (!seen.has(id)) { this.scene.remove(o); this.shots.delete(id); }
@@ -918,6 +925,8 @@ export class View {
       const g = new THREE.Group(), arrow = makeProp('arrow');
       arrow.scale.setScalar(1.6); arrow.rotation.x = Math.PI / 2; g.add(arrow);
       if (sh.mine && sh.kind === 'bolt') g.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false })));
+      // Arcane Shot's arrow: a violet glow along it (and twinkles streaming off it: drawShots)
+      if (sh.ability === 'arcane') for (const [r, op] of [[0.2, 0.75], [0.42, 0.3]] as const) g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: 0xb478ff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })));
       return g;
     }
     const colour = 0xff7a20, core = 0xffe080;

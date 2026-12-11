@@ -19,7 +19,9 @@ export const ARCHER_GLYPH: Partial<Record<AbilityId, [string, string]>> = {
 /** (Icons are drawn for the Knight's weapons.) */
 const ICON_WEAPONS: Weapon[] = ['sword', 'axe', 'mace', 'spear'];
 export const ABILITY_ICON = (id: AbilityId, weapon: Weapon = 'sword') => `${import.meta.env.BASE_URL}abilities/${id}_${ICON_WEAPONS.includes(weapon) ? weapon : 'sword'}.webp`;
-export const iconFor = (id: AbilityId, weapon: Weapon = 'sword') => { const g = ARCHER_GLYPH[id]; return g ? `<span class="paint glyph" style="--a:${g[0]};--b:${g[1]}">${gameIcon(`ab_${id}`)}</span>` : `<img class="paint" src="${ABILITY_ICON(id, weapon)}" alt="">`; };
+/** A small second glyph in a move's corner, saying what it does to its target (Concussive Shot: a snail, it slows). */
+const BADGE: Partial<Record<AbilityId, string>> = { concussive: 'ab_slow' };
+export const iconFor = (id: AbilityId, weapon: Weapon = 'sword') => { const g = ARCHER_GLYPH[id], b = BADGE[id]; return g ? `<span class="paint glyph${b ? ' badged' : ''}" style="--a:${g[0]};--b:${g[1]}">${gameIcon(`ab_${id}`)}${b ? gameIcon(b, 'fxbadge') : ''}</span>` : `<img class="paint" src="${ABILITY_ICON(id, weapon)}" alt="">`; };
 
 /** The cluster sits in the bottom-right corner (300 × 280): Charge big in the corner (dragging it also walks); round
  *  its upper left a fan 120 px out, 34° apart, centred on 135° (straight up-left), so it widens evenly both ways as more

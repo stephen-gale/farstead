@@ -154,11 +154,15 @@ body.menu #procs { display: none; }
 .ab.clap { background: radial-gradient(circle at 50% 30%, #3e5670, #121c2a 75%); }
 .ab.pop { background: radial-gradient(circle at 50% 30%, #e0b24a, #5a3a08 75%); color: #fff6dc; animation: popin .18s ease-out;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--bronze-hi), 0 0 0 5px #0a0809, 0 0 20px #f0c86a99, inset 0 2px 5px #ffffff3a, inset 0 -8px 14px #0008; }
-/* Heroic Strike or Cleave queued: its button pulses in its colour (red, green) till the swing lands. */
-.ab.queued.heroic { animation: qred .7s ease-in-out infinite; }
-.ab.queued.cleave { animation: qgreen .7s ease-in-out infinite; }
-@keyframes qred { 50% { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ff5a3a, 0 0 0 5px #0a0809, 0 0 26px #ff3018ee; filter: brightness(1.3); } }
-@keyframes qgreen { 50% { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #5af08a, 0 0 0 5px #0a0809, 0 0 26px #30f070ee; filter: brightness(1.3); } }
+/* A move waiting on the next auto attack (Heroic Strike, Cleave; the Archer's Arcane Shot, Multi-Shot): its button
+   swells and brightens and throws out a ring in its colour, over and over, till the swing or shot lands. */
+.ab.queued { --q: #f0c86a; animation: qpulse .75s ease-out infinite; z-index: 2; }
+.ab.queued.heroic { --q: #ff4a2a; } .ab.queued.cleave, .ab.queued.multishot { --q: #3ad06a; } .ab.queued.arcane { --q: #b478ff; }
+@keyframes qpulse {
+  0% { transform: translate(-50%, 50%) scale(1); filter: brightness(1.15); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--q), 0 0 0 5px #0a0809, 0 0 0 6px var(--q), 0 0 18px var(--q); }
+  35% { transform: translate(-50%, 50%) scale(1.14); filter: brightness(1.5); }
+  100% { transform: translate(-50%, 50%) scale(1); filter: brightness(1.15); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px var(--q), 0 0 0 5px #0a0809, 0 0 0 22px transparent, 0 0 18px var(--q); }
+}
 /* Auto attack on: the button throbs, a gold glow swelling and fading, as WoW's attack button flashes. */
 @keyframes throb { 50% { filter: brightness(1.25); box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #ffe09a, 0 0 0 5px #0a0809, 0 0 30px #f2c46acc, 0 5px 12px #000d, inset 0 2px 5px #ffffff2a, inset 0 0 22px #ffcf6a55; } }
 @keyframes popin { from { transform: scale(.4); opacity: 0; } }
@@ -484,11 +488,15 @@ body.menu #guide { display: none; }
 .charrow .clsicon { width: 22px; height: 22px; fill: var(--gold); }
 
 /* The Archer's move icons: a glyph on a painted ground. */
-.paint.glyph { display: grid; place-items: center; width: 100%; height: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, var(--a), var(--b)); }
+.paint.glyph { position: relative; display: grid; place-items: center; width: 100%; height: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, var(--a), var(--b)); }
 /* (on a button: filling its circle, as the Knight's painted icons do) */
 .btn .paint.glyph { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); pointer-events: none; box-shadow: inset 0 0 0 1px #000; }
 .ab.cooling .paint.glyph, .strike.cooling .paint.glyph { filter: brightness(.45) saturate(.5); }
 .paint.glyph svg { width: 62%; height: 62%; fill: #fff6e0; filter: drop-shadow(0 2px 2px #0008); }
+/* A badge: the move's effect, small in the lower right (the main glyph nudged up and left to make room). */
+.btn .paint.glyph > svg:first-child, .paint.glyph > svg:first-child { width: 62%; height: 62%; position: static; }
+.btn .paint.glyph.badged > svg:first-child, .paint.glyph.badged > svg:first-child { width: 54%; height: 54%; transform: translate(-12%, -12%); }
+.btn .paint.glyph svg.fxbadge, .paint.glyph svg.fxbadge { position: absolute; right: 12%; bottom: 12%; width: 36%; height: 36%; fill: #bfe8ff; filter: drop-shadow(0 0 3px #000) drop-shadow(0 1px 1px #000); }
 
 /* Stats' tabs: Character and Account, side by side. */
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(320px, 92vw); }

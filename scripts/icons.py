@@ -20,7 +20,7 @@ ICONS = {
   'ranged_bow': 'lorc/pocket-bow', 'ranged_crossbow': 'carl-olsen/crossbow',
   'l_head': 'lorc/hood', 'l_chest': 'lorc/leather-vest', 'l_hands': 'delapouite/gloves', 'l_legs': 'lorc/trousers', 'l_feet': 'lorc/leather-boot', 'l_shoulders': 'delapouite/shoulder-armor',
   # The Archer's moves
-  'ab_arcane': 'lorc/energy-arrow', 'ab_concussive': 'lorc/heavy-arrow', 'ab_multishot': 'lorc/striking-arrows', 'ab_sting': 'lorc/scorpion-tail',
+  'ab_arcane': 'lorc/energy-arrow', 'ab_concussive': 'lorc/heavy-arrow', 'ab_slow': 'lorc/snail', 'ab_multishot': 'lorc/striking-arrows', 'ab_sting': 'lorc/scorpion-tail',
   'ab_mark': 'lorc/arrow-scope', 'ab_rapidfire': 'lorc/fast-arrow', 'ab_pierce': 'lorc/arrow-flights', 'ab_trap': 'lorc/snowflake-1', 'quiver': 'delapouite/quiver', 'ab_killshot': 'lorc/supersonic-arrow',
   # The Archer's talents
   'lethalShots': 'lorc/arrowhead', 'swiftShots': 'lorc/fast-arrow', 'evasion': 'lorc/dodging', 'focusedAim': 'lorc/archery-target',

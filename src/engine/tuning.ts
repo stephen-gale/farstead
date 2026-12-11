@@ -103,8 +103,8 @@ export const CLASS_ABILITIES = { knight: ABILITY_IDS, archer: ARCHER_IDS } as co
  *  Piercing Shots (Auto Shot carries on into the next enemy). */
 export const PASSIVES = { knight: ['sunder'] as AbilityId[], archer: ['mark', 'pierce'] as AbilityId[] } as const;
 export const ABILITIES = {
-  heroic: { name: 'Heroic Strike', level: 1, rage: 15, bonus: 0.9 }, // + this many swings' damage
-  charge: { name: 'Charge', level: 2, rage: -15 }, // gives rage
+  heroic: { name: 'Heroic Strike', level: 2, rage: 15, bonus: 0.9 }, // + this many swings' damage
+  charge: { name: 'Charge', level: 1, rage: -15 }, // gives rage (the resource builder, from level 1)
   cleave: { name: 'Cleave', level: 4, rage: 20, bonus: 0.4, targets: 2, radius: 2.6 }, // the swing hits this many, each + bonus
   rend: { name: 'Rend', level: 6, rage: 10, ticks: 3, every: 3, damage: 0.4 }, // a bleed: each tick
   sunder: { name: 'Sunder Armour', level: 8, rage: 0, bonus: 0.15, time: 20 }, // a passive: Heroic Strike's target takes +bonus damage for `time` seconds
@@ -113,8 +113,8 @@ export const ABILITIES = {
   execute: { name: 'Execute', level: 18, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health
   // The Archer's (Focus for rage): all ranged (no melee moves or weapons). Shots are instant (no stopping), at her target
   // anywhere in Auto Shot's range; each `damage` is in normal shots (an ability's unit).
-  arcane: { name: 'Arcane Shot', level: 1, rage: 15, damage: 1.9 }, // an instant shot, hard
-  concussive: { name: 'Concussive Shot', level: 2, rage: -15, damage: 0.6, daze: 4, cooldown: 5 }, // as Charge: gives Focus, a light shot slowing everything the target does for `daze` s
+  arcane: { name: 'Arcane Shot', level: 2, rage: 15, damage: 1.9 }, // an instant shot, hard
+  concussive: { name: 'Concussive Shot', level: 1, rage: -15, damage: 0.6, daze: 4, cooldown: 5 }, // as Charge: gives Focus, a light shot slowing everything the target does for `daze` s
   multishot: { name: 'Multi-Shot', level: 4, rage: 20, damage: 1.1, targets: 3, radius: 7 }, // her target and the nearest others round it
   sting: { name: 'Poison Sting', level: 6, rage: 10, ticks: 3, every: 3, damage: 0.45 }, // poison: each tick (as Rend)
   mark: { name: "Hunter's Mark", level: 8, rage: 0, bonus: 0.15, time: 20 }, // a passive, as Sunder Armour: Arcane Shot's target takes +bonus for `time` s

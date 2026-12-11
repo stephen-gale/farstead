@@ -37,9 +37,9 @@ export const FAN = { r: 120, step: 34, mid: 135 };
 /** Where the abilities you have sit: a fan centred on `FAN.mid`, `FAN.step` apart, in ARC_IDS order (lower left first). */
 export const fan = (ids: ArcAbility[]): Partial<Record<ArcAbility, { x: number; y: number }>> =>
   Object.fromEntries(ids.map((id, i) => [id, at(FAN.r, FAN.mid + ((ids.length - 1) / 2 - i) * FAN.step)]));
-/** The Archer's: Arcane Shot big in the corner (all along: it's her first move), the rest in the fan, Rapid Fire and
- *  Kill Shot popping up under her. */
-export const ARCHER_ARC: ArcAbility[] = ['concussive', 'multishot', 'sting', 'trap'];
+/** The Archer's: Concussive Shot big in the corner (her first move, as Charge is the Knight's), the rest in the fan,
+ *  Rapid Fire and Kill Shot popping up under her. */
+export const ARCHER_ARC: ArcAbility[] = ['arcane', 'multishot', 'sting', 'trap'];
 export const ARCHER_POPUPS = ['rapidfire', 'killshot'] as const;
 /** All four learned. */
 export const SLOTS = fan(ARC_IDS) as Record<ArcAbility, { x: number; y: number }>;

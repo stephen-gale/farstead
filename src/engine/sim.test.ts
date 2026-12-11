@@ -139,8 +139,8 @@ describe('the hit table', () => {
 const defencePct = (s: State) => 1 - mods(s).armour / (mods(s).armour + DEFENCE.armourK);
 
 describe('abilities', () => {
-  it('learned by level: Heroic Strike 1, Charge 2, Cleave 4, Rend 6, Sunder Armour 8, Overpower 12, Thunder Clap 14, Execute 18; the horse at 20', () => {
-    expect(Object.fromEntries([...ABILITY_IDS, 'sunder' as const].map(k => [k, ABILITIES[k].level]))).toEqual({ heroic: 1, charge: 2, cleave: 4, rend: 6, sunder: 8, overpower: 12, thunderclap: 14, execute: 18 });
+  it('learned by level: Charge 1, Heroic Strike 2, Cleave 4, Rend 6, Sunder Armour 8, Overpower 12, Thunder Clap 14, Execute 18; the horse at 20', () => {
+    expect(Object.fromEntries([...ABILITY_IDS, 'sunder' as const].map(k => [k, ABILITIES[k].level]))).toEqual({ heroic: 2, charge: 1, cleave: 4, rend: 6, sunder: 8, overpower: 12, thunderclap: 14, execute: 18 });
     const s = at(ABILITIES.heroic.level - 1, ['goblin', 0, -1.4]); s.player.rage = 100;
     expect(run(s, 5, press('heroic')).s.player.next).toBeNull();
     expect(run(at(ABILITIES.heroic.level, ['goblin', 0, -1.4]), 1, k => ({ ability: k === 0 ? 'heroic' : null })).s.player.next).toBeNull(); // (no rage)
@@ -1087,9 +1087,10 @@ describe('the Archer', () => {
       expect(events.some(e => e.type === 'swing')).toBe(false); // (no melee: her auto attack is Auto Shot)
     }
   });
-  it('knows only her own moves, by level; Arcane Shot fires an instant arrow that hits hard', () => {
-    const s = archer(1, ['brute', 0, -10]); s.enemies[0].hp = 99999; s.player.rage = 100;
-    expect(mods(s).knows('arcane')).toBe(true); expect(mods(s).knows('heroic')).toBe(false); expect(mods(s).knows('concussive')).toBe(false);
+  it('knows only her own moves, by level (Concussive Shot first); Arcane Shot fires an instant arrow that hits hard', () => {
+    expect(mods(archer(1)).knows('concussive')).toBe(true); expect(mods(archer(1)).knows('arcane')).toBe(false);
+    const s = archer(2, ['brute', 0, -10]); s.enemies[0].hp = 99999; s.player.rage = 100;
+    expect(mods(s).knows('arcane')).toBe(true); expect(mods(s).knows('heroic')).toBe(false);
     const r = run(s, secs(1), press('arcane'));
     expect(r.s.player.rage).toBeLessThan(100);
     expect(r.events.some(e => e.type === 'hit' && e.id === 1 && e.kind === 'heroic')).toBe(true);

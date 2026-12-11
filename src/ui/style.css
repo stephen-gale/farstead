@@ -26,7 +26,8 @@ button { font-family: var(--body); }
 #rift b:empty { display: none; }
 #rift span::first-letter { text-transform: uppercase; }
 #rift i { display: none; height: 8px; width: 0; justify-self: end; border-radius: 2px; background: linear-gradient(#b02a1c, #5a0e08); box-shadow: 0 0 0 1px #000; transition: width .3s ease-out; }
-#rift.boss i { display: block; max-width: 120px; }
+#rift.boss { width: 112px; } /* (a fixed width with a boss up: his bar a share of it, never past the screen's edge) */
+#rift.boss i { display: block; }
 body.menu #rift { display: none; }
 /* Health and rage above the warrior's head (the view moves it each frame to just over him). */
 #vitals { position: fixed; left: 0; top: 0; width: 104px; display: grid; gap: 2px; pointer-events: none; z-index: 1; will-change: transform; }
@@ -483,5 +484,8 @@ body.menu #guide { display: none; }
 .charrow .clsicon { width: 22px; height: 22px; fill: var(--gold); }
 
 /* The Archer's move icons: a glyph on a painted ground. */
-.paint.glyph { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(circle at 40% 30%, var(--a), var(--b)); }
+.paint.glyph { display: grid; place-items: center; width: 100%; height: 100%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 30%, var(--a), var(--b)); }
+/* (on a button: filling its circle, as the Knight's painted icons do) */
+.btn .paint.glyph { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); pointer-events: none; box-shadow: inset 0 0 0 1px #000; }
+.ab.cooling .paint.glyph, .strike.cooling .paint.glyph { filter: brightness(.45) saturate(.5); }
 .paint.glyph svg { width: 62%; height: 62%; fill: #fff6e0; filter: drop-shadow(0 2px 2px #0008); }

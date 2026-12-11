@@ -729,8 +729,11 @@ function chargeImpact(s: State, p: Player, ev: GameEvent[]) {
 }
 
 /** Add rage (Unbridled Wrath adds more), up to the most you can hold. */
+/** Rage (the Archer's Focus): none at all until there's something to spend it on (Heroic Strike or Arcane Shot, level
+ *  2), so it starts from nothing then. */
 function addRage(s: State, amount: number) {
   const m = mods(s);
+  if (!m.knows(s.cls === 'archer' ? 'arcane' : 'heroic')) { s.player.rage = 0; return; }
   s.player.rage = Math.min(m.rageMax, s.player.rage + amount * m.rageGain);
 }
 

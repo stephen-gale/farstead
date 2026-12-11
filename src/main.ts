@@ -52,7 +52,7 @@ const zoomLevel = () => { const z = Number(localStorage.getItem(ZOOM_KEY)); retu
 /** The class being played (fixed for the page: switching characters reloads). */
 const CLS = loadProfile().cls;
 /** Its moves, and its big button's: Charge, or the Archer's Arcane Shot (on the same big button). */
-const MY_IDS: readonly AbilityId[] = CLASS_ABILITIES[CLS], BIG: AbilityId = CLS === 'archer' ? 'arcane' : 'charge';
+const MY_IDS: readonly AbilityId[] = CLASS_ABILITIES[CLS], BIG: AbilityId = CLS === 'archer' ? 'concussive' : 'charge';
 const abilityBtn = Object.fromEntries(MY_IDS.map(id => [id, $(id === BIG ? 'b-charge' : `b-${id}`)])) as Record<AbilityId, HTMLElement>;
 // (the other class's buttons stay hidden)
 for (const el of document.querySelectorAll<HTMLElement>('#buttons .ab, #procs .ab')) if (!Object.values(abilityBtn).includes(el)) el.classList.add('hidden', 'other');
@@ -756,7 +756,7 @@ async function start() {
     const boss = state.boss === null ? undefined : state.enemies.find(e => e.id === state.boss);
     rift.classList.toggle('boss', !!boss);
     const qd = questOf(state);
-    riftFill.style.width = boss ? `${Math.max(0, boss.hp / boss.maxHp) * 120}px` : '0';
+    riftFill.style.width = boss ? `${Math.max(0, boss.hp / boss.maxHp) * 100}%` : '0';
     riftText.textContent = boss ? ENEMY_NAMES[boss.type].replace(/^The /, '') : qd.kind === 'boss' ? qd.item : qd.items;
     riftCount.textContent = boss || qd.kind === 'boss' ? '' : `${Math.min(state.quest.have, qd.need)}/${qd.need}`;
     // The abilities: learned ones shown (by level), greyed without the rage or on the global cooldown, Charge's and

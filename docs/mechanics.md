@@ -290,15 +290,14 @@ block button, no parry window.
 
 ## Warrior
 Abilities are learned by level (the button appears then): **Charge is the big button** in the corner (dragging it
-walks, as dragging anywhere does), the rest in an arc round it (until Charge is learned, Heroic Strike sits in the
-big button's place and size, then glides out into the arc); **Overpower** and **Execute** pop up, gold, **under the warrior** (side by side when both are ready)
+walks, as dragging anywhere does), the rest in an arc round it; **Overpower** and **Execute** pop up, gold, **under the warrior** (side by side when both are ready)
 only while they can be used. An ability pressed without the rage shakes and nothing happens. Their damage is
 in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed, ×0.85 dual wield.
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
-| Heroic Strike | 1 | 15 | On next swing (its button pulses red till then; the swing's trail burns red, with red slashes down): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
-| Charge | 2 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy up to 14 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
+| Heroic Strike | 2 | 15 | On next swing (its button pulses red till then; the swing's trail burns red, with red slashes down): the next main-hand swing hits for +0.9 units more; that swing gives no rage. Not on the GCD |
+| Charge | 1 | +15 | His first move, the rage builder: costs none, gives 15 (from level 2, when there's Heroic Strike to spend it on). Rushes an enemy up to 14 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
 | Cleave | 4 | 20 | On next swing (pulses green; a green trail and a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
 | Rend | 6 | 10 | A bleed on your target (Rend's icon as a debuff over its health bar while it lasts): 3 ticks of 0.4 units, the first at once, then every 3 s |
 | Sunder Armour | 8 | 0 | A passive (no button): every Heroic Strike cracks its target's armour: it takes 15% more from everything for 20 s (its icon a debuff over its health bar; a fresh one starts it again) |
@@ -308,8 +307,8 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 
 - **Learning something** at a level up (an ability, a fighting style, the horse) pauses the game on a card: its
   icon, name, one line, and the next thing to come ("Next move learned at level 12: Overpower"); × or OK carries on.
-- **Seven buttons a class at most**: the Knight's Heroic Strike (big till Charge), Charge, Cleave, Rend, Thunder Clap,
-  and Overpower and Execute popping up; the Archer's Arcane Shot (big), Concussive Shot, Multi-Shot, Poison Sting, Frost
+- **Seven buttons a class at most**: the Knight's Charge (big), Heroic Strike, Cleave, Rend, Thunder Clap,
+  and Overpower and Execute popping up; the Archer's Concussive Shot (big), Arcane Shot, Multi-Shot, Poison Sting, Frost
   Trap, and Rapid Fire and Kill Shot popping up. Sunder Armour and Hunter's Mark come with Heroic Strike and Arcane Shot.
 - **Debuffs** (Rend, Sunder Armour) show as their icons in a row over the enemy's health bar, in the order they went
   on.
@@ -328,13 +327,13 @@ bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her hel
   damage a second as a one-handed swing). It starts by itself at an enemy fighting her anywhere in range (or one
   tapped); she loses a target past 20 m. An arrow can be dodged, and gives Focus as a swing gives rage.
 - Her moves are instant shots at her target anywhere in range (moving or not; they can't be dodged), in units of a
-  normal swing (43). **Arcane Shot is her big button** from level 1; **Rapid Fire** and **Kill Shot** pop up under
+  normal swing (43). **Concussive Shot is her big button** (her first move, the Focus builder, as Charge is the Knight's); **Rapid Fire** and **Kill Shot** pop up under
   her while they can be used.
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
-| Arcane Shot | 1 | 15 | An instant shot: 1.9 units |
-| Concussive Shot | 2 | +15 | As Charge: costs none, gives 15 Focus. 0.6 units, and the target does everything at 55% speed for 4 s ("Dazed"). 5 s cooldown |
+| Arcane Shot | 2 | 15 | An instant shot: 1.9 units |
+| Concussive Shot | 1 | +15 | As Charge: costs none, gives 15 Focus (from level 2). 0.6 units, and the target does everything at 55% speed for 4 s ("Dazed"). 5 s cooldown |
 | Multi-Shot | 4 | 20 | Her target and the 2 nearest others within 7 m of it: 1.1 units each |
 | Poison Sting | 6 | 10 | Poison on her target (its icon as a debuff): 3 ticks of 0.45 units, the first at once, then every 3 s |
 | Hunter's Mark | 8 | 0 | A passive (no button), as Sunder Armour: every Arcane Shot marks its target: it takes 15% more from everything for 20 s (its icon a debuff) |
@@ -379,7 +378,8 @@ against Battle and Berserker).
 A slower weapon's swings take longer by its speed and hit harder by as much.
 
 ## Rage
-- A red bar under the (green) health bar, **0–100**, empty at the start of a run; hidden until Heroic Strike is learned.
+- A red bar under the (green) health bar, **0–100**, empty at the start of a run. **At level 1 there's no rage at all** (nothing spends it: the bar is hidden and Charge,
+  swings and hits give none); from level 2 (Heroic Strike, or the Archer's Arcane Shot) it shows, starting from 0.
 - Built by your **main-hand swings** (3.2 per second of the swing: 5.8 a swing with a shield, 9 two-handed; the off
   hand half as much), by **being hit** (40 × the share of your max health it took: a tenth of your health gives 4,
   blocked hits too) and by **Charge** (15). Heroic Strike's and Cleave's swings give none.

@@ -16,7 +16,7 @@ describe('button layout', () => {
   it('every ability has a slot in the cluster, or pops up under the warrior', () => {
     expect(Object.keys(SLOTS).sort()).toEqual([...ARC_IDS].sort());
     expect([...ARC_IDS, ...POPUPS, 'charge'].sort()).toEqual([...ABILITY_IDS].sort()); // (Charge: the big button)
-    expect([...ARCHER_ARC, ...ARCHER_POPUPS, 'arcane'].sort()).toEqual([...ARCHER_IDS].sort()); // (the Archer's: Arcane Shot)
+    expect([...ARCHER_ARC, ...ARCHER_POPUPS, 'concussive'].sort()).toEqual([...ARCHER_IDS].sort()); // (the Archer's: Concussive Shot)
   });
 
   it('every button fits in the cluster and clears Strike and every other by 8 px, all at least 44 px', () => {

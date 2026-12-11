@@ -231,10 +231,28 @@ export const sfx = {
 };
 
 /** Music: a track for each kind of ground, looped, cross-fading when you walk into another (and ducked while
- *  paused). Each is fetched the first time it's needed. */
+ *  paused). Some grounds have several tracks (TRACKS: the forest's five), played one after another from a random
+ *  start, coming back to the next one each time you return. Each is fetched the first time it's needed. */
 let musicGain: GainNode | null = null;
 let track: { key: string; el: HTMLAudioElement; gain: GainNode } | null = null;
 const MUSIC_VOLUME = 0.32;
+/** How many tracks a ground has (music_<key>.ogg, then music_<key>_2.ogg and so on); the rest have one. */
+const TRACKS: Partial<Record<Ground, number>> = { forest: 5 };
+const nextTrack: Partial<Record<string, number>> = {};
+function startTrack(key: Ground, fadeIn: number) {
+  if (!ctx || !musicGain) return;
+  const n = TRACKS[key] ?? 1, k = (nextTrack[key] ??= Math.floor(Math.random() * n)) % n;
+  nextTrack[key] = k + 1;
+  const el = new Audio(`${import.meta.env.BASE_URL}sounds/music_${key}${k ? `_${k + 1}` : ''}.ogg`);
+  el.loop = n === 1; el.crossOrigin = 'anonymous';
+  const t = ctx.currentTime, gain = ctx.createGain(); gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + fadeIn);
+  ctx.createMediaElementSource(el).connect(gain).connect(musicGain);
+  const mine = { key, el, gain };
+  // (At the end of one, the next starts, after a breath.)
+  if (n > 1) el.addEventListener('ended', () => { if (track !== mine) return; gain.disconnect(); track = null; setTimeout(() => { if (!track) { startTrack(key, 0.5); } }, 1500); });
+  void el.play().catch(() => {});
+  track = mine;
+}
 export function setMusic(key: Ground | null, ducked = false) {
   if (!ctx) return;
   if (!musicGain) { musicGain = ctx.createGain(); musicGain.gain.value = MUSIC_VOLUME; musicGain.connect(master); }
@@ -248,12 +266,7 @@ export function setMusic(key: Ground | null, ducked = false) {
     track = null;
   }
   if (!key) return;
-  const el = new Audio(`${import.meta.env.BASE_URL}sounds/music_${key}.ogg`);
-  el.loop = true; el.crossOrigin = 'anonymous';
-  const gain = ctx.createGain(); gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + 3);
-  ctx.createMediaElementSource(el).connect(gain).connect(musicGain);
-  void el.play().catch(() => {});
-  track = { key, el, gain };
+  startTrack(key, 3);
 }
 
 /** Short buzzes on Android (ignored where unsupported). */

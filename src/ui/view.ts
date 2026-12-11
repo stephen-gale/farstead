@@ -514,9 +514,11 @@ export class View {
     // above), shown while it's up.
     const bar = new THREE.Group();
     // Thin and dark-framed, in a deep red.
-    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.07), new THREE.MeshBasicMaterial({ color: 0x080506, depthTest: false }));
+    // (Drawn in the transparent pass, after the ground: the areas' floors fade at their edges, so they're drawn there too
+    // and would cover an opaque bar.)
+    const bg = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.07), new THREE.MeshBasicMaterial({ color: 0x080506, depthTest: false, depthWrite: false, transparent: true }));
     const fillGeo = new THREE.PlaneGeometry(0.76, 0.04); fillGeo.translate(0.38, 0, 0);
-    const barFill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0xb02a1c, depthTest: false }));
+    const barFill = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ color: 0xb02a1c, depthTest: false, depthWrite: false, transparent: true }));
     barFill.position.set(-0.38, 0, 0.001);
     bg.renderOrder = 10; barFill.renderOrder = 11;
     const lvl = new THREE.Mesh(this.lvlGeo, new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }));
@@ -739,6 +741,12 @@ export class View {
   private lastCam = new THREE.Vector3();
   private camH = 0;
   private heading = Math.PI; private yawVel = 0; private offT = 0; private turning = false;
+  /** Turn the camera round him by hand (a swipe above him): it stays there till he runs off another way. */
+  look(dYaw: number) {
+    if (this.cameraMode !== 'behind') return;
+    const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+    this.camYaw = wrapA(this.camYaw + dYaw); this.heading = this.camYaw; this.yawVel = 0; this.turning = false; this.offT = 0;
+  }
   private updateCamera(px: number, pz: number, dt: number) {
     // Follow the warrior, eased.
     const k = 1 - Math.exp(-dt * 7);

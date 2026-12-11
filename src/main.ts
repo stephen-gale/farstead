@@ -191,6 +191,8 @@ async function start() {
   controls.keyIds = MY_IDS; controls.big = BIG;
   controls.onFirstTouch = unlockAudio;
   controls.enemyAt = (x, y) => view.enemyAt(x, y);
+  controls.lookAbove = () => (view.cameraMode === 'behind' ? view.overHead().y : -1); // (the top-down view doesn't turn)
+  controls.onLook = d => view.look(d);
   const resize = () => view.resize(innerWidth, innerHeight);
   addEventListener('resize', resize); resize();
 
@@ -510,7 +512,7 @@ async function start() {
     show(`<h1>Credits</h1>
       ${who('Models', ['KayKit by Kay Lousberg: Adventurers, Skeletons, Dungeon, Medieval Hexagon, Forest Nature, Resource Bits, Halloween Bits, Fantasy Weapons Bits (CC0)', 'Quaternius: goblin, Ultimate Animated Animals, Ultimate Animated Character Pack, Ultimate Monsters, Fantasy Props MegaKit, Ultimate Nature Pack, Easy Animated Enemy Pack, Nature Crops Pack (CC0)'])}
       ${who('Sound', ['Kenney: Impact Sounds, RPG Audio', 'MedicineStorm: Medieval Weapon Sounds', 'StarNinjas, Almitory, EZduzziteh, qubodup, TinyWorlds, IgnasD, HaelDB, untamedpixels (OpenGameArt, CC0)'])}
-      ${who('Music', ['Ragnar Random: Orchestral and World Music Pack', 'RandomMind: Medieval: Harvest Season', 'Tsorthan Grove: The Deeper Caverns', 'Tozan: Ooskla Swamplands', 'Jonathan So: Fields of Ice (OpenGameArt, CC0)'])}
+      ${who('Music', ['Ragnar Random: Orchestral and World Music Pack', 'RandomMind: Medieval: Harvest Season, The Bard\'s Tale, The Old Tower Inn, King\'s Feast', 'Mageonduty: Pretty Maiden', 'Tsorthan Grove: The Deeper Caverns', 'Tozan: Ooskla Swamplands', 'Jonathan So: Fields of Ice (OpenGameArt, CC0)'])}
       ${who('Icons', [`game-icons.net by ${ICON_AUTHORS.map(a => a[0].toUpperCase() + a.slice(1)).join(', ')} (CC BY 3.0)`])}
       ${who('Fonts', ['Cinzel by Natanael Gama, Alegreya Sans by Huerta Tipográfica (SIL Open Font License)'])}
       <button id="back">Back</button>`, true);

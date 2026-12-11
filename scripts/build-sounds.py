@@ -100,10 +100,15 @@ many('step_concrete', [load(f) for f in sorted(glob.glob(os.path.join(KENNEY, 'f
 many('armour', [load(f) for f in files('r-sound-effect-11/footsteps-leather-cloth-armor/*/*/step_metal*.ogg')])
 many('hoof', pick([s for s in cut(load(files('r-sound-effect-10/horse-trotting/Trot.ogg')[0]), thr_db=-20, gap=0.03, minlen=0.06) if len(s) < 0.2 * SR], 8))
 
-# Music: one track to each kind of ground, looped.
+# Music: a track to each kind of ground, looped (the forest's five in turn).
 MUSIC = {
     'town': 'r-music-39/orchestral-and-world-music-pack/02_-_the_town_where_i_got_the_magic_bottle.ogg',  # Ragnar Random
     'forest': 'r-music-51/medieval-harvest-season/harvestseason_2.mp3',  # RandomMind (upbeat, in place of Joth's Fantasy Orchestral Theme)
+    # (The forest has five, played in turn: RandomMind's other Medieval tracks and Mageonduty's Pretty Maiden.)
+    'forest_2': 'r-music-69/medieval-the-bards-tale/The_Bards_Tale.mp3',  # RandomMind
+    'forest_3': 'r-music-52/pretty-maiden-medievalfantasy-game-cheerful-opening/pretty-maiden-mageonduty.mp3',  # Mageonduty
+    'forest_4': 'r-music-69/medieval-the-old-tower-inn/The_Old_Tower_Inn.mp3',  # RandomMind
+    'forest_5': 'r-music-69/medieval-kings-feast/Kings_Feast_0.mp3',  # RandomMind
     'cave': 'r-music-55/the-deeper-caverns/the_deeper_caverns.flac',  # Tsorthan Grove
     'crypt': 'r-music-39/orchestral-and-world-music-pack/05_-_tower_of_the_vampire.ogg',  # Ragnar Random
     'swamp': 'r-music-39/ooskla-swamplands-1/oosklaswampland1_0.ogg',  # Tozan

@@ -60,13 +60,13 @@ with sync_playwright() as p:
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(100); pg.keyboard.press('Digit1'); pg.wait_for_timeout(80); pg.screenshot(path='shots/abilities.png')
     pg.keyboard.press('Digit4'); pg.wait_for_timeout(150); pg.screenshot(path='shots/gcd.png')
     pg.evaluate("__set(s => { s.player.overpowerT = 1; s.player.gcd = 0; const e = s.enemies.find(e => e.id === s.player.target); if (e) e.hp = Math.round(e.maxHp * 0.15); })"); pg.wait_for_timeout(400); pg.screenshot(path='shots/overpower.png')
-    pg.keyboard.press('Digit7'); pg.wait_for_timeout(250); pg.screenshot(path='shots/overpower-hit.png')
+    pg.keyboard.press('Digit6'); pg.wait_for_timeout(250); pg.screenshot(path='shots/overpower-hit.png')
     pg.wait_for_timeout(1300)
     pg.evaluate("__set(s => { s.player.gcd = 0; s.player.rage = 70; const e = s.enemies.find(e => e.id === s.player.target); if (e) { e.hp = Math.round(e.maxHp * 0.15); e.sunderT = 15; e.bleed = 2; } })"); pg.wait_for_timeout(300); pg.screenshot(path='shots/execute-ready.png')
-    pg.keyboard.press('Digit8'); pg.wait_for_timeout(250); pg.screenshot(path='shots/execute.png')
+    pg.keyboard.press('Digit7'); pg.wait_for_timeout(250); pg.screenshot(path='shots/execute.png')
     # Thunder Clap among them.
     pg.evaluate("__set(s => { s.player.rage = 70; s.player.gcd = 0; s.player.clapCd = 0; })")
-    pg.keyboard.press('Digit6'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
+    pg.keyboard.press('Digit5'); pg.wait_for_timeout(260); pg.screenshot(path='shots/clap-windup.png')
     pg.wait_for_timeout(120); pg.screenshot(path='shots/clap.png')
     pg.wait_for_timeout(500); pg.screenshot(path='shots/clap-after.png')
     box = pg.locator('#b-charge').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
@@ -76,7 +76,7 @@ with sync_playwright() as p:
     print('installable:', installable)
     # A level-up: the ding (no menu; the fight carries on).
     pg.evaluate("__set(s => { s.level = 9; s.xp = 1609; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.quest.have = 3; })")
-    pg.evaluate("__set(s => { s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0, level: 9 }]; })")
+    pg.evaluate("__set(s => { s.fx = { ...s.fx, expertise: 1 }; s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0, level: 9 }]; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(1200); pg.screenshot(path='shots/ding.png'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding2.png')
     pg.wait_for_selector('#learned .ok', timeout=5000); pg.wait_for_timeout(350); pg.screenshot(path='shots/learned.png'); pg.click('#learned .ok'); pg.wait_for_timeout(300)
     # A green on the ground: its beam.

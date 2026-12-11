@@ -91,30 +91,33 @@ export const SWING_CLIPS: Record<Style, { main: Clip[]; off?: Clip; heroic: Clip
  *  style's `ABILITY_SCALE`). Heroic Strike and Cleave go on your next main-hand swing (no rage from that swing); the
  *  rest are instant on the GCD. */
 export type AbilityId = 'heroic' | 'charge' | 'cleave' | 'rend' | 'sunder' | 'thunderclap' | 'overpower' | 'execute'
-  | 'arcane' | 'concussive' | 'multishot' | 'sting' | 'mark' | 'trap' | 'rapidfire' | 'dash' | 'killshot'; // (the Archer's)
-export const ABILITY_IDS: AbilityId[] = ['heroic', 'charge', 'cleave', 'rend', 'sunder', 'thunderclap', 'overpower', 'execute'];
+  | 'arcane' | 'concussive' | 'multishot' | 'sting' | 'mark' | 'pierce' | 'trap' | 'rapidfire' | 'killshot'; // (the Archer's)
+export const ABILITY_IDS: AbilityId[] = ['heroic', 'charge', 'cleave', 'rend', 'thunderclap', 'overpower', 'execute']; // (the buttons; Sunder Armour is a passive, below)
 /** The Archer's, in the order of the keys 1–8 (as ABILITY_IDS is the Knight's). */
-export const ARCHER_IDS: AbilityId[] = ['arcane', 'concussive', 'multishot', 'sting', 'mark', 'trap', 'rapidfire', 'dash', 'killshot'];
+export const ARCHER_IDS: AbilityId[] = ['arcane', 'concussive', 'multishot', 'sting', 'trap', 'rapidfire', 'killshot'];
 export const CLASS_ABILITIES = { knight: ABILITY_IDS, archer: ARCHER_IDS } as const;
+/** Learned by level but with no button: Sunder Armour (Heroic Strike sunders), Hunter's Mark (Arcane Shot marks),
+ *  Piercing Shots (Auto Shot carries on into the next enemy). */
+export const PASSIVES = { knight: ['sunder'] as AbilityId[], archer: ['mark', 'pierce'] as AbilityId[] } as const;
 export const ABILITIES = {
   heroic: { name: 'Heroic Strike', level: 1, rage: 15, bonus: 0.9 }, // + this many swings' damage
   charge: { name: 'Charge', level: 2, rage: -15 }, // gives rage
   cleave: { name: 'Cleave', level: 4, rage: 20, bonus: 0.4, targets: 2, radius: 2.6 }, // the swing hits this many, each + bonus
   rend: { name: 'Rend', level: 6, rage: 10, ticks: 3, every: 3, damage: 0.4 }, // a bleed: each tick
-  sunder: { name: 'Sunder Armour', level: 8, rage: 15, bonus: 0.15, time: 20 }, // a debuff: the target takes +bonus damage for `time` seconds
+  sunder: { name: 'Sunder Armour', level: 8, rage: 0, bonus: 0.15, time: 20 }, // a passive: Heroic Strike's target takes +bonus damage for `time` seconds
   overpower: { name: 'Overpower', level: 12, rage: 5, damage: 1.6, crit: 0.25 }, // after a target dodges or parries
   thunderclap: { name: 'Thunder Clap', level: 14, rage: 20, cooldown: 4, radius: 5, damage: 0.9, slow: 10 }, // slow: seconds of slowed attacks
   execute: { name: 'Execute', level: 18, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health
   // The Archer's (Focus for rage): all ranged (no melee moves or weapons). Shots are instant (no stopping), at her target
   // anywhere in Auto Shot's range; each `damage` is in normal shots (an ability's unit).
   arcane: { name: 'Arcane Shot', level: 1, rage: 15, damage: 1.9 }, // an instant shot, hard
-  concussive: { name: 'Concussive Shot', level: 2, rage: 10, damage: 0.6, daze: 4 }, // a light shot that slows everything the target does for `daze` s (as Thunder Clap)
+  concussive: { name: 'Concussive Shot', level: 2, rage: -15, damage: 0.6, daze: 4, cooldown: 5 }, // as Charge: gives Focus, a light shot slowing everything the target does for `daze` s
   multishot: { name: 'Multi-Shot', level: 4, rage: 20, damage: 1.1, targets: 3, radius: 7 }, // her target and the nearest others round it
   sting: { name: 'Poison Sting', level: 6, rage: 10, ticks: 3, every: 3, damage: 0.45 }, // poison: each tick (as Rend)
-  mark: { name: "Hunter's Mark", level: 8, rage: 15, bonus: 0.15, time: 20 }, // as Sunder Armour: the target takes +bonus for `time` s
-  trap: { name: 'Frost Trap', level: 10, rage: 15, trigger: 2.2, radius: 5, slow: 10, cooldown: 4 }, // set at her feet: the first enemy to come within `trigger` m springs it, slowing the attacks of all within `radius` m for `slow` s (as Thunder Clap)
+  mark: { name: "Hunter's Mark", level: 8, rage: 0, bonus: 0.15, time: 20 }, // a passive, as Sunder Armour: Arcane Shot's target takes +bonus for `time` s
+  pierce: { name: 'Piercing Shots', level: 10, rage: 0, share: 0.5 }, // a passive (as two-handed's splash): Auto Shot's arrow carries on into the next enemy for `share`
+  trap: { name: 'Frost Trap', level: 14, rage: 15, trigger: 2.2, radius: 5, slow: 10, cooldown: 4 }, // set at her feet: the first enemy to come within `trigger` m springs it, slowing the attacks of all within `radius` m for `slow` s (as Thunder Clap)
   rapidfire: { name: 'Rapid Fire', level: 12, rage: 5, damage: 1.6, barrage: 3.5 }, // after she crits: another instant shot (barrage: the Barrage talent's reach round the target, m)
-  dash: { name: 'Dash', level: 14, rage: 0, time: 3, speed: 0.6, cooldown: 10 }, // + speed (a fraction) for `time` s
   killshot: { name: 'Kill Shot', level: 18, rage: 15, below: 0.2, damage: 3 }, // a target under 20% health (as Execute)
 } as const;
 export const NORMAL_SWING = 43;

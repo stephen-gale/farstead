@@ -2,7 +2,7 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has a quest (its items summon the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { ABILITIES, ABILITY_SCALE, AUTO, CHARGE, DEFENCE, MOUNT, MOUNT_LEVEL, NORMAL_SWING, PLAYER, RAGE, RANGED, SWING, WEAPON_TYPES, CLASS_ABILITIES, type AbilityId, type EnemyType, type Ground, type RageAbility } from './tuning';
+import { ABILITIES, ABILITY_SCALE, AUTO, CHARGE, DEFENCE, MOUNT, MOUNT_LEVEL, NORMAL_SWING, PLAYER, RAGE, RANGED, SWING, WEAPON_TYPES, CLASS_ABILITIES, PASSIVES, type AbilityId, type EnemyType, type Ground, type RageAbility } from './tuning';
 import type { State } from './types';
 import { CLASS_BASE_STATS, CLASS_STAT_FX, OWN_RATING, PRIMARY, levelFx, levelScale, ratingFor, type ClassId, type Kit, type Style } from './loot';
 
@@ -36,8 +36,8 @@ export interface Effects {
   expertise?: number; // −chance for enemies to dodge or parry your blows
   // The Archer's (each the twin of a Knight's above)
   multishot?: number; // per rank: Multi-Shot hits one more enemy (Improved Cleave's twin)
-  dashCd?: number; // −fraction Dash cooldown (Improved Charge's)
-  dashSpeed?: number; // +fraction on Dash's speed (Momentum's)
+  concCd?: number; // −fraction Concussive Shot cooldown (Improved Charge's)
+  concDamage?: number; // +fraction Concussive Shot damage (Momentum's)
   trapStun?: number; // per rank: Frost Trap also stuns what it catches for this many seconds (Shockwave's)
   rapidfire?: number; // +fraction Rapid Fire damage (Improved Overpower's)
   barrage?: number; // 1: Rapid Fire hits everything near the target (Sweeping Strikes')
@@ -78,7 +78,7 @@ export const TALENTS: Talent[] = [
   { id: 'sweep', name: 'Sweeping Strikes', text: 'Overpower hits everything around you, +10% damage', max: 3, tier: 5, col: 2, fx: { sweep: 1, overpower: 0.1 } },
 ];
 /** The Archer's: the Knight's tree slot for slot, each talent the same kind of thing for her moves (rage is Focus;
- *  shields and parrying are dodging; Cleave, Charge, Overpower and Thunder Clap are Multi-Shot, Dash, Rapid Fire and
+ *  shields and parrying are dodging; Cleave, Charge, Overpower and Thunder Clap are Multi-Shot, Concussive Shot, Rapid Fire and
  *  Frost Trap). Toughness, Fleet Foot and Blood Craze are the same talents. */
 export const ARCHER_TALENTS: Talent[] = [
   { id: 'lethalShots', name: 'Lethal Shots', text: '+2% chance to crit', max: 5, tier: 0, col: 0, fx: { crit: 0.02 } },
@@ -89,13 +89,13 @@ export const ARCHER_TALENTS: Talent[] = [
   { id: 'focusedAim', name: 'Focused Aim', text: 'Abilities cost 1 less Focus', max: 3, tier: 1, col: 2, fx: { rageCost: 1 } },
   { id: 'impMultishot', name: 'Improved Multi-Shot', text: 'Multi-Shot hits one more enemy', max: 3, tier: 2, col: 0, fx: { multishot: 1 } },
   { id: 'bloodCraze', name: 'Blood Craze', text: 'Heal 1 per hit', max: 5, tier: 2, col: 1, fx: { leech: 1 } },
-  { id: 'impDash', name: 'Improved Dash', text: 'Dash cooldown 8% shorter', max: 5, tier: 2, col: 2, fx: { dashCd: 0.08 } },
+  { id: 'impConcussive', name: 'Improved Concussive Shot', text: 'Concussive Shot cooldown 8% shorter', max: 5, tier: 2, col: 2, fx: { concCd: 0.08 } },
   { id: 'mortalShots', name: 'Mortal Shots', text: 'Crits deal +20% more', max: 5, tier: 3, col: 0, fx: { critDamage: 0.2 }, req: 'lethalShots' },
   { id: 'entrapment', name: 'Entrapment', text: 'Frost Trap stuns what it catches for 0.5 s', max: 3, tier: 3, col: 1, fx: { trapStun: 0.5 } },
   { id: 'impRapidFire', name: 'Improved Rapid Fire', text: 'Rapid Fire deals +15% more', max: 3, tier: 3, col: 2, fx: { rapidfire: 0.15 } },
   { id: 'huntersFury', name: "Hunter's Fury", text: '+5% damage while at half Focus or more', max: 3, tier: 4, col: 0, fx: { rageDamage: 0.05 } },
   { id: 'frostWard', name: 'Frost Ward', text: 'Frost Trap heals 5% of max health when it springs', max: 3, tier: 4, col: 1, fx: { trapHeal: 0.05 } },
-  { id: 'pathfinder', name: 'Pathfinder', text: 'Dash is 12% faster', max: 5, tier: 4, col: 2, fx: { dashSpeed: 0.12 }, req: 'impDash' },
+  { id: 'concussiveForce', name: 'Concussive Force', text: 'Concussive Shot deals +12% more', max: 5, tier: 4, col: 2, fx: { concDamage: 0.12 }, req: 'impConcussive' },
   { id: 'marksman', name: 'Marksman', text: '+4% damage', max: 5, tier: 5, col: 0, fx: { damage: 0.04 } },
   { id: 'survivalist', name: 'Survivalist', text: '+10 max health, +1% chance to dodge', max: 5, tier: 5, col: 1, fx: { hp: 10, dodge: 0.01 } },
   { id: 'barrage', name: 'Barrage', text: 'Rapid Fire hits everything near the target, +10% damage', max: 3, tier: 5, col: 2, fx: { barrage: 1, rapidfire: 0.1 } },
@@ -298,7 +298,7 @@ export const mods = (s: State) => {
     /** An ability's damage unit: a normal swing, by style (two-handed abilities hit harder, dual wield's less). */
     unit: NORMAL_SWING * ABILITY_SCALE[style],
     cost: (id: AbilityId) => Math.max(0, ABILITIES[id].rage - (ABILITIES[id].rage > 0 ? f(s, 'rageCost') : 0)),
-    knows: (id: AbilityId) => (CLASS_ABILITIES[s.cls ?? 'knight'] as readonly AbilityId[]).includes(id) && s.level >= ABILITIES[id].level,
+    knows: (id: AbilityId) => ([...CLASS_ABILITIES[s.cls ?? 'knight'], ...PASSIVES[s.cls ?? 'knight']] as AbilityId[]).includes(id) && s.level >= ABILITIES[id].level,
     /** The Archer's Auto Shot: seconds between shots, each arrow's damage (before `out`; × the ranged weapon's rating
      *  against the melee weapon's, as `out` carries the melee one's), and range. */
     archer: (s.cls ?? 'knight') === 'archer',
@@ -307,11 +307,10 @@ export const mods = (s: State) => {
     shotCrit: WEAPON_TYPES[s.kit?.ranged?.weapon ?? 'bow'].crit,
     /** An Archer's shot ability's damage unit: a normal swing, by her ranged weapon (against the melee one in `out`). */
     shotUnit: NORMAL_SWING * weaponFactor(s.kit?.ranged?.rating ?? OWN_RATING, s.level) / weaponFactor(kit?.rating ?? OWN_RATING, s.level),
-    dashing: (s.player?.dashT ?? 0) > 0,
     mountAfter: MOUNT.after, // seconds of running before you mount
     mountSpeed: 1 + MOUNT.speed, // × move speed on the horse
-    move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1) * ((s.player?.dashT ?? 0) > 0 ? 1 + ABILITIES.dash.speed * (1 + f(s, 'dashSpeed')) : 1),
-    dashCd: ABILITIES.dash.cooldown * (1 - Math.min(0.6, f(s, 'dashCd'))),
+    move: (1 + f(s, 'move')) * (frenzy ? SHRINE.frenzy.move : 1),
+    concCd: ABILITIES.concussive.cooldown * (1 - Math.min(0.6, f(s, 'concCd'))), concDamage: ABILITIES.concussive.damage * (1 + f(s, 'concDamage')),
     multiTargets: ABILITIES.multishot.targets + f(s, 'multishot'),
     rapidfire: ABILITIES.rapidfire.damage * (1 + f(s, 'rapidfire')), barrage: f(s, 'barrage') > 0,
     trapStun: f(s, 'trapStun'), trapHeal: f(s, 'trapHeal'),

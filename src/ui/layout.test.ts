@@ -4,7 +4,7 @@ import { ABILITY_IDS, ARCHER_IDS } from '../engine/tuning';
 
 describe('button layout', () => {
   it('however many abilities you have, they fan out evenly round 135°, inside the cluster, clear of each other', () => {
-    for (const ids of [ARC_IDS, ARCHER_ARC.filter(id => id !== 'dash')]) for (let n = 1; n <= ids.length; n++) {
+    for (const ids of [ARC_IDS, ARCHER_ARC]) for (let n = 1; n <= ids.length; n++) {
       const pos = Object.values(fan(ids.slice(0, n)));
       const angles = pos.map(p => (Math.atan2(p.y - STRIKE.y, p.x - STRIKE.x) * 180 / Math.PI + 360) % 360);
       expect((Math.max(...angles) + Math.min(...angles)) / 2).toBeCloseTo(135, 0);

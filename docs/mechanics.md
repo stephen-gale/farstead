@@ -301,13 +301,16 @@ in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed,
 | Charge | 2 | +15 | Costs none: gives 15, enough for a Heroic Strike. Rushes an enemy up to 14 m away (however close) at 24 m/s (invulnerable), 30 damage and a 1.1 s stun to everything within 1.6 m of the impact; starts auto attack. 5 s cooldown |
 | Cleave | 4 | 20 | On next swing (pulses green; a green trail and a wide green sweep): the next main-hand swing hits two enemies within 2.6 m for +0.4 units more; that swing gives no rage. Not on the GCD |
 | Rend | 6 | 10 | A bleed on your target (Rend's icon as a debuff over its health bar while it lasts): 3 ticks of 0.4 units, the first at once, then every 3 s |
-| Sunder Armour | 8 | 15 | Cracks your target's armour: it takes 15% more from everything for 20 s (its icon a debuff over its health bar; a fresh one starts it again) |
+| Sunder Armour | 8 | 0 | A passive (no button): every Heroic Strike cracks its target's armour: it takes 15% more from everything for 20 s (its icon a debuff over its health bar; a fresh one starts it again) |
 | Overpower | 12 | 5 | Ready once your target dodges or parries (it keeps till used): 1.6 units, +25% chance to crit |
 | Thunder Clap | 14 | 20 | 0.9 units to everything within 5 m, and they act at 55% speed for 10 s. 4 s cooldown |
 | Execute | 18 | 15 | Only on a target under 20% health: 3 units |
 
 - **Learning something** at a level up (an ability, a fighting style, the horse) pauses the game on a card: its
   icon, name, one line, and the next thing to come ("Next move learned at level 12: Overpower"); × or OK carries on.
+- **Seven buttons a class at most**: the Knight's Heroic Strike (big till Charge), Charge, Cleave, Rend, Thunder Clap,
+  and Overpower and Execute popping up; the Archer's Arcane Shot (big), Concussive Shot, Multi-Shot, Poison Sting, Frost
+  Trap, and Rapid Fire and Kill Shot popping up. Sunder Armour and Hunter's Mark come with Heroic Strike and Arcane Shot.
 - **Debuffs** (Rend, Sunder Armour) show as their icons in a row over the enemy's health bar, in the order they went
   on.
 - **Fighting styles** are learned too: **two-handed at level 10**, **dual wield at level 16**. **The horse** at level 20.
@@ -331,16 +334,17 @@ bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her hel
 | Ability | Level | Rage | Effect |
 |---|---|---|---|
 | Arcane Shot | 1 | 15 | An instant shot: 1.9 units |
-| Concussive Shot | 2 | 10 | 0.6 units, and the target does everything at 55% speed for 4 s ("Dazed") |
+| Concussive Shot | 2 | +15 | As Charge: costs none, gives 15 Focus. 0.6 units, and the target does everything at 55% speed for 4 s ("Dazed"). 5 s cooldown |
 | Multi-Shot | 4 | 20 | Her target and the 2 nearest others within 7 m of it: 1.1 units each |
 | Poison Sting | 6 | 10 | Poison on her target (its icon as a debuff): 3 ticks of 0.45 units, the first at once, then every 3 s |
-| Hunter's Mark | 8 | 15 | Her target takes 15% more from everything for 20 s (as Sunder Armour; its icon a debuff) |
-| Frost Trap | 10 | 15 | Set at her feet (one at a time); the first enemy within 2.2 m springs it: everything within 5 m attacks (and does everything) at 55% speed for 10 s. 4 s cooldown |
+| Hunter's Mark | 8 | 0 | A passive (no button), as Sunder Armour: every Arcane Shot marks its target: it takes 15% more from everything for 20 s (its icon a debuff) |
+| Piercing Shots | 10 | 0 | A passive (no button; her twin of two-handed's swings hitting another): each Auto Shot arrow carries on through its target into the next enemy it meets, for half |
+| Frost Trap | 14 | 15 | Set at her feet (one at a time); the first enemy within 2.2 m springs it: everything within 5 m attacks (and does everything) at 55% speed for 10 s. 4 s cooldown |
 | Rapid Fire | 12 | 5 | Ready once she crits (it keeps till used): another instant shot, 1.6 units |
-| Dash | 14 | 0 | 60% faster for 3 s. 10 s cooldown |
 | Kill Shot | 18 | 15 | Only on a target under 20% health: 3 units |
 
-- **The quiver** slot opens at level **16** (no quivers drop before); a quiver carries attributes only. **The horse**
+- **The quiver** slot opens at level **16** (no quivers drop before); a quiver carries attributes only, half an item's
+  worth (her twin of the Knight's dual wield, which adds a choice rather than power). **The horse**
   at level 20, as the Knight's.
 
 ## Fighting styles and weapon types
@@ -416,7 +420,8 @@ Each class has its own tree; the Knight's:
   deal, is then multiplied by your level and gear bonus.
 
 **The Archer's tree** is the Knight's slot for slot, each talent the same kind of thing for her (rage is Focus,
-blocking is dodging; Cleave, Charge, Overpower and Thunder Clap are Multi-Shot, Dash, Rapid Fire and Frost Trap).
+blocking is dodging; Cleave, Charge, Overpower and Thunder Clap are Multi-Shot, Concussive Shot, Rapid Fire and Frost
+Trap).
 Toughness, Fleet Foot and Blood Craze are the same talents in both.
 
 | Talent | Row | Effect per rank | Max | The Knight's twin |
@@ -426,19 +431,19 @@ Toughness, Fleet Foot and Blood Craze are the same talents in both.
 | Evasion | 2 | +2% chance to dodge | 5 | Shield Mastery |
 | Focused Aim | 2 | Abilities cost 1 less Focus | 3 | Focused Rage |
 | Improved Multi-Shot | 3 | Multi-Shot hits one more enemy | 3 | Improved Cleave |
-| Improved Dash | 3 | Dash cooldown 8% shorter | 5 | Improved Charge |
+| Improved Concussive Shot | 3 | Concussive Shot cooldown 8% shorter | 5 | Improved Charge |
 | Mortal Shots | 4 | Crits deal +20% more | 5 | Impale |
 | Entrapment | 4 | Frost Trap stuns what it catches for 0.5 s | 3 | Shockwave |
 | Improved Rapid Fire | 4 | Rapid Fire deals +15% more | 3 | Improved Overpower |
 | Hunter's Fury | 5 | +5% damage while at half Focus or more | 3 | Battle Fury |
 | Frost Ward | 5 | Frost Trap heals 5% of max health when it springs | 3 | Fervour |
-| Pathfinder | 5 | Dash is 12% faster | 5 | Momentum |
+| Concussive Force | 5 | Concussive Shot deals +12% more | 5 | Momentum |
 | Marksman | 6 | +4% damage | 5 | Executioner |
 | Survivalist | 6 | +10 max health, +1% chance to dodge | 5 | Unbreakable |
 | Barrage | 6 | Rapid Fire hits everything near the target, +10% damage | 3 | Sweeping Strikes |
 
-- **Mortal Shots** needs all 5 ranks of Lethal Shots, **Pathfinder** all 5 of Improved Dash. **Barrage:** everything
-  within 3.5 m of Rapid Fire's target. **Entrapment** doesn't stun a boss. Dash's cooldown can't go below 40% (4 s).
+- **Mortal Shots** needs all 5 ranks of Lethal Shots, **Concussive Force** all 5 of Improved Concussive Shot. **Barrage:** everything
+  within 3.5 m of Rapid Fire's target. **Entrapment** doesn't stun a boss. Concussive Shot's cooldown can't go below 40% (2 s).
 
 ## Gear
 The Knight wears **plate** and the Archer **leather**; each class can find the other's gear (a quarter of drops: the

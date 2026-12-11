@@ -12,7 +12,7 @@ import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, CLA
 import { ARMOUR_SLOTS, CLASS_NAMES, QUIVER_LEVEL, CLASSES, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, armourType, baseLine, baseStat, gearFxOf, kitOf, onlyFor, slotsFor, statLine, statText, stylesOf, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
 import { newGame, objective, objectives, questName, questOf, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
-import { ABILITIES, CLASS_ABILITIES, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
+import { ABILITIES, CLASS_ABILITIES, PASSIVES, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
@@ -90,9 +90,7 @@ const at = (el: HTMLElement, x: number, y: number) => { el.style.left = `${x}px`
 let arcKey = '';
 function placeArc(known: AbilityId[], heroicBig = false) {
   const k = `${known.join()}|${heroicBig}`; if (k === arcKey) return; arcKey = k;
-  // (the Archer's Dash sits where the Knight's style button does: she has no styles)
-  if (known.includes('dash')) at(abilityBtn.dash, STYLE_BTN.x, STYLE_BTN.y);
-  const inFan = (heroicBig ? known.filter(id => id !== 'heroic') : known).filter(id => id !== 'dash'), pos = fan(inFan);
+  const inFan = heroicBig ? known.filter(id => id !== 'heroic') : known, pos = fan(inFan);
   for (const id of inFan) { at(abilityBtn[id], pos[id]!.x, pos[id]!.y); abilityBtn[id].classList.remove('big'); }
   if (heroicBig) { at(abilityBtn.heroic, STRIKE.x, STRIKE.y); abilityBtn.heroic.classList.add('big'); }
 }
@@ -143,20 +141,21 @@ async function start() {
   /** What a level brings that you didn't have: an ability, a fighting style or the horse. */
   const LEARN_LINE: Record<string, string> = {
     heroic: 'Your next swing hits harder', charge: 'Rush an enemy and stun it', cleave: 'Your next swing hits two',
-    rend: 'Your target bleeds', sunder: 'Your target takes more damage', thunderclap: 'Hit and slow all around you', overpower: 'After a dodge or parry: a heavy blow',
-    arcane: 'An instant, heavy shot', concussive: 'Your target is slowed', multishot: 'Shoot your target and two near it', sting: 'Your target is poisoned',
-    mark: 'Your target takes more damage', rapidfire: 'After a crit: another quick shot', dash: 'Run faster for a moment', killshot: 'Finish a target under 20% health', trap: 'A trap that slows enemies\' attacks', quiver: 'Wear a quiver',
+    rend: 'Your target bleeds', thunderclap: 'Hit and slow all around you', overpower: 'After a dodge or parry: a heavy blow',
+    arcane: 'An instant, heavy shot', concussive: 'Slow your target and gain Focus', multishot: 'Shoot your target and two near it', sting: 'Your target is poisoned',
+    mark: 'Arcane Shot makes its target take more damage', rapidfire: 'After a crit: another quick shot', pierce: 'Auto Shot carries on into the next enemy', sunder: 'Heroic Strike makes its target take more damage', killshot: 'Finish a target under 20% health', trap: 'A trap that slows enemies\' attacks', quiver: 'Wear a quiver',
     execute: 'Finish a target under 20% health', two: 'Two-handed weapons', dual: 'A weapon in each hand', riding: 'Run a moment to mount up',
   };
   const learnedAt = (level: number) => [
     ...MY_IDS.filter(id => ABILITIES[id].level === level).map(id => ({ icon: iconFor(id, mods(state).weapon), name: NAMES[id], kind: 'New ability', line: LEARN_LINE[id] })),
+    ...PASSIVES[CLS].filter(id => ABILITIES[id].level === level).map(id => ({ icon: iconFor(id, mods(state).weapon), name: NAMES[id], kind: 'Learned', line: LEARN_LINE[id] })),
     ...(CLS === 'archer' && level === QUIVER_LEVEL ? [{ icon: gameIcon('quiver'), name: 'Quiver', kind: 'New slot', line: LEARN_LINE.quiver }] : []),
     ...(CLS === 'archer' ? [] as const : ['two', 'dual'] as const).filter(st => STYLE_LEVEL[st] === level).map(st => ({ icon: gameIcon(`style_${st}`), name: STYLE_NAMES[st], kind: 'New fighting style', line: LEARN_LINE[st] })),
     ...(level === MOUNT_LEVEL ? [{ icon: gameIcon('riding'), name: 'Riding', kind: 'Learned', line: LEARN_LINE.riding }] : []),
   ];
   /** The next thing a level will bring after `level`: its level and name. */
   const nextLearned = (level: number) => {
-    const all = [...MY_IDS.map(id => ({ level: ABILITIES[id].level, name: NAMES[id] })),
+    const all = [...[...MY_IDS, ...PASSIVES[CLS]].map(id => ({ level: ABILITIES[id].level, name: NAMES[id] })),
       ...(CLS === 'archer' ? [] : [{ level: STYLE_LEVEL.two, name: STYLE_NAMES.two }]), (CLS === 'archer' ? { level: QUIVER_LEVEL, name: 'Quiver' } : { level: STYLE_LEVEL.dual, name: STYLE_NAMES.dual }), { level: MOUNT_LEVEL, name: 'Riding' }];
     return all.filter(a => a.level > level).sort((a, b) => a.level - b.level)[0];
   };
@@ -775,7 +774,7 @@ async function start() {
       const usable = id === 'overpower' ? p.overpowerT > 0 : id === 'rapidfire' ? p.rapidT > 0 : id === 'execute' || id === 'killshot' ? !!tgt && tgt.hp <= tgt.maxHp * ABILITIES.execute.below : true;
       b.classList.toggle('hidden', !known || (MY_POPS.includes(id) && !usable));
       if (!known) continue;
-      const cd = id === 'charge' ? p.chargeCd / m0.chargeCd : id === 'thunderclap' ? p.clapCd / ABILITIES.thunderclap.cooldown : id === 'dash' ? p.dashCd / m0.dashCd : 0;
+      const cd = id === 'charge' ? p.chargeCd / m0.chargeCd : id === 'thunderclap' ? p.clapCd / ABILITIES.thunderclap.cooldown : id === 'concussive' ? p.chargeCd / m0.concCd : 0;
       const gcd = id === 'heroic' || id === 'cleave' ? 0 : p.gcd / GCD;
       b.style.setProperty('--cd', String(Math.max(cd, gcd)));
       b.classList.toggle('cooling', cd > 0 || gcd > 0);

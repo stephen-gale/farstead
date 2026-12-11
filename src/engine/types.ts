@@ -18,6 +18,7 @@ export type PlayerAction =
 /** Anything flying: archers' bolts, skeleton mages' fireballs, and shots parried back. */
 export interface Shot {
   id: number; kind: 'bolt' | 'fireball' | 'arrow'; // (arrow: the Archer's)
+  through?: boolean; // (Piercing Shots: an Auto Shot arrow that's hit one enemy, going on into another)
   ability?: 'arcane' | 'concussive' | 'multishot' | 'sting' | 'mark' | 'rapidfire' | 'killshot'; // an Archer's ability's arrow (else Auto Shot)
   target?: number; // (Multi-Shot's: the enemy it's for, so it passes others by)
   mine: boolean; // the player's (or reflected by the player)
@@ -34,7 +35,6 @@ export interface Player {
    *  in reach). `next`: Heroic Strike or Cleave queued on the next main-hand swing. */
   auto: boolean; target: number | null; swingT: number; offT: number; swings: number; next: 'heroic' | 'cleave' | null;
   shotT: number; // the Archer: seconds to the next Auto Shot
-  dashT: number; dashCd: number; // the Archer's Dash: seconds of it left, seconds till it's ready again
   rapidT: number; // > 0: Rapid Fire ready (she crit); it keeps until used
   trapCd: number; // seconds till Frost Trap can be set again
   gcd: number; // seconds left of the global cooldown

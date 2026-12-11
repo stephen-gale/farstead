@@ -140,7 +140,7 @@ const defencePct = (s: State) => 1 - mods(s).armour / (mods(s).armour + DEFENCE.
 
 describe('abilities', () => {
   it('learned by level: Heroic Strike 1, Charge 2, Cleave 4, Rend 6, Sunder Armour 8, Overpower 12, Thunder Clap 14, Execute 18; the horse at 20', () => {
-    expect(Object.fromEntries(ABILITY_IDS.map(k => [k, ABILITIES[k].level]))).toEqual({ heroic: 1, charge: 2, cleave: 4, rend: 6, sunder: 8, overpower: 12, thunderclap: 14, execute: 18 });
+    expect(Object.fromEntries([...ABILITY_IDS, 'sunder' as const].map(k => [k, ABILITIES[k].level]))).toEqual({ heroic: 1, charge: 2, cleave: 4, rend: 6, sunder: 8, overpower: 12, thunderclap: 14, execute: 18 });
     const s = at(ABILITIES.heroic.level - 1, ['goblin', 0, -1.4]); s.player.rage = 100;
     expect(run(s, 5, press('heroic')).s.player.next).toBeNull();
     expect(run(at(ABILITIES.heroic.level, ['goblin', 0, -1.4]), 1, k => ({ ability: k === 0 ? 'heroic' : null })).s.player.next).toBeNull(); // (no rage)
@@ -186,12 +186,13 @@ describe('abilities', () => {
     expect([...first.events, ...r.events].filter(e => e.type === 'hit' && e.kind === 'bleed')).toHaveLength(ABILITIES.rend.ticks);
   });
 
-  it('Sunder Armour: the target takes more from everything for a while', () => {
+  it('Sunder Armour (a passive): Heroic Strike makes its target take more from everything for a while', () => {
     const s = sure(at(ABILITIES.sunder.level, ['brute', 0, -1.6])); s.enemies[0].hp = 99999; s.enemies[0].maxHp = 99999; s.enemies[0].cd = 99; s.player.rage = 50;
-    const r = run(s, secs(0.5), press('sunder'));
+    const r = run(s, secs(2.5), press('heroic'));
     expect(r.events.some(e => e.type === 'sunder')).toBe(true);
-    expect(r.s.enemies[0].sunderT).toBeGreaterThan(ABILITIES.sunder.time - 1);
-    expect(r.s.player.rage).toBeLessThanOrEqual(50 - ABILITIES.sunder.rage + RAGE.swing * AUTO.shield.speed);
+    expect(r.s.enemies[0].sunderT).toBeGreaterThan(ABILITIES.sunder.time - 3);
+    const before = sure(at(ABILITIES.sunder.level - 1, ['brute', 0, -1.6])); before.enemies[0].hp = 99999; before.enemies[0].cd = 99; before.player.rage = 50;
+    expect(run(before, secs(2.5), press('heroic')).events.some(e => e.type === 'sunder')).toBe(false);
     // A swing on it hits harder by the bonus.
     const hitOn = (sundered: boolean) => { const t = sure(at(1, ['brute', 0, -1.6])); t.enemies[0].hp = 99999; t.enemies[0].cd = 99; t.enemies[0].sunderT = sundered ? 10 : 0; return (run(t, secs(0.4), k => ({ strike: k === 0 })).events.find(e => e.type === 'hit') as { damage: number }).damage; };
     expect(hitOn(true)).toBe(Math.round(hitOn(false) * (1 + ABILITIES.sunder.bonus)));
@@ -1083,13 +1084,31 @@ describe('the Archer', () => {
     expect(r.events.some(e => e.type === 'hit' && e.id === 1 && e.kind === 'heroic')).toBe(true);
   });
   it('Frost Trap waits at her feet till an enemy comes near, then slows all round it', () => {
-    const s = archer(10, ['brute', 0, -9], ['goblin', 2, -10]); s.player.rage = 100;
+    const s = archer(ABILITIES.trap.level, ['brute', 0, -9], ['goblin', 2, -10]); s.player.rage = 100;
     for (const e of s.enemies) { e.hp = 99999; e.state = 'stunned'; e.t = 0.5; }
     const r = run(s, 2, press('trap'));
     expect(r.s.trap).toBeTruthy();
     const after = run(r.s, secs(6));
     expect(after.events.some(e => e.type === 'trap')).toBe(true);
     expect(after.s.trap).toBeNull();
+  });
+  it('Concussive Shot, as Charge: gives Focus, slows its target, has a cooldown', () => {
+    const s = archer(2, ['brute', 0, -8]); s.enemies[0].hp = 99999;
+    const r = run(s, secs(0.6), press('concussive'));
+    expect(r.s.player.rage).toBeGreaterThanOrEqual(-ABILITIES.concussive.rage);
+    expect(r.s.enemies[0].slow).toBeGreaterThan(0);
+    expect(r.s.player.chargeCd).toBeGreaterThan(0);
+  });
+  it('Piercing Shots (a passive from 10): an Auto Shot arrow carries on into the next enemy', () => {
+    for (const [lv, want] of [[9, false], [10, true]] as const) {
+      const s = archer(lv, ['brute', 0, -5], ['brute', 0, -9]); for (const e of s.enemies) { e.hp = 99999; e.maxHp = 99999; e.state = 'stunned'; e.t = 99; }
+      s.player.auto = true; s.player.target = 1; s.fx = { ...s.fx, expertise: 1 }; for (const e of s.enemies) e.level = lv - 3;
+      expect(run(s, secs(1.5)).events.some(e => e.type === 'hit' && e.id === 2), `level ${lv}`).toBe(want);
+    }
+  });
+  it("Hunter's Mark (a passive from 8): Arcane Shot marks its target", () => {
+    const s = archer(8, ['brute', 0, -8]); s.enemies[0].hp = 99999; s.player.rage = 100;
+    expect(run(s, secs(1), press('arcane')).s.enemies[0].markT).toBeGreaterThan(0);
   });
   it('Kill Shot only at a target under 20% health', () => {
     const s = archer(18, ['brute', 0, -8]); s.player.rage = 100; s.enemies[0].hp = 99999; s.enemies[0].maxHp = 99999;

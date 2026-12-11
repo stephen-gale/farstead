@@ -21,11 +21,11 @@ ICONS = {
   'l_head': 'lorc/hood', 'l_chest': 'lorc/leather-vest', 'l_hands': 'delapouite/gloves', 'l_legs': 'lorc/trousers', 'l_feet': 'lorc/leather-boot', 'l_shoulders': 'delapouite/shoulder-armor',
   # The Archer's moves
   'ab_arcane': 'lorc/energy-arrow', 'ab_concussive': 'lorc/heavy-arrow', 'ab_multishot': 'lorc/striking-arrows', 'ab_sting': 'lorc/scorpion-tail',
-  'ab_mark': 'lorc/arrow-scope', 'ab_rapidfire': 'lorc/fast-arrow', 'ab_dash': 'lorc/sprint', 'ab_trap': 'lorc/snowflake-1', 'quiver': 'delapouite/quiver', 'ab_killshot': 'lorc/supersonic-arrow',
+  'ab_mark': 'lorc/arrow-scope', 'ab_rapidfire': 'lorc/fast-arrow', 'ab_pierce': 'lorc/arrow-flights', 'ab_trap': 'lorc/snowflake-1', 'quiver': 'delapouite/quiver', 'ab_killshot': 'lorc/supersonic-arrow',
   # The Archer's talents
   'lethalShots': 'lorc/arrowhead', 'swiftShots': 'lorc/fast-arrow', 'evasion': 'lorc/dodging', 'focusedAim': 'lorc/archery-target',
-  'impMultishot': 'lorc/arrow-cluster', 'impDash': 'lorc/sprint', 'mortalShots': 'lorc/broadhead-arrow', 'entrapment': 'lorc/frozen-block',
-  'impRapidFire': 'lorc/arrowed', 'huntersFury': 'lorc/bowman', 'frostWard': 'lorc/ice-shield', 'pathfinder': 'lorc/footprint',
+  'impMultishot': 'lorc/arrow-cluster', 'impConcussive': 'lorc/heavy-arrow', 'mortalShots': 'lorc/broadhead-arrow', 'entrapment': 'lorc/frozen-block',
+  'impRapidFire': 'lorc/arrowed', 'huntersFury': 'lorc/bowman', 'frostWard': 'lorc/ice-shield', 'concussiveForce': 'lorc/arrow-dunk',
   'marksman': 'delapouite/bow-arrow', 'survivalist': 'delapouite/heart-wings', 'barrage': 'lorc/striking-arrows',
   # The classes
   'cls_knight': 'lorc/visored-helm', 'cls_archer': 'lorc/high-shot',

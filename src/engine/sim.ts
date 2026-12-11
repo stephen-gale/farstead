@@ -22,7 +22,7 @@ const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn' && e.state !== 
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
-    auto: false, target: null, swingT: 0, offT: 0, swings: 0, next: null, shotT: 0, dashT: 0, dashCd: 0, rapidT: 0, trapCd: 0, gcd: 0, chargeCd: 0, clapCd: 0, overpowerT: 0, invuln: 0, rage: 0, mounted: false, runT: 0 };
+    auto: false, target: null, swingT: 0, offT: 0, swings: 0, next: null, shotT: 0, rapidT: 0, trapCd: 0, gcd: 0, chargeCd: 0, clapCd: 0, overpowerT: 0, invuln: 0, rage: 0, mounted: false, runT: 0 };
 }
 
 /** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
@@ -259,7 +259,7 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const m = mods(s);
   if (p.calm > m.regenAfter && p.hp > 0) p.hp = Math.min(p.maxHp, p.hp + m.regen * TICK);
   // Timers: the swing timers, the GCD and cooldowns run all the time.
-  p.swingT = Math.max(0, p.swingT - TICK); p.offT = Math.max(0, p.offT - TICK); p.shotT = Math.max(0, (p.shotT ?? 0) - TICK); p.dashT = Math.max(0, (p.dashT ?? 0) - TICK); p.dashCd = Math.max(0, (p.dashCd ?? 0) - TICK); p.trapCd = Math.max(0, (p.trapCd ?? 0) - TICK);
+  p.swingT = Math.max(0, p.swingT - TICK); p.offT = Math.max(0, p.offT - TICK); p.shotT = Math.max(0, (p.shotT ?? 0) - TICK); p.trapCd = Math.max(0, (p.trapCd ?? 0) - TICK);
   p.gcd = Math.max(0, p.gcd - TICK); p.clapCd = Math.max(0, p.clapCd - TICK);
   const a = p.action;
   const busy = a.kind === 'charge' || a.kind === 'clap' || a.kind === 'ability';
@@ -455,17 +455,12 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
 }
 
 /** An Archer's ability (tapped): her shots, instant, at her target anywhere in range (moving or not); Frost Trap at her
- *  feet; Dash any time it's ready. */
+ *  feet. */
 function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefined, aim: number, mm: ReturnType<typeof mods>,
   attack: (e?: Enemy) => Enemy | undefined, fail: () => void, ev: GameEvent[]) {
   const cost = mm.cost(id), busy = p.action.kind !== 'none' && p.action.kind !== 'recover';
   if (p.gcd > 0 || busy) return; // (on the global cooldown)
-  if (id === 'dash') {
-    if (p.dashCd > 0) { fail(); return; }
-    p.dashT = ABILITIES.dash.time; p.dashCd = mm.dashCd; p.gcd = GCD;
-    ev.push({ type: 'ability', id });
-    return;
-  }
+  if (id === 'concussive' && p.chargeCd > 0) { fail(); return; } // (Concussive Shot, as Charge: a cooldown, and it gives Focus)
   if (p.rage < cost) { fail(); return; }
   if (id === 'trap') {
     // Frost Trap: set at her feet (a fresh one replaces the last), waiting for the first enemy to come near.
@@ -479,6 +474,7 @@ function archerAbility(s: State, p: Player, id: AbilityId, tgt: Enemy | undefine
   if (!t || (id === 'rapidfire' && p.rapidT <= 0) || (id === 'killshot' && t.hp > t.maxHp * ABILITIES.killshot.below)) { fail(); return; }
   attack(t);
   p.rage -= cost; p.gcd = GCD;
+  if (id === 'concussive') { p.chargeCd = mm.concCd; addRage(s, -ABILITIES.concussive.rage); } // (gives Focus, as Charge gives rage)
   if (id === 'rapidfire') p.rapidT = 0;
   const shoot = (e: Enemy) => fire(s, { kind: 'arrow', mine: true, owner: 0, from: p.pos, dir: norm(sub(e.pos, p.pos)), speed: RANGED.arrow * 1.2, damage: 0, ability: id as Shot['ability'], target: e.id }, ev);
   if (id === 'multishot') {
@@ -509,14 +505,14 @@ function updateTrap(s: State, ev: GameEvent[]) {
 function abilityArrow(s: State, sh: Shot, e: Enemy, ev: GameEvent[]) {
   const m = mods(s), dir = norm(sh.vel), id = sh.ability!;
   aggroCamp(s, e.camp);
-  if (id === 'mark') { e.markT = ABILITIES.mark.time; ev.push({ type: 'sunder', id: e.id, pos: { ...e.pos } }); return; }
   if (id === 'sting') {
     const d = ABILITIES.sting;
     e.bleed = d.ticks; e.bleedT = 0; e.poison = true; e.bleedDmg = Math.max(1, Math.round(m.shotUnit * d.damage * m.out * dealtBy(e.level, s.level)));
     return;
   }
   if (id === 'concussive') { e.slow = Math.max(e.slow, ABILITIES.concussive.daze); ev.push({ type: 'daze', id: e.id, pos: { ...e.pos } }); }
-  const dmg = id === 'arcane' ? ABILITIES.arcane.damage : id === 'concussive' ? ABILITIES.concussive.damage : id === 'multishot' ? ABILITIES.multishot.damage : id === 'rapidfire' ? m.rapidfire : ABILITIES.killshot.damage;
+  if (id === 'arcane' && m.knows('mark')) { e.markT = ABILITIES.mark.time; ev.push({ type: 'sunder', id: e.id, pos: { ...e.pos } }); } // (Hunter's Mark: Arcane Shot marks)
+  const dmg = id === 'arcane' ? ABILITIES.arcane.damage : id === 'concussive' ? m.concDamage : id === 'multishot' ? ABILITIES.multishot.damage : id === 'rapidfire' ? m.rapidfire : ABILITIES.killshot.damage;
   const BARRAGE = ABILITIES.rapidfire.barrage;
   if (id === 'rapidfire' && m.barrage) {
     // Barrage: everything near the target too.
@@ -554,7 +550,15 @@ function updateShots(s: State, ev: GameEvent[]) {
           // The Archer's arrow: Auto Shot's like a swing (it can be dodged; it gives Focus), only the first enemy it meets;
           // an ability's (for its own target, if it has one) does what the ability does.
           if (sh.target !== undefined && sh.target !== e.id && s.enemies.some(o => o.id === sh.target && targetable(o))) continue;
-          gone = true; sh.hit.push(e.id);
+          // Piercing Shots: an Auto Shot arrow carries on through its first enemy into the next, for half.
+          const through = !sh.ability && !sh.through && m.knows('pierce');
+          gone = !through; sh.hit.push(e.id);
+          if (sh.through) {
+            ev.push({ type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
+            damageEnemy(s, e, sh.damage * ABILITIES.pierce.share, norm(sh.vel), RANGED.knock, false, 'strike', 0, ev, { crit: m.shotCrit });
+            gone = true; continue;
+          }
+          if (through) sh.through = true;
           ev.push({ type: 'shotHit', kind: sh.kind, pos: { ...sh.pos } });
           if (sh.ability) { abilityArrow(s, sh, e, ev); continue; }
           if (avoided(s, e, ev)) continue;
@@ -675,6 +679,7 @@ function autoHit(s: State, p: Player, e: Enemy, hand: 'main' | 'off', w: 'auto' 
   }
   if (avoided(s, e, ev)) return;
   const heroic = kind === 'heroic';
+  if (heroic && m.knows('sunder')) { e.sunderT = ABILITIES.sunder.time; ev.push({ type: 'sunder', id: e.id, pos: { ...e.pos } }); } // (Sunder Armour: Heroic Strike sunders)
   damageEnemy(s, e, base + (heroic ? m.unit * ABILITIES.heroic.bonus : 0), dir, heroic ? SWING.knock * 2 : SWING.knock, heroic, heroic ? 'heroic' : 'strike', heroic ? SWING.hitstop * 1.8 : SWING.hitstop, ev, { crit: m.swingCrit, stagger: m.swingStagger && rnd(s) < m.swingStagger ? 0.8 : 0 });
   // Two-handed swings, and axes, catch others in reach for half.
   if (hand === 'main' && m.splash > 0) {

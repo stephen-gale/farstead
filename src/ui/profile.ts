@@ -1,7 +1,7 @@
 import type { RageAbility } from '../engine/tuning';
 // The character, kept between runs in the browser: level and XP, talents, gear worn and the bag (items go in as
 // they're picked up), the run level picked and the best run level completed.
-import { GEAR_SLOTS, kitOf, starterGear, slotsFor, upgradeItem, usable, type ClassId, type GearSlot, type Item, type Style } from '../engine/loot';
+import { GEAR_SLOTS, kitOf, starterGear, slotsFor, upgradeItem, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from '../engine/loot';
 import { MAX_LEVEL, RUN, runOpen, validTalents, type Build, type Talents } from '../engine/talents';
 import type { State } from '../engine/types';
 import { markSaved } from './cloud';
@@ -87,14 +87,25 @@ export function discard(p: Profile, id: number) {
  *  one). */
 export const against = (p: Profile, it: Item): Item | undefined => {
   const ws = slotsFor(it.kind).map(sl => p.worn[sl]);
-  return ws.some(w => !w) ? undefined : ws.reduce((a, b) => (b!.level < a!.level ? b : a));
+  return ws.some(w => !w) ? undefined : ws.reduce((a, b) => (worth(p.cls, b!) < worth(p.cls, a!) ? b : a));
 };
-/** How an item in the bag compares with what's worn in its slot, by item level: up, down or the same (or no: the other
- *  class's, which can't be worn). */
+/** How much an attribute point is worth to each class, against a point of item level: its main attribute the most (the
+ *  Knight's Strength, the Archer's Agility), then Stamina, then the other one, then Spirit. */
+export const STAT_WORTH: Record<ClassId, Record<Stat, number>> = {
+  knight: { str: 1, sta: 0.5, agi: 0.3, spi: 0.25 },
+  archer: { agi: 1, sta: 0.5, str: 0.3, spi: 0.25 },
+};
+/** An item's worth to a class: its level (armour and damage go with it) plus its attributes, weighted. */
+export const worth = (cls: ClassId, it: Item) => it.level + (Object.entries(it.stats) as [Stat, number][]).reduce((t, [k, v]) => t + STAT_WORTH[cls][k] * v, 0);
+/** How an item in the bag compares with what's worn in its slot (by worth, so a Knight's Strength counts for more than
+ *  Agility, and the other way round for an Archer): up, down or the same (or no: the other class's, which can't be
+ *  worn). */
 export const compare = (p: Profile, it: Item): 'up' | 'down' | 'same' | 'no' => {
   if (!usable(p.cls, it, p.level)) return 'no';
   const w = against(p, it);
-  return !w || it.level > w.level ? 'up' : it.level < w.level ? 'down' : 'same';
+  if (!w) return 'up';
+  const d = worth(p.cls, it) - worth(p.cls, w);
+  return d > 0.05 ? 'up' : d < -0.05 ? 'down' : 'same';
 };
 
 /** Sell all: empty the inventory (everything in it, blues too; what's worn stays). Returns how many went. */

@@ -36,8 +36,10 @@ stats. Everything is saved in the browser (`warrior-character`).
   the slots the style in use lit), then stats (health, damage bonus, crit, armour and what it takes off a hit from
   your level, dodge, parry, block; Strength,
   Stamina, Agility and Spirit: your level's, and gear's in green), then the **inventory** of **24**: a grid of item
-  icons, each with a green ▲ or red ▼ when its item level is higher or lower than what's worn in its slot (for a
-  one-handed weapon, the lower of the two hands; none when equal; ▲ for an empty slot). Tap one to compare it with
+  icons, each with a green ▲ or red ▼ when it's worth more or less than what's worn in its slot (for a one-handed
+  weapon, the lesser of the two hands; none when equal; ▲ for an empty slot). Its worth is its item level plus its
+  attributes, weighted by class: each point of the main attribute (a Knight's Strength, an Archer's Agility) 1, of
+  Stamina 0.5, of the other one (a Knight's Agility, an Archer's Strength) 0.3, of Spirit 0.25. Tap one to compare it with
   what's worn (base and stat differences) and Equip it (a one-handed weapon: Main hand or Off hand) or Discard it;
   tap a worn piece to see it. **Sell all** empties the
   inventory, blues too (what's worn stays), after an "Are you sure?" (Sell all / Cancel). Changes made from the pause menu work straight away.

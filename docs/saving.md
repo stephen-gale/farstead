@@ -29,7 +29,7 @@ repo, so progress survives a cleared browser and moves between devices, a run in
 
 ## GitHub
 
-- **Link a token** in Settings → Cloud save: a fine-grained token with repository access to `stephen-gale/warrior`
+- **Link a token** in Settings → Cloud save: a fine-grained token with repository access to `stephen-gale/farstead`
   and **Contents: Read and write**. The game checks it can write to the repo before keeping it.
 - Saves go to **`progress.json` on the `saves` branch** (created from `main` the first time), one bundle of the three
   saves above plus the save counter. The `saves` branch never deploys.

@@ -366,7 +366,7 @@ describe('the world', () => {
     expect(c.status).toBe('cleared');
     c.timer = 0.01;
     expect(run(cleared.s, 3).s.camps[CI].status).toBe('cleared'); // still in sight
-    const away = cleared.s; away.player.pos = { x: O.x + (O.x < 0 ? 50 : -50), z: O.z };
+    const away = cleared.s; away.player.pos = { x: O.x + (O.x < 0 ? 1 : -1) * (CAMP.away + 5), z: O.z };
     expect(run(away, 3).s.camps[CI].status).toBe('dormant');
   });
 

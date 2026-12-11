@@ -160,7 +160,8 @@ const MODELS = {
   bandit: { src: raw('char__Ninja_Sand.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   // The forest's: woodland bandits (the desert's bandit in forest green and brown), ogres (Ultimate Monsters' orc, with
   // his own club) and rock elementals (its Goleling, evolved).
-  woodbandit: { src: raw('char__Ninja_Sand.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'], recolour: { Main: [0.07, 0.13, 0.04], Grey: [0.16, 0.09, 0.035], Details: [0.03, 0.05, 0.015] } },
+  // (Red hoods, dark brown armour: the hood is cut off the cloth's material by height, so it can have a colour of its own.)
+  woodbandit: { src: raw('char__Ninja_Sand.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'], hoodCut: { from: 'Main', above: 2.2, colour: [0.42, 0.035, 0.03] }, recolour: { Main: [0.085, 0.05, 0.025], Grey: [0.05, 0.03, 0.015], Details: [0.03, 0.018, 0.01] } },
   ogre: { src: raw('big__Orc.gltf'), clips: ['Idle', 'Walk', 'Weapon', 'HitReact', 'Death'] },
   golem: { src: raw('flying__Goleling_Evolved.gltf'), clips: ['Flying_Idle', 'Fast_Flying', 'Punch', 'HitReact', 'Death'], stone: true },
   thornhulk: { src: raw('big__Cactoro.gltf'), clips: ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] },
@@ -257,6 +258,23 @@ for (const [key, m] of Object.entries(MODELS)) {
   // Quaternius's people ship with their skin left near black (to be set): a warm mid tone (the townsfolk get their
   // own tones in the game).
   for (const mat of root.listMaterials()) if (mat.getName() === 'Skin' && Math.max(...mat.getBaseColorFactor().slice(0, 3)) < 0.02) mat.setBaseColorFactor([0.7, 0.42, 0.25, 1]);
+  if (m.hoodCut) {
+    // Triangles of the `from` material above `above` (mesh space) move to a primitive of their own, the hood.
+    for (const mesh of root.listMeshes()) for (const prim of [...mesh.listPrimitives()]) {
+      if (prim.getMaterial()?.getName() !== m.hoodCut.from) continue;
+      const pos = prim.getAttribute('POSITION'), idx = prim.getIndices(), all = idx.getArray(), keep = [], hood = [];
+      for (let t = 0; t < all.length; t += 3) {
+        const y = (pos.getElement(all[t], [])[1] + pos.getElement(all[t + 1], [])[1] + pos.getElement(all[t + 2], [])[1]) / 3;
+        (y > m.hoodCut.above ? hood : keep).push(all[t], all[t + 1], all[t + 2]);
+      }
+      if (!hood.length) continue;
+      const Arr = all.constructor;
+      idx.setArray(new Arr(keep));
+      const hp = prim.clone(), hm = prim.getMaterial().clone().setName('Hood').setBaseColorFactor([...m.hoodCut.colour, 1]);
+      hp.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Arr(hood)).setBuffer(idx.getBuffer())).setMaterial(hm);
+      mesh.addPrimitive(hp);
+    }
+  }
   for (const mat of root.listMaterials()) { const c = m.recolour?.[mat.getName()]; if (c) mat.setBaseColorFactor([...c, 1]); }
   if (m.stone) {
     // (The rock elemental: its atlas turned to grey-brown stone, the darks kept for its eyes and mouth.)

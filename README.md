@@ -1,6 +1,6 @@
 # Farstead
 
-A mobile 3D hack-and-slash prototype (the repo is still called warrior). Clear camps to fill the rift and summon the Chieftain.
+A mobile 3D hack-and-slash prototype. Clear camps to fill the rift and summon the Chieftain.
 
 Played one-handed in portrait.
 

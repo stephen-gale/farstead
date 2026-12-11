@@ -12,8 +12,8 @@ import { CELL, CHUNKS, WORLD, cellProps, openness, zone, type Prop } from '../en
 const CHUNK = 24; // metres; 6 × 6 scenery cells (bigger chunks, fewer draw calls)
 /** Props shorter than this (metres) don't cast shadows. */
 const SHADOW_HEIGHT = 1.3;
-const LOAD = 44; // build chunks whose centre is this close
-const UNLOAD = 60; // drop chunks further than this
+const LOAD = 68; // build chunks whose centre is this close (past the fog's start, so nothing pops in where you can see it)
+const UNLOAD = 88; // drop chunks further than this
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const props = new Map<string, Promise<GLTF>>();

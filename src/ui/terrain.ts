@@ -52,14 +52,19 @@ export function setTerrain(renderer: THREE.WebGLRenderer, seed: number, z: Zone)
   const boxes: Terrain['boxes'] = [[z.town.x - TOWN.wide / 2 - 3, z.town.z - TOWN.deep / 2 - 3, z.town.x + TOWN.wide / 2 + 3, z.town.z + TOWN.deep / 2 + 3]];
   for (const d of z.dungeons) boxes.push([d.box.cx0 * CELL - 1, d.box.cz0 * CELL - 1, (d.box.cx1 + 1) * CELL + 1, (d.box.cz1 + 1) * CELL + 1]);
   T = { key: `t${seed}`, phase: [r() * 6.28, r() * 6.28, r() * 6.28, r() * 6.28], boxes };
+  // (Every shader built with the last world's hills again, including the cached models' shared materials that aren't in
+  // the scene just now: left alone, the next run's scenery and mobs stood on the old hills, floating or sunk.)
+  for (const m of lifted) m.needsUpdate = true;
 }
+/** Every material whose shader has the hills in it. */
+const lifted = new Set<THREE.Material>();
 
 // Every material's shader, when the game's renderer compiles it: everything lifted by the ground's height under it
 // (meshes, instanced scenery, skinned figures, shadows, and sprites by their middle).
 const proto = THREE.Material.prototype as THREE.Material & { onBeforeCompile: (s: THREE.WebGLProgramParametersWithUniforms, r: THREE.WebGLRenderer) => void };
 const baseKey = proto.customProgramCacheKey;
 proto.customProgramCacheKey = function (this: THREE.Material) { return baseKey.call(this) + (T?.key ?? ''); };
-proto.onBeforeCompile = function (sh, renderer) { lift(sh, renderer); };
+proto.onBeforeCompile = function (this: THREE.Material, sh, renderer) { if (renderer === main) lifted.add(this); lift(sh, renderer); };
 /** Put the hills into a shader (materials with an onBeforeCompile of their own call this too). */
 export function lift(sh: { vertexShader: string }, renderer: THREE.WebGLRenderer) {
   if (!T || renderer !== main) return;

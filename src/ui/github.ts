@@ -1,7 +1,7 @@
 // GitHub access for saving progress to the repo's `saves` branch, using this device's fine-grained token
-// (Contents: read and write, on stephen-gale/warrior). The token is kept in this browser only, never in the repo.
+// (Contents: read and write, on stephen-gale/farstead). The token is kept in this browser only, never in the repo.
 
-export const REPO = 'stephen-gale/warrior';
+export const REPO = 'stephen-gale/farstead';
 export const BRANCH = 'saves';
 const TOKEN_KEY = 'warrior-github-token';
 const API = 'https://api.github.com';

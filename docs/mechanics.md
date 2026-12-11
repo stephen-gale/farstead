@@ -100,11 +100,11 @@ down.
   A collect quest's items float up in quest yellow from the kill with a chime; the bar at the top counts them
   (Skeleton bones 3 / 10), or a slay quest's kills (Goblins slain 4 / 15); a slay quest ends on its last kill, with no
   boss. A **boss quest** sends you to **his lair** on his own ground (the guide arrow leads there): the forest's boss in
-  the ruins, each area's in its room farthest from its first mouth. As you come within **26 m** of it he rises there
+  the ruins, each area's in its room farthest from its first mouth. As you come within **48 m** of it he rises there
   with **two escorts** either side of him (in a narrow tunnel or room, in front of and behind him; always on open
   ground, never in a wall; at least 480 health each at level 1, by their level); the banner names him and the bar
   shows his health. They **wait in the lair** like a camp and come for you within 8.5 m (giving up past 22 m and
-  walking back, healing). Leave him be and go **42 m** away and they sink back, to rise again whole when you return.
+  walking back, healing). Leave him be and go **64 m** away and they sink back, to rise again whole when you return.
   He's a strong mob like any other (60 XP, no drop of his own); defeating him finishes the quest. Each fights his own
   way:
 
@@ -199,10 +199,11 @@ down.
   the trails come through. The forest is oaks, birches and pines (with the odd dead tree, mossy stump or fallen log) where
   you'd see them, and lighter pines deep in the woods, in open glades near the paths and camps (the odd tree within 3 m of them), thickening further off; trees and rocks block movement,
   bushes and grass don't.
-- **Camps:** a camp wakes when you come within **26 m** (its enemies rise from the ground and wait). They notice you
+- **Camps:** a camp wakes when you come within **48 m**, well out of sight (its enemies are simply standing there, no
+  rising in, so they're already there when you see them; the crypt's dead lie on the floor instead). They notice you
   within **8.5 m**, and once one notices you (or is hit) the whole camp comes. Chase them more than **22 m** from their
-  camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **42 m** away. A cleared
-  camp comes back **45 s** later, once you're 30 m away (out of sight).
+  camp and they give up, walk home and heal. An untouched camp goes back to sleep when you're **64 m** away. A cleared
+  camp comes back **45 s** later, once you're 52 m away (out of sight).
 
 ## The areas: the cave, the crypt, the swamp, the desert and the snowfields
 - Every map has all five, each walled in within its block of chunks and **joined to the forest** by **two to four mouths** on

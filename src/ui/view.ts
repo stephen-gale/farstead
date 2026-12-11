@@ -163,7 +163,7 @@ function shoreMask(cells: Set<string>) {
 export class View {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(44, 1, 0.3, 90);
+  readonly camera = new THREE.PerspectiveCamera(44, 1, 0.3, 140);
   readonly fx: Fx;
   world: WorldView;
   private folk: Folk;
@@ -232,7 +232,7 @@ export class View {
     // slow on phones).
     const mist = 0x9cb8ac;
     this.scene.background = new THREE.Color(mist);
-    this.scene.fog = new THREE.Fog(mist, 32, 60);
+    this.scene.fog = new THREE.Fog(mist, 48, 100);
     this.hemi = new THREE.HemisphereLight(0xe8f0ff, 0x4a5638, 1.45);
     this.scene.add(this.hemi);
     const sun = new THREE.DirectionalLight(0xffe8c4, 2.9);
@@ -448,7 +448,7 @@ export class View {
     if (s.worldSeed !== this.worldSeed) {
       this.scene.remove(this.world.group);
       setTerrain(this.renderer, s.worldSeed, zone(s.worldSeed));
-      this.scene.traverse(o => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) x.needsUpdate = true; }); // (new hills: every shader again)
+      this.scene.traverse(o => { const m = (o as THREE.Mesh).material; for (const x of Array.isArray(m) ? m : m ? [m] : []) x.needsUpdate = true; }); // (new hills: every shader again; setTerrain does the cached ones)
       this.world = new WorldView(this.scene, s.worldSeed);
       this.worldSeed = s.worldSeed;
       this.folk.reset(zone(s.worldSeed).town);
@@ -976,12 +976,12 @@ export class View {
    *  torches as warm accents), blending from one to the other over the first 10 m you walk into an area. (The camera
    *  sits about 29 m away.) */
   private static LIGHT: Record<'forest' | DungeonKind, [fog: number, near: number, far: number, hemi: number, hemiColour: number, sun: number, sunColour: number]> = {
-    forest: [0x9cb8ac, 32, 60, 1.45, 0xe8f0ff, 2.9, 0xffe8c4], // midday: bright sky, a high warm sun, a pale green haze
-    cave: [0x2a2018, 32, 70, 1.8, 0xe0c49c, 2.2, 0xffd8a8], // warm amber
-    crypt: [0x1c2830, 32, 70, 1.9, 0x9cc4d4, 2.0, 0xc8e4f0], // cool blue-green
-    swamp: [0x1f2c22, 30, 66, 1.25, 0xc8d4b8, 1.6, 0xf0ecd0], // a green murk under a dull sky
-    desert: [0xb89468, 36, 80, 1.2, 0xf4e0c0, 2.2, 0xfff0d0], // hard sun, a pale dusty haze
-    snow: [0xa8b8c8, 34, 76, 1.35, 0xd8e4f4, 1.9, 0xeef4ff], // a cold, pale light and a blue-grey haze
+    forest: [0x9cb8ac, 48, 100, 1.45, 0xe8f0ff, 2.9, 0xffe8c4], // midday: bright sky, a high warm sun, a pale green haze
+    cave: [0x2a2018, 46, 100, 1.8, 0xe0c49c, 2.2, 0xffd8a8], // warm amber
+    crypt: [0x1c2830, 46, 100, 1.9, 0x9cc4d4, 2.0, 0xc8e4f0], // cool blue-green
+    swamp: [0x1f2c22, 42, 92, 1.25, 0xc8d4b8, 1.6, 0xf0ecd0], // a green murk under a dull sky
+    desert: [0xb89468, 50, 110, 1.2, 0xf4e0c0, 2.2, 0xfff0d0], // hard sun, a pale dusty haze
+    snow: [0xa8b8c8, 48, 104, 1.35, 0xd8e4f4, 1.9, 0xeef4ff], // a cold, pale light and a blue-grey haze
   };
   private lightKey = '';
   private caveMode(under: DungeonKind | null, depth: number) {

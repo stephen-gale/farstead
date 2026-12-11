@@ -6,7 +6,7 @@ export const TICK = 1 / 60;
  *  from home, notice you within `aggro` m, and come back `respawn` s after being cleared (once you're out of sight). */
 /** The crypt's skeletons lie among the bones until you come close, then get up (a beat apart) before they fight. */
 export const AWAKEN = { range: 9.5, time: 1.5, stagger: 0.45 };
-export const CAMP = { wake: 26, sleep: 42, aggro: 8.5, leash: 22, respawn: 45, away: 30 }; // respawn: s after clearing, once you're `away` m off
+export const CAMP = { wake: 48, sleep: 64, aggro: 8.5, leash: 22, respawn: 45, away: 52 }; // (wake: well out of sight, so camps are already standing there when they come into view; they come back after clearing only once you're further off than that) // respawn: s after clearing, once you're `away` m off
 
 export const PLAYER = {
   radius: 0.45,

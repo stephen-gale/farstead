@@ -95,6 +95,9 @@ const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: 
   frog: { idle: 'Frog_Idle', run: 'Frog_Jump', hurt: 'Frog_Jump', stun: 'Frog_Idle', death: 'Frog_Death', runScale: 0.8 },
   zombie: { idle: 'Idle', run: 'Walk', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 0.9 },
   bandit: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.0 },
+  woodbandit: { idle: 'Idle', run: 'Run', hurt: 'RecieveHit', stun: 'RecieveHit', death: 'Death', runScale: 1.0 },
+  ogre: { idle: 'Idle', run: 'Walk', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.7 },
+  golem: { idle: 'Flying_Idle', run: 'Fast_Flying', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.8 },
   prickling: { idle: 'Idle', run: 'Walk', hurt: 'HitRecieve', stun: 'HitRecieve', death: 'Death', runScale: 1.0 },
   thornhulk: { idle: 'Idle', run: 'Walk', hurt: 'HitReact', stun: 'HitReact', death: 'Death', runScale: 0.9 },
   spider: { idle: 'Spider_Idle', run: 'Spider_Walk', hurt: 'Spider_Jump', stun: 'Spider_Idle', death: 'Spider_Death', runScale: 0.9 },
@@ -478,7 +481,7 @@ export class View {
     const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : e.type === 'guard' ? makeFigure('brute', 2.8) : e.type === 'hobgoblin' ? makeFigure('goblin', 2.7)
       : e.type === 'lich' ? makeFigure('skelmage', 4.2) : isBoss(e.type) ? makeFigure(e.type as ModelKey, 3.6) : makeFigure(e.type as ModelKey);
     if (e.type === 'raider') attach(fig, 'Fist.R', makeProp('axe'));
-    if (e.type === 'bandit') attach(fig, 'Fist.R', makeProp('blade'));
+    if (e.type === 'bandit' || e.type === 'woodbandit') attach(fig, 'Fist.R', makeProp('blade'));
     if (e.type === 'minion' || e.type === 'guard') attach(fig, 'handslot.r', makeProp('blade'));
     if (e.type === 'brute' || e.type === 'chieftain') attach(fig, 'handslot.r', makeProp('axe'));
     if (e.type === 'archer') attach(fig, 'handslot.r', makeProp('crossbow'));

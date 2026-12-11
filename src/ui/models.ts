@@ -5,11 +5,11 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
-export type ModelKey = FolkKey | 'knight' | 'rogue' | 'horse' | 'goblin' | 'wolf' | 'rat' | 'spider' | 'wasp' | 'snake' | 'frog' | 'zombie' | 'bandit' | 'thornhulk' | 'prickling' | 'snowling' | 'icewolf' | 'raider' | 'yeti' | 'sporeking' | 'bogtyrant' | 'sandreaver' | 'rimefiend' | 'minion' | 'brute' | 'archer' | 'skelmage' | 'blade' | 'axe' | 'crossbow' | 'staff' | 'arrow';
+export type ModelKey = FolkKey | 'knight' | 'rogue' | 'horse' | 'goblin' | 'wolf' | 'rat' | 'spider' | 'wasp' | 'snake' | 'frog' | 'zombie' | 'bandit' | 'woodbandit' | 'ogre' | 'golem' | 'thornhulk' | 'prickling' | 'snowling' | 'icewolf' | 'raider' | 'yeti' | 'sporeking' | 'bogtyrant' | 'sandreaver' | 'rimefiend' | 'minion' | 'brute' | 'archer' | 'skelmage' | 'blade' | 'axe' | 'crossbow' | 'staff' | 'arrow';
 // (The Mage's model, models/mage.glb, is kept but not loaded while she's out of the game: docs/mage.md.)
-const KEYS: ModelKey[] = ['knight', 'rogue', 'horse', 'goblin', 'wolf', 'rat', 'spider', 'wasp', 'snake', 'frog', 'zombie', 'bandit', 'thornhulk', 'prickling', 'snowling', 'icewolf', 'raider', 'yeti', 'sporeking', 'bogtyrant', 'sandreaver', 'rimefiend', 'minion', 'brute', 'archer', 'skelmage', 'blade', 'axe', 'crossbow', 'staff', 'arrow'];
+const KEYS: ModelKey[] = ['knight', 'rogue', 'horse', 'goblin', 'wolf', 'rat', 'spider', 'wasp', 'snake', 'frog', 'zombie', 'bandit', 'woodbandit', 'ogre', 'golem', 'thornhulk', 'prickling', 'snowling', 'icewolf', 'raider', 'yeti', 'sporeking', 'bogtyrant', 'sandreaver', 'rimefiend', 'minion', 'brute', 'archer', 'skelmage', 'blade', 'axe', 'crossbow', 'staff', 'arrow'];
 /** Height in metres each model is scaled to. */
-const HEIGHT: Partial<Record<ModelKey, number>> = { wolf: 1.15, rat: 0.75, spider: 0.85, wasp: 1.1, snake: 1.0, frog: 0.8, zombie: 1.85, bandit: 1.85, thornhulk: 2.5, prickling: 0.95, snowling: 0.95, icewolf: 1.15, raider: 1.9, yeti: 2.5, archer: 1.8, skelmage: 1.85, knight: 1.9, rogue: 1.82, horse: 2.0, goblin: 1.9, minion: 1.8, brute: 2.4 };
+const HEIGHT: Partial<Record<ModelKey, number>> = { wolf: 1.15, rat: 0.75, spider: 0.85, wasp: 1.1, snake: 1.0, frog: 0.8, zombie: 1.85, bandit: 1.85, woodbandit: 1.85, ogre: 3.4, golem: 1.9, thornhulk: 2.5, prickling: 0.95, snowling: 0.95, icewolf: 1.15, raider: 1.9, yeti: 2.5, archer: 1.8, skelmage: 1.85, knight: 1.9, rogue: 1.82, horse: 2.0, goblin: 1.9, minion: 1.8, brute: 2.4 };
 
 const loaded = new Map<ModelKey, GLTF>();
 /** The townsfolk: loaded when a run starts (not with the rest, to keep the first load short). */

@@ -74,18 +74,22 @@ down.
   | Wasp Stingers | collect | 10 stingers | the swamp's wasps | 60% | 260 |
   | Venom Fangs | collect | 6 snake fangs | the swamp's snakes | 60% | 260 |
   | Rotting Hearts | collect | 8 rotting hearts | the crypt's zombies | 60% | 260 |
-  | Bandit Colours | collect | 10 bandit scarves | the desert's bandits | 55% | 260 |
+  | Bandit Colours | collect | 10 bandit scarves | bandits (the desert's or the forest's) | 55% | 260 |
   | Cactus Spines | collect | 10 spines | the desert's pricklings | 65% | 260 |
   | Yeti Furs | collect | 6 yeti furs | the snowfields' yetis | 60% | 260 |
   | Raider Axes | collect | 10 raider axes | the snowfields' frost raiders | 55% | 260 |
   | Hobgoblin Tusks | collect | 3 hobgoblin tusks | hobgoblins | 60% | 260 |
+  | Ogre Hides | collect | 3 ogre hides | the forest's ogres | 70% | 260 |
+  | Heartstones | collect | 6 heartstones | the forest's rock elementals | 60% | 260 |
   | Thin the Rabble | slay | slay 15 goblins | goblins | every kill | 200 |
   | Wolves at the Door | slay | slay 10 wolves | wolves | every kill | 200 |
   | Lay Them to Rest | slay | slay 12 skeletons | the crypt's skeletons | every kill | 200 |
   | Cold Blood | slay | slay 8 snakes | the swamp's snakes | every kill | 200 |
-  | Sand and Steel | slay | slay 12 bandits | the desert's bandits | every kill | 200 |
+  | Sand and Steel | slay | slay 12 bandits | bandits (the desert's or the forest's) | every kill | 200 |
   | Raiders in the Snow | slay | slay 12 raiders | the snowfields' frost raiders | every kill | 200 |
   | Break the Warband | slay | slay 6 hobgoblins | hobgoblins | every kill | 200 |
+  | Ogre Hunt | slay | slay 3 ogres | the forest's ogres | every kill | 200 |
+  | Break the Stones | slay | slay 8 rock elementals | the forest's rock elementals | every kill | 200 |
   | The Chieftain | boss | defeat him in his lair | the forest's ruins | — | 320 |
   | The Hollow King | boss | defeat him in his lair | the cave's far room | — | 320 |
   | The Lich | boss | defeat him in his lair | the crypt's far room | — | 320 |
@@ -144,15 +148,16 @@ down.
 - **Rolling ground** (`src/ui/terrain.ts`), only for show: the forest rises and falls in gentle hills and hollows (up to
   about 8 m from top to bottom, new every run), easing down over 12 m to the town and the areas, which stay flat. The
   rules stay on the flat: walking, reach and range ignore the hills.
-- **Laid out afresh every run** from the run's seed, as Torchlight II lays out its overworlds: a grid of **10 × 8
-  chunks**, each 40 m square (400 × 320 m in all). The forest's south edge stays out of sight: you can't go further south than
+- **Laid out afresh every run** from the run's seed, as Torchlight II lays out its overworlds: a grid of **7 × 6
+  chunks**, each 64 m square (448 × 384 m in all). Chunks are big so the grid doesn't show: each holds two or three
+  camps (or a landmark), paths bend through them, and ridges wander either side of the borders. The forest's south edge stays out of sight: you can't go further south than
   near it.
 - The five areas (cave, crypt, swamp, desert, snowfields) each take a **2 × 2 block of chunks**, somewhere new every
   run (never on the forest's south start chunk or the chunk north of it), placed so the forest left over stays in one
-  piece and each area meets it on at least two edges. The rest (about 22 chunks) is forest.
+  piece and each area meets it on at least two edges. The rest (about 20 chunks) is forest.
 - **The town** you set out from fills the first chunk: on the forest's south edge (its main gate the north one), or the
-  forest chunk outside one of the areas' ways in (its main gate straight across from it; no camp in the room by that
-  way in). That chunk counts as the start for everything that grows harder further off. Each run's town is new: a
+  forest chunk outside one of the areas' ways in (moved over toward it, its main gate straight across from it; no camp
+  in the room by that way in). That chunk counts as the start for everything that grows harder further off. Each run's town is new: a
   name (one of 24), a roof colour (blue, red, green or yellow, on its towers, banners and every building) and its own
   layout.
   - Walls 32 × 24 m in 8 m sections (KayKit Medieval Hexagon, drawn 4× size) with a tower at each corner; the south
@@ -172,12 +177,24 @@ down.
     back names the town.
 - The forest's chunks are joined like a maze: a random spanning tree from the start gives the **open** edges (a path
   crosses each), and about two in three of the others open too (`OPEN_EDGES`); the rest are **ridges** of rock and trees along the border, half
-  of them with a gap in the middle. Each forest chunk has a node near its middle (nudged up to 7 m); paths join the
-  nodes across the open edges, crossing each border at a random point.
-- **Camps:** the ruins sit in the forest chunk furthest from the start, with a camp inside; most other forest chunks
-  (all the dead ends) have a camp beside their node, within 12 m of the chunk's middle. What a camp holds depends on
-  how far the chunk is from the start along the paths: goblins and wolves near the start, then more wolves and
-  hobgoblins. Shrines go in four forest chunks, by the node, across from its camp.
+  of them with a gap in the middle; a ridge wanders up to 3.5 m either side of its border. Each forest chunk has a node
+  near its middle (nudged up to 10 m); paths join the nodes across the open edges, crossing each border at a random
+  point and bending on the way (each leg's middle pushed aside by up to 30% of its length).
+- **Camps:** the ruins sit in the forest chunk furthest from the start, with a camp inside; every other forest chunk
+  (but the town's) has **two or three camps** (three in two chunks in five, and in every dead end) round its node,
+  14–21 m out and at least 17 m apart, each down a short bending trail of its own. What a camp holds depends on how far
+  the chunk is from the start along the paths: goblins, wolves and woodland bandits near the start, then rock
+  elementals and hobgoblins, then ogres (an ogre takes the place of two hobgoblins). Shrines go in four forest chunks
+  without a landmark, by the node, on the side away from its camps.
+- **Landmarks:** four forest chunks (not the town's or the ruins') each have one, a kind to each, as one of their
+  camps' spots, in a clearing of its own, its front toward the node and its camp in front of it:
+  - **Lumber mill** (13 m clearing): the mill, log piles, lumber and a wheelbarrow, the stumps of felled trees round
+    it. Woodland bandits, 3 to 6.
+  - **Abandoned tower** (11 m): a tall tower among fallen stones, a broken wall round it open at the front. An ogre
+    (with goblins from the second tier; two ogres in the last).
+  - **Ruined farmstead** (12 m): the house fallen in, a well, broken fencing, a barrow, sacks and barrels. Goblins and a
+    wolf, then woodland bandits and wolves, then an ogre and bandits.
+  - **Standing stones** (11 m): a ring of tall rocks, open front and back. Rock elementals, 2 to 5.
 - Mountains ring the world's edge (not the south, behind the camera) and the areas' outer walls, leaving gaps where
   the trails come through. The forest is oaks, birches and pines (with the odd dead tree, mossy stump or fallen log) where
   you'd see them, and lighter pines deep in the woods, in open glades near the paths and camps (the odd tree within 3 m of them), thickening further off; trees and rocks block movement,
@@ -214,10 +231,10 @@ down.
   north), with shallow pools of murky water you can wade through (never by the passages or round a camp), reeds round
   the water, grass, flowers, vines and mushrooms on the mud, now and then a cauldron or pots, and glowing toadstools; a dim green haze under a dull sky.
   Frogs, wasps and snakes.
-- Inside each, laid out afresh each run: a **room in each of its four chunks** (4–6 cells wide, 4–5 deep), joined by
-  winding tunnels two cells (8 m) wide round the block (one link left out half the time), each holding a **camp**; the passages from the
-  mouths lead to their chunks' rooms. Camps are a tier harder than the forest at the entrance, one more if they're over
-  30 m from both mouths.
+- Inside each, laid out afresh each run: a **room in each of its four chunks** (6–9 cells wide, 5–8 deep), joined by
+  winding tunnels two cells (8 m) wide round the block (one link left out half the time), each holding a **camp** (two,
+  apart along its length, in a room of 48 cells or more); the passages from the mouths lead to their chunks' rooms.
+  Camps are a tier harder than the forest at the entrance, one more if they're over 45 m from both mouths.
 - Walls are solid (they come from each place's grid) and kept low on the side facing the camera. Both are **well lit,
   like WoW's caves and dungeons** (bright coloured light, a tinted haze, not darkness): the cave warm amber, the crypt
   cool blue-green, with **torches** along the walls (warm flames in the cave, ghostly green in the crypt) and daylight at
@@ -561,6 +578,9 @@ metal (`src/ui/gearLook.ts`). In the run and on the paper doll.
 | Prickling | 60 | 5 | 0.65 s | 1 | The desert's: a small biting cactus. Hitting it interrupts it |
 | Thornhulk | 330 | 20 | 1.2 s | 5 | The desert's heavy: a hulking cactus with a slow punch. Can't be interrupted |
 | Hobgoblin | 360 | 22 | 1.25 s | 5 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
+| Woodland Bandit | 95 | 8 | 0.8 s | 2 | The forest's: the desert's bandit in green, quick, in gangs, a blade. Hitting it interrupts it |
+| Ogre | 720 | 34 | 1.45 s | 10 | The forest's heaviest, worth two hobgoblins: very slow, a huge, wide club swing; barely moved by knockback. Can't be interrupted |
+| Rock Elemental | 230 | 14 | 1.15 s | 4 | The forest's: a hovering lump of rock, sturdy, a slow punch; barely moved by a hit or a knockback. Can't be interrupted |
 | Skeleton | 120 | 9 | 0.95 s | 2 | Rises from the ground. Hitting it interrupts its swing |
 | Brute | 390 | 24 | 1.3 s | 5 | Can't be interrupted: block, parry or charge it |
 | Snowling | 60 | 5 | 0.65 s | 1 | The snowfields': a little yeti, in swarms, a bite. Hitting it interrupts it |

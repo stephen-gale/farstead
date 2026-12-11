@@ -169,7 +169,7 @@ export const RAGE_ABILITIES: RageAbility[] = ['thunderclap'];
  * level meant for its run level (your level's power keeps pace with the run levels: talents.ts levelPower); one- and
  * two-hit kills are for going back to lower runs. The Chieftain and his guards have twice their old health, and the
  * big hits (Charge, Overpower, Thunderclap, Whirlwind, shrine lightning) were raised to match. */
-export type EnemyType = 'goblin' | 'minion' | 'brute' | 'chieftain' | 'archer' | 'skelmage' | 'guard' | 'wolf' | 'hobgoblin' | 'rat' | 'spider' | 'wasp' | 'snake' | 'frog' | 'zombie' | 'bandit' | 'thornhulk' | 'prickling'
+export type EnemyType = 'goblin' | 'minion' | 'brute' | 'chieftain' | 'archer' | 'skelmage' | 'guard' | 'wolf' | 'hobgoblin' | 'rat' | 'spider' | 'wasp' | 'snake' | 'frog' | 'zombie' | 'bandit' | 'thornhulk' | 'prickling' | 'woodbandit' | 'ogre' | 'golem'
   | 'snowling' | 'icewolf' | 'raider' | 'yeti' | 'sporeking' | 'lich' | 'bogtyrant' | 'sandreaver' | 'rimefiend';
 
 export interface EnemyDef {
@@ -210,6 +210,12 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   prickling: { hp: 60, radius: 0.45, speed: 3.4, windup: 0.65, active: 0.08, recover: 0.45, cooldown: 1.0, reach: 1.2, damage: 5, arc: 1.4, poise: false, knockScale: 1.4, spawn: 0.5, hurt: 0.3, clipAttack: 'Bite_Front', clipFrom: 0.05, clipImpact: 0.45, clipTo: 0.95 },
   thornhulk: { hp: 330, radius: 0.65, speed: 2.2, windup: 1.2, active: 0.1, recover: 0.8, cooldown: 1.7, reach: 1.9, damage: 20, arc: 1.4, poise: true, knockScale: 0.3, spawn: 0.6, hurt: 0.25, clipAttack: 'Punch', clipFrom: 0.05, clipImpact: 0.45, clipTo: 0.95 },
   spider: { hp: 200, radius: 0.7, speed: 3.4, windup: 1.0, active: 0.1, recover: 0.7, cooldown: 1.4, reach: 1.6, damage: 14, arc: 1.2, poise: true, knockScale: 0.6, spawn: 0.6, hurt: 0.25, clipAttack: 'Spider_Attack', clipFrom: 0.05, clipImpact: 0.5, clipTo: 0.95 },
+  // The forest's woodland bandits (the desert's, in green: quick blades, in gangs), ogres (worth two hobgoblins: very
+  // slow, a huge, wide club swing that can't be interrupted) and rock elementals (sturdy, barely moved by a hit or a
+  // knockback, a slow punch; can't be interrupted).
+  woodbandit: { hp: 95, radius: 0.42, speed: 3.8, windup: 0.8, active: 0.08, recover: 0.5, cooldown: 1.0, reach: 1.35, damage: 8, arc: 1.6, poise: false, knockScale: 1.1, spawn: 0.5, hurt: 0.35, clipAttack: 'SwordSlash', clipFrom: 0.1, clipImpact: 0.5, clipTo: 1.0 },
+  ogre: { hp: 720, radius: 0.85, speed: 2.0, windup: 1.45, active: 0.12, recover: 0.95, cooldown: 2.0, reach: 2.4, damage: 34, arc: 1.8, poise: true, knockScale: 0.15, spawn: 0.6, hurt: 0.2, clipAttack: 'Weapon', clipFrom: 0.05, clipImpact: 0.45, clipTo: 0.86 },
+  golem: { hp: 230, radius: 0.6, speed: 2.5, windup: 1.15, active: 0.1, recover: 0.75, cooldown: 1.6, reach: 1.7, damage: 14, arc: 1.4, poise: true, knockScale: 0.15, spawn: 0.6, hurt: 0.2, clipAttack: 'Punch', clipFrom: 0.05, clipImpact: 0.45, clipTo: 0.9 },
   // The forest's heavy: a hulking goblin with an axe (the brute's job up top).
   hobgoblin: { hp: 360, radius: 0.6, speed: 2.2, windup: 1.25, active: 0.1, recover: 0.8, cooldown: 1.8, reach: 1.9, damage: 22, arc: 1.4, poise: true, knockScale: 0.3, spawn: 0.5, hurt: 0.25, clipAttack: 'SwordSlash', clipFrom: 0.1, clipImpact: 0.5, clipTo: 1.0 },
   // The snowfields': snowlings (little yetis in swarms), ice wolves (a pack hunter, a little tougher than the forest's),
@@ -237,7 +243,7 @@ export const ATTACKERS = 3;
 export const CIRCLE_DIST = 2.8;
 
 /** What each enemy is called on screen and in docs/mechanics.md. */
-export const ENEMY_NAMES: Record<EnemyType, string> = { rat: 'Rat', spider: 'Cave Spider', wasp: 'Marsh Wasp', snake: 'Mire Snake', frog: 'Bog Frog', zombie: 'Zombie', bandit: 'Dune Bandit', prickling: 'Prickling', thornhulk: 'Thornhulk', goblin: 'Goblin', minion: 'Skeleton', brute: 'Brute', chieftain: 'Chieftain', guard: 'Chieftain\'s Guard', wolf: 'Wolf', hobgoblin: 'Hobgoblin', archer: 'Skeleton Archer', skelmage: 'Skeleton Mage',
+export const ENEMY_NAMES: Record<EnemyType, string> = { rat: 'Rat', spider: 'Cave Spider', wasp: 'Marsh Wasp', snake: 'Mire Snake', frog: 'Bog Frog', zombie: 'Zombie', bandit: 'Dune Bandit', woodbandit: 'Woodland Bandit', ogre: 'Ogre', golem: 'Rock Elemental', prickling: 'Prickling', thornhulk: 'Thornhulk', goblin: 'Goblin', minion: 'Skeleton', brute: 'Brute', chieftain: 'Chieftain', guard: 'Chieftain\'s Guard', wolf: 'Wolf', hobgoblin: 'Hobgoblin', archer: 'Skeleton Archer', skelmage: 'Skeleton Mage',
   snowling: 'Snowling', icewolf: 'Ice Wolf', raider: 'Frost Raider', yeti: 'Yeti', sporeking: 'The Hollow King', lich: 'The Lich', bogtyrant: 'The Bog Tyrant', sandreaver: 'The Sand Reaver', rimefiend: 'The Rime Fiend' };
 
 /** Where you stand when a boss quest's last kill falls decides who rises: each kind of ground has its own boss, and two
@@ -252,7 +258,7 @@ export const isBoss = (t: EnemyType) => Object.values(BOSSES).some(b => b.boss =
 /** How much slower a slowed enemy does everything. */
 export const SLOWED = 0.55;
 /** The enemies with a weapon in hand: they can parry your blows (every enemy can dodge). */
-export const ARMED: EnemyType[] = ['goblin', 'minion', 'brute', 'chieftain', 'guard', 'bandit', 'raider', 'hobgoblin', 'sandreaver', 'zombie'];
+export const ARMED: EnemyType[] = ['goblin', 'minion', 'brute', 'chieftain', 'guard', 'bandit', 'woodbandit', 'ogre', 'raider', 'hobgoblin', 'sandreaver', 'zombie'];
 
 /** Projectiles: how fast a reflected shot flies back, and how hard it hits. */
 export const SHOT = { reflectSpeed: 20, reflectDamage: 2.5, radius: 0.35, life: 3 };

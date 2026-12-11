@@ -59,10 +59,17 @@ export class MiniMap {
     // Ridges of rock between forest chunks.
     g.strokeStyle = RIDGE; g.lineWidth = 3; g.lineCap = 'round';
     for (const r of z.ridges) {
-      const [ax, ay] = at(r.a.x, r.a.z), [bx, by] = at(r.b.x, r.b.z);
+      // (Along its wandering line; a gap in the middle when it has one.)
+      const len = Math.hypot(r.b.x - r.a.x, r.b.z - r.a.z), f = (p: { x: number; z: number }) => ((p.x - r.a.x) * (r.b.x - r.a.x) + (p.z - r.a.z) * (r.b.z - r.a.z)) / (len * len);
       g.beginPath();
-      if (r.gap) { const mx = (ax + bx) / 2, my = (ay + by) / 2, len = Math.hypot(bx - ax, by - ay), gx = (bx - ax) / len * 10, gy = (by - ay) / len * 10; g.moveTo(ax, ay); g.lineTo(mx - gx, my - gy); g.moveTo(mx + gx, my + gy); g.lineTo(bx, by); }
-      else { g.moveTo(ax, ay); g.lineTo(bx, by); }
+      let pen = false;
+      for (let k = 0; k <= 40; k++) {
+        const t = k / 40 * (r.pts.length - 1), i = Math.min(r.pts.length - 2, Math.floor(t)), u = t - i;
+        const p = { x: r.pts[i].x + (r.pts[i + 1].x - r.pts[i].x) * u, z: r.pts[i].z + (r.pts[i + 1].z - r.pts[i].z) * u };
+        const [px, py] = at(p.x, p.z), off = r.gap && f(p) > 0.4 && f(p) < 0.6;
+        if (off) { pen = false; continue; }
+        if (pen) g.lineTo(px, py); else { g.moveTo(px, py); pen = true; }
+      }
       g.stroke();
     }
     // The town, walled.

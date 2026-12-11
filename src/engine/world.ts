@@ -5,7 +5,7 @@ import { rand } from './rng';
 import type { ShrineKind } from './talents';
 import type { EnemyType } from './tuning';
 import type { Vec } from './types';
-import { TOWN, inTown, layTown, type Side, type Town } from './town';
+import { TOWN, TOWN_SCALE, inTown, layTown, type Side, type Town } from './town';
 import { namer } from './names';
 const SIDE: Record<Side, [number, number]> = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] };
 
@@ -19,16 +19,24 @@ export const WORLD_SEED = 7;
 /** Size of one scenery cell in metres. */
 export const CELL = 4;
 /** The world is a grid of chunks, as Torchlight II builds its overworlds: CHUNKS.w wide by CHUNKS.h tall, each
- *  CHUNKS.size m (10 cells) square, centred on the origin, north being −z. Each run lays it out afresh: the areas (cave,
- *  crypt, swamp, desert) each take a 2 × 2 block of chunks somewhere, the rest is forest, its chunks joined by open,
- *  part-open or closed edges. */
-export const CHUNKS = { w: 10, h: 8, size: 40 };
+ *  CHUNKS.size m (16 cells) square, centred on the origin, north being −z. Each run lays it out afresh: the areas (cave,
+ *  crypt, swamp, desert, snowfields) each take a 2 × 2 block of chunks somewhere, the rest is forest, its chunks joined
+ *  by open, part-open or closed edges. Chunks are big (each holds two or three camps, or a landmark), and the paths
+ *  bend and the ridges wander, so the grid doesn't show. */
+export const CHUNKS = { w: 7, h: 6, size: 64 }; // (half the world must be whole cells: 7 × 64 / 2 = 224 m = 56 cells)
+/** Cells to a chunk's side. */
+const CC = CHUNKS.size / CELL;
 export const WORLD = { hw: CHUNKS.w * CHUNKS.size / 2, hh: CHUNKS.h * CHUNKS.size / 2 };
 /** You can't go further south than this in the forest: the camera looks north from behind you, so the world's southern
  *  edge stays out of sight. */
 export const SOUTH = WORLD.hh - 16;
 
-export interface CampDef { id: number; x: number; z: number; enemies: EnemyType[]; tier: number; boss?: boolean; side?: boolean; cave?: boolean } // tier: 0 (near the start) to 3 (the toughest)
+export interface CampDef { id: number; x: number; z: number; enemies: EnemyType[]; tier: number; boss?: boolean; side?: boolean; cave?: boolean; site?: SiteKind } // site: held at a landmark
+
+/** The forest's landmarks, one to a chunk now and then: a lumber mill the woodland bandits have taken, an abandoned tower
+ *  with an ogre's camp in its ruins, a ruined farmstead, and a ring of standing stones where rock elementals stir. */
+export type SiteKind = 'mill' | 'tower' | 'farm' | 'stones';
+export interface Site { kind: SiteKind; x: number; z: number; r: number; rot: number } // tier: 0 (near the start) to 3 (the toughest)
 
 /** A piece of scenery. `r` is its collision radius (0 = walk through). `kind` names a model in public/models/props. */
 export interface Prop { kind: string; x: number; z: number; rot: number; scale: number; r: number; sy?: number } // sy: squash the height (low walls)
@@ -55,7 +63,9 @@ export interface Zone {
   /** Which chunk is which ('forest' or an area), [column][row], and the borders between forest chunks that aren't
    *  open: ridges of rock (with a gap in the middle when `gap`). */
   chunks: (DungeonKind | 'forest')[][];
-  ridges: { a: Vec; b: Vec; gap: boolean }[];
+  ridges: { a: Vec; b: Vec; pts: Vec[]; gap: boolean }[]; // pts: the ridge as it wanders (a to b)
+  sites: Site[];
+  siteCells: Map<string, Prop[]>;
 }
 
 /** The areas (the cave, the crypt, the swamp, the desert and the snowfields): each fills a 2 × 2 block of chunks, walled in, with two
@@ -94,12 +104,67 @@ let cached: { seed: number; zone: Zone } | null = null;
 /** What camps hold, by how far along the zone they are (0 near the start, 1 by the ruins). The forest has woodland
  *  things (goblins, wolves, hobgoblins); the cave is the goblins' mine (goblins and their hobgoblin bosses); the crypt
  *  has the dead (skeletons of every kind). */
+// (Woodland bandits in gangs, rock elementals in twos and threes; an ogre counts as two hobgoblins.)
 const TIERS: EnemyType[][][] = [
-  [['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'goblin']],
-  [['wolf', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'wolf', 'wolf']],
-  [['hobgoblin', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin'], ['wolf', 'wolf', 'wolf', 'wolf']],
-  [['hobgoblin', 'hobgoblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'wolf', 'goblin', 'hobgoblin'], ['hobgoblin', 'hobgoblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
+  [['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'goblin'], ['woodbandit', 'woodbandit', 'woodbandit']],
+  [['wolf', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'wolf'], ['golem', 'golem']],
+  [['hobgoblin', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'goblin', 'wolf'], ['ogre', 'goblin', 'goblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit'], ['golem', 'golem', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
+  [['hobgoblin', 'hobgoblin', 'goblin', 'wolf'], ['ogre', 'wolf', 'wolf', 'wolf'], ['ogre', 'hobgoblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit'], ['golem', 'golem', 'golem', 'goblin'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
 ];
+// The landmarks' camps: the mill's bandits, the tower's ogres (and the goblins that serve them), the farmstead's
+// squatters, and the stones' elementals.
+const SITE_TIERS: Record<SiteKind, EnemyType[][][]> = {
+  mill: [[['woodbandit', 'woodbandit', 'woodbandit']], [['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit']], [['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit']], [['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit']]],
+  tower: [[['ogre']], [['ogre', 'goblin', 'goblin']], [['ogre', 'goblin', 'goblin', 'goblin']], [['ogre', 'ogre', 'goblin']]],
+  farm: [[['goblin', 'goblin', 'wolf']], [['woodbandit', 'woodbandit', 'wolf', 'wolf']], [['woodbandit', 'woodbandit', 'woodbandit', 'wolf', 'wolf']], [['ogre', 'woodbandit', 'woodbandit', 'woodbandit']]],
+  stones: [[['golem', 'golem']], [['golem', 'golem', 'golem']], [['golem', 'golem', 'golem', 'golem']], [['golem', 'golem', 'golem', 'golem', 'golem']]],
+};
+/** Each landmark's clearing (m), and how far in front of it its camp stands. */
+const SITE_R: Record<SiteKind, number> = { mill: 13, tower: 11, farm: 12, stones: 11 };
+const SITE_CAMP: Record<SiteKind, number> = { mill: 7, tower: 6.5, farm: 6, stones: 0 };
+/** How far (m) a ridge wanders either side of its chunk border. */
+const RIDGE_WANDER = 3.5;
+
+/** A landmark's pieces, round its middle, its front (rot) toward its chunk's node. */
+function siteProps(st: Site, r: () => number): Prop[] {
+  const out: Prop[] = [], S = TOWN_SCALE, f = st.rot;
+  const at = (a: number, d: number) => ({ x: st.x + Math.sin(f + a) * d, z: st.z + Math.cos(f + a) * d });
+  const put = (kind: string, a: number, d: number, scale: number, rad: number, rot = f + a, sy?: number) => out.push({ kind, ...at(a, d), rot, scale, r: rad, ...(sy ? { sy } : {}) });
+  const colour = ['blue', 'red', 'green', 'yellow'][Math.floor(r() * 4)];
+  if (st.kind === 'mill') {
+    // The lumber mill, with log piles and lumber stacked beside it, a barrow, and the stumps of the trees it felled.
+    put(`t_lumbermill_${colour}`, 0, 0, S, 2.6, f);
+    for (const a of [1.6, 2.0, -1.7]) { const logs = r() < 0.5; put(logs ? 'rb_logs' : 't_lumber', a, 5 + r(), logs ? 0.9 * 1.4 : S, 0.6, r() * 6.28); }
+    put('t_wheelbarrow', -1.1, 5.2, S, 0, r() * 6.28);
+    put('lumber', 2.6, 6, 5, 0.5, r() * 6.28);
+    for (let k = 0; k < 7; k++) put('un_stump', r() * 6.28, 8 + r() * 4, 2 * (0.9 + r() * 0.3), 0.5, r() * 6.28);
+  } else if (st.kind === 'tower') {
+    // The abandoned tower: tall and dark among its own fallen stones, a broken wall round it.
+    put(`t_tower_${colour}`, 0, 0, S * 1.25, 2.2, r() * 6.28);
+    for (let k = 0; k < 9; k++) {
+      const a = Math.PI * 0.35 + k / 8 * Math.PI * 1.3; // (open toward the front)
+      if (r() < 0.25) continue;
+      put(r() < 0.55 ? 'wall_broken' : 'rubble_half', a, 7 + r() * 0.8, k % 2 ? 0.75 : 0.75 * 0.8, 1.2, -(f + a));
+    }
+    for (let k = 0; k < 4; k++) put('rubble_half', r() * 6.28, 3.5 + r() * 2, 0.5, 0, r() * 6.28);
+    put('bones_sword', 0.6, 4, 0.6, 0, r() * 6.28);
+  } else if (st.kind === 'farm') {
+    // The ruined farmstead: its house fallen in, the well, broken fencing and the yard's clutter.
+    put('ruin_house', 0, 0, S, 2.2, f);
+    put(`t_well_${colour}`, 1.3, 6, S, 1.2, r() * 6.28);
+    for (let k = 0; k < 6; k++) { if (r() < 0.3) continue; const a = -2.2 + k * 0.42; put('t_fence', a, 9.5, S, 0, f + a + Math.PI / 2); }
+    put('t_wheelbarrow', -1.3, 5, S, 0, r() * 6.28); put('t_sack', -0.8, 3.6, S, 0, r() * 6.28); put('t_barrel', 0.9, 3.8, S, 0, r() * 6.28);
+  } else {
+    // The standing stones: a ring of tall, narrow rocks (the Forest Nature Pack's tallest), open toward the front.
+    for (let k = 0; k < 9; k++) {
+      const a = k / 9 * Math.PI * 2 + 0.35;
+      if (Math.abs(Math.sin(a / 2)) < 0.2) continue; // (the way in)
+      put(['f_rock_1_n', 'f_rock_1_o', 'f_rock_1_p', 'f_rock_1_q'][k % 4], a, 7.5, FOREST * (1.1 + r() * 0.2), 1.1, r() * 6.28, 1.3);
+    }
+    for (let k = 0; k < 5; k++) put(pick(r(), PEBBLES), r() * 6.28, r() * 4, FOREST * 1.6, 0, r() * 6.28);
+  }
+  return out;
+}
 // The cave: rats and spiders in the dark, and the goblins working their mine.
 const MINE_TIERS: EnemyType[][][] = [
   [['rat', 'rat', 'rat', 'rat', 'rat'], ['rat', 'rat', 'rat', 'rat', 'spider'], ['goblin', 'goblin', 'goblin', 'rat', 'rat']],
@@ -143,8 +208,8 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
   const open = new Set<string>(), key = (cx: number, cz: number) => `${cx},${cz}`, carve = (cx: number, cz: number) => open.add(key(cx, cz));
   const rooms: Cave['rooms'] = [];
   for (const [qx, qz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-    const x0 = box.cx0 + qx * 10, z0 = box.cz0 + qz * 10, w = 4 + Math.floor(r() * 3), h = 4 + Math.floor(r() * 2);
-    rooms.push({ x: x0 + 2 + Math.floor(r() * (7 - w)), z: z0 + 2 + Math.floor(r() * (7 - h)), w, h });
+    const x0 = box.cx0 + qx * CC, z0 = box.cz0 + qz * CC, w = 6 + Math.floor(r() * 4), h = 5 + Math.floor(r() * 4);
+    rooms.push({ x: x0 + 2 + Math.floor(r() * (CC - 3 - w)), z: z0 + 2 + Math.floor(r() * (CC - 3 - h)), w, h });
   }
   for (const rm of rooms) for (let i = 0; i < rm.w; i++) for (let j = 0; j < rm.h; j++) carve(rm.x + i, rm.z + j);
   const mid = (rm: Cave['rooms'][number]) => ({ cx: rm.x + Math.floor(rm.w / 2), cz: rm.z + Math.floor(rm.h / 2) });
@@ -162,7 +227,7 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
   // The passages: straight in from each mouth, then across to its chunk's room.
   const mouths: Cave['mouths'] = [], inner: Vec[] = [];
   for (const s of slots) {
-    const q = (s.cx >= box.cx0 + 10 ? 1 : 0) + (s.cz >= box.cz0 + 10 ? 2 : 0), m = mid(rooms[q]);
+    const q = (s.cx >= box.cx0 + CC ? 1 : 0) + (s.cz >= box.cz0 + CC ? 2 : 0), m = mid(rooms[q]);
     tunnel({ cx: s.cx, cz: s.cz }, m, s.dir.x !== 0);
     const c = { x: (s.cx + 0.5) * CELL, z: (s.cz + 0.5) * CELL };
     mouths.push({ at: { x: c.x - s.dir.x * (CELL / 2 + 0.05), z: c.z - s.dir.z * (CELL / 2 + 0.05) }, dir: s.dir });
@@ -178,7 +243,13 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
       torches.push({ x: (cx + 0.5 + dx * 0.38) * CELL, z: (cz + 0.5 + dz * 0.38) * CELL });
     }
   }
-  const camps = rooms.map(rm => ({ x: (rm.x + rm.w / 2) * CELL, z: (rm.z + rm.h / 2) * CELL, cave: true }));
+  // A camp in each room, two in the bigger ones (apart along the room's length).
+  const camps = rooms.flatMap(rm => {
+    const c = { x: (rm.x + rm.w / 2) * CELL, z: (rm.z + rm.h / 2) * CELL, cave: true };
+    if (rm.w * rm.h < 48) return [c];
+    const o = (Math.max(rm.w, rm.h) / 4) * CELL, along = rm.w >= rm.h;
+    return [{ ...c, x: c.x - (along ? o : 0), z: c.z - (along ? 0 : o) }, { ...c, x: c.x + (along ? o : 0), z: c.z + (along ? 0 : o) }];
+  });
   // The swamp's water: pools in the rooms and stretches of the tunnels, kept clear of the passages in and of the camps
   // (so fights happen on firmer ground).
   const water = new Set<string>();
@@ -282,7 +353,10 @@ export function zone(seed: number): Zone {
     if (!openE.has(k) && r() < OPEN_EDGES) openE.add(k);
     if (openE.has(k)) continue;
     const c = chunkAt(i + dx, j + dz); // the border's start: the far chunk's top-left
-    ridges.push(dx ? { a: { x: c.x, z: c.z }, b: { x: c.x, z: c.z + CHUNKS.size }, gap: r() < 0.5 } : { a: { x: c.x, z: c.z }, b: { x: c.x + CHUNKS.size, z: c.z }, gap: r() < 0.5 });
+    const a = { x: c.x, z: c.z }, b = dx ? { x: c.x, z: c.z + CHUNKS.size } : { x: c.x + CHUNKS.size, z: c.z };
+    // (It wanders a few metres either side of the border, so it doesn't read as a straight line; the gap stays put.)
+    const pts = [a, ...[0.2, 0.4, 0.6, 0.8].map(f => { const w = (r() - 0.5) * RIDGE_WANDER * 2; return { x: a.x + (b.x - a.x) * f + (dx ? w : 0), z: a.z + (b.z - a.z) * f + (dx ? 0 : w) }; }), b];
+    ridges.push({ a, b, pts, gap: r() < 0.5 });
   }
   // Nodes, the start, and the paths across open edges.
   const maxDepth = Math.max(...depth.values());
@@ -290,17 +364,22 @@ export function zone(seed: number): Zone {
   const node = new Map<string, Vec>();
   for (const [i, j] of F) {
     const m = chunkMid(i, j), still = (i === far[0] && j === far[1]) || isHome(i, j);
-    node.set(`${i},${j}`, still ? m : { x: m.x + (r() - 0.5) * 14, z: m.z + (r() - 0.5) * 14 });
+    node.set(`${i},${j}`, still ? m : { x: m.x + (r() - 0.5) * 20, z: m.z + (r() - 0.5) * 20 });
   }
   // The town, in the first chunk (on the forest's south edge, against its north side; or the chunk outside the start
   // area's way in, in its middle): a gate toward each open edge, and one toward the area, which is where you start.
   const borders = new Map<string, Vec>();
   for (const k of [...openE].sort()) {
     const [a, b] = k.split('|').map(x => x.split(',').map(Number));
-    borders.set(k, a[0] !== b[0] ? { x: chunkAt(Math.max(a[0], b[0]), 0).x, z: chunkMid(0, a[1]).z + (r() - 0.5) * 16 } : { x: chunkMid(a[0], 0).x + (r() - 0.5) * 16, z: chunkAt(0, Math.max(a[1], b[1])).z });
+    borders.set(k, a[0] !== b[0] ? { x: chunkAt(Math.max(a[0], b[0]), 0).x, z: chunkMid(0, a[1]).z + (r() - 0.5) * 26 } : { x: chunkMid(a[0], 0).x + (r() - 0.5) * 26, z: chunkAt(0, Math.max(a[1], b[1])).z });
   }
   const sideTo = (i: number, j: number): Side => (i > hi ? 'e' : i < hi ? 'w' : j > hj ? 's' : 'n');
   const hm = chunkMid(hi, hj), townC = { x: hm.x + CELL / 2, z: hj < H - 1 ? hm.z + CELL / 2 : chunkAt(0, hj).z + 2 + TOWN.deep / 2 }; // (on the south edge: kept north, in sight; its gates on cell middles, across from an area's way in)
+  if (homeSeg) {
+    // (Looking onto an area: the town moves over toward it, so its gate is a short walk from the way in.)
+    const side = sideTo(homeSeg.i, homeSeg.j), o = SIDE[side], shift = CHUNKS.size / 2 - (o[0] ? TOWN.wide : TOWN.deep) / 2 - 8;
+    townC.x += o[0] * shift; townC.z += o[1] * shift;
+  }
   node.set(`${hi},${hj}`, townC);
   const gateSides: { side: Side; toward: Vec }[] = [];
   if (homeSeg) gateSides.push({ side: sideTo(homeSeg.i, homeSeg.j), toward: chunkMid(homeSeg.i, homeSeg.j) });
@@ -321,42 +400,75 @@ export function zone(seed: number): Zone {
   const start = { ...town.start };
   const gateOn = (side: Side) => town.gates.find(g => g.side === side)!.at;
   const paths: Vec[][] = [];
+  // A bend in a path between two points in chunk c: their middle pushed aside (kept well inside the chunk), so paths
+  // curve instead of running ruler-straight between chunk middles.
+  const bend = (p: Vec, q: Vec, c: number[]): Vec => {
+    const len = Math.hypot(q.x - p.x, q.z - p.z) || 1, w = (r() - 0.5) * len * 0.6, m = chunkMid(c[0], c[1]), lim = CHUNKS.size / 2 - 6;
+    const x = (p.x + q.x) / 2 - (q.z - p.z) / len * w, z = (p.z + q.z) / 2 + (q.x - p.x) / len * w;
+    return { x: Math.max(m.x - lim, Math.min(m.x + lim, x)), z: Math.max(m.z - lim, Math.min(m.z + lim, z)) };
+  };
   for (const k of [...openE].sort()) {
     const [a, b] = k.split('|').map(x => x.split(',').map(Number));
     const na = node.get(`${a}`)!, nb = node.get(`${b}`)!, border = borders.get(k)!;
     // (Out of the town, through its gate.)
-    if (isHome(a[0], a[1])) paths.push([na, gateOn(sideTo(b[0], b[1])), border, nb]);
-    else if (isHome(b[0], b[1])) paths.push([na, border, gateOn(sideTo(a[0], a[1])), nb]);
-    else paths.push([na, border, nb]);
+    if (isHome(a[0], a[1])) paths.push([na, gateOn(sideTo(b[0], b[1])), border, bend(border, nb, b), nb]);
+    else if (isHome(b[0], b[1])) paths.push([na, bend(na, border, a), border, gateOn(sideTo(a[0], a[1])), nb]);
+    else paths.push([na, bend(na, border, a), border, bend(border, nb, b), nb]);
   }
-  // The ruins, camps (harder further from the start) and shrines.
+  // The ruins, camps (harder further from the start), landmarks and shrines. Each forest chunk holds two or three
+  // camps (round its node, apart, each down a short trail of its own), one of them perhaps at a landmark.
   const ruinsAt = node.get(`${far}`)!, ruins = { x: ruinsAt.x, z: ruinsAt.z, r: 17 };
   const tierOf = (i: number, j: number) => Math.min(TIERS.length - 1, Math.floor((depth.get(`${i},${j}`) ?? 0) / Math.max(1, maxDepth) * TIERS.length));
-  const camps: CampDef[] = [];
+  const camps: CampDef[] = [], sites: Site[] = [], spurs: Vec[][] = [];
   const pickOf = (list: EnemyType[][]) => [...list[Math.floor(r() * list.length)]];
-  const campDir = new Map<string, number>();
+  // The landmarks: in a few chunks (not the town's or the ruins'), each kind once, the rest of their chunk camps as usual.
+  const siteKinds: SiteKind[] = ['mill', 'tower', 'farm', 'stones'];
+  const siteChunks = F.filter(([i, j]) => !isHome(i, j) && !(i === far[0] && j === far[1]));
+  for (let k = siteChunks.length - 1; k > 0; k--) { const q = Math.floor(r() * (k + 1)); [siteChunks[k], siteChunks[q]] = [siteChunks[q], siteChunks[k]]; }
+  const siteAt = new Map(siteChunks.slice(0, siteKinds.length).map(([i, j], n) => [`${i},${j}`, siteKinds[n]]));
+  const taken = new Map<string, Vec[]>(); // each chunk's camp spots (for shrines)
   for (const [i, j] of F) {
     if (isHome(i, j) || (i === far[0] && j === far[1])) continue;
     const leaf = ![...openE].some(k => k !== ek([i, j], parent.get(`${i},${j}`)!.split(',').map(Number)) && k.split('|').includes(`${i},${j}`));
-    if (r() > 0.8 && !leaf) continue; // (a few chunks with no camp)
-    const n = node.get(`${i},${j}`)!, a = r() * Math.PI * 2, off = 9 + r() * 2, t = tierOf(i, j);
-    campDir.set(`${i},${j}`, a);
-    const m = chunkMid(i, j), keep = (v: number, c: number) => Math.max(c - 12, Math.min(c + 12, v)); // (well inside its chunk)
-    camps.push({ id: camps.length + 1, x: keep(n.x + Math.cos(a) * off, m.x), z: keep(n.z + Math.sin(a) * off, m.z), enemies: pickOf(TIERS[t]), tier: t, ...(leaf ? { side: true } : {}) });
+    const n = node.get(`${i},${j}`)!, t = tierOf(i, j), m = chunkMid(i, j), lim = CHUNKS.size / 2 - 11; // (well inside its chunk)
+    const site = siteAt.get(`${i},${j}`), count = (r() < 0.4 || leaf ? 3 : 2);
+    const spots: Vec[] = [], a0 = r() * Math.PI * 2;
+    // (Spots round the node, spread out; not across a path, which bends through the chunk, nor too near each other.)
+    for (let k = 0; k < count; k++) {
+      for (let tries = 0; tries < 12; tries++) {
+        const a = a0 + (k + (r() - 0.5) * 0.5) * Math.PI * 2 / count, d = 14 + r() * 7;
+        const p = { x: Math.max(m.x - lim, Math.min(m.x + lim, n.x + Math.cos(a) * d)), z: Math.max(m.z - lim, Math.min(m.z + lim, n.z + Math.sin(a) * d)) };
+        if (spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 17) || Math.hypot(p.x - n.x, p.z - n.z) < 11) continue;
+        spots.push(p); break;
+      }
+    }
+    taken.set(`${i},${j}`, spots);
+    spots.forEach((p, k) => {
+      const kind = site && k === 0 ? site : undefined;
+      if (kind) sites.push({ kind, x: p.x, z: p.z, r: SITE_R[kind], rot: Math.atan2(n.x - p.x, n.z - p.z) });
+      // (A landmark's camp stands in front of it, toward the node.)
+      const at = kind ? { x: p.x + (n.x - p.x) / Math.hypot(n.x - p.x, n.z - p.z) * SITE_CAMP[kind], z: p.z + (n.z - p.z) / Math.hypot(n.x - p.x, n.z - p.z) * SITE_CAMP[kind] } : p;
+      camps.push({ id: camps.length + 1, x: at.x, z: at.z, enemies: pickOf((kind ? SITE_TIERS[kind] : TIERS)[t]), tier: t, ...(leaf && k === count - 1 ? { side: true } : {}), ...(kind ? { site: kind } : {}) });
+      spurs.push([n, bend(n, at, [i, j]), at]);
+    });
   }
   camps.push({ id: camps.length + 1, x: ruins.x, z: ruins.z - 2, enemies: pickOf(TIERS[TIERS.length - 1]), tier: TIERS.length - 1 });
+  paths.push(...spurs);
   const shrineKinds: ShrineKind[] = ['power', 'frenzy', 'warding', 'storm'];
   for (let k = shrineKinds.length - 1; k > 0; k--) { const q = Math.floor(r() * (k + 1)); [shrineKinds[k], shrineKinds[q]] = [shrineKinds[q], shrineKinds[k]]; }
-  const shrineChunks = F.filter(([i, j]) => !isHome(i, j) && !(i === far[0] && j === far[1]));
+  const shrineChunks = F.filter(([i, j]) => !isHome(i, j) && !(i === far[0] && j === far[1]) && !siteAt.has(`${i},${j}`));
   for (let k = shrineChunks.length - 1; k > 0; k--) { const q = Math.floor(r() * (k + 1)); [shrineChunks[k], shrineChunks[q]] = [shrineChunks[q], shrineChunks[k]]; }
   const shrines = shrineChunks.slice(0, 4).map(([i, j], n) => {
-    const nd = node.get(`${i},${j}`)!, a = (campDir.get(`${i},${j}`) ?? r() * 6.28) + Math.PI;
-    return { id: n + 1, x: nd.x + Math.cos(a) * 6, z: nd.z + Math.sin(a) * 6, kind: shrineKinds[n] };
+    // (By the node, on the side away from its camps.)
+    const nd = node.get(`${i},${j}`)!, spots = taken.get(`${i},${j}`) ?? [];
+    let best = 0, bd = -1;
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2, q = { x: nd.x + Math.cos(a) * 6, z: nd.z + Math.sin(a) * 6 }, d = Math.min(99, ...spots.map(c => Math.hypot(c.x - q.x, c.z - q.z))); if (d > bd) { bd = d; best = a; } }
+    return { id: n + 1, x: nd.x + Math.cos(best) * 6, z: nd.z + Math.sin(best) * 6, kind: shrineKinds[n] };
   });
   // The areas: two mouths each on edges facing the forest (the furthest-apart pair), and a trail to each.
   const dungeons: Cave[] = [], trails: Vec[][] = [];
   for (const k of kinds) {
-    const { i, j } = blocks[k], c0 = chunkAt(i, j), box = { cx0: c0.x / CELL, cx1: c0.x / CELL + 19, cz0: c0.z / CELL, cz1: c0.z / CELL + 19 };
+    const { i, j } = blocks[k], c0 = chunkAt(i, j), box = { cx0: c0.x / CELL, cx1: c0.x / CELL + 2 * CC - 1, cz0: c0.z / CELL, cz1: c0.z / CELL + 2 * CC - 1 };
     // (Not into the ruins' chunk, whose walls would stand in the way, if there are others; nor the town's, but for the way
     // in it looks onto or one it has a gate for.)
     const hasGate = (sg: { fi: number; fj: number; i: number; j: number }) => isHome(sg.fi, sg.fj) && town.gates.some(g => g.side === sideTo(sg.i, sg.j));
@@ -381,10 +493,10 @@ export function zone(seed: number): Zone {
     best.sort((a, b) => (depth.get(`${a.fi},${a.fj}`) ?? 0) - (depth.get(`${b.fi},${b.fj}`) ?? 0)); // the entrance nearer the start
     const slots = best.map(sg => {
       const cc = chunkAt(sg.i, sg.j);
-      let along = 3 + Math.floor(r() * 4); // a few cells from the chunk's corners
+      let along = 4 + Math.floor(r() * (CC - 8)); // a few cells from the chunk's corners
       // (The way in from the town: across from its gate.)
       const home = isHome(sg.fi, sg.fj);
-      if (home) { const g = gateOn(sideTo(sg.i, sg.j)); along = Math.max(2, Math.min(7, Math.floor(((sg.dir.x ? g.z - cc.z : g.x - cc.x)) / CELL))); }
+      if (home) { const g = gateOn(sideTo(sg.i, sg.j)); along = Math.max(2, Math.min(CC - 3, Math.floor(((sg.dir.x ? g.z - cc.z : g.x - cc.x)) / CELL))); }
       const cx = sg.dir.x === 1 ? box.cx0 : sg.dir.x === -1 ? box.cx1 : cc.x / CELL + along;
       const cz = sg.dir.z === 1 ? box.cz0 : sg.dir.z === -1 ? box.cz1 : cc.z / CELL + along;
       return { cx, cz, dir: sg.dir, from: home ? gateOn(sideTo(sg.i, sg.j)) : node.get(`${sg.fi},${sg.fj}`)!, tier: tierOf(sg.fi, sg.fj) };
@@ -398,10 +510,10 @@ export function zone(seed: number): Zone {
     const list = { cave: MINE_TIERS, crypt: CRYPT_TIERS, swamp: SWAMP_TIERS, desert: DESERT_TIERS, snow: SNOW_TIERS }[k];
     // The area the town looks onto: no camp in the room by its way in from the town.
     const inAt = laid.cave.start;
-    const beside = k === startIn ? laid.camps.reduce((a, c) => (Math.hypot(c.x - inAt.x, c.z - inAt.z) < Math.hypot(a.x - inAt.x, a.z - inAt.z) ? c : a)) : null;
+    const nearIn = Math.min(...laid.camps.map(c => Math.hypot(c.x - inAt.x, c.z - inAt.z)));
     for (const c of laid.camps) {
-      if (c === beside) continue;
-      const deep = laid.cave.mouths.every(m => Math.hypot(c.x - m.at.x, c.z - m.at.z) > 30) ? 1 : 0;
+      if (k === startIn && Math.hypot(c.x - inAt.x, c.z - inAt.z) < nearIn + 14) continue; // (its room's camps)
+      const deep = laid.cave.mouths.every(m => Math.hypot(c.x - m.at.x, c.z - m.at.z) > 45) ? 1 : 0;
       const tier = Math.min(list.length - 1, slots[0].tier + deep);
       camps.push({ id: camps.length + 1, ...c, enemies: pickOf(list[tier]), tier });
     }
@@ -434,7 +546,9 @@ export function zone(seed: number): Zone {
     const m = d.mouths[0].at, mid = (q: Cave['rooms'][number]) => ({ x: (q.x + q.w / 2) * CELL, z: (q.z + q.h / 2) * CELL });
     lairs[d.kind] = mid([...d.rooms].sort((a, b) => Math.hypot(mid(b).x - m.x, mid(b).z - m.z) - Math.hypot(mid(a).x - m.x, mid(a).z - m.z))[0]);
   }
-  const z: Zone = { start, startIn, town, townCells, woods, woodOf, lairs, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges };
+  const siteCells = new Map<string, Prop[]>();
+  for (const st of sites) for (const p of siteProps(st, r)) { const key = `${Math.floor(p.x / CELL)},${Math.floor(p.z / CELL)}`; siteCells.set(key, [...(siteCells.get(key) ?? []), p]); }
+  const z: Zone = { start, startIn, town, townCells, woods, woodOf, lairs, paths: [...paths, ...trails], camps, ruins, shrines, dungeons, cave: dungeons[0], chunks: grid, ridges, sites, siteCells };
   cached = { seed, zone: z };
   propCache.clear(); // a new world: the old scenery is no use
   return z;
@@ -446,16 +560,44 @@ function segDist(p: Vec, a: Vec, b: Vec): number {
   return Math.hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t));
 }
 
-/** How far a point is from open ground (a path, a camp clearing or the ruins): 0 means you're on it. */
+/** How far a point is from open ground (a path, a camp clearing, a landmark or the ruins): 0 means you're on it. Only
+ *  the near stretch matters (the forest is as thick as it gets OPEN_REACH m off), so the open ground is bucketed into
+ *  16 m squares, each holding what comes within OPEN_REACH of it, and a point only looks at its own square's. */
 export function openness(z: Zone, p: Vec): number {
-  let d = Infinity;
-  for (const path of z.paths) for (let i = 0; i < path.length - 1; i++) d = Math.min(d, segDist(p, path[i], path[i + 1]) - 2.5);
-  for (const c of z.camps) if (!c.cave) d = Math.min(d, Math.hypot(p.x - c.x, p.z - c.z) - (c.boss ? 10 : 7));
-  if (z.dungeons) for (const g of z.dungeons) for (const m of [g.entrance, g.exit]) d = Math.min(d, Math.hypot(p.x - m.x, p.z - m.z) - (g.kind === 'crypt' && m === g.entrance ? GRAVEYARD : 6.5));
-  d = Math.min(d, Math.hypot(p.x - z.ruins.x, p.z - z.ruins.z) - z.ruins.r);
-  if (z.town) d = Math.min(d, Math.hypot(p.x - z.town.x, p.z - z.town.z) - 4.5); // (the town square)
-  d = Math.min(d, Math.hypot(p.x - z.start.x, p.z - z.start.z) - 5); // a clearing round the start
+  const ix = openIndex(z), list = ix.get(`${Math.floor(p.x / OPEN_BUCKET)},${Math.floor(p.z / OPEN_BUCKET)}`);
+  let d: number = OPEN_REACH;
+  if (list) for (const f of list) d = Math.min(d, f.b ? segDist(p, f.a, f.b) - f.r : Math.hypot(p.x - f.a.x, p.z - f.a.z) - f.r);
   return Math.max(0, d);
+}
+const OPEN_BUCKET = 16, OPEN_REACH = 24;
+type OpenBit = { a: Vec; b?: Vec; r: number };
+const openIndexes = new WeakMap<Zone, Map<string, OpenBit[]>>();
+function openIndex(z: Zone): Map<string, OpenBit[]> {
+  const hit = openIndexes.get(z);
+  if (hit) return hit;
+  const bits: OpenBit[] = [];
+  for (const path of z.paths) for (let i = 0; i < path.length - 1; i++) bits.push({ a: path[i], b: path[i + 1], r: 2.5 });
+  for (const c of z.camps) if (!c.cave) bits.push({ a: c, r: c.boss ? 10 : 7 });
+  if (z.dungeons) for (const g of z.dungeons) for (const m of [g.entrance, g.exit]) bits.push({ a: m, r: g.kind === 'crypt' && m === g.entrance ? GRAVEYARD : 6.5 });
+  bits.push({ a: z.ruins, r: z.ruins.r });
+  if (z.sites) for (const st of z.sites) bits.push({ a: st, r: st.r });
+  if (z.town) bits.push({ a: z.town, r: 4.5 }); // (the town square)
+  bits.push({ a: z.start, r: 5 }); // a clearing round the start
+  const ix = new Map<string, OpenBit[]>();
+  for (const f of bits) {
+    const e = f.b ?? f.a, R = OPEN_REACH + f.r;
+    const i0 = Math.floor((Math.min(f.a.x, e.x) - R) / OPEN_BUCKET), i1 = Math.floor((Math.max(f.a.x, e.x) + R) / OPEN_BUCKET);
+    const j0 = Math.floor((Math.min(f.a.z, e.z) - R) / OPEN_BUCKET), j1 = Math.floor((Math.max(f.a.z, e.z) + R) / OPEN_BUCKET);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      // (Only the squares it really comes within reach of.)
+      const c = { x: (i + 0.5) * OPEN_BUCKET, z: (j + 0.5) * OPEN_BUCKET }, far = (f.b ? segDist(c, f.a, f.b) : Math.hypot(c.x - f.a.x, c.z - f.a.z)) - f.r;
+      if (far > OPEN_REACH + OPEN_BUCKET * 0.71) continue;
+      const k = `${i},${j}`, l = ix.get(k);
+      if (l) l.push(f); else ix.set(k, [f]);
+    }
+  }
+  openIndexes.set(z, ix);
+  return ix;
 }
 
 /** A seeded random stream for one cell. */
@@ -505,7 +647,7 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
   const edge = Math.min(p.z < SOUTH ? Math.min(WORLD.hw - Math.abs(p.x), WORLD.hh - Math.abs(p.z)) : 99, ...z.dungeons.map(d => boxDist(d.box, p) + 1));
   const open = openness(z, p);
   const ruin = Math.hypot(p.x - z.ruins.x, p.z - z.ruins.z);
-  const ridge = z.ridges.find(rg => { const d = segDist(p, rg.a, rg.b), l = Math.hypot(rg.b.x - rg.a.x, rg.b.z - rg.a.z), f = Math.hypot(p.x - rg.a.x, p.z - rg.a.z) / l; return d < 2.6 && !(rg.gap && f > 0.38 && f < 0.62); });
+  const ridge = z.ridges.find(rg => { const d = Math.min(...rg.pts.slice(1).map((q, k) => segDist(p, rg.pts[k], q))), l = Math.hypot(rg.b.x - rg.a.x, rg.b.z - rg.a.z), f = ((p.x - rg.a.x) * (rg.b.x - rg.a.x) + (p.z - rg.a.z) * (rg.b.z - rg.a.z)) / (l * l); return d < 2.6 && !(rg.gap && f > 0.38 && f < 0.62); });
   if (edge < 6 && open > 7) {
     // The edge of the world: mountains (not to the south, behind the camera, where they'd block the view, nor where a
     // trail goes through to an area).
@@ -570,8 +712,9 @@ export function cellProps(seed: number, cx: number, cz: number): Prop[] {
   }
   // Camp dressing: tents, crates, barrels and a weapon rack round the edge of each camp.
   const byMouth = z.dungeons.some(g => [g.entrance, g.exit].some(m => Math.hypot(p.x - m.x, p.z - m.z) < (g.kind === 'crypt' ? GRAVEYARD + 1 : 7)));
+  out.push(...(z.siteCells.get(`${cx},${cz}`) ?? [])); // (a landmark's pieces)
   for (const c of z.camps) {
-    if (c.boss || c.cave || byMouth) continue;
+    if (c.boss || c.cave || c.site || byMouth) continue;
     const d = Math.hypot(p.x - c.x, p.z - c.z);
     if (d > 4.5 && d < 7.5 && rnd() < 0.45) {
       const kind = pick(rnd(), ['tent', 'tent', 'crate', 'barrel', 'sack', 'weaponrack', 'lumber', 'mk_crate', 'mk_barrel', 'mk_weaponstand']); // no flags: they looked like objectives

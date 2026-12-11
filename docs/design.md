@@ -89,6 +89,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | Less grid-like forest, as Torchlight II: bigger chunks (7 × 6 of 64 m, about the same world) each holding two or three camps down short trails of their own, paths that bend, ridges that wander. Four landmark chunks: a lumber mill held by woodland bandits, an abandoned tower with an ogre's camp, a ruined farmstead, and standing stones with rock elementals. New forest mobs: woodland bandits (in gangs), ogres (each worth two hobgoblins) and rock elementals (sturdy, barely knocked back), with their own quests. The areas grow with the chunks: bigger rooms, two camps in the big ones. |
 | 2026-12-11 | Renamed: the game is called **Farstead** (was Last Stand). |
 | 2026-12-11 | Livelier forest music (RandomMind's Medieval: Harvest Season, CC0) in place of the lonely, melodramatic one. Health, rage and swing bars sit under the character (the pop-ups below them). Every arrow icon flies up and to the left. The swamp's water has soft, wandering shores instead of the grid's straight edges. |
 | 2026-12-11 | A move waiting on the next auto attack swells, brightens and throws out a ring in its colour till it lands. Arcane Shot's icon an arrow with twinkles round it; Multi-Shot's arrows fly up and to the left; Concussive Shot's icon is a cyan vortex (painted by `scripts/make-vortex.py`; not Blizzard's). |

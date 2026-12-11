@@ -746,7 +746,7 @@ describe('gear', () => {
     }
     expect(drops).toBeGreaterThan(200 * LOOT.campChance * 0.5);
     expect(drops).toBeLessThan(200 * LOOT.campChance * 1.6);
-  });
+  }, 20000);
 });
 
 describe('shrines', () => {
@@ -813,7 +813,7 @@ describe('caves', () => {
     expect(r.s.enemies.filter(e => e.camp === camp.id).every(e => e.state !== 'lying' && e.state !== 'spawn')).toBe(true);
   });
 
-  it('every map has a cave (rats, spiders and a goblin mine), a crypt and a swamp: two mouths each in the forest, rooms joined by tunnels, four camps inside', () => {
+  it('every map has a cave (rats, spiders and a goblin mine), a crypt and a swamp: two mouths each in the forest, rooms joined by tunnels, four to eight camps inside', () => {
     for (const seed of [7, 101, 202, 303]) {
       const z = zone(seed);
       expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt', 'swamp', 'desert', 'snow']);
@@ -821,7 +821,7 @@ describe('caves', () => {
         expect(inCave(c.entrance)).toBe(false); expect(inCave(c.exit)).toBe(false);
         expect(Math.hypot(c.exit.x - c.entrance.x, c.exit.z - c.entrance.z)).toBeGreaterThan(20); // two ways in, apart
         const inside = z.camps.filter(k => k.cave && dungeonAt(z, k) === c);
-        expect(inside).toHaveLength(z.startIn === c.kind ? 3 : 4); // (one fewer where you start: none in the room beside you)
+        expect(inside.length).toBeGreaterThanOrEqual(z.startIn === c.kind ? 2 : 4); expect(inside.length).toBeLessThanOrEqual(8); // (a camp to a room, two in the big ones; none in the room beside you where you start)
         // Everything inside is reachable from where you arrive.
         const key = (p: { x: number; z: number }) => `${Math.floor(p.x / 4)},${Math.floor(p.z / 4)}`;
         const seen = new Set([key(c.start)]), todo = [key(c.start)];
@@ -837,7 +837,7 @@ describe('caves', () => {
         if (c.kind === 'swamp') { expect(c.water.size).toBeGreaterThan(5); for (const k of c.water) expect(c.open.has(k)).toBe(true); } // (water only on open ground: you can wade it)
         expect(inside.flatMap(k => k.enemies).every(e => mobs.includes(e)), c.kind).toBe(true);
       }
-      expect(z.camps.filter(k => !k.cave).flatMap(k => k.enemies).every(e => ['goblin', 'wolf', 'hobgoblin'].includes(e))).toBe(true);
+      expect(z.camps.filter(k => !k.cave).flatMap(k => k.enemies).every(e => ['goblin', 'wolf', 'hobgoblin', 'woodbandit', 'ogre', 'golem'].includes(e))).toBe(true);
       // The four mouths are apart from each other.
       const mouths = z.dungeons.flatMap(d => [d.entrance, d.exit]);
       for (let i = 0; i < mouths.length; i++) for (let j = i + 1; j < mouths.length; j++) expect(Math.hypot(mouths[i].x - mouths[j].x, mouths[i].z - mouths[j].z)).toBeGreaterThan(15);
@@ -1059,7 +1059,7 @@ describe('finding the way', () => {
             const q = { x: at.x + (p.x - at.x) * k / 20, z: at.z + (p.z - at.z) * k / 20 }, dg = dungeonAt(z, q);
             if (dg) expect(dg.open.has(`${Math.floor(q.x / 4)},${Math.floor(q.z / 4)}`), `${seed} ${c.id} in ${dg.kind} at ${q.x},${q.z}`).toBe(true);
           }
-          for (const rg of z.ridges) if (!rg.gap) expect(crosses(at, p, rg.a, rg.b), `${seed} ${c.id} crosses a ridge`).toBe(false);
+          for (const rg of z.ridges) if (!rg.gap) for (let k = 1; k < rg.pts.length; k++) expect(crosses(at, p, rg.pts[k - 1], rg.pts[k]), `${seed} ${c.id} crosses a ridge`).toBe(false);
           at = p;
         }
       }

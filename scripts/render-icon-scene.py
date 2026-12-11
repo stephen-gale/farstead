@@ -1,5 +1,6 @@
-# Renders the app icon's picture, art/icon-scene.png: the knight, big, charging down from the top left (sword out, dust
-# behind him) at a goblin at the bottom right, on a forest path among trees, bushes, grass and flowers (the game's own
+# Renders the app icon's picture, art/icon-scene.png: the knight, big and close, leaping down from the top left, sword
+# out, onto a goblin camp at the bottom right (a hobgoblin and three goblins, at their sizes in the game, before their
+# tents), on a forest path among trees, bushes, grass and flowers (the game's own
 # models and animations, lit as the game lights them). scripts/make-icon.py adds the quest's gold sword and makes the
 # icons. Run from the repo root (needs Playwright); poses and the camera can be changed with query values, e.g.
 #   python3 scripts/render-icon-scene.py "kclip=1H_Melee_Attack_Chop&kt=0.3&fov=36"
@@ -41,12 +42,19 @@ const figure = async (m, clip, t, x, z, rot, height, hide = [], lean = 0) => {
   const mx = new THREE.AnimationMixer(o), a = mx.clipAction(g.animations.find(c => c.name === clip)); a.play(); mx.setTime(t);
   return o;
 };
-// The knight charging down from the top left, sword up; a goblin at the bottom right braced for him.
-await figure('knight', q.get('kclip') ?? 'Running_A', num('kt', 0.35), num('kx', -1.3), num('kz', -1.5), num('kr', 0.76), num('kh', 3.2), ['1H_Sword_Offhand', '2H_Sword'], num('klean', 0.22));
-const gob = await figure('goblin', q.get('gclip') ?? 'SwordSlash', num('gt', 0.3), num('gx', 1.6), num('gz', 1.5), num('gr', 0.76), num('gh', 1.35));
-{ const b = gob.getObjectByName('FistR') ?? gob.getObjectByName('Fist.R'); if (b) { const blade = (await load('blade')).scene.clone(); blade.traverse(c => { if (c.isMesh) c.castShadow = true; }); b.add(blade); } }
-// Dust kicked up behind the knight.
-for (let k = 0; k < 7; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.25 + Math.random() * 0.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc8b088, transparent: true, opacity: 0.55 - k * 0.06, roughness: 1 })); const kx = num('kx', -1.3), kz = num('kz', -1.5), kr = num('kr', 0.76); p.position.set(kx - Math.sin(kr) * (0.9 + k * 0.5) + (Math.random() - 0.5) * 0.4, 0.2 + Math.random() * 0.4, kz - Math.cos(kr) * (0.9 + k * 0.5) + (Math.random() - 0.5) * 0.4); scene.add(p); }
+// The knight leaping in from the top left, sword out, onto a camp at the bottom right: a hobgoblin and three goblins,
+// at their sizes in the game (the knight 1.9 m, goblins 1.9 m with their ears, the hobgoblin the goblin at 2.7 m).
+const kn = await figure('knight', q.get('kclip') ?? 'Running_A', num('kt', 0.35), num('kx', -1.5), num('kz', 1.6), num('kr', 1.75), 1.9, ['1H_Sword_Offhand', '2H_Sword'], num('klean', 0.45));
+kn.position.y = num('ky', 2.7);
+const armed = async (o, prop) => { const b = o.getObjectByName('FistR') ?? o.getObjectByName('Fist.R'); if (b) { const w = (await load(prop)).scene.clone(); w.traverse(c => { if (c.isMesh) c.castShadow = true; }); b.add(w); } };
+const kx = num('kx', -1.5), kz = num('kz', 1.6);
+const face = (x, z) => Math.atan2(kx - x, kz - z) + Math.PI; // (the goblin model faces −z)
+const camp = [['hob', num('hx', 2.6), num('hz', -0.8), 2.7, 'SwordSlash', 0.25], ['gob', 1.5, 0.9, 1.9, 'Run', 0.3], ['gob', 3.9, 0.7, 1.9, 'Idle', 0.6], ['gob', 3.4, -2.6, 1.9, 'SwordSlash', 0.4]];
+for (const [k, x, z, h, clip, t] of camp) await armed(await figure('goblin', clip, t, x, z, face(x, z), h), k === 'hob' ? 'axe' : 'blade');
+// Their camp behind them: tents, a crate and barrels.
+await put('tent', 6.4, 1.6, -0.6, 5); await put('tent', 5.6, -3.6, 0.4, 5); await put('crate', 5.4, -0.8, 0.3, 5); await put('barrel', 5.6, 0.2, 0, 5);
+// (Dust kicked up behind the knight, when he's on the ground.)
+if (num('ky', 2.7) < 0.5) for (let k = 0; k < 7; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.25 + Math.random() * 0.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc8b088, transparent: true, opacity: 0.55 - k * 0.06, roughness: 1 })); const kr = num('kr', 1.75); p.position.set(kx - Math.sin(kr) * (0.9 + k * 0.5) + (Math.random() - 0.5) * 0.4, 0.2 + Math.random() * 0.4, kz - Math.cos(kr) * (0.9 + k * 0.5) + (Math.random() - 0.5) * 0.4); scene.add(p); }
 // The forest: trees framing it, bushes, rocks and grass.
 for (const [m, x, z, s] of [['un_oak_1', -4.6, -5.2, 1.0], ['un_pine_2', -1.2, -6.8, 0.95], ['un_oak_3', 2.6, -6.2, 1.0], ['un_birch_2', 5.2, -4.2, 0.95], ['un_pine_4', -7.5, -2.5, 1.0], ['un_birch_4', 7, -1, 0.95], ['un_pine_1', 5.5, -9, 1.0], ['un_oak_5', 0.5, -10, 1.0], ['un_birch_1', -6.5, -8, 0.95], ['un_pine_3', 9, -6, 1.0], ['un_oak_4', -9.5, 1.5, 1.0]]) await put(m, x, z, Math.random() * 6, 2 * s);
 for (const [m, x, z, s] of [['f_bush_1_a', -3.8, 1.6, 1.0], ['f_bush_2_a', 3.8, -2.6, 1.0], ['f_bush_4_a', -4.2, -2.6, 1.1], ['f_bush_1_b', 3.6, 3.0, 0.9], ['f_bush_4_b', 0.6, -4.8, 1.0]]) await put(m, x, z, Math.random() * 6, F * s);
@@ -54,8 +62,8 @@ for (const [m, x, z, s] of [['f_grass_2_a', -2.8, 2.4, 2.2], ['f_grass_1_b', -3.
 for (let k = 0; k < 26; k++) { const x = (Math.random() - 0.5) * 14, z = (Math.random() - 0.5) * 12; if (Math.abs(x - z * 0.9) < 2.4 && Math.abs(x) < 6) continue; await put(['sw_flower_1', 'sw_flower_2', 'sw_flower_3', 'sw_flower_4'][k % 4], x, z, Math.random() * 6, 1.4); }
 for (const [m, x, z, s] of [['f_rock_2_a', 3.6, -0.4, 0.35], ['f_rock_2_c', -3.2, 1.2, 0.3], ['f_rock_2_e', 1.4, 3.6, 0.25]]) await put(m, x, z, Math.random() * 6, F * s);
 for (let k = 0; k < 90; k++) { const x = (Math.random() - 0.5) * 20, z = (Math.random() - 0.5) * 18; if (Math.abs(x - z * 0.9) < 2.2 && Math.abs(x) < 6) continue; await put(['f_grass_1_a', 'f_grass_2_b', 'f_grass_1_c', 'f_grass_2_a'][k % 4], x, z, Math.random() * 6, F * 1.3); }
-const cam = new THREE.PerspectiveCamera(num('fov', 40), 1, 0.1, 200);
-cam.position.set(num('cx', -2.8), num('cy', 5), num('cz', 7.6)); cam.lookAt(num('lx', 0.1), num('ly', 0.5), num('lz', 0));
+const cam = new THREE.PerspectiveCamera(num('fov', 55), 1, 0.1, 200);
+cam.position.set(num('cx', -2.2), num('cy', 3.0), num('cz', 5.8)); cam.lookAt(num('lx', 1.0), num('ly', 2.2), num('lz', 0.2));
 r.render(scene, cam); window.done = true;
 </script></body></html>
 '''
@@ -71,6 +79,6 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1024, 'height': 1024})
     pg.route('http://icon.local/**', serve)
     pg.goto('http://icon.local/scene.html?' + (sys.argv[1] if len(sys.argv) > 1 else '')); pg.wait_for_function('window.done', timeout=120000)
-    pg.locator('canvas').screenshot(path='art/icon-scene.png')
+    pg.locator('canvas').screenshot(path=os.environ.get('OUT', 'art/icon-scene.png'))
     b.close()
 print('art/icon-scene.png written')

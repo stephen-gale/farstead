@@ -1,4 +1,4 @@
-# Renders public/icons/* and the home screen's logo (public/logo.webp): the knight charging a goblin in the forest (art/icon-scene.png, rendered
+# Renders public/icons/* and the home screen's logo (public/logo.webp): the knight leaping onto a goblin camp in the forest (art/icon-scene.png, rendered
 # by scripts/render-icon-scene.py) with the gold sword that marks the quest's mobs (game-icons' "strike", as in
 # src/ui/gameIcons.ts) at the top right. So the app icon and home match.
 # Run from the repo root: python3 scripts/make-icon.py (needs rsvg-convert)

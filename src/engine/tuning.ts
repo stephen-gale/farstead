@@ -57,6 +57,9 @@ export const AUTO: Record<Style, { speed: number; damage: number; off?: number }
 };
 /** A swing's animation: the hit lands after `windup`; he can't move until `recover` is over. `reach` is added to both
  *  radii. Two-handed swings also hit `splash` more enemies in reach for half. */
+/** The styles' trade: two-handed and dual wield deal more (everything: swings and abilities) and take more than
+ *  weapon and shield, which keeps its block and the best parry (as WoW's Defensive against Battle and Berserker). */
+export const STYLE_RISK: Record<Style, { dealt: number; taken: number }> = { shield: { dealt: 1, taken: 1 }, two: { dealt: 1.15, taken: 1.15 }, dual: { dealt: 1.15, taken: 1.15 } };
 export const SWING = { windup: 0.16, recover: 0.26, reach: 1.7, knock: 2, hitstop: 0.05, splash: { shield: 0, two: 1, dual: 0 } as Record<Style, number> };
 /** Weapon types: `speed` (slower swings hit harder by as much: damage over time stays the same), and what each adds to
  *  auto attacks: a sword's crit chance, an axe's swing also striking another enemy in reach (half damage), a mace's
@@ -141,7 +144,7 @@ export const MOUNT_LEVEL = 20;
  *  parry too, more the higher their level above yours. */
 export const DEFENCE = {
   armourK: 128, max: 0.3, blockMax: 0.5,
-  dodge: 0.05, parry: { shield: 0.05, two: 0.08, dual: 0.06 } as Record<Style, number>, block: 0.1, blockPer: 0.01, blockReduce: 0.6,
+  dodge: 0.05, parry: { shield: 0.08, two: 0.05, dual: 0.05 } as Record<Style, number>, block: 0.1, blockPer: 0.01, blockReduce: 0.6,
   mob: 0.06, mobPer: 0.02, mobMin: 0.03, mobMax: 0.25, // (even mobs below you dodge now and then, so Overpower comes up)
 };
 

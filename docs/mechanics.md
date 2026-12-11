@@ -354,14 +354,18 @@ one-handed weapon in the off hand from level 16), even mid-fight: it cycles weap
 wield. The style's weapons' stats come with it; health keeps its share of the most. A run starts in the style last
 used. Movement is the same in every style.
 
-**Every style and weapon deals the same auto-attack damage a second** at the same weapon rating (a test checks); they
-differ in how it comes (above), and in their parry and block:
+**Every weapon deals the same auto-attack damage a second** at the same weapon rating, and every style's swings do
+too before the style's own damage (a test checks); they differ in how it comes (above), and in what the style trades:
 
-| Style | Parry | Block |
-|---|---|---|
-| Weapon and shield | 5% | 10% + 1% per class of shield |
-| Two-handed | 8% | none |
-| Dual wield | 6% | none |
+| Style | Parry | Block | Damage dealt | Damage taken |
+|---|---|---|---|---|
+| Weapon and shield | 8% | 10% + 1% per class of shield | ×1 | ×1 |
+| Two-handed | 5% | none | ×1.15 | ×1.15 |
+| Dual wield | 5% | none | ×1.15 | ×1.15 |
+
+**The trade:** two-handed and dual wield hit harder (everything you deal, swings and abilities) but take more (every
+hit, after armour), with less parry and no block; weapon and shield is the safe one (as WoW's Defensive stance
+against Battle and Berserker).
 
 | Weapon | Speed | Its swings |
 |---|---|---|

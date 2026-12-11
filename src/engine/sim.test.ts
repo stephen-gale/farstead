@@ -133,7 +133,7 @@ describe('the hit table', () => {
     const full = hit({}, 1); expect(100 - full.s.player.hp).toBe(Math.round(gob * defencePct(full.s)));
     // Only a shield blocks.
     const two = arena(); two.kit = kitOf({ two: { id: 1, kind: 'two', name: 'x', level: 1, weapon: 'axe', damage: 10, suffixes: [], stats: {} } }); two.level = 12; setStyle(two, 'two');
-    expect(mods(two).blockChance).toBe(0); expect(mods(two).parry).toBeGreaterThan(mods(arena()).parry);
+    expect(mods(two).blockChance).toBe(0); expect(mods(two).parry).toBeLessThan(mods(arena()).parry); // (the shield parries most: two-handed is the riskier style)
   });
 });
 const defencePct = (s: State) => 1 - mods(s).armour / (mods(s).armour + DEFENCE.armourK);
@@ -606,6 +606,17 @@ describe('the guide at an area\'s mouth', () => {
 
 describe('fighting styles and weapon types', () => {
   const weapon = (kind: 'one' | 'two', w: 'sword' | 'axe' | 'mace' | 'spear', id = 1): Item => ({ id, kind, name: 'x', level: 1, weapon: w, damage: ratingFor(1), suffixes: [], stats: {} });
+
+  it('two-handed and dual wield deal more and take more than weapon and shield', () => {
+    const s = arena(); s.level = 18; s.kit = kitOf({ two: { id: 1, kind: 'two', name: 'x', level: 1, weapon: 'sword', damage: 10, suffixes: [], stats: {} }, off: { id: 2, kind: 'one', name: 'y', level: 1, weapon: 'sword', damage: 10, suffixes: [], stats: {} } });
+    const at = (st: 'shield' | 'two' | 'dual') => { setStyle(s, st); const m = mods(s); return { out: m.out, taken: m.taken, parry: m.parry, block: m.blockChance }; };
+    const sh = at('shield');
+    for (const st of ['two', 'dual'] as const) {
+      const x = at(st);
+      expect(x.out, st).toBeGreaterThan(sh.out); expect(x.taken, st).toBeGreaterThan(sh.taken);
+      expect(x.parry, st).toBeLessThan(sh.parry); expect(x.block, st).toBe(0);
+    }
+  });
 
   it('every style and weapon deals the same auto-attack damage over time', () => {
     const base = AUTO.shield.damage / AUTO.shield.speed;

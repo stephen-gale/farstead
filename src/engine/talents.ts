@@ -2,7 +2,7 @@
 // every level past the first gives a talent point, and talents are what change the abilities. Gear (green items, see
 // loot.ts) adds stats. Each run also has a quest (its items summon the Chieftain, whose death completes the run)
 // and shrines (walk up to one for a buff that lasts a number of kills). All numbers here; their effects are read through mods() below.
-import { ABILITIES, ABILITY_SCALE, AUTO, CHARGE, DEFENCE, MOUNT, MOUNT_LEVEL, NORMAL_SWING, PLAYER, RAGE, RANGED, SWING, WEAPON_TYPES, CLASS_ABILITIES, PASSIVES, type AbilityId, type EnemyType, type Ground, type RageAbility } from './tuning';
+import { ABILITIES, ABILITY_SCALE, AUTO, CHARGE, DEFENCE, MOUNT, MOUNT_LEVEL, NORMAL_SWING, PLAYER, RAGE, RANGED, STYLE_RISK, SWING, WEAPON_TYPES, CLASS_ABILITIES, PASSIVES, type AbilityId, type EnemyType, type Ground, type RageAbility } from './tuning';
 import type { State } from './types';
 import { CLASS_BASE_STATS, CLASS_STAT_FX, OWN_RATING, PRIMARY, levelFx, levelScale, ratingFor, type ClassId, type Kit, type Style } from './loot';
 
@@ -288,8 +288,8 @@ export const mods = (s: State) => {
     /** Everything you deal is multiplied by `out` (gear and level, the weapon's damage against your level's, Shrine of
      *  Power); everything you take by `taken`. */
     out: (1 + f(s, 'damage') + lv(s, 'damage')) * levelPower(s.level, s.cls ?? 'knight') * weaponFactor(kit?.rating ?? OWN_RATING, s.level) * (buff(s, 'power') ? SHRINE.power.damage : 1)
-      * ((s.player?.rage ?? 0) >= (RAGE.max + f(s, 'rageMax')) / 2 ? 1 + f(s, 'rageDamage') : 1),
-    taken: buff(s, 'warding') ? SHRINE.warding.taken : 1,
+      * ((s.player?.rage ?? 0) >= (RAGE.max + f(s, 'rageMax')) / 2 ? 1 + f(s, 'rageDamage') : 1) * STYLE_RISK[style].dealt,
+    taken: (buff(s, 'warding') ? SHRINE.warding.taken : 1) * STYLE_RISK[style].taken,
     speed,
     /** Auto attack: seconds between main-hand (and off-hand) swings, their damage, reach, and the weapon's extras. */
     swingTime: auto.speed * wt.speed / speed, swingDamage: auto.damage * wt.speed,

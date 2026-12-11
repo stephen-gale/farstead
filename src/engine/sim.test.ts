@@ -813,7 +813,7 @@ describe('caves', () => {
     expect(r.s.enemies.filter(e => e.camp === camp.id).every(e => e.state !== 'lying' && e.state !== 'spawn')).toBe(true);
   });
 
-  it('every map has a cave (rats, spiders and a goblin mine), a crypt and a swamp: two mouths each in the forest, rooms joined by tunnels, four to eight camps inside', () => {
+  it('every map has a cave (rats, spiders, bats and a goblin mine), a crypt and a swamp: two mouths each in the forest, rooms joined by tunnels, four to eight camps inside', () => {
     for (const seed of [7, 101, 202, 303]) {
       const z = zone(seed);
       expect(z.dungeons.map(d => d.kind)).toEqual(['cave', 'crypt', 'swamp', 'desert', 'snow']);
@@ -833,11 +833,11 @@ describe('caves', () => {
         for (const k of inside) expect(seen.has(key(k))).toBe(true);
         if (c.kind === 'desert' || c.kind === 'snow') expect(c.torches).toHaveLength(0); // (light enough without)
         else expect(c.torches.length).toBeGreaterThan(c.kind === 'swamp' ? 2 : 5);
-        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin', 'rat', 'spider'] : c.kind === 'swamp' ? ['wasp', 'snake', 'frog'] : c.kind === 'desert' ? ['bandit', 'prickling', 'thornhulk'] : c.kind === 'snow' ? ['snowling', 'icewolf', 'raider', 'yeti'] : ['minion', 'archer', 'skelmage', 'brute', 'zombie'];
+        const mobs = c.kind === 'cave' ? ['goblin', 'hobgoblin', 'rat', 'spider', 'bat'] : c.kind === 'swamp' ? ['wasp', 'snake', 'frog'] : c.kind === 'desert' ? ['bandit', 'prickling', 'thornhulk'] : c.kind === 'snow' ? ['snowling', 'icewolf', 'raider', 'yeti'] : ['minion', 'archer', 'skelmage', 'brute', 'zombie'];
         if (c.kind === 'swamp') { expect(c.water.size).toBeGreaterThan(5); for (const k of c.water) expect(c.open.has(k)).toBe(true); } // (water only on open ground: you can wade it)
         expect(inside.flatMap(k => k.enemies).every(e => mobs.includes(e)), c.kind).toBe(true);
       }
-      expect(z.camps.filter(k => !k.cave).flatMap(k => k.enemies).every(e => ['goblin', 'wolf', 'hobgoblin', 'woodbandit', 'ogre', 'golem'].includes(e))).toBe(true);
+      expect(z.camps.filter(k => !k.cave).flatMap(k => k.enemies).every(e => ['goblin', 'wolf', 'hobgoblin', 'woodbandit', 'ogre'].includes(e))).toBe(true);
       // The four mouths are apart from each other.
       const mouths = z.dungeons.flatMap(d => [d.entrance, d.exit]);
       for (let i = 0; i < mouths.length; i++) for (let j = i + 1; j < mouths.length; j++) expect(Math.hypot(mouths[i].x - mouths[j].x, mouths[i].z - mouths[j].z)).toBeGreaterThan(15);

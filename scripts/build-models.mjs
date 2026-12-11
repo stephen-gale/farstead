@@ -151,6 +151,7 @@ const MODELS = {
   rat: { src: easy('Rat'), clips: ['Rat_Idle', 'Rat_Run', 'Rat_Attack', 'Rat_Jump', 'Rat_Death'] },
   // The swamp's creatures.
   wasp: { src: easy('Wasp'), clips: ['Wasp_Flying', 'Wasp_Attack', 'Wasp_Death'] },
+  bat: { src: easy('Bat'), clips: ['Bat_Flying', 'Bat_Attack', 'Bat_Hit', 'Bat_Death'] }, // (the cave's)
   snake: { src: easy('Snake'), clips: ['Snake_Idle', 'Snake_Walk', 'Snake_Attack', 'Snake_Jump'] },
   frog: { src: easy('Frog'), clips: ['Frog_Idle', 'Frog_Jump', 'Frog_Attack', 'Frog_Death'] },
   spider: { src: easy('Spider'), clips: ['Spider_Idle', 'Spider_Walk', 'Spider_Attack', 'Spider_Jump', 'Spider_Death'] },
@@ -159,11 +160,10 @@ const MODELS = {
   zombie: { src: raw('char__Zombie_Male.gltf'), clips: ['Idle', 'Walk', 'Punch', 'RecieveHit', 'Death'] },
   bandit: { src: raw('char__Ninja_Sand.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'] },
   // The forest's: woodland bandits (the desert's bandit in forest green and brown), ogres (Ultimate Monsters' orc, with
-  // his own club) and rock elementals (its Goleling, evolved).
+  // his own club).
   // (Red hoods, dark brown armour: the hood is cut off the cloth's material by height, so it can have a colour of its own.)
   woodbandit: { src: raw('char__Ninja_Sand.gltf'), clips: ['Idle', 'Run', 'SwordSlash', 'RecieveHit', 'Death'], hoodCut: { from: 'Main', above: 2.2, colour: [0.42, 0.035, 0.03] }, recolour: { Main: [0.085, 0.05, 0.025], Grey: [0.05, 0.03, 0.015], Details: [0.03, 0.018, 0.01] } },
   ogre: { src: raw('big__Orc.gltf'), clips: ['Idle', 'Walk', 'Weapon', 'HitReact', 'Death'] },
-  golem: { src: raw('flying__Goleling_Evolved.gltf'), clips: ['Flying_Idle', 'Fast_Flying', 'Punch', 'HitReact', 'Death'], stone: true },
   thornhulk: { src: raw('big__Cactoro.gltf'), clips: ['Idle', 'Walk', 'Punch', 'HitReact', 'Death'] },
   prickling: { src: raw('blob__Cactoro.gltf'), clips: ['Idle', 'Walk', 'Bite_Front', 'HitRecieve', 'Death'] },
   // The snowfields' creatures: snowlings (Ultimate Monsters' little yeti), ice wolves (the animals pack's husky), frost
@@ -276,13 +276,6 @@ for (const [key, m] of Object.entries(MODELS)) {
     }
   }
   for (const mat of root.listMaterials()) { const c = m.recolour?.[mat.getName()]; if (c) mat.setBaseColorFactor([...c, 1]); }
-  if (m.stone) {
-    // (The rock elemental: its atlas turned to grey-brown stone, the darks kept for its eyes and mouth.)
-    for (const tex of root.listTextures()) {
-      const img = await sharp(Buffer.from(tex.getImage())).greyscale().linear(1.15, -10).tint({ r: 150, g: 136, b: 118 }).png().toBuffer();
-      tex.setImage(new Uint8Array(img)).setMimeType('image/png');
-    }
-  }
   const short = a => a.getName().replace(/^.*\|/, '');
   const anims = root.listAnimations();
   const kept = [];

@@ -130,7 +130,7 @@ with sync_playwright() as p:
         pg.evaluate("""([g, i]) => __set(s => { s.enemies = g.map((type, k) => ({ id: 700 + 10 * i + k, type, level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + (k - 1) * 3.4, z: s.player.pos.z - 4.5 }, knock: { x: 0, z: 0 }, facing: 0, hp: 100, maxHp: 100, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 })); })""", [group, i])
         pg.wait_for_timeout(1500); pg.screenshot(path=f'shots/bosses-{i + 1}.png')
     # The forest's newer mobs in a line: a woodland bandit, an ogre, a rock elemental (and a hobgoblin for size).
-    pg.evaluate("__set(s => { s.enemies = ['woodbandit', 'ogre', 'golem'].map((type, k) => ({ id: 760 + k, type, level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + (k - 1) * 3.2, z: s.player.pos.z - 5 }, knock: { x: 0, z: 0 }, facing: 0, hp: 100, maxHp: 100, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 })); })")
+    pg.evaluate("__set(s => { s.enemies = ['woodbandit', 'ogre', 'bat'].map((type, k) => ({ id: 760 + k, type, level: 1, camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x + (k - 1) * 3.2, z: s.player.pos.z - 5 }, knock: { x: 0, z: 0 }, facing: 0, hp: 100, maxHp: 100, state: 'stunned', t: 99, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0 })); })")
     pg.wait_for_timeout(1500); pg.screenshot(path='shots/forest-mobs.png')
     pg.evaluate("__set(s => { s.enemies = []; })")
     # Each landmark, from the south.

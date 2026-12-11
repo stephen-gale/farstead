@@ -34,7 +34,7 @@ export const SOUTH = WORLD.hh - 16;
 export interface CampDef { id: number; x: number; z: number; enemies: EnemyType[]; tier: number; boss?: boolean; side?: boolean; cave?: boolean; site?: SiteKind } // site: held at a landmark
 
 /** The forest's landmarks, one to a chunk now and then: a lumber mill the woodland bandits have taken, an abandoned tower
- *  with an ogre's camp in its ruins, a ruined farmstead, and a ring of standing stones where rock elementals stir. */
+ *  with an ogre's camp in its ruins, a ruined farmstead, and a ring of standing stones where wolves den. */
 export type SiteKind = 'mill' | 'tower' | 'farm' | 'stones';
 export interface Site { kind: SiteKind; x: number; z: number; r: number; rot: number } // tier: 0 (near the start) to 3 (the toughest)
 
@@ -104,20 +104,20 @@ let cached: { seed: number; zone: Zone } | null = null;
 /** What camps hold, by how far along the zone they are (0 near the start, 1 by the ruins). The forest has woodland
  *  things (goblins, wolves, hobgoblins); the cave is the goblins' mine (goblins and their hobgoblin bosses); the crypt
  *  has the dead (skeletons of every kind). */
-// (Woodland bandits in gangs, rock elementals in twos and threes; an ogre counts as two hobgoblins.)
+// (Woodland bandits in gangs; an ogre counts as two hobgoblins.)
 const TIERS: EnemyType[][][] = [
   [['goblin', 'goblin', 'goblin'], ['goblin', 'goblin', 'wolf'], ['wolf', 'wolf', 'goblin'], ['woodbandit', 'woodbandit', 'woodbandit']],
-  [['wolf', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'wolf'], ['golem', 'golem']],
-  [['hobgoblin', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'goblin', 'wolf'], ['ogre', 'goblin', 'goblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit'], ['golem', 'golem', 'wolf'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
-  [['hobgoblin', 'hobgoblin', 'goblin', 'wolf'], ['ogre', 'wolf', 'wolf', 'wolf'], ['ogre', 'hobgoblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit'], ['golem', 'golem', 'golem', 'goblin'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
+  [['wolf', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'wolf'], ['hobgoblin', 'goblin', 'goblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'wolf'], ['wolf', 'wolf', 'goblin', 'goblin']],
+  [['hobgoblin', 'wolf', 'wolf'], ['goblin', 'goblin', 'goblin', 'goblin', 'wolf'], ['ogre', 'goblin', 'goblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit'], ['wolf', 'wolf', 'wolf', 'goblin'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
+  [['hobgoblin', 'hobgoblin', 'goblin', 'wolf'], ['ogre', 'wolf', 'wolf', 'wolf'], ['ogre', 'hobgoblin'], ['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit'], ['wolf', 'wolf', 'wolf', 'wolf', 'goblin'], ['hobgoblin', 'goblin', 'goblin', 'goblin']],
 ];
 // The landmarks' camps: the mill's bandits, the tower's ogres (and the goblins that serve them), the farmstead's
-// squatters, and the stones' elementals.
+// squatters, and the wolves that den in the stones.
 const SITE_TIERS: Record<SiteKind, EnemyType[][][]> = {
   mill: [[['woodbandit', 'woodbandit', 'woodbandit']], [['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit']], [['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit']], [['woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit', 'woodbandit']]],
   tower: [[['ogre']], [['ogre', 'goblin', 'goblin']], [['ogre', 'goblin', 'goblin', 'goblin']], [['ogre', 'ogre', 'goblin']]],
   farm: [[['goblin', 'goblin', 'wolf']], [['woodbandit', 'woodbandit', 'wolf', 'wolf']], [['woodbandit', 'woodbandit', 'woodbandit', 'wolf', 'wolf']], [['ogre', 'woodbandit', 'woodbandit', 'woodbandit']]],
-  stones: [[['golem', 'golem']], [['golem', 'golem', 'golem']], [['golem', 'golem', 'golem', 'golem']], [['golem', 'golem', 'golem', 'golem', 'golem']]],
+  stones: [[['wolf', 'wolf', 'wolf']], [['wolf', 'wolf', 'wolf', 'wolf']], [['wolf', 'wolf', 'wolf', 'wolf', 'wolf']], [['wolf', 'wolf', 'wolf', 'wolf', 'wolf', 'wolf']]],
 };
 /** Each landmark's clearing (m), and how far in front of it its camp stands. */
 const SITE_R: Record<SiteKind, number> = { mill: 13, tower: 11, farm: 12, stones: 11 };
@@ -165,12 +165,12 @@ function siteProps(st: Site, r: () => number): Prop[] {
   }
   return out;
 }
-// The cave: rats and spiders in the dark, and the goblins working their mine.
+// The cave: rats, spiders and bats in the dark, and the goblins working their mine.
 const MINE_TIERS: EnemyType[][][] = [
-  [['rat', 'rat', 'rat', 'rat', 'rat'], ['rat', 'rat', 'rat', 'rat', 'spider'], ['goblin', 'goblin', 'goblin', 'rat', 'rat']],
-  [['rat', 'rat', 'rat', 'rat', 'spider'], ['spider', 'spider', 'rat', 'rat', 'rat'], ['goblin', 'goblin', 'goblin', 'rat', 'rat'], ['hobgoblin', 'goblin', 'goblin']],
-  [['spider', 'spider', 'spider', 'rat', 'rat'], ['rat', 'rat', 'rat', 'rat', 'rat', 'rat'], ['hobgoblin', 'goblin', 'goblin', 'rat', 'rat'], ['spider', 'spider', 'goblin', 'goblin']],
-  [['spider', 'spider', 'spider', 'rat', 'rat', 'rat'], ['hobgoblin', 'hobgoblin', 'spider'], ['rat', 'rat', 'rat', 'rat', 'rat', 'spider'], ['hobgoblin', 'goblin', 'goblin', 'spider']],
+  [['rat', 'rat', 'rat', 'rat', 'rat'], ['rat', 'rat', 'rat', 'rat', 'spider'], ['goblin', 'goblin', 'goblin', 'rat', 'rat'], ['bat', 'bat', 'bat', 'bat']],
+  [['rat', 'rat', 'rat', 'rat', 'spider'], ['spider', 'spider', 'rat', 'rat', 'rat'], ['goblin', 'goblin', 'goblin', 'rat', 'rat'], ['hobgoblin', 'goblin', 'goblin'], ['bat', 'bat', 'bat', 'bat', 'rat']],
+  [['spider', 'spider', 'spider', 'rat', 'rat'], ['rat', 'rat', 'rat', 'rat', 'rat', 'rat'], ['hobgoblin', 'goblin', 'goblin', 'rat', 'rat'], ['spider', 'spider', 'goblin', 'goblin'], ['bat', 'bat', 'bat', 'bat', 'bat', 'spider']],
+  [['spider', 'spider', 'spider', 'rat', 'rat', 'rat'], ['hobgoblin', 'hobgoblin', 'spider'], ['rat', 'rat', 'rat', 'rat', 'rat', 'spider'], ['hobgoblin', 'goblin', 'goblin', 'spider'], ['bat', 'bat', 'bat', 'bat', 'bat', 'bat']],
 ];
 // The swamp: frogs in the reeds, wasps over the water, snakes in the mud.
 const SWAMP_TIERS: EnemyType[][][] = [

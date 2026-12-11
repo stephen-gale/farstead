@@ -80,7 +80,7 @@ down.
   | Raider Axes | collect | 10 raider axes | the snowfields' frost raiders | 55% | 260 |
   | Hobgoblin Tusks | collect | 3 hobgoblin tusks | hobgoblins | 60% | 260 |
   | Ogre Hides | collect | 2 ogre hides | the forest's ogres | 80% | 260 |
-  | Heartstones | collect | 6 heartstones | the forest's rock elementals | 60% | 260 |
+  | Bat Wings | collect | 10 bat wings | the cave's bats | 60% | 260 |
   | Thin the Rabble | slay | slay 15 goblins | goblins | every kill | 200 |
   | Wolves at the Door | slay | slay 10 wolves | wolves | every kill | 200 |
   | Lay Them to Rest | slay | slay 12 skeletons | the crypt's skeletons | every kill | 200 |
@@ -89,7 +89,6 @@ down.
   | Raiders in the Snow | slay | slay 12 raiders | the snowfields' frost raiders | every kill | 200 |
   | Break the Warband | slay | slay 6 hobgoblins | hobgoblins | every kill | 200 |
   | Ogre Hunt | slay | slay 2 ogres | the forest's ogres | every kill | 200 |
-  | Break the Stones | slay | slay 8 rock elementals | the forest's rock elementals | every kill | 200 |
   | The Chieftain | boss | defeat him in his lair | the forest's ruins | — | 320 |
   | The Hollow King | boss | defeat him in his lair | the cave's far room | — | 320 |
   | The Lich | boss | defeat him in his lair | the crypt's far room | — | 320 |
@@ -183,8 +182,8 @@ down.
 - **Camps:** the ruins sit in the forest chunk furthest from the start, with a camp inside; every other forest chunk
   (but the town's) has **two or three camps** (three in two chunks in five, and in every dead end) round its node,
   14–21 m out and at least 17 m apart, each down a short bending trail of its own. What a camp holds depends on how far
-  the chunk is from the start along the paths: goblins, wolves and woodland bandits near the start, then rock
-  elementals and hobgoblins, then ogres (an ogre takes the place of two hobgoblins). Shrines go in four forest chunks
+  the chunk is from the start along the paths: goblins, wolves and woodland bandits near the start, then
+  hobgoblins, then ogres (an ogre takes the place of two hobgoblins). Shrines go in four forest chunks
   without a landmark, by the node, on the side away from its camps.
 - **Landmarks:** four forest chunks (not the town's or the ruins') each have one, a kind to each, as one of their
   camps' spots, in a clearing of its own, its front toward the node and its camp in front of it:
@@ -194,7 +193,7 @@ down.
     (with goblins from the second tier; two ogres in the last).
   - **Ruined farmstead** (12 m): the house fallen in, a well, broken fencing, a barrow, sacks and barrels. Goblins and a
     wolf, then woodland bandits and wolves, then an ogre and bandits.
-  - **Standing stones** (11 m): a ring of tall rocks, open front and back. Rock elementals, 2 to 5.
+  - **Standing stones** (11 m): a ring of tall rocks, open front and back. A wolf den, 3 to 6 wolves.
 - Mountains ring the world's edge (not the south, behind the camera) and the areas' outer walls, leaving gaps where
   the trails come through. The forest is oaks, birches and pines (with the odd dead tree, mossy stump or fallen log) where
   you'd see them, and lighter pines deep in the woods, in open glades near the paths and camps (the odd tree within 3 m of them), thickening further off; trees and rocks block movement,
@@ -240,7 +239,7 @@ down.
   like WoW's caves and dungeons** (bright coloured light, a tinted haze, not darkness): the cave warm amber, the crypt
   cool blue-green, with **torches** along the walls (warm flames in the cave, ghostly green in the crypt) and daylight at
   the passages in.
-- **The cave** is the goblins' mine gone to the vermin: rock walls, ore, stone and old timber, lanterns on the walls, crates, barrels, chains and the odd anvil; rats (in swarms) and cave spiders, with goblins and hobgoblins in some rooms. **The crypt** is dressed
+- **The cave** is the goblins' mine gone to the vermin: rock walls, ore, stone and old timber, lanterns on the walls, crates, barrels, chains and the odd anvil; rats (in swarms), cave spiders and bats (in flocks), with goblins and hobgoblins in some rooms. **The crypt** is dressed
   stone: tiled floor, stone walls, pillars, coffins, bones, skulls and candles, iron cages and candle stands; the dead (skeletons, skeleton archers,
   skeleton mages, skeleton brutes, and zombies). The forest keeps woodland things (goblins, wolves, hobgoblins).
 - **The crypt's dead lie on the floor** (skeletons as heaps of bones, zombies where they fell) until you come within **9.5 m** of one, then the whole
@@ -581,7 +580,7 @@ metal (`src/ui/gearLook.ts`). In the run and on the paper doll.
 | Hobgoblin | 360 | 22 | 1.25 s | 5 | The forest's heavy: a hulking goblin with an axe. Can't be interrupted |
 | Woodland Bandit | 95 | 8 | 0.8 s | 2 | The forest's: the desert's bandit in green, quick, in gangs, a blade. Hitting it interrupts it |
 | Ogre | 720 | 34 | 1.45 s | 10 | The forest's heaviest, worth two hobgoblins: very slow, a huge, wide club swing; barely moved by knockback. Can't be interrupted |
-| Rock Elemental | 230 | 14 | 1.15 s | 4 | The forest's: a hovering lump of rock, sturdy, a slow punch; barely moved by a hit or a knockback. Can't be interrupted |
+| Cave Bat | 48 | 5 | 0.55 s | 1 | The cave's: quick and fragile, flying in flocks. Hitting it interrupts it |
 | Skeleton | 120 | 9 | 0.95 s | 2 | Rises from the ground. Hitting it interrupts its swing |
 | Brute | 390 | 24 | 1.3 s | 5 | Can't be interrupted: block, parry or charge it |
 | Snowling | 60 | 5 | 0.65 s | 1 | The snowfields': a little yeti, in swarms, a bite. Hitting it interrupts it |

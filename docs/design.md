@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-11 | Rock elementals removed (no model like WoW's: the Goleling had wings); the standing stones are a wolf den now. Cave bats join the cave (quick, fragile, in flocks), with a Bat Wings quest. |
 | 2026-12-11 | The app icon's knight stays on his feet (there's no jumping in the game): he charges down a rise at the top left, and the camp all face him (no attacking from behind). |
 | 2026-12-11 | The app icon's knight leaps down from the top left onto a goblin camp at the bottom right (a hobgoblin and three goblins before their tents), every figure at its size in the game; the knight is big because he's closest. |
 | 2026-12-11 | The app icon is an RPG scene, not a town: the knight, big, charging down from the top left (sword out, dust behind him) at a goblin at the bottom right, on a forest path among trees, bushes, grass and flowers; the gold sword top right. |

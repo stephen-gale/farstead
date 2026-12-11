@@ -150,7 +150,7 @@ export const talentFx = (t: Talents, cls: ClassId = 'knight'): Effects =>
 export interface Build { level: number; xp: number; runLevel?: number; rageAbility?: RageAbility; talents?: Talents; kit?: Kit; style?: Style; cls?: ClassId }
 
 /** XP for each kill, and how much each character level takes. */
-export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 60, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5, rat: 1, spider: 4, wasp: 2, snake: 4, frog: 1, zombie: 3, bandit: 2, woodbandit: 2, ogre: 10, golem: 4, prickling: 1, thornhulk: 5, snowling: 1, icewolf: 2, raider: 2, yeti: 5, sporeking: 60, lich: 60, bogtyrant: 60, sandreaver: 60, rimefiend: 60 }; // (little: the quest gives most of a run's XP)
+export const XP: Record<EnemyType, number> = { goblin: 2, minion: 2, brute: 5, chieftain: 60, archer: 2, skelmage: 3, guard: 10, wolf: 2, hobgoblin: 5, rat: 1, spider: 4, wasp: 2, snake: 4, frog: 1, zombie: 3, bandit: 2, woodbandit: 2, ogre: 10, bat: 1, prickling: 1, thornhulk: 5, snowling: 1, icewolf: 2, raider: 2, yeti: 5, sporeking: 60, lich: 60, bogtyrant: 60, sandreaver: 60, rimefiend: 60 }; // (little: the quest gives most of a run's XP)
 export const MAX_LEVEL = 30;
 /** A grind between levels: a pair of quests (one of each) at the run level meant for you gives about 580 XP on Run I
  *  (260 + 200, the Chieftain 60, the kills the rest), so a level takes about one and a half pairs up to level 11 (the amount needed grows at the
@@ -210,7 +210,7 @@ export const runOpen = (n: number, level: number) => n >= 1 && n <= RUN.max && l
  *  for so many of something from one kind of mob (each kill has `chance` to give one); a **Chieftain** quest asks you
  *  to slay so many of one kind of mob, then he rises, and defeating him finishes it. Each finished quest gives its XP
  *  (× the run level's XP) and a reward item (a blue `LOOT.blueChance` of the time). */
-export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'tails' | 'silk' | 'stingers' | 'fangs' | 'hearts' | 'scarves' | 'spines' | 'furs' | 'axes' | 'chiefRaiders' | 'chiefSnakes' | 'chiefBandits' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs' | 'hides' | 'heartstones' | 'chiefOgres' | 'chiefGolems'
+export type QuestId = 'bones' | 'ears' | 'pelts' | 'tusks' | 'tails' | 'silk' | 'stingers' | 'fangs' | 'hearts' | 'scarves' | 'spines' | 'furs' | 'axes' | 'chiefRaiders' | 'chiefSnakes' | 'chiefBandits' | 'chiefGoblins' | 'chiefWolves' | 'chiefDead' | 'chiefHobs' | 'hides' | 'batwings' | 'chiefOgres'
   | 'bossForest' | 'bossCave' | 'bossCrypt' | 'bossSwamp' | 'bossDesert' | 'bossSnow';
 export interface QuestDef {
   id: QuestId; kind: 'collect' | 'slay' | 'boss'; name: string;
@@ -234,7 +234,7 @@ export const QUESTS: QuestDef[] = [
   { id: 'axes', kind: 'collect', name: 'Raider Axes', item: 'Raider axe', items: 'Raider axes', need: 10, chance: 0.55, from: ['raider'], xp: 260 },
   { id: 'tusks', kind: 'collect', name: 'Hobgoblin Tusks', item: 'Hobgoblin tusk', items: 'Hobgoblin tusks', need: 3, chance: 0.6, from: ['hobgoblin'], xp: 260 },
   { id: 'hides', kind: 'collect', name: 'Ogre Hides', item: 'Ogre hide', items: 'Ogre hides', need: 2, chance: 0.8, from: ['ogre'], xp: 260 },
-  { id: 'heartstones', kind: 'collect', name: 'Heartstones', item: 'Heartstone', items: 'Heartstones', need: 6, chance: 0.6, from: ['golem'], xp: 260 },
+  { id: 'batwings', kind: 'collect', name: 'Bat Wings', item: 'Bat wing', items: 'Bat wings', need: 10, chance: 0.6, from: ['bat'], xp: 260 },
   { id: 'chiefGoblins', kind: 'slay', name: 'Thin the Rabble', item: 'Goblin slain', items: 'Goblins slain', need: 15, chance: 1, from: ['goblin'], xp: 200 },
   { id: 'chiefWolves', kind: 'slay', name: 'Wolves at the Door', item: 'Wolf slain', items: 'Wolves slain', need: 10, chance: 1, from: ['wolf'], xp: 200 },
   { id: 'chiefDead', kind: 'slay', name: 'Lay Them to Rest', item: 'Skeleton slain', items: 'Skeletons slain', need: 12, chance: 1, from: SKELETONS, xp: 200 },
@@ -249,7 +249,6 @@ export const QUESTS: QuestDef[] = [
   { id: 'bossDesert', kind: 'boss', name: 'The Sand Reaver', item: 'Sand Reaver', items: 'The Sand Reaver', need: 1, chance: 1, from: ['sandreaver'], xp: 320, ground: 'desert' },
   { id: 'bossSnow', kind: 'boss', name: 'The Rime Fiend', item: 'Rime Fiend', items: 'The Rime Fiend', need: 1, chance: 1, from: ['rimefiend'], xp: 320, ground: 'snow' },
   { id: 'chiefOgres', kind: 'slay', name: 'Ogre Hunt', item: 'Ogre slain', items: 'Ogres slain', need: 2, chance: 1, from: ['ogre'], xp: 200 },
-  { id: 'chiefGolems', kind: 'slay', name: 'Break the Stones', item: 'Rock Elemental slain', items: 'Rock Elementals slain', need: 8, chance: 1, from: ['golem'], xp: 200 },
   { id: 'chiefHobs', kind: 'slay', name: 'Break the Warband', item: 'Hobgoblin slain', items: 'Hobgoblins slain', need: 6, chance: 1, from: ['hobgoblin'], xp: 200 },
 ];
 /** How many of a quest's mobs a map needs before it can be given (× need / chance; under 1 as cleared camps come

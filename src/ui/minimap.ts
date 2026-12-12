@@ -98,7 +98,7 @@ export class MiniMap {
     g.drawImage(this.map, (p.x + WORLD.hw) * PX - reach, (p.z + WORLD.hh) * PX - reach, reach * 2, reach * 2, -reach, -reach, reach * 2, reach * 2);
     g.restore();
     // The quest's objectives: the gold sword (as by the quest's mobs' health bars), the three nearest only (the full map
-    // has them all); if none is in the window, the nearest sits on its rim, pointing the way.
+    // has them all); if none is in the window, the nearest sits right on its edge with a pointer beyond it, the way to go.
     const c = Math.cos(turn), sn = Math.sin(turn), rim = r - 9 * S / 100;
     // Shrines not yet used and loot to pick up, where they're in the window.
     for (const m of marks) {
@@ -111,8 +111,16 @@ export class MiniMap {
       const dx = o.x - p.x, dz = o.z - p.z;
       let x = (dx * c - dz * sn) * PX * k, y = (dx * sn + dz * c) * PX * k;
       const d = Math.hypot(x, y);
-      if (d > rim) { x *= rim / d; y *= rim / d; }
+      const far = d > rim;
+      if (far) { const e = r - 15 * S / 100; x *= e / d; y *= e / d; }
       questMark(g, r + x, r + y, 14 * S / 100);
+      if (far) {
+        // Out of the window: at its edge, with a gold pointer out to the rim, so it reads as far off that way, not near.
+        const ux = x / Math.hypot(x, y), uy = y / Math.hypot(x, y), w = 5 * S / 100;
+        const tx = r + ux * (r - 3 * S / 100), ty = r + uy * (r - 3 * S / 100), bx = tx - ux * 7 * S / 100, by = ty - uy * 7 * S / 100;
+        g.beginPath(); g.moveTo(tx, ty); g.lineTo(bx - uy * w, by + ux * w); g.lineTo(bx + uy * w, by - ux * w); g.closePath();
+        g.lineWidth = 2 * S / 100; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#ffd24a'; g.fill();
+      }
     }
     arrow(g, r, r, S / 100, facing, turn);
     // N on the rim, wherever north is.

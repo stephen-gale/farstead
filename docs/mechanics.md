@@ -267,7 +267,7 @@ down.
 - **The quest** shows on the right, half way down: its name over the count so far ("Wolf pelts" / "5/10"); once a
   boss is up, his name over his health bar.
 - **The quest's objectives** (the camps with its mobs, not yet cleared; a boss's lair; the boss once he's up) are
-  marked on the mini map (the three nearest; the nearest on its rim if none is in view) and the full map (all) with the gold sword the quest's mobs have by
+  marked on the mini map (the three nearest; if none is in view, the nearest right at its edge with a gold pointer out to the rim, the way to go) and the full map (all) with the gold sword the quest's mobs have by
   their health bars.
 - **The mini map** (top-right corner, round): turns with the view (up is the way the camera looks; Settings → Mini map keeps
   north up instead, `warrior-mapnorth`), an N on its rim, the warrior a white arrow in the middle pointing his way, 126 m

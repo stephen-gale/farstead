@@ -237,6 +237,9 @@ down.
   winding tunnels two cells (8 m) wide round the block (one link left out half the time), each holding a **camp** (two,
   apart along its length, in a room of 48 cells or more); the passages from the mouths lead to their chunks' rooms.
   Camps are a tier harder than the forest at the entrance, one more if they're over 45 m from both mouths.
+- **The desert is open** instead, as the forest is: no rooms or tunnels, the whole block sand inside a wavy rim of rock
+  1–3 cells deep, with the odd big boulder or stand of tall cacti to walk round (about one cell in thirty, none within
+  14 m of a way in). Two camps in each of its four quadrants, at least 16 m apart and 14 m from the ways in.
 - Walls are solid (they come from each place's grid) and kept low on the side facing the camera. Both are **well lit,
   like WoW's caves and dungeons** (bright coloured light, a tinted haze, not darkness): the cave warm amber, the crypt
   cool blue-green, with **torches** along the walls (warm flames in the cave, ghostly green in the crypt) and daylight at

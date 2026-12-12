@@ -201,9 +201,9 @@ const DESERT_TIERS: EnemyType[][][] = [
   [['thornhulk', 'thornhulk', 'prickling', 'prickling'], ['thornhulk', 'bandit', 'bandit', 'bandit', 'bandit'], ['bandit', 'bandit', 'bandit', 'bandit', 'prickling', 'prickling']],
 ];
 
-/** Lay out an area in its box from the zone's random stream: a room in each of its four chunks (4–6 cells wide), joined
+/** Lay out an area in its box from the zone's random stream: a room in each of its four chunks (6–9 cells wide), joined
  *  by tunnels round the box (one link left out now and then), and a passage from each mouth to its chunk's room. Each
- *  room holds a camp. Torches along the walls. */
+ *  room holds a camp or two. Torches along the walls. The desert instead is open sand, as the forest is open. */
 function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: number; cz: number; dir: Vec }[]): { cave: Cave; camps: Omit<CampDef, 'id' | 'enemies' | 'tier'>[] } {
   const open = new Set<string>(), key = (cx: number, cz: number) => `${cx},${cz}`, carve = (cx: number, cz: number) => open.add(key(cx, cz));
   const rooms: Cave['rooms'] = [];
@@ -211,7 +211,18 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
     const x0 = box.cx0 + qx * CC, z0 = box.cz0 + qz * CC, w = 6 + Math.floor(r() * 4), h = 5 + Math.floor(r() * 4);
     rooms.push({ x: x0 + 2 + Math.floor(r() * (CC - 3 - w)), z: z0 + 2 + Math.floor(r() * (CC - 3 - h)), w, h });
   }
-  for (const rm of rooms) for (let i = 0; i < rm.w; i++) for (let j = 0; j < rm.h; j++) carve(rm.x + i, rm.z + j);
+  // The desert is open ground, as the forest is: no rooms and tunnels, the whole block sand inside a wavy rim of rock
+  // (1–3 cells deep), the odd big boulder standing in it (its scenery); its "rooms" are just its quadrants (for the lair).
+  const openGround = kind === 'desert';
+  if (openGround) {
+    rooms.length = 0;
+    for (const [qx, qz] of [[0, 0], [1, 0], [0, 1], [1, 1]]) rooms.push({ x: box.cx0 + qx * CC + 3, z: box.cz0 + qz * CC + 3, w: CC - 6, h: CC - 6 });
+    const ph = [0, 1, 2, 3, 4, 5, 6, 7].map(() => r() * 6.28);
+    const rim = (i: number, e: number) => Math.max(1, Math.min(3, Math.floor(1.6 + 1.1 * Math.sin(i * 0.55 + ph[e]) + 0.7 * Math.sin(i * 0.23 + ph[e + 4]))));
+    for (let cx = box.cx0; cx <= box.cx1; cx++) for (let cz = box.cz0; cz <= box.cz1; cz++) {
+      if (cx - box.cx0 >= rim(cz, 0) && box.cx1 - cx >= rim(cz, 1) && cz - box.cz0 >= rim(cx, 2) && box.cz1 - cz >= rim(cx, 3)) carve(cx, cz);
+    }
+  } else for (const rm of rooms) for (let i = 0; i < rm.w; i++) for (let j = 0; j < rm.h; j++) carve(rm.x + i, rm.z + j);
   const mid = (rm: Cave['rooms'][number]) => ({ cx: rm.x + Math.floor(rm.w / 2), cz: rm.z + Math.floor(rm.h / 2) });
   // A winding tunnel: along one axis, then the other; two cells (8 m) wide, so it doesn't feel cramped.
   const wide = (cx: number, cz: number, alongX: boolean) => { carve(cx, cz); const nx = alongX ? cx : cx + 1, nz = alongX ? cz + 1 : cz; if (nx > box.cx0 && nx < box.cx1 && nz > box.cz0 && nz < box.cz1) carve(nx, nz); }; // (never its outer ring: the mouths stay one cell)
@@ -223,7 +234,7 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
     carve(b.cx, b.cz);
   };
   const ring = [[0, 1], [1, 3], [3, 2], [2, 0]], skip = r() < 0.5 ? Math.floor(r() * 4) : -1;
-  ring.forEach(([a, b], k) => { if (k !== skip) tunnel(mid(rooms[a]), mid(rooms[b]), r() < 0.5); });
+  if (!openGround) ring.forEach(([a, b], k) => { if (k !== skip) tunnel(mid(rooms[a]), mid(rooms[b]), r() < 0.5); });
   // The passages: straight in from each mouth, then across to its chunk's room.
   const mouths: Cave['mouths'] = [], inner: Vec[] = [];
   for (const s of slots) {
@@ -243,8 +254,9 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
       torches.push({ x: (cx + 0.5 + dx * 0.38) * CELL, z: (cz + 0.5 + dz * 0.38) * CELL });
     }
   }
-  // A camp in each room, two in the bigger ones (apart along the room's length).
-  const camps = rooms.flatMap(rm => {
+  // A camp in each room, two in the bigger ones (apart along the room's length). The desert's: two in each quadrant,
+  // apart and away from the ways in.
+  const camps = openGround ? openCamps(r, rooms, inner, open) : rooms.flatMap(rm => {
     const c = { x: (rm.x + rm.w / 2) * CELL, z: (rm.z + rm.h / 2) * CELL, cave: true };
     if (rm.w * rm.h < 48) return [c];
     const o = (Math.max(rm.w, rm.h) / 4) * CELL, along = rm.w >= rm.h;
@@ -263,6 +275,17 @@ function layCave(r: () => number, kind: DungeonKind, box: Box, slots: { cx: numb
   }
   return { cave: { kind, name: '' /* (named in zone) */, box, mouths,
     entrance: mouths[0].at, exit: mouths[1].at, start: inner[0], end: inner[1], rooms, open, torches, water }, camps };
+}
+
+/** The open desert's camps: two in each quadrant, at least 16 m apart and 14 m from the ways in, on open sand. */
+function openCamps(r: () => number, rooms: Cave['rooms'], inner: Vec[], open: Set<string>): { x: number; z: number; cave: boolean }[] {
+  const out: { x: number; z: number; cave: boolean }[] = [];
+  for (const rm of rooms) for (let n = 0, tries = 0; n < 2 && tries < 40; tries++) {
+    const cx = rm.x + Math.floor(r() * rm.w), cz = rm.z + Math.floor(r() * rm.h), p = { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL };
+    if (!open.has(`${cx},${cz}`) || out.some(c => Math.hypot(c.x - p.x, c.z - p.z) < 16) || inner.some(c => Math.hypot(c.x - p.x, c.z - p.z) < 14)) continue;
+    out.push({ ...p, cave: true }); n++;
+  }
+  return out;
 }
 
 /** Whether a point is open ground in an area (on an open cell). */
@@ -877,6 +900,13 @@ function desertProps(dg: Cave, cx: number, cz: number, rnd: () => number): Prop[
       else if (w < 0.6) put(pick(rnd(), ['rock_a', 'rock_b', 'rock_c', 'rock_d', 'rock_e']), PROP_SCALE * (1.0 + rnd() * 0.6));
       else { const kind = pick(rnd(), ['ds_cactus_4', 'ds_cactus_3', 'ds_cactus_4']); put(kind, DESERT_SCALE[kind] * (0.9 + rnd() * 0.3)); }
     }
+    return out;
+  }
+  // Now and then, out on the open sand (away from the ways in), a big boulder or a stand of tall cacti to walk round.
+  const c = { x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL };
+  if (rnd() < 0.035 && dg.mouths.every(m => Math.hypot(m.at.x - c.x, m.at.z - c.z) > 14)) {
+    if (rnd() < 0.6) out.push({ kind: pick(rnd(), ['rock_a', 'rock_b', 'rock_d']), x: c.x, z: c.z, rot: rnd() * 6.28, scale: PROP_SCALE * (0.7 + rnd() * 0.3), r: 1.6 });
+    else for (let n = 0; n < 3; n++) { const kind = pick(rnd(), ['ds_cactus_2', 'ds_cactus_3', 'ds_cactus_4']); out.push({ kind, x: c.x + (rnd() - 0.5) * 2.4, z: c.z + (rnd() - 0.5) * 2.4, rot: rnd() * 6.28, scale: DESERT_SCALE[kind] * 1.1, r: 0.5 }); }
     return out;
   }
   const k = rnd();

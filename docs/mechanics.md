@@ -126,7 +126,7 @@ down.
   landing out of your reach so you see it fall, its colour showing what it is: a **blue
   10%** of the time, else a green (two-handed weapons only drop from level 10, when you can use them). Walk over it to pick it up, or it comes to you by itself 1.6 s after it lands, so
   it's never left behind.
-- **The Hearthstone** (a round button on the right, shown out of town): a **10 s** cast, then you're back in town by
+- **The Hearthstone** (a round button on the right, shown out of town): a **5 s** cast, then you're back in town by
   the tavern's door (a short fade while the town comes in). **No cooldown.** Moving, attacking, an ability, tapping an
   enemy or the style button stops it ("Interrupted"); each hit you take sets it back 1 s. It takes you off the horse and
   turns auto attack off. A cast bar shows under your health.

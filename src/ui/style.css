@@ -19,14 +19,14 @@ button { font-family: var(--body); }
 #hud { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 66px; right: 128px; /* (pause on the left, the mini map on the right) */ pointer-events: none; display: grid; gap: 7px; }
 /* The quest log, right side under the mini map: each taken quest's name (gold) over how it's going ("Goblin ears: 3/6",
    "Complete" in green once done). Plain text on a soft dark shade, so it reads over anything without a box. */
-#quests { position: fixed; right: 6px; top: calc(env(safe-area-inset-top) + 122px); width: 150px; display: grid; gap: 4px; z-index: 2; }
+#quests { position: fixed; right: 6px; top: calc(env(safe-area-inset-top) + 170px); width: 150px; display: grid; gap: 4px; z-index: 2; }
 #quests .q { display: grid; gap: 1px; padding: 4px 8px 4px 16px; text-align: right; border: 0; border-radius: 4px; background: linear-gradient(90deg, transparent, #0009 30%); cursor: pointer; }
 #quests .q b { font: 600 12px var(--title); letter-spacing: .04em; color: #f2d48a; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
 #quests .q span { font: 600 13px var(--body); color: var(--text); text-shadow: 0 1px 2px #000, 0 0 6px #000; }
 #quests .q.done span { color: #6cff5a; }
 body.menu #quests { display: none; }
 /* The Hearthstone: a round button on the right, in reach of the thumb; glowing while it's cast. */
-#hearth { position: fixed; right: 10px; top: calc(50% + 40px); width: 50px; height: 50px; padding: 4px; border-radius: 50%; z-index: 3;
+#hearth { position: fixed; left: 14px; bottom: calc(env(safe-area-inset-bottom) + 22px); width: 54px; height: 54px; padding: 4px; border-radius: 50%; z-index: 3;
   background: radial-gradient(circle at 50% 35%, #2a3a52, #0c1018 75%); border: 2px solid #b08a4a; box-shadow: 0 0 0 2px #0a0809, 0 4px 10px #000a; }
 #hearth svg { width: 100%; height: 100%; display: block; }
 #hearth.casting { box-shadow: 0 0 0 2px #0a0809, 0 0 16px #5fb0ff, 0 0 30px #5fb0ff88; animation: hearthpulse 1s ease-in-out infinite alternate; }
@@ -42,7 +42,7 @@ body.menu #quests { display: none; }
 body.menu #castbar { display: none; }
 /* The target frame, top middle between the buttons and the mini map: a round portrait (its level on the frame) and its
    name over its health. A boss's (or his escort's) portrait has a gold, winged frame, as WoW's elites. */
-#target { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 117px; width: 162px; height: 52px; display: flex; align-items: center; gap: 6px; pointer-events: none; z-index: 2; }
+#target { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 72px; width: 170px; height: 52px; display: flex; align-items: center; gap: 6px; pointer-events: none; z-index: 2; }
 #target[hidden], body.menu #target { display: none; }
 #target .pf { position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #3a3630, #0e0c0a 75%); box-shadow: 0 0 0 2px #0a0809, 0 0 0 3px #8a7a5a; }
 #target .pf canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
@@ -83,7 +83,7 @@ body.menu #castbar { display: none; }
 /* (Held in from the edges and lifted off the bottom, clear of the phone's rounded corners, so the first bit of XP shows.) */
 #xpbar .xp { position: absolute; left: 28px; right: 28px; bottom: calc(env(safe-area-inset-bottom) + 5px); height: 8px; /* (thick enough to see filling) */ border-radius: 4px; background: #0d0b0cdd; border: 1px solid #000; overflow: hidden; }
 /* His portrait, bottom left above the XP bar: his head in a round bronze frame, the level badge on its lower left. */
-#face { position: fixed; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 20px); width: 58px; height: 58px; padding: 0; border-radius: 50%; z-index: 3;
+#face { position: fixed; left: 10px; top: calc(env(safe-area-inset-top) + 8px); width: 56px; height: 56px; padding: 0; border-radius: 50%; z-index: 3;
   background: radial-gradient(circle at 50% 35%, #3a3028, #0e0b0c 75%); border: 2px solid var(--bronze-hi); box-shadow: 0 0 0 2px #000, 0 3px 8px #000c; }
 #face canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
 #face b { position: absolute; left: -6px; bottom: -6px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--title); color: var(--gold);
@@ -117,7 +117,7 @@ body.menu #face { display: none; }
 :is(#learned, #questcard) .ok { width: 140px; height: 48px; font: 700 16px var(--title); letter-spacing: .14em; color: #f2d48a; border: 1px solid #b08a4a; border-radius: 4px; background: linear-gradient(#4a3418, #241708); }
 :is(#learned, #questcard) .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #c9b48a; background: none; border: 0; }
 /* The mini map: top right, under the pause button; north up. */
-#minimap { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 8px; width: 104px; height: 104px; border-radius: 50%; z-index: 3; cursor: pointer;
+#minimap { position: fixed; top: calc(env(safe-area-inset-top) + 58px); right: 8px; width: 104px; height: 104px; border-radius: 50%; z-index: 3; cursor: pointer;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #b08a4a, 0 0 0 5px #0a0809, 0 4px 12px #000c; }
 body.menu #minimap { display: none; }
 #worldmap { position: fixed; inset: 0; z-index: 30; background: #0b0a08f2; padding: calc(env(safe-area-inset-top) + 56px) 12px 24px; }
@@ -126,9 +126,9 @@ body.menu #minimap { display: none; }
 #worldmap .x { position: absolute; top: calc(env(safe-area-inset-top) + 6px); right: 8px; width: 44px; height: 44px; font-size: 30px; line-height: 1; color: #c9b48a; background: none; border: 0; }
 #pause, #statsbtn { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: 12px; width: 46px; height: 46px; border-radius: 4px;
   border: 1px solid var(--bronze); background: var(--panel); box-shadow: 0 0 0 1px #000, 0 2px 8px #000c; padding: 0; }
-#pause { display: flex; align-items: center; justify-content: center; gap: 6px; right: auto; left: 12px; } /* top left */
+#pause { display: flex; align-items: center; justify-content: center; gap: 6px; width: 44px; height: 44px; right: 10px; } /* top right, over the mini map */
 /* Mute in a run: beside pause, hidden with it. */
-#gmute { position: fixed; top: calc(env(safe-area-inset-top) + 6px); left: 66px; width: 46px; height: 46px; border-radius: 4px;
+#gmute { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: 60px; width: 44px; height: 44px; border-radius: 4px;
   border: 1px solid var(--bronze); background: var(--panel); box-shadow: 0 0 0 1px #000, 0 2px 8px #000c; padding: 0;
   display: flex; align-items: center; justify-content: center; color: var(--text); }
 #gmute svg { width: 24px; height: 24px; fill: currentColor; }
@@ -352,6 +352,9 @@ body.menu #hud, body.menu #buttons, body.menu #pause, body.menu #vitals, body.me
 .wstyle small { font-size: 11px; color: var(--muted, #9a8f80); white-space: nowrap; }
 .wstyle > div { display: flex; gap: 6px; }
 #overlay .wstyle button.slot { width: 52px; height: 52px; }
+#overlay .wstyle button.equip { min-width: 72px; height: 30px; padding: 0 8px; font: 700 12px var(--title); letter-spacing: .08em; color: #f2d48a; border: 1px solid #b08a4a; border-radius: 4px; background: linear-gradient(#4a3418, #241708); }
+#overlay .wstyle button.equip:disabled { opacity: .4; }
+#overlay .wstyle button.equip.using { opacity: 1; color: var(--gold); background: none; border-color: transparent; }
 .wstyle.on { border-color: var(--gold); box-shadow: 0 0 10px #e3c07a33; }
 .wstyle.on small { color: var(--gold); }
 .derived b i { font-style: normal; font-weight: 400; opacity: .7; font-size: .85em; }

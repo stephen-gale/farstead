@@ -90,6 +90,8 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | HUD as WoW: **his portrait and the target frame together, top left**; pause and mute top right over the mini map; the Hearthstone bottom left (where the portrait was). |
+| 2026-12-12 | The Hearthstone sits above the portrait. **No style button in the game view**: styles are picked on the Character screen with **Equip** under the shield, two-hander or off hand (shield first, then two-hand, then off hand). |
 | 2026-12-12 | The Hearthstone's cast is **5 s** (was 10). |
 | 2026-12-12 | **Quest givers and the Hearthstone**, for WoW's out-and-back rhythm: three townsfolk each offer a random quest (gold !); tap one to see it and Accept. Taken quests are listed on the right; any number at once, every kill counting for each that wants it. Done: a gold ? over the giver; tap them to Complete Quest for the XP and reward (no quest text yet: the card shows what it asks). The **Hearthstone**: a 10 s cast back to town, no cooldown, so you can hand in one at a time or all three. |
 | 2026-12-12 | Quests: **Run I one at a time**, from Run II up to three at once. The givers' ! and ? are big and chunky over their heads, and show on the mini map and full map (one shared mark for the three). |

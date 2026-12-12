@@ -126,9 +126,9 @@ down.
   landing out of your reach so you see it fall, its colour showing what it is: a **blue
   10%** of the time, else a green (two-handed weapons only drop from level 10, when you can use them). Walk over it to pick it up, or it comes to you by itself 1.6 s after it lands, so
   it's never left behind.
-- **The Hearthstone** (a round button on the right, shown out of town): a **5 s** cast, then you're back in town by
+- **The Hearthstone** (a round button bottom left, shown out of town): a **5 s** cast, then you're back in town by
   the tavern's door (a short fade while the town comes in). **No cooldown.** Moving, attacking, an ability, tapping an
-  enemy or the style button stops it ("Interrupted"); each hit you take sets it back 1 s. It takes you off the horse and
+  enemy stops it ("Interrupted"); each hit you take sets it back 1 s. It takes you off the horse and
   turns auto attack off. A cast bar shows under your health.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
@@ -272,12 +272,12 @@ down.
   to him, so he's never hidden. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
   or further out, 70–160%, more is closer (`warrior-zoom`).
 
-- **His portrait** (bottom left): his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left, a red dot
+- **His portrait** (top left, beside the target frame, as WoW's player and target frames): his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left, a red dot
   on its upper right when there's a talent point to spend or an upgrade in the inventory; tap it for the Character
   screen (the game waits).
-- **The quest log** (right side, under the mini map): each taken quest's name over how it's going ("Wolf pelts: 5/10",
+- **The quest log** (right side, under the mini map; pause and mute sit over the mini map, top right): each taken quest's name over how it's going ("Wolf pelts: 5/10",
   "Goblins slain: 4/8", "Chieftain slain: 0/1"; "Complete" in green once done). Tap one for its card.
-- **The target frame** (top middle, between the buttons and the mini map): what you've targeted, its portrait (live,
+- **The target frame** (top left, beside his portrait): what you've targeted, its portrait (live,
   framed on its head), its level coloured by how it compares with yours (?? for a skull), its name and its health (with
   numbers). A boss's and his escort's portrait has a gold, winged frame, as WoW's elites.
 - **The quest's objectives** (the camps with the taken quests' mobs, not yet cleared; a boss's lair; the boss once he's
@@ -387,10 +387,10 @@ bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her hel
   at level 20, as the Knight's.
 
 ## Fighting styles and weapon types
-Three styles, by the weapons worn, and four weapon types. **Switch any time** with the **style button** (left of the
-cluster, shown once you have a second style's weapons and its level: a two-handed weapon from level 10, or a
-one-handed weapon in the off hand from level 16), even mid-fight: it cycles weapon and shield → two-handed → dual
-wield. The style's weapons' stats come with it; health keeps its share of the most. A run starts in the style last
+Three styles, by the weapons worn, and four weapon types. **Pick one on the Character screen** (home, or pause mid-run):
+the weapon slots under the doll run Main hand, Shield, Two-hand, Off hand, with **Equip** under the shield (weapon and
+shield, from level 1), the two-hander (two-handed, from level 10) and the off hand (dual wield, from level 16), once you
+have that style's weapons; the one in use says Equipped. There's no style button in the game view. The style's weapons' stats come with it; health keeps its share of the most. A run starts in the style last
 used. Movement is the same in every style.
 
 **Every weapon deals the same auto-attack damage a second** at the same weapon rating, and every style's swings do

@@ -193,6 +193,10 @@ with sync_playwright() as p:
             pg.keyboard.down('KeyD'); pg.wait_for_timeout(500); pg.screenshot(path='shots/gear-run-two-moving.png', clip={'x': 96, 'y': 290, 'width': 200, 'height': 260}); pg.keyboard.up('KeyD')
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(260); pg.screenshot(path='shots/gear-dual-swing.png', clip={'x': 96, 'y': 230, 'width': 200, 'height': 260})
     pg.wait_for_timeout(300); pg.screenshot(path='shots/gear-hud.png')
+    # Styles are picked on the Character screen: Equip under the shield, mid-run.
+    pg.click('#pause'); pg.wait_for_timeout(200); pg.click('#charbtn'); pg.wait_for_timeout(600)
+    pg.click('[data-style="shield"]'); pg.wait_for_timeout(500); pg.screenshot(path='shots/gear-equip.png')
+    print('style after Equip:', pg.evaluate('__game().style'))
     # A brand-new character: a poor sword and shield, unarmoured (no helm, cloth shirt and trousers, sandals).
     pg.close(); ctx = b.new_context(viewport={'width': 393, 'height': 744}, device_scale_factor=2, has_touch=True); pg = ctx.new_page()
     pg.on('pageerror', lambda e: errors.append(str(e)))

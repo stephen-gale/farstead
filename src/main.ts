@@ -10,7 +10,7 @@ import '@fontsource/alegreya-sans/latin-800.css';
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
 import { MAX_LEVEL, MOB, RUN, SHRINE, con, mobScale, questLevel, xpFor, type QuestDef, SHRINE_NAMES, CLASS_TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, tierOpen, xpToNext } from './engine/talents';
 import { ARMOUR_SLOTS, CLASS_NAMES, QUIVER_LEVEL, CLASSES, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, armourType, baseLine, baseStat, gearFxOf, kitOf, onlyFor, slotsFor, statLine, statText, stylesOf, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
-import { canTake, newGame, objective, objectives, questDef, step } from './engine/sim';
+import { canTake, setStyle, newGame, objective, objectives, questDef, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
 import { ABILITIES, CLASS_ABILITIES, PASSIVES, ENEMY_NAMES, GCD, HEARTH, isBoss, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
@@ -425,7 +425,9 @@ async function start() {
   const LEFT: GearSlot[] = ['head', 'shoulders', 'chest'], RIGHT: GearSlot[] = ['hands', 'legs', 'feet'];
   /** The weapon slots under the doll (the main hand serves both sword and shield and dual wield); those of the style in
    *  use are lit. */
-  const WEAPON_ROW: Record<ClassId, GearSlot[]> = { knight: ['main', 'off', 'two', 'shield'], archer: ['ranged', 'quiver'] };
+  const WEAPON_ROW: Record<ClassId, GearSlot[]> = { knight: ['main', 'shield', 'two', 'off'], archer: ['ranged', 'quiver'] };
+  /** The Knight's styles, by the slot whose Equip button picks it (shield first: known from level 1). */
+  const STYLE_OF: Partial<Record<GearSlot, Style>> = { shield: 'shield', two: 'two', off: 'dual' };
   const STYLE_USES: Record<ClassId, Record<Style, GearSlot[]>> = {
     knight: { shield: ['main', 'shield'], two: ['two'], dual: ['main', 'off'] },
     archer: { shield: ['ranged', 'quiver'], two: ['ranged', 'quiver'], dual: ['ranged', 'quiver'] }, // (her bow and quiver: all she fights with)
@@ -446,7 +448,8 @@ async function start() {
       <div class="doll"><div class="col">${LEFT.map(sl => slot(sl)).join('')}</div>
         <div class="figure"><canvas class="knight" id="doll3d"></canvas><b>Level ${s.level}</b>${xpBar()}</div>
         <div class="col">${RIGHT.map(sl => slot(sl)).join('')}</div></div>
-      <div class="wslots">${WEAPON_ROW[profile.cls].filter(sl => (sl !== 'two' || profile.level >= STYLE_LEVEL.two) && (sl !== 'off' || profile.level >= STYLE_LEVEL.dual) && (sl !== 'quiver' || profile.level >= QUIVER_LEVEL) || profile.worn[sl]).map(sl => `<div class="wstyle${STYLE_USES[profile.cls][style].includes(sl) ? ' on' : ''}"><small>${SLOT_NAMES[sl]}</small><div>${slot(sl, 52)}</div></div>`).join('')}</div>
+      <div class="wslots">${WEAPON_ROW[profile.cls].filter(sl => (sl !== 'two' || profile.level >= STYLE_LEVEL.two) && (sl !== 'off' || profile.level >= STYLE_LEVEL.dual) && (sl !== 'quiver' || profile.level >= QUIVER_LEVEL) || profile.worn[sl]).map(sl => { const st = profile.cls === 'knight' ? STYLE_OF[sl] : undefined, can = !!st && stylesOf(s.kit, s.level).includes(st);
+        return `<div class="wstyle${STYLE_USES[profile.cls][style].includes(sl) ? ' on' : ''}"><small>${SLOT_NAMES[sl]}</small><div>${slot(sl, 52)}</div>${st ? `<button class="equip${st === style ? ' using' : ''}" data-style="${st}" ${can && st !== style ? '' : 'disabled'}>${st === style ? 'Equipped' : 'Equip'}</button>` : ''}</div>`; }).join('')}</div>
       <div class="derived"><span>Health <b>${m.maxHp}</b></span><span>Damage <b>+${Math.round((m.out - 1) * 100)}%</b></span><span>Crit <b>${Math.round(m.crit * 100)}%</b></span>
         <span>Armour <b>${Math.round(m.armour)} <i>−${armourCut}%</i></b></span>
         <span>Dodge <b>${(m.dodge * 100).toFixed(1)}%</b></span>${m.parry ? `<span>Parry <b>${(m.parry * 100).toFixed(1)}%</b></span>` : ''}${m.blockChance ? `<span>Block <b>${(m.blockChance * 100).toFixed(0)}%</b></span>` : ''}</div>
@@ -461,6 +464,18 @@ async function start() {
     overlay.querySelectorAll<HTMLElement>('[data-item]').forEach(el => el.addEventListener('click', () => itemTip(el, Number(el.dataset.item))));
     portrait = new Portrait($('doll3d') as HTMLCanvasElement, dollKey === 'knight' ? figureOf(profile.cls) : dollKey, profile.worn, style);
     overlay.querySelectorAll<HTMLElement>('[data-worn]').forEach(el => el.addEventListener('click', () => wornTip(el, el.dataset.worn as GearSlot)));
+    // Equip under a weapon: fight in its style (weapon and shield, two-handed, dual wield), now and in runs to come.
+    overlay.querySelectorAll<HTMLElement>('[data-style]').forEach(el => el.addEventListener('click', () => {
+      const st = el.dataset.style as Style;
+      profile.style = st; saveProfile(profile); sfx.equip();
+      if (from === 'pause') {
+        setStyle(state, st); const p = state.player;
+        if (p.action.kind === 'swing' || p.action.kind === 'recover') p.action = { kind: 'none' };
+        p.swingT = mods(state).swingTime * 0.5; p.offT = mods(state).offTime; prev = state;
+        view.dress(profile.worn, st);
+      }
+      characterScreen(from, true);
+    }));
     // Sell all: everything in the inventory goes (blues too), once you've said you're sure.
     $('sellall').addEventListener('click', () => {
       const box = document.createElement('div'); box.className = 'confirm';
@@ -916,7 +931,7 @@ async function start() {
     const ft = view.underFeet(); procs.style.transform = `translate(calc(${Math.round(ft.x)}px - 50%), ${Math.round(ft.y + PROCS.below - 32)}px)`;
     // The style button: once there's a second style to switch to; it shows the style in use.
     const styles = stylesOf(state.kit, state.level);
-    bStyle.classList.toggle('hidden', styles.length < 2);
+    bStyle.classList.add('hidden'); void styles; // (no style button in the game view: styles are picked on the Character screen)
     if (bStyle.dataset.style !== state.style) { bStyle.dataset.style = state.style; bStyle.innerHTML = gameIcon(`style_${state.style}`); bStyle.setAttribute('aria-label', STYLE_NAMES[state.style]); }
     view.marker(p.auto ? p.target : null, false); // (your target, marked)
     minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing, mapNorth() ? Math.PI : view.camYaw, mapGoals(), mapMarks());

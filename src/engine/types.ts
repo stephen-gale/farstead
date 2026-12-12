@@ -57,6 +57,7 @@ export interface Enemy {
   sunderT: number; // Sunder Armour: seconds left of taking more damage
   markT?: number; // Hunter's Mark: the same, the Archer's
   poison?: boolean; // its damage over time is Poison Sting's (shown so), not Rend's
+  wander?: Vec; // waiting at camp: where it's pacing to
 }
 
 export type Phase = 'fight' | 'dead'; // (a run goes on, quest after quest, until you fall or quit)

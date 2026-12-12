@@ -6,7 +6,7 @@ import { BRACKETS, LEATHER_BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, brac
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, standable, zone } from './world';
 import { inTown } from './town';
 import { PLACE_NAMES } from './names';
-import { ABILITIES, ABILITY_IDS, AUTO, AWAKEN, CAMP, CHARGE, DEFENCE, ENEMIES, BOSSES, GCD, MOUNT, MOUNT_LEVEL, PLAYER, RAGE, STYLE_LEVEL, SWING, THUNDERCLAP, TICK, WEAPON_TYPES, type EnemyType } from './tuning';
+import { ABILITIES, ABILITY_IDS, AUTO, AWAKEN, CAMP, CHARGE, DEFENCE, ENEMIES, BOSSES, GCD, MOUNT, MOUNT_LEVEL, PLAYER, RAGE, STYLE_LEVEL, SWING, THUNDERCLAP, TICK, WANDER, WEAPON_TYPES, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, ability: null };
@@ -730,6 +730,22 @@ describe('gear', () => {
     for (const s of SUFFIXES) { expect(s.stats.length).toBeGreaterThan(0); expect(new Set(s.stats).size).toBe(s.stats.length); }
   });
 
+  it('camp mobs waiting for you pace about their spot, never far from it', () => {
+    let s = arena(['goblin', 0, -14], ['wolf', 3, -15]);
+    for (const e of s.enemies) e.state = 'idle';
+    s = run(s, 1).s; for (const e of s.enemies) { e.home = { ...e.pos }; e.wander = undefined; } // (settled: out of any scenery they were put in)
+    let far = 0, moved = false;
+    for (let k = 0; k < 30; k++) {
+      s = run(s, 60).s;
+      for (const e of s.enemies) {
+        expect(e.state).toBe('idle');
+        const d = Math.hypot(e.pos.x - e.home.x, e.pos.z - e.home.z);
+        far = Math.max(far, d); if (d > 0.3) moved = true;
+      }
+    }
+    expect(moved).toBe(true);
+    expect(far).toBeLessThanOrEqual(WANDER.radius + 0.6); // (a little give: bodies push each other apart)
+  });
   it('cleared camps sometimes drop a green; walking over it picks it up', () => {
     let drops = 0;
     for (let seed = 1; seed <= 200; seed++) {

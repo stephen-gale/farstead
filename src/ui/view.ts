@@ -727,7 +727,8 @@ export class View {
         break;
       default:
         f.root.scale.setScalar(1);
-        if (moved > 0.5) loop(f, c.run, 0.15, c.runScale); else loop(f, c.idle, 0.2);
+        // (Pacing about camp at a walk: the run slowed to match, not a sprint on the spot.)
+        if (moved > 0.5) loop(f, c.run, 0.15, c.runScale * (e.state === 'idle' ? Math.max(0.45, Math.min(1, moved / ENEMIES[e.type].speed)) : 1)); else loop(f, c.idle, 0.2);
     }
   }
 

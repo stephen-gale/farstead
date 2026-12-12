@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  ABILITIES, AIM_RANGE, ARMED, ATTACKERS, AWAKEN, CAMP, CHARGE, CIRCLE_DIST, DEFENCE, ENEMIES, GCD, PARRY, PLAYER, RAGE, RAGE_ABILITIES, RANGED, BOSSES, isBoss, SHOT, STRIKE, SWING, WEAPON_TYPES, type Ground, SLOWED, THUNDERCLAP, TICK, type EnemyType, type AbilityId,
+  ABILITIES, AIM_RANGE, ARMED, WANDER, ATTACKERS, AWAKEN, CAMP, CHARGE, CIRCLE_DIST, DEFENCE, ENEMIES, GCD, PARRY, PLAYER, RAGE, RAGE_ABILITIES, RANGED, BOSSES, isBoss, SHOT, STRIKE, SWING, WEAPON_TYPES, type Ground, SLOWED, THUNDERCLAP, TICK, type EnemyType, type AbilityId,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, defence, mobScale, questLevel, takenFrom, xpFor, mods, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -850,8 +850,21 @@ function updateEnemy(s: State, e: Enemy, ev: GameEvent[]) {
       break;
     case 'spawn': if (e.t <= 0) { e.state = 'idle'; e.facing = face; } break; // (then waits: a camp, or a boss in his lair)
     case 'idle':
-      // Waiting at camp until you come close.
-      if (s.phase === 'fight' && dist < CAMP.aggro) aggroCamp(s, e.camp);
+      // Waiting at camp until you come close, pacing about its spot (a boss waits still in his lair).
+      if (s.phase === 'fight' && dist < CAMP.aggro) { aggroCamp(s, e.camp); e.wander = undefined; break; }
+      if (e.camp === 0 || isBoss(e.type)) break;
+      if (e.wander) {
+        const g = sub(e.wander, e.pos), gl = len(g);
+        if (gl < 0.15) { let r: number; [r, s.seed] = rand(s.seed); e.wander = undefined; e.t = WANDER.wait + r * WANDER.waitMore; break; }
+        const m = Math.min(WANDER.speed * pace * TICK, gl);
+        e.pos = { x: e.pos.x + g.x / gl * m, z: e.pos.z + g.z / gl * m };
+        e.facing = turnTo(e.facing, angleOf(g), 5 * TICK);
+      } else if (e.t <= 0) {
+        let a: number, r: number, w: number; [a, s.seed] = rand(s.seed); [r, s.seed] = rand(s.seed); [w, s.seed] = rand(s.seed);
+        const to = { x: e.home.x + Math.cos(a * Math.PI * 2) * WANDER.radius * Math.sqrt(r), z: e.home.z + Math.sin(a * Math.PI * 2) * WANDER.radius * Math.sqrt(r) };
+        if (w < 0.25 || !standable(zone(s.worldSeed), to)) e.t = WANDER.wait * w * 2; // (now and then it stays put a while longer; not into a wall)
+        else e.wander = to;
+      }
       break;
     case 'home': {
       // Gave up the chase: walk home, healing on the way.

@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | The on-next-attack glow also starts whenever a move becomes queued (not only on the press). Settings shows which copy of the game it is and when it was built, to tell an old cached copy (or the old /warrior/ app) from the latest. |
 | 2026-12-12 | The desert is open ground like the forest: no corridors or tunnels, just sand inside a wavy rocky rim, boulders and cactus stands here and there, two camps in each quarter. |
 | 2026-12-11 | The on-next-attack glow (Heroic Strike red, Cleave and Multi-Shot green, Arcane Shot violet) always shows: at least 0.45 s from the press, then till the swing or shot (pressed just as one was due, it used to go off at once with no glow). |
 | 2026-12-11 | The inventory's ▲ / ▼ weighs attributes by class, not just item level: a Knight prefers Strength over Agility, an Archer Agility over Strength (main attribute 1 a point, Stamina 0.5, the other 0.3, Spirit 0.25, on top of the item level). |

@@ -510,3 +510,6 @@ body.menu #guide { display: none; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: min(320px, 92vw); }
 #overlay .tabs button { min-width: 0; min-height: 44px; font-size: 13px; }
 #overlay .tabs button.on { pointer-events: none; }
+
+/* Settings: which copy of the game this is and when it was built (to tell an old cached one from the latest). */
+#overlay .build { margin-top: 10px; font-size: 12px; color: var(--muted, #9a8f7a); text-align: center; }

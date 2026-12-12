@@ -129,7 +129,7 @@ down.
 - **The Hearthstone** (a round button bottom left, shown out of town): a **5 s** cast, then you're back in town by
   the tavern's door (a short fade while the town comes in). **No cooldown.** Moving, attacking, an ability, tapping an
   enemy stops it ("Interrupted"); each hit you take sets it back 1 s. It takes you off the horse and
-  turns auto attack off. A cast bar shows under your health.
+  turns auto attack off. A cast bar shows over his head.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
 - **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light
@@ -272,12 +272,12 @@ down.
   to him, so he's never hidden. Settings → Camera switches between them (kept in the browser, `warrior-camera`); Settings → Zoom brings either closer
   or further out, 70–160%, more is closer (`warrior-zoom`).
 
-- **His portrait** (top left, beside the target frame, as WoW's player and target frames): his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left, a red dot
+- **His frame** (under him, on the left, as WoW's player frame: his portrait, then his name over his health, rage and swing timer; his target's frame mirrored on the right). His portrait: his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left, a red dot
   on its upper right when there's a talent point to spend or an upgrade in the inventory; tap it for the Character
   screen (the game waits).
 - **The quest log** (right side, under the mini map; pause and mute sit over the mini map, top right): each taken quest's name over how it's going ("Wolf pelts: 5/10",
   "Goblins slain: 4/8", "Chieftain slain: 0/1"; "Complete" in green once done). Tap one for its card.
-- **The target frame** (top left, beside his portrait): what you've targeted, its portrait (live,
+- **The target frame** (under him, on the right, mirrored: name and health, its health draining toward its portrait on the right): what you've targeted, its portrait (live,
   framed on its head), its level coloured by how it compares with yours (?? for a skull), its name and its health (with
   numbers). A boss's and his escort's portrait has a gold, winged frame, as WoW's elites.
 - **The quest's objectives** (the camps with the taken quests' mobs, not yet cleared; a boss's lair; the boss once he's
@@ -329,7 +329,7 @@ block button, no parry window.
 
 ## Warrior
 Abilities are learned by level (the button appears then): **Charge is the big button** in the corner (dragging it
-walks, as dragging anywhere does), the rest in an arc round it; **Overpower** and **Execute** pop up, gold, **under the warrior** (side by side when both are ready)
+walks, as dragging anywhere does), the rest in an arc round it; **Overpower** and **Execute** pop up, gold, **over the warrior's head** (side by side when both are ready)
 only while they can be used. An ability pressed without the rage shakes and nothing happens. Their damage is
 in units of a normal swing (43 at level 1): ×1 with a shield, ×1.3 two-handed, ×0.85 dual wield.
 
@@ -367,8 +367,8 @@ bar and rules, its own colour). Drawn with the KayKit Rogue: her hood is her hel
   tapped); she loses a target past 20 m. An arrow can be dodged, and gives Focus as a swing gives rage.
 - Her moves (but Arcane Shot and Multi-Shot, on her next Auto Shot) are instant shots at her target anywhere in range
   (moving or not; they can be dodged, as the Knight's blows), in units of a normal swing (43), each worth about what
-  its Knight twin is for the same rage. **Concussive Shot is her big button** (her first move, the Focus builder, as Charge is the Knight's); **Rapid Fire** and **Kill Shot** pop up under
-  her while they can be used.
+  its Knight twin is for the same rage. **Concussive Shot is her big button** (her first move, the Focus builder, as Charge is the Knight's); **Rapid Fire** and **Kill Shot** pop up over her head as
+  long as they can be used.
 
 | Ability | Level | Rage | Effect |
 |---|---|---|---|

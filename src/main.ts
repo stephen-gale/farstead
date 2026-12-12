@@ -36,7 +36,7 @@ import { characters, deleteCharacter, isStale, newCharacter, selectCharacter } f
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
-const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill');
+const frames = $('frames'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill');
 const questsEl = $('quests'), hearthBtn = $('hearth'), targetEl = $('target'), tgtFill = $('tgtfill'), tgtHp = $('tgthp'), tgtName = $('tgtname'), tgtLvl = $('tgtlvl'), castbar = $('castbar'), errEl = $('err'), questCard = $('questcard');
 const bStyle = $('b-style'), bStrike = $('b-charge'); // (the big button: Charge)
 const procs = $('procs'), swingBar = document.querySelector('#vitals .swing') as HTMLElement, swingFill = $('swingfill');
@@ -883,7 +883,7 @@ async function start() {
     const p = state.player, hp = Math.max(0, p.hp);
     hpFill.style.width = `${hp / p.maxHp * 100}%`; hpText.textContent = `${Math.ceil(hp)} / ${p.maxHp}`;
     hpFill.parentElement!.classList.toggle('low', hp < p.maxHp * 0.3);
-    lvl.textContent = String(state.level); refreshFace();
+    lvl.textContent = String(state.level); refreshFace(); $('pname').textContent = CLASS_NAMES[CLS];
     $('face').classList.toggle('dot', freePoints() > 0 || !!profile.upgrade); // (the portrait opens the Character screen, where both are)
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
     // The quest log, and what each giver has over their head.
@@ -924,11 +924,11 @@ async function start() {
     rageFill.parentElement!.classList.toggle('hidden', !m0.knows(MY_IDS[0])); // (no rage shown until he has something to spend it on)
     rageFill.parentElement!.classList.toggle('focus', CLS === 'archer'); // (the Archer's Focus: its own colour)
     // Health and rage over his head.
-    const uf = view.underFeet(); vitals.style.transform = `translate(${Math.round(uf.x - 52)}px, ${Math.round(uf.y + VITALS_BELOW)}px)`; // (under him: health, rage, swing)
-    castbar.style.transform = `translate(${Math.round(uf.x - 70)}px, ${Math.round(uf.y + VITALS_BELOW + 34)}px)`; // (under those)
+    const uf = view.underFeet(), oh = view.overHead(); frames.style.transform = `translateY(${Math.round(uf.y + VITALS_BELOW)}px)`; // (under him: his frame and his target's)
+    castbar.style.transform = `translate(${Math.round(oh.x - 70)}px, ${Math.round(oh.y - 30)}px)`; // (over his head)
     drawTarget(tgt);
-    // Overpower and Execute under his feet.
-    const ft = view.underFeet(); procs.style.transform = `translate(calc(${Math.round(ft.x)}px - 50%), ${Math.round(ft.y + PROCS.below - 32)}px)`;
+    // Overpower and Execute over his head.
+    procs.style.transform = `translate(calc(${Math.round(oh.x)}px - 50%), ${Math.round(oh.y - 84)}px)`; // (over his head, clear of the frames under him)
     // The style button: once there's a second style to switch to; it shows the style in use.
     const styles = stylesOf(state.kit, state.level);
     bStyle.classList.add('hidden'); void styles; // (no style button in the game view: styles are picked on the Character screen)

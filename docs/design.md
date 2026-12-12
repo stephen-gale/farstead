@@ -90,6 +90,7 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | As WoW's: **his frame and his target's under him**, side by side and mirrored (portrait, name, health, rage; the target's portrait on the right). Overpower/Execute and the cast bar now sit over his head. |
 | 2026-12-12 | HUD as WoW: **his portrait and the target frame together, top left**; pause and mute top right over the mini map; the Hearthstone bottom left (where the portrait was). |
 | 2026-12-12 | The Hearthstone sits above the portrait. **No style button in the game view**: styles are picked on the Character screen with **Equip** under the shield, two-hander or off hand (shield first, then two-hand, then off hand). |
 | 2026-12-12 | The Hearthstone's cast is **5 s** (was 10). |

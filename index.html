@@ -21,8 +21,18 @@
     <div id="buff"></div>
   </div>
   <!-- Health and rage float above the warrior (placed by the view each frame); level and XP along the bottom. -->
-  <!-- The quest: right side, half way down: what to get and how many so far (the boss's health bar once he's up). -->
-  <div id="rift"><span id="rifttext"></span><b id="riftcount"></b><i id="riftfill"></i></div>
+  <!-- The quests taken, right side under the mini map: each's name and how it's going (tap one for its card). -->
+  <div id="quests"></div>
+  <!-- The Hearthstone, right side: back to town after its cast (shown out of town). -->
+  <button id="hearth" class="hidden" aria-label="Hearthstone"></button>
+  <!-- What you've targeted, top middle: portrait, level, name and health. -->
+  <div id="target" hidden><div class="pf"><canvas id="tgtcv"></canvas><b id="tgtlvl"></b></div><div class="info"><span id="tgtname"></span><div class="bar"><i id="tgtfill"></i><span id="tgthp"></span></div></div></div>
+  <!-- The Hearthstone's cast bar, under his health. -->
+  <div id="castbar"><i></i><span>Hearthstone</span></div>
+  <!-- An error, WoW-style, in red near the top ("You are too far away!"). -->
+  <div id="err"></div>
+  <!-- A quest's card: from its giver (Accept, Complete Quest) or the quest log. -->
+  <div id="questcard" hidden></div>
   <div id="vitals"><div class="hp"><i id="hpfill"></i><span id="hptext">100</span></div><div class="rage"><i id="ragefill"></i></div><div class="swing"><i id="swingfill"></i></div></div>
   <div id="xpbar"><div class="xp"><i id="xpfill"></i></div></div>
   <!-- His portrait, bottom left, the level on its frame: tap for the Character screen. -->

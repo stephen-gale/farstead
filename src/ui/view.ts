@@ -19,7 +19,7 @@ import { buzz, groundOf, sfx } from './audio';
 import { Fx } from './fx';
 import { attach, figureOf, flash, loop, makeFigure, makeProp, once, scrub, type Figure, type ModelKey } from './models';
 import { SwordTrail } from './trail';
-import { Folk } from './folk';
+import { Folk, type GiverMark } from './folk';
 import { SEE, WorldView, propGroup } from './world';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -84,6 +84,22 @@ function runeTexture() {
 
 /** Each shrine's colour: Power red, Frenzy orange, Warding blue, Storms violet. */
 export const SHRINE_COLOUR: Record<ShrineKind, number> = { power: 0xff4030, frenzy: 0xffa020, warding: 0x40a0ff, storm: 0xb070ff };
+
+/** An enemy's figure, armed. The Chieftain is a brute twice as tall; his guards are brutes a little taller than usual,
+ *  with swords. The Lich is a skeleton mage grown as tall; the other bosses their own (big) models, at that height too. */
+export function enemyFigure(type: EnemyType): Figure {
+  const fig = type === 'chieftain' ? makeFigure('brute', 3.6) : type === 'guard' ? makeFigure('brute', 2.8) : type === 'hobgoblin' ? makeFigure('goblin', 2.7)
+    : type === 'lich' ? makeFigure('skelmage', 4.2) : isBoss(type) ? makeFigure(type as ModelKey, 3.6) : makeFigure(type as ModelKey);
+  if (type === 'raider') attach(fig, 'Fist.R', makeProp('axe'));
+  if (type === 'bandit' || type === 'woodbandit') attach(fig, 'Fist.R', makeProp('blade'));
+  if (type === 'minion' || type === 'guard') attach(fig, 'handslot.r', makeProp('blade'));
+  if (type === 'brute' || type === 'chieftain') attach(fig, 'handslot.r', makeProp('axe'));
+  if (type === 'archer') attach(fig, 'handslot.r', makeProp('crossbow'));
+  if (type === 'skelmage' || type === 'lich') attach(fig, 'handslot.r', makeProp('staff'));
+  return fig;
+}
+/** The clip an enemy stands about in. */
+export const idleClip = (type: EnemyType) => CLIPS[type].idle;
 
 const CLIPS: Record<EnemyType, { idle: string; run: string; hurt: string; stun: string; death: string; spawn?: string; runScale: number }> = {
   archer: { idle: 'Idle_Combat', run: 'Running_C', hurt: 'Hit_A', stun: 'Hit_A', death: 'Death_C_Skeletons', spawn: 'Spawn_Ground_Skeletons', runScale: 1 },
@@ -207,6 +223,7 @@ export class View {
   })();
   private shrineViews = new Map<number, { g: THREE.Group; gem: THREE.Group; glow: THREE.Sprite; light: THREE.Mesh; motes: THREE.Sprite[]; gemMat: THREE.MeshStandardMaterial }>();
   private aura: THREE.Mesh;
+  private hearthGlow = 0; // > 0: the Hearthstone being cast (seconds)
   private hemi: THREE.HemisphereLight;
   private under: DungeonKind | null = null; // in the cave, crypt or swamp (their own light and haze), and which
   private caveBits = new THREE.Group(); // torch flames and their glow, the cave mouths, the lantern
@@ -281,6 +298,11 @@ export class View {
   }
 
   /** Where on screen (px) to put the health and rage bars: just over the warrior's head. */
+  /** What each quest giver has over their head. */
+  giverMarks(marks: GiverMark[]) { this.folk.setMarks(marks); }
+  /** The quest giver drawn nearest a point on the screen, if any. */
+  giverAt(x: number, y: number) { const c = this.renderer.domElement; return this.folk.giverAt(x, y, this.camera, c.clientWidth, c.clientHeight); }
+
   /** The enemy drawn nearest a point on the screen (within 56 px of its body), for tapping one to target it. */
   enemyAt(x: number, y: number): number | null {
     const c = this.renderer.domElement;
@@ -476,16 +498,7 @@ export class View {
   }
 
   private addEnemy(e: Enemy): EnemyView {
-    // The Chieftain is a brute twice as tall; his guards are brutes a little taller than usual, with swords. The Lich is a
-    // skeleton mage grown as tall; the other bosses their own (big) models, at that height too.
-    const fig = e.type === 'chieftain' ? makeFigure('brute', 3.6) : e.type === 'guard' ? makeFigure('brute', 2.8) : e.type === 'hobgoblin' ? makeFigure('goblin', 2.7)
-      : e.type === 'lich' ? makeFigure('skelmage', 4.2) : isBoss(e.type) ? makeFigure(e.type as ModelKey, 3.6) : makeFigure(e.type as ModelKey);
-    if (e.type === 'raider') attach(fig, 'Fist.R', makeProp('axe'));
-    if (e.type === 'bandit' || e.type === 'woodbandit') attach(fig, 'Fist.R', makeProp('blade'));
-    if (e.type === 'minion' || e.type === 'guard') attach(fig, 'handslot.r', makeProp('blade'));
-    if (e.type === 'brute' || e.type === 'chieftain') attach(fig, 'handslot.r', makeProp('axe'));
-    if (e.type === 'archer') attach(fig, 'handslot.r', makeProp('crossbow'));
-    if (e.type === 'skelmage' || e.type === 'lich') attach(fig, 'handslot.r', makeProp('staff'));
+    const fig = enemyFigure(e.type);
     this.scene.add(fig.root);
     const d = ENEMIES[e.type];
     // The strike zone: a faint wedge showing where the hit will land, filling up as the wind-up runs.
@@ -582,7 +595,7 @@ export class View {
     this.playerFlash = Math.max(0, this.playerFlash - realDt);
     flash(this.player, this.playerFlash > 0 ? 0.9 : 0, 0xff2020);
 
-    const seen = new Set<number>(), wanted = cur.boss === null ? QUESTS.find(q => q.id === cur.quest.id)?.from ?? [] : []; // (with the Chieftain up, he alone)
+    const seen = new Set<number>(), wanted = cur.boss === null ? cur.givers.filter(g => g.status === 'taken').flatMap(g => QUESTS.find(q => q.id === g.quest)?.from ?? []) : []; // (with the Chieftain up, he alone)
     for (const e of cur.enemies) {
       seen.add(e.id);
       const v = this.enemies.get(e.id) ?? this.addEnemy(e);
@@ -885,6 +898,11 @@ export class View {
           this.fx.text(at(p.pos.x, p.pos.z, 1.6), e.item.name, e.item.rarity === 'blue' ? 'loot rare' : 'loot');
           break;
         }
+        case 'questAccept': sfx.questAccept(); buzz(12); break;
+        case 'questReady': sfx.questItem(true); buzz([15, 30, 15]); break;
+        case 'questDone': sfx.questDone(); buzz([20, 30, 40]); this.fx.ding(at(p.pos.x, p.pos.z, 0)); break;
+        case 'hearth': sfx.hearth(e.on); this.hearthGlow = e.on ? 0.001 : 0; break;
+        case 'hearthed': sfx.hearthed(); buzz([20, 40, 20]); this.hearthGlow = 0; this.fx.ding(at(e.to.x, e.to.z, 0), 0x7fb8ff); this.fx.ring(at(e.to.x, e.to.z, 0.05), 2.2, 0x7fb8ff, 0.7, 0.3); break;
         case 'questItem': {
           // One of the quest's items: its name floats up gold from the kill, with a soft chime.
           const q = QUESTS.find(x => x.id === e.id)!;
@@ -1325,6 +1343,12 @@ export class View {
         m.position.set(Math.sin(a) * (0.6 + k * 0.5), 0.5 + k * 2.6, Math.cos(a) * (0.6 + k * 0.5));
         (m.material as THREE.SpriteMaterial).opacity = Math.sin(k * Math.PI) * 0.85;
       }
+    }
+    // The Hearthstone's cast: a blue light gathering round him, motes rising.
+    if (this.hearthGlow > 0) {
+      this.hearthGlow += dt;
+      if (Math.random() < dt * 14) { const a = Math.random() * 6.28, r = 0.4 + Math.random() * 0.5; this.fx.sparksAt(new THREE.Vector3(px + Math.sin(a) * r, 0.2 + heightAt(px, pz), pz + Math.cos(a) * r), new THREE.Vector3(0, 1.6, 0), 1, 0x8cc4ff); }
+      if (Math.random() < dt * 1.6) this.fx.ring(new THREE.Vector3(px, 0.05 + heightAt(px, pz), pz), 1.1, 0x7fb8ff, 0.6, 0.1, 0.5);
     }
     this.aura.visible = !!s.buff;
     if (s.buff) {

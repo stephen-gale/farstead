@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { mobAvoid, newGame, objective, questOf, setStyle, step } from './sim';
+import { mobAvoid, newGame, objective, objectives, questDef, setStyle, step } from './sim';
 import { along, route } from './nav';
-import { ARCHER_TALENTS, addFx, MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
+import { type QuestId, ARCHER_TALENTS, addFx, MOB, QUEST, QUESTS, RUN, campLevel, con, dealtBy, mobScale, questLevel, takenFrom, xpFor, SHRINE, TALENTS, XP, canLearn, talent, mods, runOpen, runScale, talentFx, validTalents, weaponFactor, xpToNext } from './talents';
 import { BRACKETS, LEATHER_BRACKETS, LOOT, OWN_RATING, SUFFIXES, armourFor, bracketOf, itemFx, kitOf, ratingFor, rollItem, usable, type Item } from './loot';
 import { CHUNKS, WORLD, collide, dungeonAt, inCave, standable, zone } from './world';
 import { inTown } from './town';
 import { PLACE_NAMES } from './names';
-import { ABILITIES, ABILITY_IDS, AUTO, AWAKEN, CAMP, CHARGE, DEFENCE, ENEMIES, BOSSES, GCD, MOUNT, MOUNT_LEVEL, PLAYER, RAGE, STYLE_LEVEL, SWING, THUNDERCLAP, TICK, WANDER, WEAPON_TYPES, type EnemyType } from './tuning';
+import { HEARTH, ABILITIES, ABILITY_IDS, AUTO, AWAKEN, CAMP, CHARGE, DEFENCE, ENEMIES, BOSSES, GCD, MOUNT, MOUNT_LEVEL, PLAYER, RAGE, STYLE_LEVEL, SWING, THUNDERCLAP, TICK, WANDER, WEAPON_TYPES, type EnemyType } from './tuning';
 import type { Enemy, GameEvent, Input, State } from './types';
 
 const idle: Input = { move: { x: 0, z: 0 }, strike: false, ability: null };
@@ -39,6 +39,10 @@ const kill = (s: State) => { s.enemies[0].hp = 1; return run(s, secs(5), { strik
 const sure = (s: State) => { for (const e of s.enemies) e.level = s.level - 3; s.fx = { ...s.fx, dodge: -1, parry: -1, block: -1, expertise: 1 }; return s; };
 /** A character of `level` (abilities known by level), in the arena. */
 const at = (level: number, ...placed: [EnemyType, number, number][]) => { const s = arena(...placed); s.level = level; for (const e of s.enemies) e.level = level; return s; };
+/** Take a quest from the first giver (the others' left on offer), `have` of it done already. */
+const take = (s: State, id: QuestId, have = 0) => { s.givers = [{ quest: id, have, status: 'taken' }, ...s.givers.slice(1).map(g => ({ ...g, status: 'offer' as const }))]; return s; };
+/** Walk up to a giver and speak to them. */
+const talkTo = (s: State, k: number) => { s.player.pos = { ...zone(s.worldSeed).town.givers[k] }; s.enemies = []; return run(s, 1, { talk: k }); };
 const press = (id: Input['ability']) => (k: number): Partial<Input> => ({ ability: k === 0 ? id : null });
 
 describe('combat', () => {
@@ -440,42 +444,111 @@ describe('a run', () => {
     expect(QUESTS.filter(q => q.kind === 'slay').every(q => !q.name.startsWith('The Chieftain'))).toBe(true);
   });
 
-  it('a collect quest: its last item gives its XP and a reward, and the next quest is taken up', () => {
+  it('a collect quest: its last item makes it done (nothing yet); handed in to its giver, its XP and a reward, and they offer another', () => {
     const q = QUESTS.find(x => x.id === 'ears')!;
     let r!: ReturnType<typeof run>;
     for (let seed = 1; seed < 60; seed++) {
       const s = arena(['goblin', 0, -1.2]); s.seed = seed;
-      s.quest = { id: 'ears', have: 0 }; s.quest.have = questOf(s).need - 1; // (Run I asks half)
+      take(s, 'ears', questDef(s, 'ears').need - 1); // (Run I asks half)
       r = kill(s);
-      if (r.events.some(e => e.type === 'questDone')) break;
+      if (r.events.some(e => e.type === 'questReady')) break;
     }
-    const done = r.events.find(e => e.type === 'questDone');
+    expect(r.s.givers[0].status).toBe('done');
+    expect(r.events.some(e => e.type === 'questDone' || e.type === 'drop')).toBe(false);
+    expect(objectives(r.s)).toEqual([zone(r.s.worldSeed).town.givers[0]]); // back to the giver
+    const h = talkTo(r.s, 0);
+    const done = h.events.find(e => e.type === 'questDone');
     expect(done && done.type === 'questDone' && done.xp).toBe(Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), 1, true))); // (its level's XP, by how it compares with yours)
-    expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest);
-    expect(r.s.quests).toBe(1);
-    expect(r.s.quest.id).not.toBe('ears'); // a different quest straight away
-    expect(r.s.quest.have).toBe(0);
-    expect(r.events.some(e => e.type === 'questStart')).toBe(true);
-    expect(r.events.some(e => e.type === 'bossRises')).toBe(false);
+    expect(h.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest);
+    expect(h.s.quests).toBe(1);
+    expect(h.s.givers[0].status).toBe('offer');
+    expect(h.s.givers[0].quest).not.toBe('ears'); // something new on offer
+    expect(h.events.some(e => e.type === 'bossRises')).toBe(false);
+  });
+
+  it('three givers each offer a quest of their own; one is taken by speaking to them from close by, and any number can be on at once', () => {
+    for (const seed of [7, 101, 202]) {
+      const s = newGame(seed, seed);
+      expect(s.givers).toHaveLength(3);
+      expect(new Set(s.givers.map(g => g.quest)).size).toBe(3);
+      expect(s.givers.every(g => g.status === 'offer' && QUESTS.find(q => q.id === g.quest)!.kind !== 'boss')).toBe(true); // (a run starts on ordinary quests)
+      expect(objectives(s)).toEqual(zone(seed).town.givers); // (nothing taken yet: the givers)
+    }
+    const s = newGame(7, 7), z = zone(7); s.runLevel = 2;
+    s.player.pos = { x: z.town.givers[1].x + HEARTH.talk + 1, z: z.town.givers[1].z };
+    expect(run(s, 1, { talk: 1 }).s.givers[1].status).toBe('offer'); // (too far)
+    let r = talkTo(s, 1);
+    expect(r.s.givers[1].status).toBe('taken'); expect(r.events.some(e => e.type === 'questAccept')).toBe(true);
+    r = talkTo(r.s, 0); r = talkTo(r.s, 2);
+    expect(r.s.givers.every(g => g.status === 'taken')).toBe(true);
+    // Speaking again to one whose quest isn't done does nothing.
+    const again = talkTo(r.s, 1);
+    expect(again.s.givers[1]).toEqual(r.s.givers[1]); expect(again.events.some(e => e.type === 'questDone')).toBe(false);
+  });
+
+  it('on Run I one quest at a time: the others wait till it\'s handed in', () => {
+    const s = newGame(7, 7);
+    let r = talkTo(s, 0); r = talkTo(r.s, 1);
+    expect(r.s.givers.map(g => g.status)).toEqual(['taken', 'offer', 'offer']);
+    r.s.givers[0].status = 'done'; r.s.givers[0].have = 99;
+    expect(talkTo(r.s, 2).s.givers[2].status).toBe('offer');
+    r = talkTo(r.s, 0); r = talkTo(r.s, 2);
+    expect(r.s.givers[2].status).toBe('taken');
+  });
+
+  it('a kill counts for every quest taken that wants it (not those only on offer)', () => {
+    const s = sure(arena(['goblin', 0, -1.2]));
+    s.givers = [{ quest: 'chiefGoblins', have: 0, status: 'taken' }, { quest: 'chiefWolves', have: 0, status: 'taken' }, { quest: 'ears', have: 0, status: 'offer' }];
+    expect(kill(s).s.givers.map(g => g.have)).toEqual([1, 0, 0]);
+    let both = false;
+    for (let seed = 1; seed < 40 && !both; seed++) {
+      const t = structuredClone(s); t.seed = seed; t.givers[2].status = 'taken';
+      const h = kill(t).s.givers.map(g => g.have);
+      expect(h[0]).toBe(1);
+      both = h[2] === 1;
+    }
+    expect(both).toBe(true);
+  });
+
+  it('the Hearthstone: a cast, then back in town by the tavern; moving stops it, a hit sets it back, and it can be used again straight away', () => {
+    const s = arena(), z = zone(s.worldSeed);
+    let r = run(s, 1, { hearth: true });
+    expect(r.s.player.hearthT).toBeGreaterThan(HEARTH.cast - 0.1);
+    r = run(r.s, secs(HEARTH.cast - 0.5));
+    expect(r.s.player.pos).toEqual(O); // (still casting)
+    r = run(r.s, secs(0.6));
+    expect(r.events.some(e => e.type === 'hearthed')).toBe(true);
+    expect(Math.hypot(r.s.player.pos.x - z.town.hearth.x, r.s.player.pos.z - z.town.hearth.z)).toBeLessThan(1.5);
+    expect(inTown(z.town, r.s.player.pos)).toBe(true);
+    // Moving stops it; it can be cast again at once (no cooldown).
+    const m = run(run(s, 1, { hearth: true }).s, 2, { move: { x: 1, z: 0 } });
+    expect(m.s.player.hearthT).toBe(0); expect(m.events.some(e => e.type === 'hearth' && !e.on)).toBe(true);
+    expect(run(m.s, 1, { hearth: true }).s.player.hearthT).toBeGreaterThan(0);
+    // A hit sets it back.
+    const g = sure(arena(['goblin', 0, -1.2])); g.enemies[0].cd = 0; g.fx = { ...g.fx, dodge: -1, parry: -1, block: -1 };
+    let c = run(g, 1, { hearth: true });
+    c = run(c.s, secs(3));
+    expect(c.events.some(e => e.type === 'hurt')).toBe(true);
+    expect(c.s.player.hearthT).toBeGreaterThan(HEARTH.cast - 3 + 0.5);
   });
 
   it('on Run I a quest asks half as many (rounded up)', () => {
-    const s = arena(); s.quest = { id: 'tails', have: 0 };
-    expect(questOf(s).need).toBe(5); s.runLevel = 2; expect(questOf(s).need).toBe(10);
+    const s = arena();
+    expect(questDef(s, 'tails').need).toBe(5); s.runLevel = 2; expect(questDef(s, 'tails').need).toBe(10);
   });
 
   it('a slay quest counts its kills and finishes on the last, with no boss', () => {
     const q = QUESTS.find(x => x.id === 'chiefWolves')!;
-    const s = arena(['wolf', 0, -1.2]); s.quest = { id: q.id, have: 0 }; s.quest.have = questOf(s).need - 1;
+    const s = arena(['wolf', 0, -1.2]); take(s, q.id, questDef(s, q.id).need - 1);
     const r = kill(s);
     expect(r.events.some(e => e.type === 'bossRises')).toBe(false);
-    expect(r.events.some(e => e.type === 'questDone')).toBe(true);
+    expect(r.events.some(e => e.type === 'questReady')).toBe(true);
     expect(r.s.boss).toBeNull();
   });
 
   it('a boss quest: he waits in his lair (the forest\'s in the ruins) with two guards, rising as you near it; defeating him finishes it, and the run goes on', () => {
     const q = QUESTS.find(x => x.id === 'bossForest')!, z = zone(7);
-    const s = newGame(1, 7); s.shrines.forEach(sh => { sh.used = true; }); s.quest = { id: q.id, have: 0 };
+    const s = take(newGame(1, 7), q.id); s.shrines.forEach(sh => { sh.used = true; });
     s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
     const far = run(s, 2);
     expect(far.s.boss).toBeNull(); // (not while you're far off)
@@ -498,12 +571,13 @@ describe('a run', () => {
     const t = r.s, lvl = t.level; t.enemies = [{ ...boss, pos: { x: t.player.pos.x, z: t.player.pos.z - 1.6 }, state: 'chase', hp: 1 }];
     r = run(t, secs(5), { strike: true });
     expect(r.events.some(e => e.type === 'bossDown')).toBe(true);
-    const done = r.events.find(e => e.type === 'questDone');
-    expect([0, 1, 2, 3, 4, 5, 6].map(k => Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), lvl + k, true)))).toContain(done && done.type === 'questDone' && done.xp);
-    expect(r.events.filter(e => e.type === 'drop')).toHaveLength(LOOT.quest); // the quest's reward, nothing of his own
+    expect(r.events.some(e => e.type === 'questReady')).toBe(true);
+    expect(r.events.filter(e => e.type === 'drop')).toHaveLength(0); // nothing of his own: the quest's reward comes from its giver
     expect(r.s.boss).toBeNull();
     expect(r.s.phase).toBe('fight');
-    expect(r.s.quest.id).not.toBe(q.id);
+    const h = talkTo(structuredClone(r.s), 0), done = h.events.find(e => e.type === 'questDone');
+    expect([0, 1, 2, 3, 4, 5, 6].map(k => Math.round(q.xp * mobScale(questLevel(1)).xp * xpFor(questLevel(1), lvl + k, true)))).toContain(done && done.type === 'questDone' && done.xp);
+    expect(h.s.givers[0].quest).not.toBe(q.id);
     expect(run(r.s, 30, { move: { x: 1, z: 0 } }).s.player.pos).not.toEqual(r.s.player.pos);
   });
 
@@ -692,11 +766,12 @@ describe('gear', () => {
     expect(names.size).toBeGreaterThan(40);
   });
 
-  it('a quest\'s reward is a blue about one time in ten; the Chieftain drops nothing himself', () => {
+  it('a quest\'s reward is a blue about one time in ten', () => {
     let blues = 0, n = 0;
+    const base = newGame(1);
     for (let seed = 1; seed <= 300; seed++) {
-      const s = arena(['chieftain', 0, -1.8]); s.seed = seed; s.enemies[0].hp = 1; s.enemies[0].state = 'chase'; s.boss = s.enemies[0].id; s.quest = { id: 'bossForest', have: 0 };
-      const r = run(s, secs(0.5), { strike: true });
+      const s = structuredClone(base); s.seed = seed; s.givers[0] = { quest: 'ears', have: 6, status: 'done' };
+      const r = talkTo(s, 0);
       const drops = r.events.filter(e => e.type === 'drop');
       if (!drops.length) continue;
       n++; expect(drops).toHaveLength(LOOT.quest);
@@ -884,7 +959,7 @@ describe('caves', () => {
     const z = zone(7);
     for (const d of z.dungeons) {
       const q = QUESTS.find(x => x.kind === 'boss' && x.ground === d.kind)!;
-      const s = newGame(1, 7); s.shrines.forEach(sh => { sh.used = true; }); s.quest = { id: q.id, have: 0 };
+      const s = take(newGame(1, 7), q.id); s.shrines.forEach(sh => { sh.used = true; });
       s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
       s.player.pos = { ...z.lairs[d.kind] };
       const r = run(s, 2);
@@ -893,7 +968,7 @@ describe('caves', () => {
       expect(dungeonAt(z, boss.pos)?.kind).toBe(d.kind);
       expect(r.s.enemies.filter(e => e.type === BOSSES[d.kind].escort && e.camp === 0)).toHaveLength(2);
     }
-    const s = newGame(1, 7); s.shrines.forEach(sh => { sh.used = true; }); s.quest = { id: 'bossCave', have: 0 };
+    const s = take(newGame(1, 7), 'bossCave'); s.shrines.forEach(sh => { sh.used = true; });
     s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; });
     s.player.pos = { ...z.lairs.cave };
     const r = run(s, secs(2));
@@ -927,13 +1002,17 @@ describe('levelling pace', () => {
     expect(kills * XP.goblin).toBeLessThan(q.xp / 2);
   });
 
-  it('every map\'s first quest is one it has the mobs for, and the guide arrow always points to the nearest of its mobs', () => {
+  it('every map\'s first quests are ones it has the mobs for, and the guide arrow always points to the nearest of their mobs', () => {
     for (const seed of [7, 101, 202, 303]) {
-      const s = newGame(seed, seed), z = zone(seed), q = QUESTS.find(x => x.id === s.quest.id)!;
-      expect(z.camps.flatMap(c => c.enemies).filter(e => q.from.includes(e)).length).toBeGreaterThanOrEqual(q.need / q.chance * QUEST.supply);
+      const s = newGame(seed, seed), z = zone(seed);
+      for (const g of s.givers) {
+        const q = QUESTS.find(x => x.id === g.quest)!;
+        expect(z.camps.flatMap(c => c.enemies).filter(e => q.from.includes(e)).length).toBeGreaterThanOrEqual(q.need / q.chance * QUEST.supply);
+      }
       expect(objective(s)).not.toBeNull(); // (shown from the start, to find them)
+      expect(objective(take(s, s.givers[0].quest))).not.toBeNull();
     }
-    const s = arena(['goblin', 0, -1.4]); s.quest = { id: 'ears', have: 0 };
+    const s = take(arena(['goblin', 0, -1.4]), 'ears');
     s.enemies[0].hp = 999; s.enemies[0].maxHp = 999; s.enemies[0].cd = 99;
     let r = run(s, secs(0.3), { strike: true });
     expect(objective(r.s)!.target).toEqual(r.s.enemies[0].pos); // fighting one: it still points to it (the screen hides it when it's in view)
@@ -1044,14 +1123,11 @@ describe('the ways into the areas', () => {
 });
 
 describe('quest rewards', () => {
-  it('drop from the last mob the quest needed, landing out of reach, and come to you by themselves a moment later', () => {
-    const s = arena(['goblin', 0, -1.2]);
-    s.quest = { id: 'ears', have: 0 }; s.quest.have = questOf(s).need - 1;
-    const goblin = { ...s.enemies[0].pos };
-    let r = kill(s);
-    for (let k = 0; k < 40 && !r.events.some(e => e.type === 'questDone'); k++) { r.s.enemies = [{ ...s.enemies[0], id: 800 + k, hp: 1, pos: { ...goblin }, state: 'idle' }]; r = kill(r.s); }
+  it('fly out from the giver as the quest is handed in, landing out of reach, and come to you by themselves a moment later', () => {
+    const s = newGame(1); s.givers[0] = { quest: 'ears', have: 6, status: 'done' };
+    const r = talkTo(s, 0), giver = zone(s.worldSeed).town.givers[0];
     const drop = r.events.find(e => e.type === 'drop');
-    expect(drop && drop.type === 'drop' && Math.hypot(drop.from.x - goblin.x, drop.from.z - goblin.z)).toBeLessThan(1.5);
+    expect(drop && drop.type === 'drop' && Math.hypot(drop.from.x - giver.x, drop.from.z - giver.z)).toBeLessThan(0.1);
     expect(drop && drop.type === 'drop' && Math.hypot(drop.pos.x - r.s.player.pos.x, drop.pos.z - r.s.player.pos.z)).toBeGreaterThan(LOOT.reach);
     // Never left behind: it's yours within a moment, wherever you are.
     const got = run(r.s, secs(LOOT.rewardAfter + 0.2));

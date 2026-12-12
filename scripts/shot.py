@@ -49,6 +49,12 @@ with sync_playwright() as p:
     pg.click('#scredits'); pg.wait_for_timeout(450); pg.screenshot(path='shots/credits.png'); pg.click('#back'); pg.click('#back')
     pg.click('#go'); pg.wait_for_timeout(60); pg.screenshot(path='shots/loading.png')
     pg.wait_for_timeout(2500); pg.screenshot(path='shots/start.png')
+    # The quest givers: a giver's card, then the quest log once it's taken.
+    g0 = pg.evaluate("__zone().town.givers[0]")
+    pg.evaluate(f"__tp({g0['x']}, {g0['z'] + 4})"); pg.wait_for_timeout(1500); pg.screenshot(path='shots/givers.png')
+    gp = pg.evaluate(f"(() => {{ const p = new __THREE.Vector3({g0['x']}, 0.9, {g0['z']}).project(__view.camera); return [(p.x + 1) / 2 * innerWidth, (1 - p.y) / 2 * innerHeight]; }})()")
+    pg.mouse.click(gp[0], gp[1]); pg.wait_for_timeout(450); pg.screenshot(path='shots/quest-card.png')
+    pg.click('#questcard .ok'); pg.wait_for_timeout(600); pg.screenshot(path='shots/quest-log.png')
     pg.wait_for_timeout(2500)
     pg.screenshot(path='shots/room.png')
     # Walk up and fight: Attack starts auto attack (level 9: Heroic Strike, Charge, Cleave and Rend known).
@@ -75,7 +81,7 @@ with sync_playwright() as p:
     installable = pg.evaluate('''async () => { const r = await navigator.serviceWorker.getRegistration(); const m = await (await fetch('manifest.webmanifest')).json(); return !!r && m.icons.length >= 2; }''')
     print('installable:', installable)
     # A level-up: the ding (no menu; the fight carries on).
-    pg.evaluate("__set(s => { s.level = 9; s.xp = 1609; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.quest.have = 3; })")
+    pg.evaluate("__set(s => { s.level = 9; s.xp = 1609; s.enemies = []; s.camps.forEach(c => { c.status = 'cleared'; c.timer = 999; }); s.givers[0].status = 'taken'; s.givers[0].have = 3; })")
     pg.evaluate("__set(s => { s.fx = { ...s.fx, expertise: 1 }; s.enemies = [{ id: 900, type: 'goblin', camp: 0, home: { ...s.player.pos }, pos: { x: s.player.pos.x, z: s.player.pos.z - 1.2 }, knock: { x: 0, z: 0 }, facing: 0, hp: 1, maxHp: 28, state: 'chase', t: 0, cd: 99, token: false, orbit: 1, slow: 0, bleed: 0, bleedT: 0, bleedDmg: 0, sunderT: 0, level: 9 }]; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(1200); pg.screenshot(path='shots/ding.png'); pg.wait_for_timeout(500); pg.screenshot(path='shots/ding2.png')
     pg.wait_for_selector('#learned .ok', timeout=5000); pg.wait_for_timeout(350); pg.screenshot(path='shots/learned.png'); pg.click('#learned .ok'); pg.wait_for_timeout(300)
@@ -148,14 +154,14 @@ with sync_playwright() as p:
     pg.evaluate("""__set(s => { const p = s.player.pos, mk = (id, type, dx, hp, level) => ({ id, type, level, camp: 0, home: { x: p.x + dx, z: p.z - 6 }, pos: { x: p.x + dx, z: p.z - 6 }, knock: { x: 0, z: 0 }, facing: 0, hp, maxHp: hp, state: 'idle', t: 0, cd: 99, token: false, orbit: 1, slow: 0 });
       s.enemies = [mk(801, 'chieftain', 0, 1300, 19), mk(802, 'guard', -2.6, 480, 13), mk(803, 'guard', 2.6, 480, 13)]; s.boss = 801; })""")
     pg.wait_for_timeout(1000); pg.screenshot(path='shots/boss.png')
-    # Defeating him finishes his quest: the banner, the reward at your feet, then the next quest.
-    pg.evaluate("__set(s => { s.quest = { id: 'bossForest', have: 0 }; s.enemies = s.enemies.filter(e => e.id === 801); const b = s.enemies[0]; b.hp = 1; b.state = 'chase'; b.pos = { x: s.player.pos.x, z: s.player.pos.z - 1.6 }; })")
+    # Defeating him finishes his quest: the banner; handed in at its giver, the reward.
+    pg.evaluate("__set(s => { s.givers[0] = { quest: 'bossForest', have: 0, status: 'taken' }; s.enemies = s.enemies.filter(e => e.id === 801); const b = s.enemies[0]; b.hp = 1; b.state = 'chase'; b.pos = { x: s.player.pos.x, z: s.player.pos.z - 1.6 }; })")
     pg.keyboard.press('KeyJ'); pg.wait_for_timeout(900); pg.screenshot(path='shots/quest-done.png'); pg.wait_for_timeout(2600); pg.screenshot(path='shots/quest-next.png')
     # A boss quest: he waits in his lair (the forest's in the ruins), rising as you come near.
     lair = pg.evaluate("__zone().lairs.forest")
-    pg.evaluate("__set(s => { s.enemies = []; s.boss = null; s.quest = { id: 'bossForest', have: 0 }; })")
+    pg.evaluate("__set(s => { s.enemies = []; s.boss = null; s.givers[0] = { quest: 'bossForest', have: 0, status: 'taken' }; })")
     pg.evaluate(f"__tp({lair['x']}, {lair['z'] + 11})"); pg.wait_for_timeout(2500); pg.screenshot(path='shots/lair.png')
-    pg.evaluate("__set(s => { s.enemies = []; s.boss = null; s.quest = { id: 'ears', have: 0 }; })")
+    pg.evaluate("__set(s => { s.enemies = []; s.boss = null; s.givers[0] = { quest: 'ears', have: 0, status: 'taken' }; })")
     pg.click('#pause'); pg.wait_for_timeout(200); pg.screenshot(path='shots/paused.png')
     pg.click('#charbtn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/pause-character.png')
     pg.click('#talbtn'); pg.wait_for_timeout(150); pg.click('[data-tal="toughness"]'); pg.click('#learn'); pg.wait_for_timeout(450); pg.screenshot(path='shots/pause-talents.png')

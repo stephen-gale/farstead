@@ -42,7 +42,12 @@ export interface Player {
   overpowerT: number; // > 0: Overpower ready (a target dodged or parried); it keeps until used
   rage: number; // kept for the whole run: it never drains
   mounted: boolean; runT: number; // on the horse; seconds run (moving, not fighting) toward mounting
+  hearthT: number; // > 0: casting the Hearthstone, seconds left (moving or using anything stops it; a hit sets it back)
 }
+
+/** A quest giver in town: the quest they offer (!), or the one you've taken from them (a grey ? till it's done, then a
+ *  gold ? to hand it in). */
+export interface Giver { quest: QuestId; have: number; status: 'offer' | 'taken' | 'done' }
 
 export type EnemyState = 'lying' | 'spawn' | 'idle' | 'home' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt' | 'stunned' | 'staggered' | 'dead';
 
@@ -77,8 +82,8 @@ export interface State {
   cls: ClassId; // the class: the Knight, or the Archer (Auto Shot from range)
   trap?: Vec | null; // the Archer's Frost Trap, set and waiting
   killsBy: Partial<Record<EnemyType, number>>; // this run's kills by type
-  quest: { id: QuestId; have: number }; // the quest you're on, and how many of its items (or kills) you have
-  quests: number; // quests finished this run
+  givers: Giver[]; // the town's three quest givers and their quests (how many of its items or kills you have)
+  quests: number; // quests handed in this run
   boss: number | null; // the Chieftain's id while he's up (a Chieftain quest's kills are done)
   /** This run's shrines (where they are comes from the zone) and the buff from the last one used. */
   shrines: { id: number; kind: ShrineKind; used: boolean }[];
@@ -96,6 +101,8 @@ export interface Input {
   ability?: AbilityId | null; // an ability's button pressed this tick
   swap?: boolean; // the style button pressed this tick: on to the next fighting style you have the weapons for
   target?: number | null; // an enemy tapped this tick: it becomes your target and auto attack turns on at it
+  talk?: number | null; // a quest giver spoken to (their index): take their quest, or hand it in
+  hearth?: boolean; // the Hearthstone used this tick: back to town after its cast
 }
 
 export type GameEvent =
@@ -121,8 +128,11 @@ export type GameEvent =
   | { type: 'autoOn'; target: number } // auto attack started (or turned on someone new)
   | { type: 'thunderclap'; pos: Vec; radius: number }
   | { type: 'questItem'; id: QuestId; pos: Vec; have: number; need: number } // one of a collect quest's items from a kill
-  | { type: 'questDone'; id: QuestId; xp: number } // a quest's finished (its reward drops)
-  | { type: 'questStart'; id: QuestId } // the next quest's been taken up
+  | { type: 'questReady'; id: QuestId } // a quest's done: hand it in to its giver
+  | { type: 'questDone'; id: QuestId; xp: number; giver: number } // a quest handed in (its XP, and its reward flies out)
+  | { type: 'questAccept'; id: QuestId; giver: number } // a quest taken from a giver
+  | { type: 'hearth'; on: boolean } // the Hearthstone's cast begun (on) or stopped short
+  | { type: 'hearthed'; from: Vec; to: Vec } // its cast done: back in town
   | { type: 'awaken'; id: number } // a skeleton lying on the crypt floor starts to get up
   | { type: 'noRage'; id: AbilityId } // an ability pressed without enough rage (or nothing in reach)
   | { type: 'spawn'; id: number }

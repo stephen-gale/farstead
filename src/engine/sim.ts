@@ -2,7 +2,7 @@
 // happened, for the UI to turn into animation, sound and screen effects. No DOM, no timing, no Math.random.
 import { rand } from './rng';
 import {
-  ABILITIES, AIM_RANGE, ARMED, WANDER, ATTACKERS, AWAKEN, CAMP, CHARGE, CIRCLE_DIST, DEFENCE, ENEMIES, GCD, PARRY, PLAYER, RAGE, RAGE_ABILITIES, RANGED, BOSSES, isBoss, SHOT, STRIKE, SWING, WEAPON_TYPES, type Ground, SLOWED, THUNDERCLAP, TICK, type EnemyType, type AbilityId,
+  ABILITIES, AIM_RANGE, ARMED, WANDER, ATTACKERS, AWAKEN, CAMP, CHARGE, CIRCLE_DIST, DEFENCE, ENEMIES, GCD, HEARTH, PARRY, PLAYER, RAGE, RAGE_ABILITIES, RANGED, BOSSES, isBoss, SHOT, STRIKE, SWING, WEAPON_TYPES, type Ground, SLOWED, THUNDERCLAP, TICK, type EnemyType, type AbilityId,
 } from './tuning';
 import type { Enemy, GameEvent, HitKind, Input, Player, Shot, State, Vec } from './types';
 import { MAX_LEVEL, QUEST, QUESTS, SHRINE, XP, type QuestId, addFx, bossLevel, campLevel, dealtBy, defence, mobScale, questLevel, takenFrom, xpFor, mods, talentFx, validTalents, xpToNext, type Build } from './talents';
@@ -22,7 +22,7 @@ const targetable = (e: Enemy) => alive(e) && e.state !== 'spawn' && e.state !== 
 
 export function newPlayer(at: Vec): Player {
   return { pos: { ...at }, vel: { x: 0, z: 0 }, facing: Math.PI, hp: PLAYER.hp, maxHp: PLAYER.hp, calm: 99, action: { kind: 'none' },
-    auto: false, target: null, swingT: 0, offT: 0, swings: 0, next: null, shotT: 0, rapidT: 0, trapCd: 0, gcd: 0, chargeCd: 0, clapCd: 0, overpowerT: 0, invuln: 0, rage: 0, mounted: false, runT: 0 };
+    auto: false, target: null, swingT: 0, offT: 0, swings: 0, next: null, shotT: 0, rapidT: 0, trapCd: 0, gcd: 0, chargeCd: 0, clapCd: 0, overpowerT: 0, invuln: 0, rage: 0, mounted: false, runT: 0, hearthT: 0 };
 }
 
 /** A new run: the character (its level, talents and gear from `build`) at the start of a zone laid out from
@@ -34,43 +34,58 @@ export function newGame(seed: number, worldSeed = WORLD_SEED, build: Build = { l
   const s: State = { tick: 0, seed, worldSeed, shots: [], phase: 'fight', player: newPlayer(z.start), enemies: [], nextId: 1,
     camps: z.camps.map(c => ({ id: c.id, status: 'dormant', timer: 0 })),
     level, xp: build.xp, xpRun: 0, runLevel, rageAbility: RAGE_ABILITIES.includes(build.rageAbility ?? 'whirlwind') ? build.rageAbility ?? 'whirlwind' : RAGE_ABILITIES[0], talents, gear, fx: addFx(talentFx(talents, cls), gear), kit, style, cls, loot: [], found: [],
-    kills: 0, killsBy: {}, quest: { id: 'ears', have: 0 }, quests: 0, boss: null,
+    kills: 0, killsBy: {}, givers: [], quests: 0, boss: null,
     shrines: z.shrines.map(sh => ({ id: sh.id, kind: sh.kind, used: false })), buff: null, zapT: 0, place: 'town' };
   s.player.hp = s.player.maxHp = mods(s).maxHp;
-  s.quest = takeQuest(s);
+  // (The first quests from numbers of their own, so the run's own come out as they would.)
+  const keep = s.seed; s.seed = (seed ^ 0x5bd1e995) | 0;
+  for (let k = 0; k < 3; k++) s.givers.push({ quest: pickQuest(s, s.givers.map(g => g.quest), true), have: 0, status: 'offer' });
+  [, s.seed] = rand(keep); // (as the one quest drawn at the start used to)
   return s;
 }
 
-/** The run's quest, with how many it needs: half on Run I (rounded up), to learn on. */
-export const questOf = (s: State) => { const q = QUESTS.find(q => q.id === s.quest.id)!; return s.runLevel === 1 ? { ...q, need: Math.ceil(q.need * QUEST.easy) } : q; };
+/** A quest, with how many it needs: half on Run I (rounded up), to learn on. */
+export const questDef = (s: State, id: QuestId) => { const q = QUESTS.find(q => q.id === id)!; return s.runLevel === 1 ? { ...q, need: Math.ceil(q.need * QUEST.easy) } : q; };
 
-/** The next quest. */
-const takeQuest = (s: State, not?: string): State['quest'] => ({ id: pickQuest(s, not), have: 0 });
-/** The name of the quest you're on. */
-export const questName = (s: State) => questOf(s).name;
-
-/** A quest this map has enough of the right mobs for (not the one just done, if there's a choice). */
-function pickQuest(s: State, not?: string): QuestId {
+/** A quest for a giver to offer: one this map has enough of the right mobs for, none another giver has (nor `not`, the
+ *  one just handed in), and a boss only if no other giver has one (and not among the first three: a run starts on
+ *  ordinary quests). */
+function pickQuest(s: State, not: QuestId[], first = false): QuestId {
   const all = zone(s.worldSeed).camps.flatMap(c => c.enemies);
-  const of = QUESTS;
-  // (Every map has every boss's lair; but a run starts on an ordinary quest.)
-  let can = of.filter(q => q.kind === 'boss' ? not !== undefined : all.filter(e => q.from.includes(e)).length >= q.need / q.chance * QUEST.supply);
-  if (can.length > 1) can = can.filter(q => q.id !== not);
-  if (!can.length) can = of;
+  const held = [...not, ...s.givers.map(g => g.quest)], bossHeld = held.some(id => QUESTS.find(q => q.id === id)!.kind === 'boss');
+  let can = QUESTS.filter(q => !held.includes(q.id) && (q.kind === 'boss' ? !first && !bossHeld : all.filter(e => q.from.includes(e)).length >= q.need / q.chance * QUEST.supply));
+  if (!can.length) can = QUESTS.filter(q => q.kind !== 'boss' && !held.includes(q.id));
   let r: number; [r, s.seed] = rand(s.seed);
   return can[Math.floor(r * can.length)].id;
 }
 
-/** A quest's finished: its XP, its reward (flung from the last mob it needed, like any drop, so you see it land and
- *  whether it's a blue: one now and then), and the next quest straight away. */
-function finishQuest(s: State, ev: GameEvent[], from: Vec) {
-  const ql = questLevel(s.runLevel), q = questOf(s), xp = Math.round(q.xp * mobScale(ql).xp * xpFor(ql, s.level, true));
+/** Whether another quest can be taken: on Run I one at a time (till it's handed in); from Run II, all three. */
+export const canTake = (s: State) => s.runLevel > 1 || s.givers.every(g => g.status === 'offer');
+
+/** Speak to a quest giver (within reach): take the quest they offer, or hand in the one that's done. */
+function talk(s: State, k: number, ev: GameEvent[]) {
+  const g = s.givers[k], at = zone(s.worldSeed).town.givers[k];
+  if (!g || !at || len(sub(at, s.player.pos)) > HEARTH.talk) return;
+  if (g.status === 'offer' && canTake(s)) { g.status = 'taken'; g.have = 0; ev.push({ type: 'questAccept', id: g.quest, giver: k }); }
+  else if (g.status === 'done') handIn(s, ev, k);
+}
+
+/** A quest handed in: its XP, its reward (flung from the giver, landing by you and coming to you a moment later; a
+ *  blue now and then), and a new quest on offer from them. */
+function handIn(s: State, ev: GameEvent[], k: number) {
+  const g = s.givers[k], ql = questLevel(s.runLevel), q = questDef(s, g.quest), xp = Math.round(q.xp * mobScale(ql).xp * xpFor(ql, s.level, true));
   s.quests++;
-  ev.push({ type: 'questDone', id: q.id, xp });
+  ev.push({ type: 'questDone', id: q.id, xp, giver: k });
   gainXp(s, xp, s.player.pos, ev, true);
-  for (let k = 0; k < LOOT.quest; k++) dropItem(s, from, ev, LOOT.blueChance, true);
-  s.quest = takeQuest(s, q.id);
-  ev.push({ type: 'questStart', id: s.quest.id });
+  for (let n = 0; n < LOOT.quest; n++) dropItem(s, zone(s.worldSeed).town.givers[k], ev, LOOT.blueChance, true);
+  s.givers[k] = { quest: q.id, have: 0, status: 'offer' }; // (held while the next is picked, so it isn't offered again)
+  s.givers[k].quest = pickQuest(s, []);
+}
+
+/** A taken quest's done: back to its giver to hand it in. */
+function questReady(g: State['givers'][number], ev: GameEvent[]) {
+  g.status = 'done';
+  ev.push({ type: 'questReady', id: g.quest });
 }
 
 /** XP goes to the character; each level (the ding) makes it a little stronger and heals it fully. */
@@ -114,8 +129,9 @@ function dropItem(s: State, at: Vec, ev: GameEvent[], blueChance = 0, clear = fa
   // the moment it drops.
   const p = s.player.pos;
   if (clear && Math.hypot(pos.x - p.x, pos.z - p.z) < LOOT.reach + 1.2) {
-    const dx = at.x - p.x, dz = at.z - p.z, l = Math.hypot(dx, dz) || 1, far = LOOT.reach + 1.6;
-    pos = { x: p.x + dx / l * far + (a - 0.5) * 1.5, z: p.z + dz / l * far + (b - 0.5) * 1.5 };
+    // (From a quest giver you're standing by: off to one side.)
+    const l = Math.hypot(at.x - p.x, at.z - p.z), dx = l > 0.5 ? (at.x - p.x) / l : Math.sin(a * 6.283), dz = l > 0.5 ? (at.z - p.z) / l : Math.cos(a * 6.283), far = LOOT.reach + 1.6;
+    pos = { x: p.x + dx * far + (a - 0.5) * 1.5, z: p.z + dz * far + (b - 0.5) * 1.5 };
   }
   collide(s.worldSeed, pos, 0.3);
   s.loot.push({ id: item.id, pos, item, ...(clear ? { reward: LOOT.rewardAfter } : {}) });
@@ -195,8 +211,9 @@ function spawnBoss(s: State, ev: GameEvent[], ground: Ground) {
 /** A boss quest: its boss rises in his lair as you come within sight of it, and (if you leave him be) sinks back once
  *  you're well away, to rise again when you return, whole. */
 function updateLair(s: State, ev: GameEvent[]) {
-  const q = questOf(s);
-  if (q.kind !== 'boss' || s.phase !== 'fight') return;
+  const g = s.givers.find(g => g.status === 'taken' && questDef(s, g.quest).kind === 'boss');
+  if (!g || s.phase !== 'fight') return;
+  const q = questDef(s, g.quest);
   const lair = zone(s.worldSeed).lairs[q.ground!], dist = len(sub(lair, s.player.pos));
   if (s.boss === null) { if (dist < CAMP.wake) spawnBoss(s, ev, q.ground!); return; }
   const mine = s.enemies.filter(e => e.camp === 0);
@@ -206,16 +223,32 @@ function updateLair(s: State, ev: GameEvent[]) {
   }
 }
 
+/** The Hearthstone's cast: a hit sets it back a little; when it's done, you're back in town by the tavern. */
+function updateHearth(s: State, hp0: number, ev: GameEvent[]) {
+  const p = s.player;
+  if (p.hearthT <= 0) return;
+  if (p.hp < hp0) p.hearthT = Math.min(HEARTH.cast, p.hearthT + HEARTH.pushback);
+  p.hearthT -= TICK;
+  if (p.hearthT > 0) return;
+  p.hearthT = 0;
+  const to = { ...zone(s.worldSeed).town.hearth };
+  collide(s.worldSeed, to, 0.4);
+  ev.push({ type: 'hearthed', from: { ...p.pos }, to: { ...to } });
+  p.pos = to; p.vel = { x: 0, z: 0 }; p.auto = false; p.target = null; p.next = null;
+}
+
 /** Advance one tick. */
 export function step(prev: State, input: Input): { state: State; events: GameEvent[] } {
   const s: State = structuredClone(prev);
   const ev: GameEvent[] = [];
   s.tick++;
   if (s.phase !== 'fight') return { state: s, events: ev }; // run over
-  const p = s.player;
+  const p = s.player, hp0 = p.hp;
   updatePlayer(s, p, input, ev);
+  if (input.talk !== undefined && input.talk !== null) talk(s, input.talk, ev);
   for (const e of s.enemies) updateEnemy(s, e, ev);
   updateShots(s, ev);
+  updateHearth(s, hp0, ev);
   updateTrap(s, ev);
   assignTokens(s);
   separate(s);
@@ -252,6 +285,14 @@ function updatePlayer(s: State, p: Player, input: Input, ev: GameEvent[]) {
   const mv = len(input.move) > 0.12 ? input.move : { x: 0, z: 0 };
   const moving = len(mv) > 0;
   const aim = moving ? angleOf(mv) : p.facing;
+  // The Hearthstone: its cast begins (off the horse, auto attack off); moving or using anything else stops it.
+  if (input.hearth && p.hearthT <= 0) {
+    p.hearthT = HEARTH.cast; p.auto = false; p.next = null;
+    if (p.mounted) { p.mounted = false; p.runT = 0; ev.push({ type: 'mount', on: false }); }
+    ev.push({ type: 'hearth', on: true });
+  } else if (p.hearthT > 0 && (moving || input.strike || input.ability || input.swap || (input.target !== undefined && input.target !== null))) {
+    p.hearthT = 0; ev.push({ type: 'hearth', on: false });
+  }
   p.chargeCd = Math.max(0, p.chargeCd - TICK);
   p.invuln = Math.max(0, p.invuln - TICK);
   // Out of the fight for a while, health comes back.
@@ -623,12 +664,21 @@ function updateShots(s: State, ev: GameEvent[]) {
 /** Where the quest can be done: the boss if he's up, his lair for a boss quest, else the camps (not cleared) with its
  *  mobs. (Also what the maps mark.) */
 export function objectives(s: State, mobs = true): Vec[] {
-  const q = questOf(s), z = zone(s.worldSeed);
+  const z = zone(s.worldSeed);
   const boss = s.boss === null ? undefined : s.enemies.find(e => e.id === s.boss && alive(e));
-  return boss ? [boss.pos] : q.kind === 'boss' ? [z.lairs[q.ground!]] : [
-    ...(mobs ? s.enemies.filter(e => alive(e) && e.state !== 'home' && q.from.includes(e.type)).map(e => e.pos) : []),
-    ...s.camps.filter(c => c.status !== 'cleared').map(c => z.camps.find(x => x.id === c.id)!).filter(d => d.enemies.some(e => q.from.includes(e))).map(d => ({ x: d.x, z: d.z })),
-  ];
+  if (boss) return [boss.pos];
+  const out: Vec[] = [];
+  for (const g of s.givers) {
+    if (g.status !== 'taken') continue;
+    const q = questDef(s, g.quest);
+    if (q.kind === 'boss') { out.push(z.lairs[q.ground!]); continue; }
+    if (mobs) out.push(...s.enemies.filter(e => alive(e) && e.state !== 'home' && q.from.includes(e.type)).map(e => e.pos));
+    out.push(...s.camps.filter(c => c.status !== 'cleared').map(c => z.camps.find(x => x.id === c.id)!).filter(d => d.enemies.some(e => q.from.includes(e))).map(d => ({ x: d.x, z: d.z })));
+  }
+  // A quest done: back to its giver. Nothing taken (or nothing left to find): the givers with quests on offer.
+  s.givers.forEach((g, k) => { if (g.status === 'done') out.push(z.town.givers[k]); });
+  if (!out.length && canTake(s)) s.givers.forEach((g, k) => { if (g.status === 'offer') out.push(z.town.givers[k]); });
+  return out;
 }
 
 export function objective(s: State): { at: Vec; target: Vec } | null {
@@ -786,21 +836,23 @@ function damageEnemy(s: State, e: Enemy, damage: number, dir: Vec, knock: number
     if (xp > 0) gainXp(s, Math.max(1, xp), e.pos, ev); // (grey mobs give none)
     // The quest: a collect quest's mobs each have a chance of giving one of its items; a slay quest counts its kills; a
     // boss quest ends with him. With them all (or him dead), it's done.
-    const q = questOf(s);
-    if (q.kind !== 'boss' && s.quest.have < q.need && q.from.includes(e.type)) {
+    // (Every quest taken counts: two on the same mobs both go up.)
+    for (const g of s.givers) {
+      const q = questDef(s, g.quest);
+      if (g.status !== 'taken' || q.kind === 'boss' || g.have >= q.need || !q.from.includes(e.type)) continue;
       let r = 0;
       if (q.chance < 1) [r, s.seed] = rand(s.seed);
-      if (r < q.chance) {
-        s.quest.have++;
-        if (q.kind === 'collect') ev.push({ type: 'questItem', id: q.id, pos: { ...e.pos }, have: s.quest.have, need: q.need });
-        if (s.quest.have >= q.need) finishQuest(s, ev, e.pos);
-      }
+      if (r >= q.chance) continue;
+      g.have++;
+      if (q.kind === 'collect') ev.push({ type: 'questItem', id: q.id, pos: { ...e.pos }, have: g.have, need: q.need });
+      if (g.have >= q.need) questReady(g, ev);
     }
-    // The Chieftain: a strong mob like any other (his quest gives the reward).
+    // A boss: a strong mob like any other (his quest, handed in, gives the reward).
     if (isBoss(e.type) && e.id === s.boss) {
       s.boss = null;
       ev.push({ type: 'bossDown', pos: { ...e.pos }, boss: e.type });
-      finishQuest(s, ev, e.pos);
+      const g = s.givers.find(g => g.status === 'taken' && questDef(s, g.quest).kind === 'boss');
+      if (g) { g.have = 1; questReady(g, ev); }
     }
     return;
   }

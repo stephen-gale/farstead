@@ -217,6 +217,14 @@ export const sfx = {
   /** A quest item: a soft rising chime (a brighter one for the last). */
   questItem(last: boolean) { tone('sine', 880, 1175, 0.12, 0.08); if (last) [988, 1319, 1568].forEach((f, k) => tone('triangle', f, f, 0.35, 0.09, k * 0.09)); },
   noRage() { tone('square', 180, 140, 0.08, 0.05); },
+  /** A quest taken: a page turned and a short rising call. */
+  questAccept() { play('book', 0.7); [587, 784, 988].forEach((f, k) => tone('triangle', f, f, 0.22, 0.08, 0.05 + k * 0.08)); },
+  /** A quest handed in: coins and a bright little fanfare. */
+  questDone() { play('coins', 0.8); [523, 659, 784, 1047, 1319].forEach((f, k) => tone('triangle', f, f, 0.4, 0.1, k * 0.07)); tone('sine', 2093, 2093, 0.8, 0.03, 0.35); },
+  /** The Hearthstone's cast: a soft hum that rises with it; stopped short, it drops away. */
+  hearth(on: boolean) { if (on) { tone('sine', 220, 440, 2.5, 0.06); tone('triangle', 660, 880, 2.5, 0.025, 0.3); } else tone('sine', 330, 160, 0.25, 0.06); },
+  /** Arriving home: a bright shimmer and a whoosh. */
+  hearthed() { burst('bandpass', 400, 3000, 0.7, 0.3, 1.2); [784, 1047, 1319, 1568].forEach((f, k) => tone('sine', f, f, 0.7, 0.06, 0.05 + k * 0.05)); },
   zap() { burst('highpass', 3000, 6000, 0.12, 0.35, 2); tone('square', 1200, 300, 0.08, 0.05); },
   shrine() { [523, 659, 784, 1047].forEach((f, k) => tone('sine', f, f, 0.6, 0.12, k * 0.07)); burst('bandpass', 800, 3000, 0.6, 0.2, 2); },
   drop() { tone('sine', 880, 1320, 0.25, 0.12); tone('triangle', 1320, 1760, 0.3, 0.08, 0.08); },

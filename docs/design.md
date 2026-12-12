@@ -90,6 +90,9 @@ Charge and Overpower are WoW's ability names; rename them if this follows the he
 ## Decisions
 | Date | Decision |
 |---|---|
+| 2026-12-12 | **Quest givers and the Hearthstone**, for WoW's out-and-back rhythm: three townsfolk each offer a random quest (gold !); tap one to see it and Accept. Taken quests are listed on the right; any number at once, every kill counting for each that wants it. Done: a gold ? over the giver; tap them to Complete Quest for the XP and reward (no quest text yet: the card shows what it asks). The **Hearthstone**: a 10 s cast back to town, no cooldown, so you can hand in one at a time or all three. |
+| 2026-12-12 | Quests: **Run I one at a time**, from Run II up to three at once. The givers' ! and ? are big and chunky over their heads, and show on the mini map and full map (one shared mark for the three). |
+| 2026-12-12 | **A target frame**, top middle: the target's live portrait, level (con colour), name and health; bosses and escorts framed in gold, as elites. |
 | 2026-12-12 | Camp mobs pace about their spot while they wait, as in WoW: a slow walk to a point up to 2.8 m from home, a pause, and again; bosses wait still. |
 | 2026-12-12 | An objective beyond the mini map sits right at its edge with a gold pointer out to the rim, so it reads as far off that way rather than just ahead. |
 | 2026-12-12 | The on-next-attack glow also starts whenever a move becomes queued (not only on the press). Settings shows which copy of the game it is and when it was built, to tell an old cached copy (or the old /warrior/ app) from the latest. |

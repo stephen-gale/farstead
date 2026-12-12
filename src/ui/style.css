@@ -17,18 +17,54 @@ button { font-family: var(--body); }
 
 /* HUD: the rift bar, then the level badge with health, rage and XP. Slim bars in dark frames with a bronze edge. */
 #hud { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 66px; right: 128px; /* (pause on the left, the mini map on the right) */ pointer-events: none; display: grid; gap: 7px; }
-/* The quest, right side half way down: its name over the count ("Wolf pelts / 5/10"); once the boss is up, his name over a
-   red health bar. Plain text on a soft dark shade, so it reads over anything without a box. */
-#rift { position: fixed; right: 8px; top: 46%; transform: translateY(-50%); max-width: 112px; /* (narrow: clear of his health bar in the middle; long names wrap) */ padding: 6px 10px 6px 18px; text-align: right;
-  pointer-events: none; display: grid; gap: 2px; background: linear-gradient(90deg, transparent, #0009 30%); border-radius: 4px; }
-#rift span { font: 600 13px var(--title); letter-spacing: .06em; color: #f2d48a; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
-#rift b { font: 700 17px var(--title); color: var(--text); text-shadow: 0 1px 2px #000, 0 0 6px #000; }
-#rift b:empty { display: none; }
-#rift span::first-letter { text-transform: uppercase; }
-#rift i { display: none; height: 8px; width: 0; justify-self: end; border-radius: 2px; background: linear-gradient(#b02a1c, #5a0e08); box-shadow: 0 0 0 1px #000; transition: width .3s ease-out; }
-#rift.boss { width: 112px; } /* (a fixed width with a boss up: his bar a share of it, never past the screen's edge) */
-#rift.boss i { display: block; }
-body.menu #rift { display: none; }
+/* The quest log, right side under the mini map: each taken quest's name (gold) over how it's going ("Goblin ears: 3/6",
+   "Complete" in green once done). Plain text on a soft dark shade, so it reads over anything without a box. */
+#quests { position: fixed; right: 6px; top: calc(env(safe-area-inset-top) + 122px); width: 150px; display: grid; gap: 4px; z-index: 2; }
+#quests .q { display: grid; gap: 1px; padding: 4px 8px 4px 16px; text-align: right; border: 0; border-radius: 4px; background: linear-gradient(90deg, transparent, #0009 30%); cursor: pointer; }
+#quests .q b { font: 600 12px var(--title); letter-spacing: .04em; color: #f2d48a; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+#quests .q span { font: 600 13px var(--body); color: var(--text); text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+#quests .q.done span { color: #6cff5a; }
+body.menu #quests { display: none; }
+/* The Hearthstone: a round button on the right, in reach of the thumb; glowing while it's cast. */
+#hearth { position: fixed; right: 10px; top: calc(50% + 40px); width: 50px; height: 50px; padding: 4px; border-radius: 50%; z-index: 3;
+  background: radial-gradient(circle at 50% 35%, #2a3a52, #0c1018 75%); border: 2px solid #b08a4a; box-shadow: 0 0 0 2px #0a0809, 0 4px 10px #000a; }
+#hearth svg { width: 100%; height: 100%; display: block; }
+#hearth.casting { box-shadow: 0 0 0 2px #0a0809, 0 0 16px #5fb0ff, 0 0 30px #5fb0ff88; animation: hearthpulse 1s ease-in-out infinite alternate; }
+@keyframes hearthpulse { to { box-shadow: 0 0 0 2px #0a0809, 0 0 24px #9fd0ff, 0 0 40px #5fb0ffaa; } }
+#hearth.hidden, body.menu #hearth { display: none; }
+/* The cast bar, under his health: blue filling to the end, as WoW's (red and "Interrupted" if stopped short). */
+#castbar { position: fixed; left: 0; top: 0; width: 140px; height: 16px; border-radius: 3px; background: #000c; box-shadow: 0 0 0 1px #000, 0 0 0 2px #8a7a5a;
+  pointer-events: none; z-index: 1; overflow: hidden; display: none; will-change: transform; }
+#castbar.on { display: block; }
+#castbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(#ffe27a, #d89a10); }
+#castbar span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 11px var(--body); color: #fff; text-shadow: 0 1px 2px #000; letter-spacing: .04em; }
+#castbar.stopped i { width: 100% !important; background: linear-gradient(#e0402a, #801808); }
+body.menu #castbar { display: none; }
+/* The target frame, top middle between the buttons and the mini map: a round portrait (its level on the frame) and its
+   name over its health. A boss's (or his escort's) portrait has a gold, winged frame, as WoW's elites. */
+#target { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 117px; width: 162px; height: 52px; display: flex; align-items: center; gap: 6px; pointer-events: none; z-index: 2; }
+#target[hidden], body.menu #target { display: none; }
+#target .pf { position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #3a3630, #0e0c0a 75%); box-shadow: 0 0 0 2px #0a0809, 0 0 0 3px #8a7a5a; }
+#target .pf canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
+#target .pf b { position: absolute; left: -5px; bottom: -5px; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 11px; display: grid; place-items: center; font: 700 11px var(--title); background: #120f0c; box-shadow: 0 0 0 1px #8a7a5a; }
+#target.elite .pf { box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #e0b040, 0 0 10px #e0b04088; }
+#target.elite .pf::before, #target.elite .pf::after { content: ''; position: absolute; top: -7px; width: 16px; height: 26px; background: linear-gradient(#ffe08a, #a87410); clip-path: polygon(50% 0, 100% 30%, 70% 45%, 100% 70%, 50% 100%, 30% 60%, 0 40%); }
+#target.elite .pf::before { left: -9px; transform: scaleX(-1); } #target.elite .pf::after { right: -9px; }
+#target .info { flex: 1; min-width: 0; display: grid; gap: 3px; }
+#target .info > span.long { font-size: 10px; letter-spacing: 0; }
+#target .info > span { font: 700 12px var(--title); color: #f2d48a; letter-spacing: .03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
+#target .bar { position: relative; height: 14px; border-radius: 2px; background: #000c; box-shadow: 0 0 0 1px #000, 0 0 0 2px #6a5a3a; overflow: hidden; }
+#target .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(#3ec43e, #1a7a1a); transition: width .15s ease-out; }
+#target .bar span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 10px var(--body); color: #fff; text-shadow: 0 1px 2px #000; }
+/* WoW's red error line near the top. */
+#err { position: fixed; left: 20px; right: 20px; top: 21%; text-align: center; font: 700 16px var(--body); color: #ff2a1a; text-shadow: 0 1px 2px #000, 0 0 6px #000; opacity: 0; pointer-events: none; z-index: 4; }
+#err.show { animation: errfade 1.6s ease-out forwards; }
+@keyframes errfade { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+/* A quest's card (the learned card's look): what it asks, how far along, and its reward. */
+#questcard .prog { margin: -6px 0 12px; font-weight: 700; color: #f2ead8; }
+#questcard .prog.done { color: #6cff5a; }
+#questcard .reward { margin: 0 0 16px; font-size: 14px; color: #c9b48a; }
+#questcard .reward b { color: #f2ead8; }
 /* Health and rage above the warrior's head (the view moves it each frame to just over him). */
 #vitals { position: fixed; left: 0; top: 0; width: 104px; display: grid; gap: 2px; pointer-events: none; z-index: 1; will-change: transform; }
 #vitals .hp { height: 12px; }
@@ -67,19 +103,19 @@ body.menu #face { display: none; }
 .xp i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s; }
 /* Pause (and Stats on the home screen): a dark square with a bronze edge, top right. */
 /* Something new learned: a card in the middle; the game waits. */
-#learned { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0008; }
-#learned[hidden] { display: none; }
-#learned .card { position: relative; width: 260px; padding: 22px 20px 18px; text-align: center; border-radius: 6px; background: linear-gradient(#24201c, #14110e);
+:is(#learned, #questcard) { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: #0008; }
+:is(#learned, #questcard)[hidden] { display: none; }
+:is(#learned, #questcard) .card { position: relative; width: 260px; padding: 22px 20px 18px; text-align: center; border-radius: 6px; background: linear-gradient(#24201c, #14110e);
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #b08a4a, 0 0 0 5px #0a0809, 0 10px 30px #000d; animation: popin .3s ease-out; }
-#learned .kind { margin: 0; font: 700 12px var(--title); letter-spacing: .2em; text-transform: uppercase; color: #c9a45e; }
-#learned .ic { width: 84px; height: 84px; margin: 14px auto 8px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #5a3a26, #1e140c 75%);
+:is(#learned, #questcard) .kind { margin: 0; font: 700 12px var(--title); letter-spacing: .2em; text-transform: uppercase; color: #c9a45e; }
+:is(#learned, #questcard) .ic { width: 84px; height: 84px; margin: 14px auto 8px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #5a3a26, #1e140c 75%);
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #f2c46a, 0 0 24px #f2c46a88; }
-#learned .ic svg { width: 84%; height: 84%; fill: #f6e6c0; }
-#learned h2 { margin: 6px 0 4px; font: 700 24px var(--title); color: #f2d48a; letter-spacing: .06em; }
-#learned p { margin: 0 0 16px; color: var(--text); font-size: 15px; }
-#learned p.next { margin: -8px 0 16px; font-size: 13px; color: #c9b48a; }
-#learned .ok { width: 140px; height: 48px; font: 700 16px var(--title); letter-spacing: .14em; color: #f2d48a; border: 1px solid #b08a4a; border-radius: 4px; background: linear-gradient(#4a3418, #241708); }
-#learned .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #c9b48a; background: none; border: 0; }
+:is(#learned, #questcard) .ic svg { width: 84%; height: 84%; fill: #f6e6c0; }
+:is(#learned, #questcard) h2 { margin: 6px 0 4px; font: 700 24px var(--title); color: #f2d48a; letter-spacing: .06em; }
+:is(#learned, #questcard) p { margin: 0 0 16px; color: var(--text); font-size: 15px; }
+:is(#learned, #questcard) p.next { margin: -8px 0 16px; font-size: 13px; color: #c9b48a; }
+:is(#learned, #questcard) .ok { width: 140px; height: 48px; font: 700 16px var(--title); letter-spacing: .14em; color: #f2d48a; border: 1px solid #b08a4a; border-radius: 4px; background: linear-gradient(#4a3418, #241708); }
+:is(#learned, #questcard) .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; font-size: 26px; line-height: 1; color: #c9b48a; background: none; border: 0; }
 /* The mini map: top right, under the pause button; north up. */
 #minimap { position: fixed; top: calc(env(safe-area-inset-top) + 8px); right: 8px; width: 104px; height: 104px; border-radius: 50%; z-index: 3; cursor: pointer;
   box-shadow: 0 0 0 2px #0a0809, 0 0 0 4px #b08a4a, 0 0 0 5px #0a0809, 0 4px 12px #000c; }
@@ -177,7 +213,7 @@ body.menu #procs { display: none; }
 /* The painted ability icons: the whole button face, round, under a dark rim. */
 .btn img.paint { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); border-radius: 50%; object-fit: cover; pointer-events: none; box-shadow: inset 0 0 0 1px #000; }
 .ab.cooling img.paint, .strike.cooling img.paint { filter: brightness(.45) saturate(.5); }
-#learned .ic img.paint { width: 100%; height: 100%; border-radius: 50%; }
+:is(#learned, #questcard) .ic img.paint { width: 100%; height: 100%; border-radius: 50%; }
 /* Not enough rage: much darker, plainly unusable. */
 .ab.poor, .strike.poor { filter: brightness(.38) saturate(.4); }
 .ab.poor svg, .strike.poor svg { opacity: .55; }

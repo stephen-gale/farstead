@@ -2,6 +2,7 @@
 // its roof colour, which buildings it has and where), so each run feels like setting out from somewhere new. You start
 // just inside a gate, with houses round you, and run out of it to begin. Built from KayKit's Medieval Hexagon pack.
 import type { Vec } from './types';
+import { rand } from './rng';
 
 /** How big the pack's pieces are drawn: a wall section 8 m long and 4.4 m high, a cottage about 3.7 m tall. */
 export const TOWN_SCALE = 4;
@@ -23,7 +24,11 @@ export interface Town {
   pieces: Piece[]; // walls, towers, buildings and clutter; kinds starting `_` are invisible (the walls' collision)
   /** The townsfolk (only for show: nothing in the game touches them): where each stands and faces, and for those who
    *  walk the streets, the points they walk between, back and forth. */
-  folk: { kind: string; at: Vec; face: number; walk?: Vec[] }[];
+  folk: { kind: string; at: Vec; face: number; walk?: Vec[]; giver?: number }[];
+  /** The three quest givers (among the folk, `giver` their index): where each stands. */
+  givers: Vec[];
+  /** Where the Hearthstone brings you: outside the tavern's door. */
+  hearth: Vec;
 }
 
 export const FOLK = ['v_chef', 'v_elder', 'v_lady', 'v_worker', 'v_workwoman', 'v_man', 'v_woman', 'v_lass'];
@@ -138,6 +143,8 @@ export function layTown(r: () => number, c: Vec, sides: { side: Side; toward: Ve
   // The townsfolk: two guards inside the main gate, either side of the street; someone at a few of the doors; two
   // chatting by the square; two or three walking the streets between the gates and the square.
   const folk: Town['folk'] = [];
+  // (The tavern's door: where the Hearthstone brings you.)
+  const tav = pieces.find(q => q.kind.startsWith('t_tavern_')), hearth = tav ? { x: tav.x + Math.sin(tav.rot) * (SIZE.tavern + 1.6), z: tav.z + Math.cos(tav.rot) * (SIZE.tavern + 1.6) } : { ...c };
   const o0 = SIDE_OUT[g0.side], al = { x: -o0.z, z: o0.x };
   for (const s of [-1, 1]) {
     const at = { x: g0.at.x - o0.x * 1.4 + al.x * 2.6 * s, z: g0.at.z - o0.z * 1.4 + al.z * 2.6 * s };
@@ -159,5 +166,18 @@ export function layTown(r: () => number, c: Vec, sides: { side: Side; toward: Ve
     const walk = other ? [from, c, other] : [from, c];
     folk.push({ kind: pick(FOLK), at: walk[0], face: 0, walk });
   }
-  return { name, colour, x: c.x, z: c.z, gates, start, pieces, folk };
+  // The quest givers: three about the square, a few steps apart, off the streets and clear of the others, each facing
+  // the square. (Their own random numbers, from where the town is, so adding them changed nothing else.)
+  let gs = (Math.round(c.x * 7919 + c.z * 104729) >>> 0) || 1;
+  const gr = () => { let v: number; [v, gs] = rand(gs); return v; };
+  const givers: Vec[] = [], standing = folk.filter(f => !f.walk).map(f => f.at);
+  for (let k = 0; k < 400 && givers.length < 3; k++) {
+    const a = gr() * 6.28, d = 3 + gr() * (k < 200 ? 5 : 9), p = { x: c.x + Math.cos(a) * d, z: c.z + Math.sin(a) * d };
+    if (!room(p, k < 200 ? 0.7 : 0.2) || [...givers, ...standing].some(g => Math.hypot(g.x - p.x, g.z - p.z) < (givers.includes(g) ? 4 : 1.8))) continue;
+    givers.push(p); placed.push({ ...p, rr: 1.2 });
+  }
+  for (let k = givers.length; k < 3; k++) givers.push({ x: c.x + (k - 1) * 3, z: c.z + 2.5 }); // (never short of room, but just in case)
+  const giverKinds = ['v_elder', 'v_lady', 'v_chef', 'v_worker', 'v_workwoman', 'v_man', 'v_woman'];
+  givers.forEach((g, k) => folk.push({ kind: giverKinds.splice(Math.floor(gr() * giverKinds.length), 1)[0], at: g, face: Math.atan2(c.x - g.x, c.z - g.z), giver: k }));
+  return { name, colour, x: c.x, z: c.z, gates, start, pieces, folk, givers, hearth };
 }

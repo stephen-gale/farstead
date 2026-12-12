@@ -58,13 +58,18 @@ down.
 
 ## A run
 - You start in **a town**, just inside its main gate, at full health, with your level, talents and gear; its name comes
-  up, then your first quest. Its main gate opens onto the forest or onto the way into one of the five areas (one in
+  up. Its main gate opens onto the forest or onto the way into one of the five areas (one in
   six each, picked with the map).
-- **Quests**, one after another for as long as the run goes on: a new one is taken up as soon as one's done (its name
-  and what it asks show in a banner; on Run I it asks half as many, rounded up). Each is picked at random from those the map has enough of the right
-  mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never the same one twice running.
-  A boss quest is a quest like any other (every map has every boss's lair, so they can always come up), though a run
-  never starts on one:
+- **Quest givers**, as in WoW: **three townsfolk** about the town's square each offer a quest, a gold **!** over their
+  head (and on the maps). **Tap one** within **5 m** to see their quest (its name, what it asks, its reward): **Accept**
+  takes it (its name and what it asks show in a banner); further off, "You are too far away!" in red. On **Run I one
+  at a time** (the others' ! hide till it's handed in); from Run II all three can be on at once, and **every quest taken counts each kill** that it wants (two on goblins both go up). A taken quest's
+  giver has a grey **?**; once it's done (a banner: "Objectives complete") a gold **?**: go back and tap them to
+  **Complete Quest** for its XP and reward, and they offer a new one. Hand them in one at a time or all together.
+  On Run I a quest asks half as many, rounded up. Each is picked at random from those the map has enough of the right
+  mobs for (at least 0.9 × need ÷ chance across its camps; cleared camps come back), never one another giver has or the
+  one just handed in. A boss quest is a quest like any other (every map has every boss's lair, so they can always come
+  up), though the first three never are, and only one giver at a time offers one:
 
   | Quest | Kind | Asks | From | Chance a kill | XP |
   |---|---|---|---|---|---|
@@ -106,7 +111,7 @@ down.
   ground, never in a wall; at least 480 health each at level 1, by their level); the banner names him and the bar
   shows his health. They **wait in the lair** like a camp and come for you within 8.5 m (giving up past 22 m and
   walking back, healing). Leave him be and go **64 m** away and they sink back, to rise again whole when you return.
-  He's a strong mob like any other (60 XP, no drop of his own); defeating him finishes the quest. Each fights his own
+  He's a strong mob like any other (60 XP, no drop of his own); defeating him completes the quest (hand it in to its giver). Each fights his own
   way:
 
   | Where | Boss | Escort | How he fights |
@@ -117,10 +122,14 @@ down.
   | The swamp | The Bog Tyrant | two mire snakes | a long, narrow lunge (3.6 m) |
   | The desert | The Sand Reaver | two thornhulks | quick: short wind-ups and lighter hits, coming often |
   | The snowfields | The Rime Fiend | two yetis | the toughest: a wide, crushing blow |
-- **A finished quest** gives its XP (by its level, as below) and a **reward**: an item flung from the last mob the
-  quest needed (or the boss), landing out of your reach so you see it fall, its colour showing what it is: a **blue
+- **A quest handed in** gives its XP (by its level, as below) and a **reward**: an item flung from its giver,
+  landing out of your reach so you see it fall, its colour showing what it is: a **blue
   10%** of the time, else a green (two-handed weapons only drop from level 10, when you can use them). Walk over it to pick it up, or it comes to you by itself 1.6 s after it lands, so
   it's never left behind.
+- **The Hearthstone** (a round button on the right, shown out of town): a **10 s** cast, then you're back in town by
+  the tavern's door (a short fade while the town comes in). **No cooldown.** Moving, attacking, an ability, tapping an
+  enemy or the style button stops it ("Interrupted"); each hit you take sets it back 1 s. It takes you off the horse and
+  turns auto attack off. A cast bar shows under your health.
 - **The run goes on** until you fall or quit (pause → Exit run); either way a summary shows the quests completed, time,
   enemies defeated (and of each type), XP gained and the greens found.
 - **Greens:** a cleared camp drops one **10%** of the time (camps no longer count towards anything else). It flies up out of the camp in an arc, trailing green light
@@ -129,8 +138,8 @@ down.
   trail): an old pillar with a glowing crystal. **Walk up to one** (within 2.2 m; no button) and its buff lasts
   **15 kills** (no timer), shown under your health with the kills left; a new shrine replaces the buff. Each shrine works once a run.
 - **The arrow** (off unless switched on: Settings → Waypoint arrow, `warrior-guide`) is a guide, as in Diablo III, sitting at the edge of the screen on the side the target is (clear of the
-  bars at the top and the buttons at the bottom). It **always** points to the nearest of the quest's mobs (one already
-  up, or the nearest camp of them), **down the way you'd walk**: it finds the shortest way along the paths and trails
+  bars at the top and the buttons at the bottom). It **always** points to the nearest of the taken quests' mobs (one already
+  up, or the nearest camp of them), or a giver with a quest done (or, with nothing taken, one with a quest on offer), **down the way you'd walk**: it finds the shortest way along the paths and trails
   and through the areas' passages and open cells (never across a ridge or an area's wall) and points at a spot 12 m
   along it, worked out four times a second. While a boss is up it points to him. Hidden once the target's on screen, or within 12 m.
 - Health comes back at **8 per second** after **5 s** without being hurt.
@@ -266,11 +275,17 @@ down.
 - **His portrait** (bottom left): his head as he's dressed (live: idling, blinking, now and then rolling his neck), the level on the frame's lower left, a red dot
   on its upper right when there's a talent point to spend or an upgrade in the inventory; tap it for the Character
   screen (the game waits).
-- **The quest** shows on the right, half way down: its name over the count so far ("Wolf pelts" / "5/10"); once a
-  boss is up, his name over his health bar.
-- **The quest's objectives** (the camps with its mobs, not yet cleared; a boss's lair; the boss once he's up) are
+- **The quest log** (right side, under the mini map): each taken quest's name over how it's going ("Wolf pelts: 5/10",
+  "Goblins slain: 4/8", "Chieftain slain: 0/1"; "Complete" in green once done). Tap one for its card.
+- **The target frame** (top middle, between the buttons and the mini map): what you've targeted, its portrait (live,
+  framed on its head), its level coloured by how it compares with yours (?? for a skull), its name and its health (with
+  numbers). A boss's and his escort's portrait has a gold, winged frame, as WoW's elites.
+- **The quest's objectives** (the camps with the taken quests' mobs, not yet cleared; a boss's lair; the boss once he's
+  up; a giver with a quest done, their **?**; with nothing taken, the givers' **!**) are
   marked on the mini map (the three nearest; if none is in view, the nearest right at its edge with a gold pointer out to the rim, the way to go) and the full map (all) with the gold sword the quest's mobs have by
-  their health bars.
+  their health bars. The givers always show on them as **one mark** (they stand close together), big and chunky: a gold ? if a quest's done,
+  else a gold ! if there's one you can take, else a grey ? (taken, not yet done). Over their heads the marks are big and
+  chunky too, bobbing gently.
 - **The mini map** (top-right corner, round): turns with the view (up is the way the camera looks; Settings → Mini map keeps
   north up instead, `warrior-mapnorth`), an N on its rim, the warrior a white arrow in the middle pointing his way, 126 m
   each way. Tap it for **the full map**, the whole world north up with him on it (the game waits; tap to close): the forest's paths and clearings, the rock ridges, the town and the areas (their open ground lighter, the

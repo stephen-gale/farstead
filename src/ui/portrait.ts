@@ -191,3 +191,61 @@ export class Face {
     this.eyes = eyes;
   }
 }
+
+/** The target frame's portrait: whatever you've targeted, in a small view of its own (idling, ~12 frames a second),
+ *  framed on its head. */
+export class TargetFace {
+  private gl = document.createElement('canvas');
+  private renderer: THREE.WebGLRenderer | null = null;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(22, 1, 0.05, 60);
+  private fig: ReturnType<typeof makeFigure> | null = null;
+  private key = '';
+  private last = performance.now(); private acc = 0;
+  private g: CanvasRenderingContext2D;
+
+  constructor(private out: HTMLCanvasElement) {
+    this.g = out.getContext('2d')!;
+    this.gl.width = this.gl.height = 112;
+    try { this.renderer = new THREE.WebGLRenderer({ canvas: this.gl, antialias: true, alpha: true }); } catch { return; }
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.2;
+    this.scene.add(new THREE.HemisphereLight(0xc8d4e8, 0x2a2016, 1.4));
+    const key = new THREE.DirectionalLight(0xffd8a8, 2.6); key.position.set(2, 3, 4); this.scene.add(key);
+    const rim = new THREE.DirectionalLight(0x8ab0ff, 1.6); rim.position.set(-3, 2.5, -3); this.scene.add(rim);
+  }
+
+  /** Show this one (`key` names it; the same key keeps the figure). */
+  show(key: string, make: () => ReturnType<typeof makeFigure>, idle: string) {
+    if (!this.renderer || key === this.key) return;
+    this.key = key;
+    if (this.fig) this.scene.remove(this.fig.root);
+    const f = make();
+    f.root.rotation.y = 0.45; this.scene.add(f.root);
+    if (f.actions[idle]) loop(f, idle, 0);
+    f.mixer.update(0.3); f.root.updateMatrixWorld(true);
+    this.fig = f;
+    // Framed on its head (its head bone), from in front of it and a little above: upright ones their head and shoulders,
+    // beasts a little more of them; without a head bone, its top third.
+    const box = new THREE.Box3().setFromObject(f.body, true), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
+    let head: THREE.Object3D | null = null;
+    f.root.traverse(o => { if (!head && o.name.toLowerCase() === 'head') head = o; });
+    const upright = size.y > Math.max(size.x, size.z) * 1.1;
+    const span = Math.max(0.5, upright ? size.y * 0.48 : Math.max(size.y * 0.9, Math.min(size.x, size.z) * 0.6));
+    const at = head ? (head as THREE.Object3D).getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, span * 0.12, 0)) : new THREE.Vector3(mid.x, box.max.y - span * 0.5, mid.z);
+    const dist = span / 2 / Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)), turn = f.root.rotation.y - 0.25;
+    this.camera.position.set(at.x + Math.sin(turn) * dist, at.y + dist * 0.18, at.z + Math.cos(turn) * dist);
+    this.camera.lookAt(at);
+    this.acc = 1;
+  }
+
+  /** Called every frame while a target is shown. */
+  tick() {
+    const now = performance.now(), dt = Math.min(0.2, (now - this.last) / 1000); this.last = now;
+    if (!this.renderer || !this.fig) return;
+    this.acc += dt; if (this.acc < 0.08) return;
+    this.fig.mixer.update(this.acc); this.acc = 0;
+    this.renderer.render(this.scene, this.camera);
+    const S = this.out.width = this.out.height = 112;
+    this.g.clearRect(0, 0, S, S); this.g.drawImage(this.gl, 0, 0);
+  }
+}

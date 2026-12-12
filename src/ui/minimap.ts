@@ -7,7 +7,9 @@ import type { Vec } from '../engine/types';
 import { GAME_ICONS } from './gameIcons';
 
 /** Something else worth going to: an unused shrine (its colour) or loot lying about (its rarity's colour). */
-export interface Mark { x: number; z: number; kind: 'shrine' | 'loot'; colour: string }
+export interface Mark { x: number; z: number; kind: 'shrine' | 'loot' | 'giver'; colour: string; glyph?: string }
+/** An objective: where to go (a quest giver's shows their ! or ? in place of the sword). */
+export type Goal = Vec & { glyph?: string };
 
 const PX = 2; // map pixels a metre
 const SPAN = 126; // metres from the middle to the window's edge (zoomed out: most of the world at a glance)
@@ -83,7 +85,7 @@ export class MiniMap {
 
   /** The window round him, him in the middle. `up`: the way (as the engine's angles: 0 = south, π = north) that's up
    *  the window: north for a fixed map, or the camera's way so it turns as he does. The arrow is his facing. */
-  draw(p: Vec, facing: number, up = Math.PI, goals: Vec[] = [], marks: Mark[] = []) {
+  draw(p: Vec, facing: number, up = Math.PI, goals: Goal[] = [], marks: Mark[] = []) {
     const el = this.el, g = this.g, dpr = Math.min(devicePixelRatio, 2), size = el.clientWidth;
     if (!size) return;
     if (el.width !== Math.round(size * dpr)) { el.width = el.height = Math.round(size * dpr); }
@@ -113,7 +115,7 @@ export class MiniMap {
       const d = Math.hypot(x, y);
       const far = d > rim;
       if (far) { const e = r - 15 * S / 100; x *= e / d; y *= e / d; }
-      questMark(g, r + x, r + y, 14 * S / 100);
+      if (o.glyph) glyphMark(g, r + x, r + y, 19 * S / 100, o.glyph); else questMark(g, r + x, r + y, 14 * S / 100);
       if (far) {
         // Out of the window: at its edge, with a gold pointer out to the rim, so it reads as far off that way, not near.
         const ux = x / Math.hypot(x, y), uy = y / Math.hypot(x, y), w = 5 * S / 100;
@@ -130,7 +132,7 @@ export class MiniMap {
   }
 
   /** The whole world, north up, fitted to a canvas (the full map), him the arrow. */
-  drawAll(el: HTMLCanvasElement, p: Vec, facing: number, goals: Vec[] = [], marks: Mark[] = []) {
+  drawAll(el: HTMLCanvasElement, p: Vec, facing: number, goals: Goal[] = [], marks: Mark[] = []) {
     const dpr = Math.min(devicePixelRatio, 2), w = Math.round(el.clientWidth * dpr), h = Math.round(el.clientHeight * dpr);
     if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
     const g = el.getContext('2d')!, m = this.map, k = Math.min(w / m.width, h / m.height);
@@ -140,7 +142,7 @@ export class MiniMap {
     g.drawImage(m, ox, oy, m.width * k, m.height * k);
     g.strokeStyle = '#b08a4a'; g.lineWidth = 2 * dpr; g.strokeRect(ox, oy, m.width * k, m.height * k);
     for (const m of marks) mark(g, ox + (m.x + WORLD.hw) * PX * k, oy + (m.z + WORLD.hh) * PX * k, 13 * dpr, m);
-    for (const o of goals) questMark(g, ox + (o.x + WORLD.hw) * PX * k, oy + (o.z + WORLD.hh) * PX * k, 18 * dpr);
+    for (const o of goals) if (o.glyph) glyphMark(g, ox + (o.x + WORLD.hw) * PX * k, oy + (o.z + WORLD.hh) * PX * k, 26 * dpr, o.glyph); else questMark(g, ox + (o.x + WORLD.hw) * PX * k, oy + (o.z + WORLD.hh) * PX * k, 18 * dpr);
     arrow(g, ox + (p.x + WORLD.hw) * PX * k, oy + (p.z + WORLD.hh) * PX * k, 1.6 * dpr, facing, 0);
   }
 }
@@ -161,8 +163,16 @@ function questMark(g: CanvasRenderingContext2D, x: number, y: number, size: numb
   g.restore();
 }
 
+/** A quest giver's ! or ? (gold; grey for a quest of theirs not yet done). */
+function glyphMark(g: CanvasRenderingContext2D, x: number, y: number, size: number, glyph: string, colour = '#ffd200') {
+  g.save(); g.font = `900 ${size}px "Arial Black", Impact, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineJoin = 'round'; g.lineWidth = size * 0.22; g.strokeStyle = '#000'; g.strokeText(glyph, x, y); g.fillStyle = colour; g.fillText(glyph, x, y);
+  g.restore();
+}
+
 /** A shrine: a glowing orb in its colour. Loot: a cut gem in its rarity's colour (as the gem in its beam). */
 function mark(g: CanvasRenderingContext2D, x: number, y: number, size: number, m: Mark) {
+  if (m.kind === 'giver') { glyphMark(g, x, y, size * 1.9, m.glyph ?? '!', m.colour); return; }
   const h = size / 2;
   g.save(); g.translate(x, y); g.lineJoin = 'round';
   g.shadowColor = m.colour; g.shadowBlur = size * 0.6;

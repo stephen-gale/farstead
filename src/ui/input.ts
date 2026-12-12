@@ -22,6 +22,8 @@ export class Controls {
   private tapAt = { x: 0, y: 0, t: 0 };
   /** A tap on the world (not a drag): the enemy there, if any (main.ts finds it on screen). */
   enemyAt: (x: number, y: number) => number | null = () => null;
+  /** A tap on the world: a quest giver there? (main.ts speaks to them and says so; then it's not a tap on an enemy.) */
+  npcAt: (x: number, y: number) => boolean = () => false;
   /** The screen height above which a drag turns the camera (the top of his head; main.ts finds it on screen). */
   lookAbove: () => number = () => innerHeight * 0.45;
   /** Called with how far to turn the camera (radians) as a swipe above him goes. */
@@ -140,8 +142,10 @@ export class Controls {
     if (e.pointerId !== this.stickId) return;
     // A tap (hardly moved, quickly lifted) on an enemy: target it.
     if (Math.hypot(e.clientX - this.tapAt.x, e.clientY - this.tapAt.y) < 14 && performance.now() - this.tapAt.t < 350) {
-      const id = this.enemyAt(e.clientX, e.clientY);
-      if (id !== null) this.target = id;
+      if (!this.npcAt(e.clientX, e.clientY)) {
+        const id = this.enemyAt(e.clientX, e.clientY);
+        if (id !== null) this.target = id;
+      }
     }
     this.release();
   }

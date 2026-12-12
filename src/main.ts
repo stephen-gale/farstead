@@ -8,24 +8,26 @@ import '@fontsource/alegreya-sans/latin-700.css';
 import '@fontsource/alegreya-sans/latin-800.css';
 // The loop: a fixed 60 Hz simulation with rendering interpolated between ticks (smooth on 90/120 Hz screens too),
 // plus hit-stop (the world freezes for a beat on a big hit) and slow motion after a parry.
-import { MAX_LEVEL, MOB, QUESTS, RUN, SHRINE, con, questLevel, SHRINE_NAMES, CLASS_TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, tierOpen, xpToNext } from './engine/talents';
+import { MAX_LEVEL, MOB, RUN, SHRINE, con, mobScale, questLevel, xpFor, type QuestDef, SHRINE_NAMES, CLASS_TALENTS, addFx, canLearn, defence, talentFx, mods, pointsAt, runOpen, spent, tierOpen, xpToNext } from './engine/talents';
 import { ARMOUR_SLOTS, CLASS_NAMES, QUIVER_LEVEL, CLASSES, KIND_NAMES, SLOT_NAMES, STAT_NAMES, STYLE_NAMES, armourType, baseLine, baseStat, gearFxOf, kitOf, onlyFor, slotsFor, statLine, statText, stylesOf, usable, type ClassId, type GearSlot, type Item, type Stat, type Style } from './engine/loot';
-import { newGame, objective, objectives, questName, questOf, step } from './engine/sim';
+import { canTake, newGame, objective, objectives, questDef, step } from './engine/sim';
 import { WORLD_SEED, cellProps, zone } from './engine/world';
-import { ABILITIES, CLASS_ABILITIES, PASSIVES, ENEMY_NAMES, GCD, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
+import { ABILITIES, CLASS_ABILITIES, PASSIVES, ENEMY_NAMES, GCD, HEARTH, isBoss, MOUNT_LEVEL, STYLE_LEVEL, TICK, type AbilityId, type EnemyType, type Weapon } from './engine/tuning';
 import { talentIcon } from './ui/talentIcons';
 import { BAG_SIZE, absorb, addItem, buildOf, compare, discard, equip, loadProfile, nextRun, saveProfile, sellAll, against } from './ui/profile';
 import { itemIcon, slotIcon } from './ui/itemIcons';
 import { ICON_AUTHORS, gameIcon } from './ui/gameIcons';
-import { Face, Portrait } from './ui/portrait';
+import { Face, Portrait, TargetFace } from './ui/portrait';
 import { formatTime, freezeStats, getAccountStats, getStats, saveStats, track, trackRunEnd, trackRunStart, trackTime } from './ui/stats';
 import type { Input, State } from './engine/types';
 import { groundOf, hushAudio, isMuted, setMuted, setMusic, sfx, unlockAudio } from './ui/audio';
 import { Controls } from './ui/input';
 import { ARC_IDS, ARCHER_ARC, ARCHER_POPUPS, NAMES, iconFor, POPUPS, PROCS, STRIKE, STYLE_BTN, VITALS_BELOW, fan } from './ui/layout';
 import { figureOf, loadModels, type ModelKey } from './ui/models';
-import { View, SHRINE_COLOUR, LOOT_COLOURS } from './ui/view';
-import { MiniMap, type Mark } from './ui/minimap';
+import { View, SHRINE_COLOUR, LOOT_COLOURS, enemyFigure, idleClip } from './ui/view';
+import { MiniMap, type Goal, type Mark } from './ui/minimap';
+import type { GiverMark } from './ui/folk';
+import { inTown } from './engine/town';
 import { applyBundle, isNewer, lastPushedAt, onSync, pullBundle, pushNow, type SyncResult } from './ui/cloud';
 import { checkToken, getToken, setToken } from './ui/github';
 import { clearRun, loadRun, saveRun, type RunSave } from './ui/runSave';
@@ -34,7 +36,8 @@ import { characters, deleteCharacter, isStale, newCharacter, selectCharacter } f
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>('game');
 const overlay = $('overlay'), banner = $('banner'), buffEl = $('buff');
-const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill'), rift = $('rift'), riftFill = $('riftfill'), riftText = $('rifttext'), riftCount = $('riftcount');
+const vitals = $('vitals'), rageFill = $('ragefill'), hpFill = $('hpfill'), hpText = $('hptext'), lvl = $('lvl'), xpFill = $('xpfill');
+const questsEl = $('quests'), hearthBtn = $('hearth'), targetEl = $('target'), tgtFill = $('tgtfill'), tgtHp = $('tgthp'), tgtName = $('tgtname'), tgtLvl = $('tgtlvl'), castbar = $('castbar'), errEl = $('err'), questCard = $('questcard');
 const bStyle = $('b-style'), bStrike = $('b-charge'); // (the big button: Charge)
 const procs = $('procs'), swingBar = document.querySelector('#vitals .swing') as HTMLElement, swingFill = $('swingfill');
 /** Camera: behind him (WoW's third person) or the original top-down view; kept in the browser (Settings → Camera). */
@@ -68,6 +71,11 @@ const SPEAKER = (off: boolean) => gameIcon(off ? 'muted' : 'sound');
 
 /** Start run's icon: two crossed swords. */
 const SWORDS = gameIcon('start', 'swords');
+/** The Hearthstone: a smooth grey-blue stone with a glowing rune on it (our own drawing). */
+const HEARTH_ICON = `<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="hs" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#c9d2dc"/><stop offset=".6" stop-color="#7d8b9a"/><stop offset="1" stop-color="#3c4652"/></radialGradient><radialGradient id="hg" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d8f0ff"/><stop offset=".5" stop-color="#5fb0ff"/><stop offset="1" stop-color="#1e5fbf" stop-opacity="0"/></radialGradient></defs>`
+  + `<path d="M32 6C46 6 56 16 57 31 58 47 47 58 32 58 17 58 6 47 7 31 8 16 18 6 32 6Z" fill="url(#hs)" stroke="#1b2028" stroke-width="3"/>`
+  + `<circle cx="32" cy="33" r="17" fill="url(#hg)" opacity=".85"/>`
+  + `<path d="M32 19c7 0 12 5 12 12 0 5-4 9-9 9-4 0-7-3-7-6.5 0-3 2.5-5.5 5.5-5.5 2.4 0 4 1.8 4 3.8" fill="none" stroke="#eaf6ff" stroke-width="3.6" stroke-linecap="round"/></svg>`;
 
 
 // Fill the buttons with their icons, and put them in their places (src/ui/layout.ts).
@@ -134,14 +142,30 @@ async function start() {
     return [
       ...z.shrines.filter(s => !used.has(s.id)).map(s => ({ x: s.x, z: s.z, kind: 'shrine' as const, colour: hex(SHRINE_COLOUR[s.kind]) })),
       ...state.loot.filter(l => l.reward === undefined).map(l => ({ x: l.pos.x, z: l.pos.z, kind: 'loot' as const, colour: hex(LOOT_COLOURS[l.item.rarity ?? 'green'].beam) })),
+      // The quest givers, as one mark (they stand close together): a gold ? if one has a quest done, else a gold ! if one
+      // has a quest you can take, else a grey ? (yours, not yet done).
+      ...(giverGlyph() ? [{ ...giversAt(), kind: 'giver' as const, ...giverGlyph()! }] : []),
     ];
   };
+  /** Where to go: the quest's objectives; a giver's shows their ! or ? (so it's clear it's them). */
+  const mapGoals = (): Goal[] => {
+    const town = zone(state.worldSeed).town, goals = objectives(state, false);
+    const mine = goals.filter(o => !town.givers.some(g => g.x === o.x && g.z === o.z));
+    const g = giverGlyph();
+    return mine.length < goals.length && g ? [...mine, { ...giversAt(), glyph: g.glyph }] : mine;
+  };
+  /** Where the givers stand (their middle), and the mark they share on the maps. */
+  const giversAt = () => { const gs = zone(state.worldSeed).town.givers; return { x: gs.reduce((a, g) => a + g.x, 0) / gs.length, z: gs.reduce((a, g) => a + g.z, 0) / gs.length }; };
+  const giverGlyph = (): { glyph: string; colour: string } | null =>
+    state.givers.some(g => g.status === 'done') ? { glyph: '?', colour: '#ffd200' }
+      : state.givers.some(g => g.status === 'offer') && canTake(state) ? { glyph: '!', colour: '#ffd200' }
+      : state.givers.some(g => g.status === 'taken') ? { glyph: '?', colour: '#a8a8a8' } : null;
   // Tap the mini map: the whole map takes over the screen (the game waits); × or a tap closes it.
   const worldmap = $('worldmap');
   $('minimap').addEventListener('click', () => {
     if (paused || state.phase !== 'fight') return;
     paused = true; worldmap.hidden = false;
-    minimap.drawAll(worldmap.querySelector('canvas')!, state.player.pos, state.player.facing, objectives(state, false), mapMarks());
+    minimap.drawAll(worldmap.querySelector('canvas')!, state.player.pos, state.player.facing, mapGoals(), mapMarks());
   });
   worldmap.addEventListener('click', () => { worldmap.hidden = true; paused = false; last = performance.now(); });
   /** What a level brings that you didn't have: an ability, a fighting style or the horse. */
@@ -197,6 +221,15 @@ async function start() {
   controls.keyIds = MY_IDS; controls.big = BIG;
   controls.onFirstTouch = unlockAudio;
   controls.enemyAt = (x, y) => view.enemyAt(x, y);
+  controls.npcAt = (x, y) => {
+    if (paused || state.phase !== 'fight') return false;
+    const k = view.giverAt(x, y);
+    if (k === null) return false;
+    const at = zone(state.worldSeed).town.givers[k], p = state.player.pos;
+    if (Math.hypot(at.x - p.x, at.z - p.z) > HEARTH.talk) showErr('You are too far away!');
+    else openQuest(k, true);
+    return true;
+  };
   controls.lookAbove = () => (view.cameraMode === 'behind' ? view.overHead().y : -1); // (the top-down view doesn't turn)
   controls.onLook = d => view.look(d);
   const resize = () => view.resize(innerWidth, innerHeight);
@@ -219,6 +252,44 @@ async function start() {
     banner.classList.toggle('levelup', !!sub);
     banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
   };
+
+  /** A red line at the top, as WoW's errors ("You are too far away!"), fading after a moment. */
+  const showErr = (text: string) => { errEl.textContent = text; errEl.classList.remove('show'); void errEl.offsetWidth; errEl.classList.add('show'); };
+
+  // Quests: three givers in town, each with a quest on offer (!); taken ones are listed on the right (a grey ? over the
+  // giver till done, then a gold ? to hand it in). Tap a giver to see theirs: Accept, or Complete Quest.
+  /** What a quest asks, and how far along it is. */
+  const askLine = (q: QuestDef) => q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : q.kind === 'slay' ? `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()}` : `Defeat ${q.items.replace(/^The /, 'the ')}`;
+  const goalLine = (q: QuestDef, have: number) => q.kind === 'boss' ? `${q.item} slain: ${have}/1` : `${q.items}: ${Math.min(have, q.need)}/${q.need}`;
+  const questXp = (q: QuestDef) => { const ql = questLevel(state.runLevel); return Math.round(q.xp * mobScale(ql).xp * xpFor(ql, state.level, true)); };
+  /** Inputs from the HUD, handed to the next tick: a giver spoken to, the Hearthstone used. */
+  let pendingTalk: number | null = null, pendingHearth = false;
+  const closeQuest = () => { questCard.hidden = true; paused = false; last = performance.now(); };
+  /** A quest's card: what it asks (and how far along, if taken) and its reward; by its giver, Accept or Complete Quest. */
+  const openQuest = (k: number, byGiver: boolean) => {
+    const g = state.givers[k], q = questDef(state, g.quest);
+    const act = byGiver && g.status === 'offer' && canTake(state) ? 'Accept' : byGiver && g.status === 'done' ? 'Complete Quest' : '';
+    paused = true;
+    questCard.innerHTML = `<div class="card"><button class="x" aria-label="Close">×</button><p class="kind">${g.status === 'done' ? 'Quest complete' : 'Quest'}</p><h2>${q.name}</h2>`
+      + `<p>${askLine(q)}</p>${g.status !== 'offer' ? `<p class="prog${g.status === 'done' ? ' done' : ''}">${goalLine(q, g.have)}</p>` : ''}`
+      + `<p class="reward">Reward: <b>${questXp(q)} XP</b> and an item</p><button class="ok">${act || 'OK'}</button></div>`;
+    questCard.hidden = false;
+    questCard.querySelector('.x')!.addEventListener('click', closeQuest);
+    questCard.querySelector('.ok')!.addEventListener('click', () => { if (act) pendingTalk = k; else sfx.pick(); closeQuest(); });
+    sfx.learn();
+  };
+  /** The quest log, right side: each taken quest's name and how it's going (redrawn only when that changes). */
+  let questsKey = '';
+  const drawQuests = () => {
+    const list = state.givers.map((g, k) => ({ g, k })).filter(x => x.g.status !== 'offer');
+    const key = list.map(x => `${x.k}:${x.g.quest}:${x.g.have}:${x.g.status}`).join('|');
+    if (key === questsKey) return;
+    questsKey = key;
+    questsEl.innerHTML = list.map(({ g, k }) => { const q = questDef(state, g.quest); return `<button class="q${g.status === 'done' ? ' done' : ''}" data-giver="${k}"><b>${q.name}</b><span>${g.status === 'done' ? 'Complete' : goalLine(q, g.have)}</span></button>`; }).join('');
+  };
+  questsEl.addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-giver]'); if (b && !paused && state.phase === 'fight') openQuest(Number(b.dataset.giver), false); });
+  hearthBtn.innerHTML = HEARTH_ICON;
+  hearthBtn.addEventListener('click', () => { if (!paused && state.phase === 'fight') pendingHearth = true; });
 
   const pauseBtn = $('pause'), statsBtn = $('statsbtn');
   // Stats: a bar-chart button in the top right of the home screen.
@@ -299,13 +370,7 @@ async function start() {
     trackRunStart();
     overlay.classList.remove('on', 'page'); document.body.classList.remove('menu'); pauseBtn.classList.remove('hidden'); paused = false;
     // The town you're setting out from, then the first quest, and where (Run II and up).
-    showBanner(zone(state.worldSeed).town.name, 'Town');
-    setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(state.runLevel > 1 ? ` · Run ${roman(state.runLevel)}` : ''); }, 2400);
-  };
-  /** The quest you're on, in a banner: its name and what it asks. */
-  const questBanner = (extra = '') => {
-    const q = questOf(state);
-    showBanner(questName(state), `${q.kind === 'collect' ? `Collect ${q.need} ${q.items.toLowerCase()}` : q.kind === 'slay' ? `Slay ${q.need} ${q.items.split(' ')[0].toLowerCase()}` : `Defeat ${q.items.replace(/^The /, 'the ')}`}${extra}`);
+    showBanner(zone(state.worldSeed).town.name, state.runLevel > 1 ? `Town · Run ${roman(state.runLevel)}` : 'Town');
   };
   /** The run is over (complete, died or quit): the character keeps its XP and what it found. */
   let ended = false;
@@ -317,7 +382,7 @@ async function start() {
   // Home: the character's level, Start run, the run level, Character and Talents; Stats top right.
   /** `swap`: only the run level changed (the chevrons), so redraw in place and move just its text. */
   const title = (swap = false) => {
-    paused = true;
+    paused = true; questCard.hidden = true;
     pauseBtn.classList.add('hidden');
     const free = freePoints(), rl = profile.runLevel, nx = nextRun(profile);
     const canDown = rl > 1, canUp = !!nx && runOpen(nx.n, profile.level);
@@ -631,6 +696,26 @@ async function start() {
     if (k !== faceKey) { faceKey = k; face.dressAs(profile.worn, state.style, figureOf(profile.cls)); }
     face.tick();
   };
+  // The target frame, top middle: what you've targeted (its portrait, level coloured by how it compares with yours,
+  // its name and health); a boss's and his escort's framed in gold, as WoW's elites.
+  const tface = new TargetFace($('tgtcv') as HTMLCanvasElement);
+  let tgtKey = '';
+  const drawTarget = (e: State['enemies'][number] | undefined) => {
+    targetEl.hidden = !e || state.phase !== 'fight';
+    if (!e) return;
+    const k = `${e.id}|${e.type}`;
+    if (k !== tgtKey) {
+      tgtKey = k;
+      tface.show(e.type, () => enemyFigure(e.type), idleClip(e.type));
+      tgtName.textContent = ENEMY_NAMES[e.type]; tgtName.classList.toggle('long', ENEMY_NAMES[e.type].length > 13);
+      targetEl.classList.toggle('elite', e.camp === 0 || isBoss(e.type));
+    }
+    const c = con(e.level, state.level);
+    tgtLvl.textContent = c === 'skull' ? '??' : String(e.level); tgtLvl.className = `con ${c}`;
+    tgtFill.style.width = `${Math.max(0, e.hp / e.maxHp) * 100}%`;
+    tgtHp.textContent = `${Math.max(0, Math.ceil(e.hp))} / ${e.maxHp}`;
+    tface.tick();
+  };
   $('face').addEventListener('click', () => {
     if (paused || state.phase !== 'fight') return;
     paused = true; keepRun(); void pushNow();
@@ -681,6 +766,7 @@ async function start() {
   const haul = () => `${state.found.length ? `<div class="loot">${state.found.map(green).join('')}</div>` : ''}
     ${runLost ? `<small class="hint">Bag full: ${runLost} left behind</small>` : ''}`;
   const died = () => {
+    questCard.hidden = true;
     trackRunEnd(state, runTime, true);
     endRun();
     setTimeout(() => {
@@ -718,7 +804,10 @@ async function start() {
         if (state.phase === 'fight') { runTime += realDt; trackTime(realDt); }
         while (acc >= TICK) {
           prev = state;
-          const r = step(state, toWorld(controls.read()));
+          const inp = toWorld(controls.read());
+          if (pendingTalk !== null) { inp.talk = pendingTalk; pendingTalk = null; }
+          if (pendingHearth) { inp.hearth = true; pendingHearth = false; }
+          const r = step(state, inp);
           state = r.state;
           acc -= TICK;
           view.impacts(prev, state);
@@ -740,9 +829,15 @@ async function start() {
             if (e.type === 'shrine') showBanner(SHRINE_NAMES[e.kind].name);
             if (e.type === 'questDone') {
               setTimeout(() => { keepRun(); void pushNow(); }, 0); // (once this tick's state is in)
-              // A quest done: a banner, then the next quest's.
-              showBanner(QUESTS.find(q => q.id === e.id)!.kind === 'boss' ? `${bossName(lastBoss)} slain!` : 'Quest complete', `+${e.xp} XP`);
-              setTimeout(() => { if (!paused && state.phase === 'fight') questBanner(); }, 2600);
+              showBanner('Quest complete', `+${e.xp} XP`);
+            }
+            if (e.type === 'questAccept') { const q = questDef(state, e.id); showBanner(q.name, askLine(q)); setTimeout(keepRun, 0); }
+            if (e.type === 'questReady') { const q = questDef(state, e.id); showBanner(q.kind === 'boss' ? `${bossName(lastBoss)} slain!` : q.name, 'Objectives complete'); }
+            if (e.type === 'hearth' && !e.on) { castbar.classList.add('stopped'); castbar.querySelector('span')!.textContent = 'Interrupted'; setTimeout(() => { castbar.classList.remove('stopped'); castbar.querySelector('span')!.textContent = 'Hearthstone'; }, 900); }
+            if (e.type === 'hearthed') {
+              // Home: a moment's fade while the town comes in round you.
+              const fade = $('fade'); fade.classList.add('on'); paused = true;
+              void Promise.all([view.prepare(state), new Promise(r => setTimeout(r, 350))]).then(() => { fade.classList.remove('on'); paused = false; last = performance.now(); setTimeout(keepRun, 0); });
             }
             if (e.type === 'cave') {
               // Walked into somewhere new: its name, and what kind of place it is.
@@ -776,13 +871,15 @@ async function start() {
     lvl.textContent = String(state.level); refreshFace();
     $('face').classList.toggle('dot', freePoints() > 0 || !!profile.upgrade); // (the portrait opens the Character screen, where both are)
     xpFill.style.width = `${state.xp / xpToNext(state.level) * 100}%`;
-    // The bar at the top: the quest's items collected, then the Chieftain's health while he's up.
-    const boss = state.boss === null ? undefined : state.enemies.find(e => e.id === state.boss);
-    rift.classList.toggle('boss', !!boss);
-    const qd = questOf(state);
-    riftFill.style.width = boss ? `${Math.max(0, boss.hp / boss.maxHp) * 100}%` : '0';
-    riftText.textContent = boss ? ENEMY_NAMES[boss.type].replace(/^The /, '') : qd.kind === 'boss' ? qd.item : qd.items;
-    riftCount.textContent = boss || qd.kind === 'boss' ? '' : `${Math.min(state.quest.have, qd.need)}/${qd.need}`;
+    // The quest log, and what each giver has over their head.
+    drawQuests();
+    const open = canTake(state); // (Run I: one quest at a time, so no ! while one's on)
+    view.giverMarks(state.givers.map((g): GiverMark => (g.status === 'offer' ? (open ? '!' : null) : g.status === 'done' ? '?' : 'grey?')));
+    // The Hearthstone: out of town; its cast bar while casting.
+    hearthBtn.classList.toggle('hidden', inTown(zone(state.worldSeed).town, p.pos, 2) && p.hearthT <= 0);
+    hearthBtn.classList.toggle('casting', p.hearthT > 0);
+    castbar.classList.toggle('on', p.hearthT > 0 || castbar.classList.contains('stopped'));
+    if (p.hearthT > 0) (castbar.firstElementChild as HTMLElement).style.width = `${(1 - p.hearthT / HEARTH.cast) * 100}%`;
     // The abilities: learned ones shown (by level), greyed without the rage or on the global cooldown, Charge's and
     // Thunder Clap's cooldowns sweeping round; Overpower and Execute only while they can be used. A queued Heroic Strike
     // or Cleave glows.
@@ -813,6 +910,8 @@ async function start() {
     rageFill.parentElement!.classList.toggle('focus', CLS === 'archer'); // (the Archer's Focus: its own colour)
     // Health and rage over his head.
     const uf = view.underFeet(); vitals.style.transform = `translate(${Math.round(uf.x - 52)}px, ${Math.round(uf.y + VITALS_BELOW)}px)`; // (under him: health, rage, swing)
+    castbar.style.transform = `translate(${Math.round(uf.x - 70)}px, ${Math.round(uf.y + VITALS_BELOW + 34)}px)`; // (under those)
+    drawTarget(tgt);
     // Overpower and Execute under his feet.
     const ft = view.underFeet(); procs.style.transform = `translate(calc(${Math.round(ft.x)}px - 50%), ${Math.round(ft.y + PROCS.below - 32)}px)`;
     // The style button: once there's a second style to switch to; it shows the style in use.
@@ -820,9 +919,10 @@ async function start() {
     bStyle.classList.toggle('hidden', styles.length < 2);
     if (bStyle.dataset.style !== state.style) { bStyle.dataset.style = state.style; bStyle.innerHTML = gameIcon(`style_${state.style}`); bStyle.setAttribute('aria-label', STYLE_NAMES[state.style]); }
     view.marker(p.auto ? p.target : null, false); // (your target, marked)
-    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing, mapNorth() ? Math.PI : view.camYaw, objectives(state, false), mapMarks());
+    minimap.setWorld(state.worldSeed, zone(state.worldSeed)); minimap.draw(p.pos, p.facing, mapNorth() ? Math.PI : view.camYaw, mapGoals(), mapMarks());
     // The way to the quest's mobs, worked out four times a second (routing over the paths is too much for every frame).
-    if (now - goalAt > 250 || goalQuest !== `${state.quest.id}:${state.boss}`) { goal = objective(state); goalAt = now; goalQuest = `${state.quest.id}:${state.boss}`; }
+    const gk = `${state.givers.map(g => `${g.quest}:${g.status}`).join(',')}:${state.boss}`;
+    if (now - goalAt > 250 || goalQuest !== gk) { goal = objective(state); goalAt = now; goalQuest = gk; }
     view.pointTo(guideOn() ? goal : null, state.phase === 'dead'); // (the waypoint arrow, if switched on in Settings)
     // The shrine buff and how many kills it has left.
     buffEl.classList.toggle('on', !!state.buff);
